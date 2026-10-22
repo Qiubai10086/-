@@ -1,0 +1,49 @@
+# Local credentials and runtime state (never commit)
+.private/
+.local/
+.env
+.env.*
+*.har
+*cookies*.json
+*cookies*.txt
+*session*.json
+*session*.txt
+*credentials*.json
+*credentials*.txt
+*.pem
+*.key
+*.p12
+*.pfx
+owner.json
+
+# Dependencies and regenerable caches
+__pycache__/
+*.py[cod]
+node_modules/
+.venv/
+.cache/
+.pytest_cache/
+.mypy_cache/
+
+# Local logs, temporary output and editor files
+tmp/
+temp/
+*.log
+*.pid
+*.tmp
+*.bak
+*.swp
+*.swo
+Thumbs.db
+.DS_Store
+
+# Privacy-filtered backup: never add local evidence or images
+/docs/evidence/
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.heic
+*.mp4
+*.apk
+*.zip
