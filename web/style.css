@@ -172,10 +172,11 @@ body:has(#login-section:not([hidden])) #status[aria-busy=false]{position:absolut
 /* Stage two motion: data is rendered immediately; these affect presentation only. */
 .x-ind{transition:transform 320ms var(--ez)}
 button,.x-tbtn,.x-link{transition:transform 160ms var(--ez)}
-button:not(:disabled):active,.x-tbtn:active,.x-link:active{transform:scale(.96)}
-.x-tab{transition:color 320ms var(--ez),transform 160ms var(--ez)}
+button:not(:disabled):not(.x-tab):not(.tt-detail-handle):active,.x-tbtn:active,.x-link:active{transform:scale(.96)}
+.x-tab{transition:color 320ms var(--ez)}
+.x-tab:active{transform:none}
+.tt-detail-handle:active{transform:none}
 .x-panes{position:relative;overflow-x:clip}
-.x-panes>.view-leaving{position:absolute;inset:0 0 auto;padding:inherit;pointer-events:none}
 .exam-list,#results>.table-wrap{animation:content-appear 140ms var(--ez)}
 @keyframes content-appear{from{opacity:0}to{opacity:1}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.x-glass,.course-dialog,.table-wrap,.exam-card{background:rgba(28,24,22,.92)}}

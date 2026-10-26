@@ -1,0 +1,338 @@
+{
+  "config": {
+    "connected": true,
+    "schoolDate": "2026-10-26",
+    "week": 8,
+    "weekday": 1,
+    "minDate": "2026-09-07",
+    "maxDate": "2027-01-24",
+    "defaults": {
+      "xnm": "2026",
+      "xqm": "3"
+    },
+    "buildings": [
+      {
+        "value": "sample",
+        "text": "示例楼"
+      }
+    ]
+  },
+  "data": {
+    "complete": true,
+    "courses": [
+      {
+        "name": "铁路旅客运输",
+        "weekday": 1,
+        "periods": [
+          1,
+          2
+        ],
+        "periodText": "1-2节",
+        "teacher": "示例教师",
+        "location": "示例楼-A101",
+        "weeks": [
+          8
+        ],
+        "weekText": "仅第8周",
+        "adjusted": false,
+        "tentative": false
+      },
+      {
+        "name": "习近平新时代中国特色社会主义思想概论",
+        "weekday": 1,
+        "periods": [
+          7,
+          8
+        ],
+        "periodText": "7-8节",
+        "teacher": "示例教师",
+        "location": "示例楼-A101",
+        "weeks": [
+          8
+        ],
+        "weekText": "仅第8周",
+        "adjusted": false,
+        "tentative": false
+      },
+      {
+        "name": "铁路站场与枢纽",
+        "weekday": 2,
+        "periods": [
+          1,
+          2
+        ],
+        "periodText": "1-2节",
+        "teacher": "示例教师",
+        "location": "示例楼-A101",
+        "weeks": [
+          7,
+          8,
+          9,
+          10
+        ],
+        "weekText": "7–10周",
+        "adjusted": false,
+        "tentative": false
+      },
+      {
+        "name": "铁路旅客运输",
+        "weekday": 2,
+        "periods": [
+          3,
+          4
+        ],
+        "periodText": "3-4节",
+        "teacher": "示例教师",
+        "location": "示例楼-A101",
+        "weeks": [
+          7,
+          8,
+          9,
+          10
+        ],
+        "weekText": "7–10周",
+        "adjusted": false,
+        "tentative": false
+      },
+      {
+        "name": "交通运输自动控制原理",
+        "weekday": 2,
+        "periods": [
+          9,
+          10
+        ],
+        "periodText": "9-10节",
+        "teacher": "示例教师",
+        "location": "示例楼-A101",
+        "weeks": [
+          7,
+          8,
+          9,
+          10
+        ],
+        "weekText": "7–10周",
+        "adjusted": false,
+        "tentative": false
+      },
+      {
+        "name": "交通运输系统规划",
+        "weekday": 3,
+        "periods": [
+          3,
+          4
+        ],
+        "periodText": "3-4节",
+        "teacher": "示例教师",
+        "location": "示例楼-A101",
+        "weeks": [
+          7,
+          8,
+          9,
+          10
+        ],
+        "weekText": "7–10周",
+        "adjusted": false,
+        "tentative": false
+      },
+      {
+        "name": "习近平新时代中国特色社会主义思想概论",
+        "weekday": 3,
+        "periods": [
+          5,
+          6
+        ],
+        "periodText": "5-6节",
+        "teacher": "示例教师",
+        "location": "示例楼-A101",
+        "weeks": [
+          7,
+          8,
+          9,
+          10
+        ],
+        "weekText": "7–10周",
+        "adjusted": false,
+        "tentative": false
+      },
+      {
+        "name": "科技论文写作与文献检索",
+        "weekday": 3,
+        "periods": [
+          9,
+          10
+        ],
+        "periodText": "9-10节",
+        "teacher": "示例教师",
+        "location": "示例楼-A101",
+        "weeks": [
+          7,
+          8,
+          9,
+          10
+        ],
+        "weekText": "7–10周",
+        "adjusted": false,
+        "tentative": false
+      },
+      {
+        "name": "铁路货物运输",
+        "weekday": 4,
+        "periods": [
+          1,
+          2
+        ],
+        "periodText": "1-2节",
+        "teacher": "示例教师",
+        "location": "示例楼-A101",
+        "weeks": [
+          7,
+          8,
+          9,
+          10
+        ],
+        "weekText": "7–10周",
+        "adjusted": false,
+        "tentative": false
+      },
+      {
+        "name": "铁路站场与枢纽",
+        "weekday": 4,
+        "periods": [
+          3,
+          4
+        ],
+        "periodText": "3-4节",
+        "teacher": "示例教师",
+        "location": "示例楼-A101",
+        "weeks": [
+          7,
+          8,
+          9,
+          10
+        ],
+        "weekText": "7–10周",
+        "adjusted": false,
+        "tentative": false
+      },
+      {
+        "name": "集装箱运输与多式联运",
+        "weekday": 4,
+        "periods": [
+          5,
+          6
+        ],
+        "periodText": "5-6节",
+        "teacher": "示例教师",
+        "location": "示例楼-A101",
+        "weeks": [
+          7,
+          8,
+          9,
+          10
+        ],
+        "weekText": "7–10周",
+        "adjusted": false,
+        "tentative": false
+      },
+      {
+        "name": "交通运输自动控制原理",
+        "weekday": 4,
+        "periods": [
+          9,
+          10
+        ],
+        "periodText": "9-10节",
+        "teacher": "示例教师",
+        "location": "示例楼-A101",
+        "weeks": [
+          7,
+          8,
+          9,
+          10
+        ],
+        "weekText": "7–10周",
+        "adjusted": false,
+        "tentative": false
+      },
+      {
+        "name": "交通运输系统规划",
+        "weekday": 5,
+        "periods": [
+          3,
+          4
+        ],
+        "periodText": "3-4节",
+        "teacher": "示例教师",
+        "location": "示例楼-A101",
+        "weeks": [
+          7,
+          8,
+          9,
+          10
+        ],
+        "weekText": "7–10周",
+        "adjusted": false,
+        "tentative": false
+      },
+      {
+        "name": "第9周专属课程",
+        "weekday": 1,
+        "periods": [
+          5,
+          6
+        ],
+        "periodText": "5-6节",
+        "teacher": "示例教师",
+        "location": "示例楼-A101",
+        "weeks": [
+          9
+        ],
+        "weekText": "仅第9周",
+        "adjusted": false,
+        "tentative": false
+      },
+      {
+        "name": "第8周周末安排",
+        "weekday": 6,
+        "periods": [
+          3,
+          4
+        ],
+        "periodText": "3-4节",
+        "teacher": "示例教师",
+        "location": "示例楼-A101",
+        "weeks": [
+          8
+        ],
+        "weekText": "仅第8周",
+        "adjusted": false,
+        "tentative": false
+      },
+      {
+        "name": "第9周周末安排",
+        "weekday": 7,
+        "periods": [
+          5,
+          6
+        ],
+        "periodText": "5-6节",
+        "teacher": "示例教师",
+        "location": "示例楼-A101",
+        "weeks": [
+          9
+        ],
+        "weekText": "仅第9周",
+        "adjusted": false,
+        "tentative": false
+      }
+    ],
+    "extraCourses": [
+      {
+        "kind": "实践课程",
+        "text": "虚构实践课 / 17–18周 / 地点待定"
+      }
+    ],
+    "checkedAt": "2026-10-26T12:00:00Z",
+    "termLabel": "2026-2027 第1学期（虚构样例）"
+  }
+}

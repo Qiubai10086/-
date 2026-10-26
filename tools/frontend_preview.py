@@ -1,0 +1,63 @@
+"""Explicit static frontend snapshot, no school adapters or backend imports."""
+from pathlib import Path
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import subprocess, json, mimetypes, argparse
+
+ROOT=Path(__file__).resolve().parents[1]
+parser=argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--ref',default='HEAD')
+parser.add_argument('--port',type=int,default=3042)
+parser.add_argument('--worktree',action='store_true',help='Local QA only; final shared preview uses a committed ref')
+args=parser.parse_args()
+COMMIT=subprocess.check_output(['git','rev-parse',args.ref],cwd=ROOT,text=True).strip()
+def read_source(path):
+    return (ROOT/path).read_bytes() if args.worktree else subprocess.check_output(['git','show',f'{COMMIT}:{path}'],cwd=ROOT)
+OUT=ROOT/f'.local/artifacts/public-preview-{COMMIT[:7]}'
+OUT.mkdir(parents=True,exist_ok=True)
+FILES={}
+for name in ['index.html','style.css','app.mjs','core.mjs','timetable.mjs','exams.mjs','icon.svg','manifest.webmanifest']:
+    FILES['/'+name]=read_source('web/'+name)
+html=FILES.pop('/index.html').decode().replace('src="/app.mjs"','src="/preview-boot.mjs"').replace('沧州交通学院 · 个人工具','纯前端脱敏预览 · 虚构数据')
+html=html.replace('href="/diagnostics"','href="#"').replace('>连接检测<','>脱敏预览<')
+import re
+html=re.sub(r'href="https://jw[^\"]+"','href="#"',html)
+FILES['/app']=html.encode()
+FILES['/account-book.mjs']=b"export function createAccountBook(){return {list:async()=>[],get:async()=>null,save:async()=>{},remove:async()=>{},clear:async()=>{}};}"
+FILES['/preview-motion.mjs']=read_source('tools/preview-motion.mjs')
+fixture=json.loads(read_source('tests/fixtures/timetable-motion.json'))
+rooms=[dict(code=f'example-{i}',name=f'示例楼 A10{i}',building='sample',capacity=40+i*10) for i in range(1,7)]
+stamp='2026-10-26T12:00:00Z'
+data={
+ '/api/config':fixture['config'],
+ '/api/timetable':fixture['data'],
+ '/api/exams':dict(complete=True,exams=[dict(name='铁路旅客运输（示例）',kind='期末考试 · 虚构样例',time='2026-12-18 09:00–11:00',location='示例楼 A101',seat='12',note='仅供界面预览，不是真实考试安排'),dict(name='运输系统规划（示例）',kind='期末考试 · 虚构样例',time='2026-12-22 14:00–16:00',location='示例楼 A203',seat='08')],checkedAt=stamp,termLabel='虚构考试样例'),
+ '/api/day':dict(complete=True,periods={str(p):dict(complete=True,rooms=[r for i,r in enumerate(rooms) if (p+i)%5 not in [0,1]],checkedAt=stamp) for p in range(1,13)},completedAt=stamp),
+ '/api/stop':dict(stopped=True)}
+boot='''const samples=DATA;
+window.fetch=async(input)=>{const path=new URL(typeof input==='string'?input:input.url,location.href).pathname;await new Promise(r=>setTimeout(r,300));return new Response(JSON.stringify(samples[path]??{error:'这是纯前端预览，不提供登录或学校连接'}),{status:samples[path]?200:403,headers:{'Content-Type':'application/json'}});};
+document.querySelector('#remember-account').disabled=true;
+document.querySelector('#login-form').addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();},true);
+for(const el of document.querySelectorAll('#login-form input'))el.disabled=true;
+document.addEventListener('click',e=>{if(e.target.closest('#reconnect,#disconnect,a[href="#"]')){e.preventDefault();e.stopImmediatePropagation();}},true);
+await import('/app.mjs');document.querySelector('#tab-timetable').click();await import('/preview-motion.mjs');
+'''.replace('DATA',json.dumps(data,ensure_ascii=False))
+FILES['/preview-boot.mjs']=boot.encode()
+FILES['/']=f'''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>教室易视 · Hark 动效预览</title><link rel="stylesheet" href="/preview.css"><header><strong>教室易视 · 纯前端脱敏预览</strong><span>第8周 · 全部虚构 · 不连接学校</span><div><button id="wide" aria-pressed="true">电脑宽度</button><button id="phone" aria-pressed="false">手机宽度 · 鼠标试手势</button><button id="restart">重新开始第8周</button></div><p id="hint">点三个标签看滑动；按住课表左右拖可翻周；电脑详情在右侧。要试详情上拉下拉，请选“手机宽度”。</p><small>对应 redesign {COMMIT}</small></header><section><iframe title="教室易视动效预览" src="/app"></iframe></section><details><summary>动效测量记录（供对稿）</summary><pre id="motion-evidence">[]</pre></details><script src="/preview-controls.js"></script></html>'''.encode()
+FILES['/preview.css']='''*{box-sizing:border-box}body{margin:0;background:#0e0b09;color:#edeae5;font:14px "Microsoft YaHei",system-ui,sans-serif}header{padding:14px 20px;border-bottom:1px solid #ffffff1a}strong{font-size:17px}span{margin-left:16px;color:#edeae5b3}header div{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}button{min-height:44px;border:1px solid #ffffff26;border-radius:999px;padding:8px 16px;background:#ffffff0a;color:inherit;cursor:pointer}button[aria-pressed=true]{background:#f4f1ec;color:#14110f}p{margin:10px 0;line-height:1.6;color:#edeae5b3}small{font-size:12px;color:#edeae5b3}section{display:flex;justify-content:center;padding:16px}iframe{border:1px solid #ffffff1a;width:100%;height:900px;border-radius:16px;background:#0e0b09}body.phone iframe{width:390px;height:844px;flex-shrink:0}'''.encode()
+FILES['/preview-controls.js']='''window.addEventListener('message',e=>{if(e.origin===location.origin&&e.data?.type==='hark-motion-evidence')document.querySelector('#motion-evidence').textContent=JSON.stringify(e.data.records);});const f=document.querySelector('iframe');for(const id of ['wide','phone'])document.getElementById(id).onclick=()=>{document.body.classList.toggle('phone',id==='phone');for(const key of ['wide','phone'])document.getElementById(key).setAttribute('aria-pressed',String(key===id));document.querySelector('#hint').textContent=id==='phone'?'鼠标按住课表左右拖翻周；点课程后，按住面板顶部把手上拖展开、下拖收起，再下拖关闭。':'点三个标签看滑动；按住课表左右拖可翻周；电脑详情在右侧。要试详情上拉下拉，请选“手机宽度”。';};document.querySelector('#restart').onclick=()=>{f.src='/app';};'''.encode()
+for route,content in FILES.items():
+    (OUT/('preview.html' if route=='/' else route.lstrip('/').replace('/','_'))).write_bytes(content)
+class Handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        route=self.path.split('?',1)[0]
+        payload=FILES.get(route)
+        self.send_response(200 if payload else 404)
+        self.send_header('Content-Type','text/html; charset=utf-8' if route in ['/','/app'] else ('text/javascript' if route.endswith(('.mjs','.js')) else mimetypes.guess_type(route)[0] or 'text/plain'))
+        self.send_header('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; frame-src 'self'; frame-ancestors 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'")
+        self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff')
+        self.end_headers();self.wfile.write(payload or b'Not found')
+    def do_POST(self):
+        self.send_error(405)
+    def log_message(self,*args):pass
+print(f'Static-only frontend preview: http://127.0.0.1:{args.port}/ commit {COMMIT}',flush=True)
+ThreadingHTTPServer(('127.0.0.1',args.port),Handler).serve_forever()

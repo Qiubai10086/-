@@ -15,3 +15,6 @@
 ## Hark 重设计
 
 使用现有原生技术栈，保留后端和全部功能。样机及实施说明在 docs/design/，数值优先于技能默认风格。第三阶段已获用户确认，电脑部分完成后等待对稿；手机实机未连接、对比度一项未通过，详见 docs/stage-3/ACCEPTANCE.md。main 为核对过的正式 v14；重设计只提交和推送 redesign，不合并 main，不发布。截图先排除个人信息，真实查询证据仅留本地。每轮更新 Issue #1，按用户约定在最终回复末尾提供“发给 Hark：”转发段落。需要用户本人决定时写“问你：”。
+
+
+动效返修以 docs/design/motion-principles.md 为准；Hark定视觉与数值，未写明的用「问 Hark：」确认。第三阶段继续暂停，本轮R1已知布局冲突见 docs/stage-2/MOTION-REPAIR.md，不宣称全站验收通过。

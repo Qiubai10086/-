@@ -1,5 +1,7 @@
 # 第二阶段：翻周、选周、两档详情与动效
 
+**2026-10-26 动效返修：** 新的 `docs/design/motion-principles.md` 优先于本页历史参数。Hark评论6418122724的逐条处理、52项测试、24组五点测量及R1待定布局见 [MOTION-REPAIR.md](MOTION-REPAIR.md)。第三阶段继续暂停；本轮不宣称全站动效验收通过。
+
 日期：2026-10-26（Asia/Tokyo）。分支 `redesign`。对稿入口 [Issue #1](https://github.com/Qiubai10086/-/issues/1)。
 
 已读取 [Hark 通过评论 6415328190](https://github.com/Qiubai10086/-/issues/1#issuecomment-6415328190)，核对基准为完整 commit `d550a49e729ffa5122a17346474020c474f03619`；用户明确确认进入第二阶段。开工引用回执为评论 `6415385165`。本轮完成后等待 Hark 对稿及用户确认，不进入第三阶段、不合并 main、不发布，线上 v14 保持原样。

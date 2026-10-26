@@ -38,20 +38,17 @@ let viewMotion=[];
 const viewMotionPreference=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 viewMotionPreference?.addEventListener('change',event=>{if(event.matches)clearViewMotion();});
 function clearViewMotion(){
-  for(const {animation,panel} of viewMotion){animation.cancel();panel.classList.remove('view-leaving');panel.removeAttribute('aria-hidden');panel.inert=false;panel.hidden=!config?.connected||panel.id!==`${activeView}-panel`;}
+  for(const {animation} of viewMotion)animation.cancel();
   viewMotion=[];
 }
 function animateView(previous,view,direction){
-  const incoming=$(`${view}-panel`),outgoing=$(`${previous}-panel`);
+  const incoming=$(`${view}-panel`);
   if(incoming.hidden||!incoming.animate||viewMotionPreference?.matches)return;
-  const options={duration:320,easing:'cubic-bezier(.32,.72,0,1)'};
-  const entry=incoming.animate([{opacity:0,transform:`translateX(${direction*48}px)`},{opacity:1,transform:'translateX(0)'}],options);
+  const options={duration:280,easing:'cubic-bezier(.32,.72,0,1)'};
+  const entry=incoming.animate([{opacity:0,transform:`translateX(${direction*32}px)`},{opacity:1,transform:'translateX(0)'}],options);
   entry.finished.catch(()=>{});
   viewMotion.push({animation:entry,panel:incoming});
-  outgoing.hidden=false;outgoing.classList.add('view-leaving');outgoing.setAttribute('aria-hidden','true');outgoing.inert=true;
-  const exit=outgoing.animate([{opacity:1,transform:'translateX(0)'},{opacity:0,transform:`translateX(${-direction*48}px)`}],options);
-  viewMotion.push({animation:exit,panel:outgoing});
-  exit.finished.then(()=>{if(activeView===view)clearViewMotion();},()=>{});
+  entry.finished.then(()=>{viewMotion=viewMotion.filter(item=>item.animation!==entry);},()=>{});
 }
 const accountBook=createAccountBook();let bookGeneration=0;
 const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());

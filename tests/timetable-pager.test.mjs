@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createWeekPager} from '../web/timetable.mjs';
+import {createWeekPager,timetableParts,weekDates} from '../web/timetable.mjs';
+import {readFile} from 'node:fs/promises';
 
-function harness({week=5,maxWeek=20,reducedMotion=false,resetOnCommit=false}={}){
+function harness({week=5,maxWeek=20,reducedMotion=false,resetOnCommit=false,renderPage=value=>`<p>Week ${value}</p>`}={}){
   const animations=[],commits=[],rendered=[];
   const media={matches:reducedMotion,handlers:new Map(),addEventListener(name,cb){this.handlers.set(name,cb);},removeEventListener(name){this.handlers.delete(name);}};
   class Animation{
@@ -15,14 +16,15 @@ function harness({week=5,maxWeek=20,reducedMotion=false,resetOnCommit=false}={})
   const classes=new Set(),attrs=new Map(),captured=new Set(),handlers=new Map();
   const viewport={
     clientWidth:400,html:'',classList:{add:value=>classes.add(value),remove:value=>classes.delete(value)},
-    set innerHTML(value){this.html=value;this.track={animate:(frames,options)=>new Animation(frames,options)};},
+    set innerHTML(value){this.html=value;this.track={visualOffset:0,visualOpacity:1,getBoundingClientRect(){return {left:-400+this.visualOffset,width:400};},animate:(frames,options)=>new Animation(frames,options)};},
     get innerHTML(){return this.html;},querySelector(){return this.track;},
+    getBoundingClientRect:()=>({left:0,width:400}),
     setAttribute:(name,value)=>attrs.set(name,value),removeAttribute:name=>attrs.delete(name),
     setPointerCapture:id=>captured.add(id),hasPointerCapture:id=>captured.has(id),releasePointerCapture:id=>captured.delete(id),
     addEventListener(name,cb){handlers.set(name,cb);},removeEventListener(name){handlers.delete(name);},
   };
   const previous=globalThis.matchMedia;globalThis.matchMedia=()=>media;
-  const pager=createWeekPager({viewport,renderPage:value=>{rendered.push(value);return `<p>Week ${value}</p>`;},onCommit:value=>{commits.push(value);if(resetOnCommit)pager.set({week:value,maxWeek});}});
+  const pager=createWeekPager({viewport,renderPage:value=>{rendered.push(value);return renderPage(value);},onCommit:value=>{commits.push(value);if(resetOnCommit)pager.set({week:value,maxWeek});}});
   globalThis.matchMedia=previous;
   pager.set({week,maxWeek});
   function event(name,props={}){
@@ -143,4 +145,109 @@ test('changing reduced-motion preference finishes the active transition without 
   const h=harness();const pending=h.pager.goTo(6);h.media.matches=true;h.media.handlers.get('change')();
   assert.equal(await pending,true);await Promise.resolve();assert.deepEqual(h.commits,[6]);
   h.pager.destroy();assert.equal(h.handlers.size,0);assert.equal(h.media.handlers.size,0);
+});
+
+test('an interrupted neighbor settle retargets from its visible offset without an old commit',async()=>{
+  const h=harness();const first=h.pager.goTo(6),oldAnimation=h.moving();
+  h.viewport.track.visualOffset=-140;
+  const latest=h.pager.goTo(4);
+  assert.equal(await first,false);
+  assert.match(h.moving().frames[0].transform,/-140px/);
+  assert.equal(h.moving().options.duration,360);
+  oldAnimation.finish();await Promise.resolve();assert.deepEqual(h.commits,[]);
+  h.moving().finish();assert.equal(await latest,true);assert.deepEqual(h.commits,[4]);
+});
+
+test('a mouse takes over an active settle at its visible position and continues one to one',async()=>{
+  const h=harness();const pending=h.pager.goTo(6);
+  h.viewport.track.visualOffset=-140;
+  h.event('pointerdown',{pointerType:'mouse'});
+  assert.equal(await pending,false);
+  assert.match(h.animations.at(-1).frames[0].transform,/-140px/);
+  h.event('pointermove',{pointerType:'mouse',clientX:170,timeStamp:100});
+  assert.match(h.animations.at(-1).frames[0].transform,/-170px/);
+  h.event('pointerup',{pointerType:'mouse',clientX:170,timeStamp:120});
+  assert.match(h.moving().frames[0].transform,/-170px/);
+  h.moving().finish();await Promise.resolve();assert.deepEqual(h.commits,[6]);
+});
+
+test('a click or vertical intent resumes the interrupted target rather than stranding a half page',async()=>{
+  for(const vertical of [false,true]){
+    const h=harness();const pending=h.pager.goTo(6);
+    h.viewport.track.visualOffset=-140;
+    h.event('pointerdown',{pointerType:'mouse'});
+    if(vertical)h.event('pointermove',{pointerType:'mouse',clientY:260,timeStamp:100});
+    else h.event('pointerup',{pointerType:'mouse',timeStamp:100});
+    assert.equal(await pending,false);
+    assert.match(h.moving().frames[0].transform,/-140px/);
+    h.moving().finish();await Promise.resolve();assert.deepEqual(h.commits,[6]);
+  }
+});
+
+test('taking over a boundary bounce does not damp its existing offset a second time',async()=>{
+  const h=harness({week:1,maxWeek:3});
+  h.event('pointerdown',{pointerType:'mouse'});
+  h.event('pointermove',{pointerType:'mouse',clientX:300,timeStamp:100});
+  h.event('pointerup',{pointerType:'mouse',clientX:300,timeStamp:120});
+  h.viewport.track.visualOffset=35;
+  h.event('pointerdown',{pointerType:'mouse'});
+  h.event('pointermove',{pointerType:'mouse',clientX:210,timeStamp:100});
+  assert.match(h.animations.at(-1).frames[0].transform,/38\.5px/);
+  h.event('pointerup',{pointerType:'mouse',clientX:210,timeStamp:500});
+  h.moving().finish();await Promise.resolve();assert.deepEqual(h.commits,[]);
+});
+
+test('an interrupted multiweek fade retains opacity and never rebuilds the old committed week',async()=>{
+  const previousStyle=globalThis.getComputedStyle;
+  globalThis.getComputedStyle=element=>({opacity:String(element.visualOpacity)});
+  try{
+    const h=harness();const first=h.pager.goTo(12);
+    h.viewport.track.visualOpacity=.42;
+    const latest=h.pager.goTo(14);
+    assert.equal(await first,false);
+    assert.deepEqual(h.rendered,[4,5,6,11,12,13,13,14,15]);
+    assert.deepEqual(h.moving().frames,[{opacity:.42},{opacity:1}]);
+    assert.equal(h.moving().options.duration,140);
+    h.moving().finish();assert.equal(await latest,true);assert.deepEqual(h.commits,[14]);
+  }finally{if(previousStyle===undefined)delete globalThis.getComputedStyle;else globalThis.getComputedStyle=previousStyle;}
+});
+
+test('dragging a partially visible multiweek target uses that rendered week as the gesture base',async()=>{
+  const previousStyle=globalThis.getComputedStyle;
+  globalThis.getComputedStyle=element=>({opacity:String(element.visualOpacity)});
+  try{
+    const h=harness();const pending=h.pager.goTo(12);
+    h.viewport.track.visualOpacity=.42;
+    h.event('pointerdown',{pointerType:'mouse'});assert.equal(await pending,false);
+    h.event('pointermove',{pointerType:'mouse',clientX:100,timeStamp:100});
+    h.event('pointerup',{pointerType:'mouse',clientX:100,timeStamp:120});
+    assert.equal(h.moving().frames[0].opacity,.42);
+    assert.equal(h.moving().options.duration,360);
+    h.moving().finish();await Promise.resolve();assert.deepEqual(h.commits,[13]);
+  }finally{if(previousStyle===undefined)delete globalThis.getComputedStyle;else globalThis.getComputedStyle=previousStyle;}
+});
+
+test('mouse drag and next arrow render the same new week, dates, courses and weekend arrangements',async()=>{
+  const fixture=JSON.parse(await readFile(new URL('./fixtures/timetable-motion.json',import.meta.url),'utf8'));
+  const {config,data}=fixture;
+  const renderPage=week=>timetableParts(data,config,week).grid;
+  const drag=harness({week:8,renderPage}),arrow=harness({week:8,renderPage});
+  const initial=timetableParts(data,config,8);
+  assert.notEqual(initial.grid,renderPage(9));
+  // The adjacent page is already the next week's filtered production rendering.
+  assert.ok(drag.viewport.innerHTML.includes(renderPage(9)));
+  drag.event('pointerdown',{pointerType:'mouse'});
+  drag.event('pointermove',{pointerType:'mouse',clientX:40,timeStamp:100});
+  drag.event('pointerup',{pointerType:'mouse',clientX:40,timeStamp:120});
+  drag.event('lostpointercapture',{pointerType:'mouse',timeStamp:121});
+  const next=arrow.pager.goTo(9);
+  drag.moving().finish();arrow.moving().finish();await next;await Promise.resolve();
+  assert.deepEqual(drag.commits,[9]);assert.deepEqual(drag.commits,arrow.commits);
+  assert.equal(drag.viewport.innerHTML,arrow.viewport.innerHTML);
+  const result=week=>({week,dates:weekDates(config,week),...timetableParts(data,config,week),progress:week/20});
+  assert.deepEqual(result(drag.commits[0]),result(arrow.commits[0]));
+  const target=result(9);
+  assert.match(target.grid,/11\/2/);assert.doesNotMatch(target.grid,/class="x-dh[^\"]* today/);
+  assert.match(target.grid,/第9周专属课程/);assert.doesNotMatch(target.grid,/aria-label="铁路旅客运输，周一/);
+  assert.match(target.arrangements,/第9周周末安排/);assert.notEqual(target.arrangements,initial.arrangements);
 });

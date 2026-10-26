@@ -271,9 +271,10 @@ const translate=offset=>`translateX(calc(-100% + ${offset}px))`;
 // Owns only the three rendered week pages, never the school request or account state.
 export function createWeekPager({viewport,renderPage,onCommit}){
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  let week=1,maxWeek=1,track=null,drag=null,paint=null,motion=null,revision=0,suppressClick=false;
+  let week=1,renderedWeek=1,maxWeek=1,track=null,drag=null,paint=null,motion=null,revision=0,suppressClick=false;
 
   function rebuild(center=week){
+    renderedWeek=center;
     viewport.innerHTML=`<div class="tt-pager-track">${[center-1,center,center+1].map(value=>{
       const current=value===center;
       const content=value>=1&&value<=maxWeek?renderPage(value):'';
@@ -287,13 +288,17 @@ export function createWeekPager({viewport,renderPage,onCommit}){
     if(old&&viewport.hasPointerCapture(old.id))viewport.releasePointerCapture(old.id);
     paint?.cancel();paint=null;
   }
-  function stop(){
+  function presentation(){
+    const rect=track.getBoundingClientRect(),viewportRect=viewport.getBoundingClientRect();
+    return {offset:rect.left-viewportRect.left+rect.width,opacity:Number(globalThis.getComputedStyle?.(track).opacity??1)};
+  }
+  function stop({restore=true}={}){
     revision++;
     releaseDrag();
     const old=motion;motion=null;
     old?.animation.cancel();old?.resolve(false);
     viewport.removeAttribute('data-pager-moving');
-    if(old?.previewed)rebuild();
+    if(restore&&renderedWeek!==week)rebuild();
   }
   function cancel(){stop();}
   function clear(){
@@ -306,9 +311,9 @@ export function createWeekPager({viewport,renderPage,onCommit}){
     viewport.classList.add('tt-pager');
     rebuild();
   }
-  function paintDrag(offset){
+  function paintDrag(offset,opacity=1){
     if(reduced.matches)return;
-    const frames=[{transform:translate(offset)},{transform:translate(offset)}];
+    const frames=[{transform:translate(offset),opacity},{transform:translate(offset),opacity}];
     if(!paint){paint=track.animate(frames,{duration:1,fill:'both'});paint.pause();paint.currentTime=0;}
     else paint.effect.setKeyframes(frames);
   }
@@ -322,21 +327,23 @@ export function createWeekPager({viewport,renderPage,onCommit}){
     if(changed)onCommit(week);
     current.resolve(changed);
   }
-  function move(next,offset=0){
+  function move(next,offset){
     if(!track||!Number.isFinite(next))return Promise.resolve(false);
-    stop();
-    const target=Math.min(maxWeek,Math.max(1,Math.trunc(next))),distance=target-week;
-    if(!distance&&!offset)return Promise.resolve(false);
+    const from=presentation(),wasFading=motion?.previewed;
+    offset??=from.offset;
+    stop({restore:false});
+    const target=Math.min(maxWeek,Math.max(1,Math.trunc(next))),distance=target-renderedWeek;
+    const previewed=Math.abs(distance)>1||wasFading||(!distance&&!offset&&from.opacity<1);
+    if(!distance&&!offset&&!previewed&&target===week)return Promise.resolve(false);
     if(reduced.matches){
       const changed=target!==week;week=target;rebuild();
       if(changed)onCommit(week);
       return Promise.resolve(changed);
     }
-    const previewed=Math.abs(distance)>1;
     if(previewed)rebuild(target);
-    const frames=previewed?[{opacity:0},{opacity:1}]:[
-      {transform:translate(offset)},
-      {transform:`translateX(${distance>0?-200:distance<0?0:-100}%)`},
+    const frames=previewed?[{opacity:wasFading||from.opacity<1?from.opacity:0},{opacity:1}]:[
+      {transform:translate(offset),opacity:from.opacity},
+      {transform:`translateX(${distance>0?-200:distance<0?0:-100}%)`,opacity:1},
     ];
     const animation=track.animate(frames,{duration:previewed?140:360,easing,fill:'forwards'});
     viewport.setAttribute('data-pager-moving','true');
@@ -349,8 +356,15 @@ export function createWeekPager({viewport,renderPage,onCommit}){
   }
   function down(event){
     if(event.isPrimary===false||(event.pointerType==='mouse'&&event.button!==0)||!track)return;
-    stop();suppressClick=false;
-    drag={id:event.pointerId,x:event.clientX,y:event.clientY,lastX:event.clientX,lastTime:event.timeStamp,velocity:0,moves:0,offset:0,width:viewport.clientWidth,locked:false};
+    const from=presentation(),pendingTarget=motion?.target??drag?.pendingTarget;
+    stop({restore:false});suppressClick=false;
+    const edge=(renderedWeek===1&&from.offset>0)||(renderedWeek===maxWeek&&from.offset<0);
+    drag={id:event.pointerId,x:event.clientX,y:event.clientY,lastX:event.clientX,lastTime:event.timeStamp,velocity:0,moves:0,offset:from.offset,baseOffset:edge?from.offset/.35:from.offset,baseWeek:renderedWeek,opacity:from.opacity,pendingTarget,width:viewport.clientWidth,locked:false};
+    if(pendingTarget!==undefined||from.offset)paintDrag(from.offset,from.opacity);
+  }
+  function resumePending(){
+    if(drag?.pendingTarget!==undefined)move(drag.pendingTarget,drag.offset);
+    else releaseDrag();
   }
   function pointerMove(event){
     if(!drag||drag.id!==event.pointerId)return;
@@ -359,7 +373,7 @@ export function createWeekPager({viewport,renderPage,onCommit}){
       if(Math.abs(dx)>Math.abs(dy)+8){
         drag.locked=true;suppressClick=true;viewport.classList.add('tt-pager-dragging');
         try{viewport.setPointerCapture(event.pointerId);}catch{}
-      }else if(Math.abs(dy)>Math.abs(dx)+8){releaseDrag();return;}
+      }else if(Math.abs(dy)>Math.abs(dx)+8){resumePending();return;}
       else return;
     }
     if(event.cancelable)event.preventDefault();
@@ -369,16 +383,17 @@ export function createWeekPager({viewport,renderPage,onCommit}){
       drag.velocity=drag.moves?drag.velocity*.4+.6*velocity:velocity;drag.moves++;
     }
     drag.lastX=event.clientX;drag.lastTime=event.timeStamp;
-    drag.offset=((week===1&&dx>0)||(week===maxWeek&&dx<0))?dx*.35:dx;
-    paintDrag(drag.offset);
+    const requested=drag.baseOffset+dx;
+    drag.offset=((drag.baseWeek===1&&requested>0)||(drag.baseWeek===maxWeek&&requested<0))?requested*.35:requested;
+    paintDrag(drag.offset,drag.opacity);
   }
   function up(event){
     if(!drag||drag.id!==event.pointerId)return;
     const last=drag;
-    if(!last.locked){releaseDrag();return;}
+    if(!last.locked){resumePending();return;}
     // A held finger is no longer a fast swipe, even if its last move was quick.
     const velocity=event.timeStamp-last.lastTime<=100?last.velocity:0;
-    let next=week;
+    let next=last.baseWeek;
     if(last.offset<-last.width*.25||velocity<-.4)next++;
     else if(last.offset>last.width*.25||velocity>.4)next--;
     move(next,last.offset);

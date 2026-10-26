@@ -88,7 +88,7 @@ test('three tabs load only the selected personal view and keyboard navigation wr
   assert.equal(state.element('exams-panel').hidden,false);
 });
 
-test('starting another login removes the outgoing animated personal panel immediately',async()=>{
+test('new login cancels the incoming motion and never reveals the previous personal panel',async()=>{
   const state=await app();let connect;
   state.setResponse(async path=>path==='/api/config'?configuration('account-A'):path==='/api/connect'?new Promise(resolve=>connect=resolve):state.day);
   await vm.runInContext('init()',state.context);
@@ -98,7 +98,8 @@ test('starting another login removes the outgoing animated personal panel immedi
     animations.push(animation);return animation;
   };
   state.element('tab-timetable').handlers.click();
-  assert.equal(state.element('classrooms-panel').classList.contains('view-leaving'),true);
+  assert.equal(state.element('classrooms-panel').hidden,true);
+  assert.equal(animations.length,1);
   state.element('account').value='account-B';state.element('vpn-password').value='synthetic';state.element('jw-password').value='synthetic';
   const pending=state.element('login-form').handlers.submit({preventDefault(){}});
   assert.equal(state.element('classrooms-panel').classList.contains('view-leaving'),false);
@@ -109,7 +110,7 @@ test('starting another login removes the outgoing animated personal panel immedi
   assert.equal(state.timetable.current.account,'account-B');
 });
 
-test('enabling reduced motion removes a running tab exit and skips the next transition',async()=>{
+test('enabling reduced motion cancels the incoming tab motion and skips the next transition',async()=>{
   const state=await app();
   state.setResponse(async path=>path==='/api/config'?configuration('account-A'):state.day);
   await vm.runInContext('init()',state.context);
@@ -119,12 +120,31 @@ test('enabling reduced motion removes a running tab exit and skips the next tran
     animations.push(animation);return animation;
   };
   state.element('tab-timetable').handlers.click();
-  assert.equal(state.element('classrooms-panel').classList.contains('view-leaving'),true);
+  assert.equal(state.element('classrooms-panel').hidden,true);
   state.media.matches=true;state.media.change({matches:true});
   assert.equal(state.element('classrooms-panel').hidden,true);
   assert.equal(state.element('timetable-panel').hidden,false);
   assert.equal(animations.every(animation=>animation.cancelled),true);
   state.element('tab-exams').handlers.click();
-  assert.equal(animations.length,2);
+  assert.equal(animations.length,1);
   assert.equal(state.element('exams-panel').hidden,false);
+});
+
+test('tab switching keeps only the target in layout and uses the exact Hark incoming motion',async()=>{
+  const state=await app(),animations=[];
+  state.setResponse(async path=>path==='/api/config'?configuration('account-A'):state.day);
+  await vm.runInContext('init()',state.context);
+  for(const name of ['classrooms','timetable','exams'])state.element(`${name}-panel`).animate=(frames,options)=>{
+    let reject;const animation={name,frames,options,finished:new Promise((resolve,fail)=>reject=fail),cancel(){this.cancelled=true;reject(new Error('cancelled'));}};
+    animations.push(animation);return animation;
+  };
+  state.element('tab-timetable').handlers.click();
+  assert.equal(animations.length,1);
+  assert.equal(animations[0].options.duration,280);
+  assert.equal(animations[0].options.easing,'cubic-bezier(.32,.72,0,1)');
+  assert.equal(JSON.stringify(animations[0].frames),JSON.stringify([{opacity:0,transform:'translateX(32px)'},{opacity:1,transform:'translateX(0)'}]));
+  state.element('tab-classrooms').handlers.click();
+  assert.equal(animations[0].cancelled,true);
+  assert.equal(animations[1].frames[0].transform,'translateX(-32px)');
+  assert.deepEqual(['classrooms','timetable','exams'].filter(name=>!state.element(`${name}-panel`).hidden),['classrooms']);
 });
