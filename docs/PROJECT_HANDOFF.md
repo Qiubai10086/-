@@ -1,0 +1,66 @@
+# 项目交接（脱敏备份）
+
+## 当前状态与范围
+
+沧州交通学院空教室查询工具，适配移动浏览器。后端版本 0.4.2；原版部署记录 v12。此备份不提供个人在线地址、个人设备、账号、本机环境路径、诊断追踪或真实查询证据。这里只保存经检查的源码和通用开发资料；原始本机分支及开发历史保留在本地，不应直接推送或合并到本分支。
+
+稳定备份提交以 `git log --oneline` 查看，实际文件清单为 `docs/STABLE_COMMIT_FILES.txt`。不要把原版提交号当作本分支祖先。GitHub 仓库必须保持 Private；Private 也不能替代敏感内容检查。
+
+## 架构与目录
+
+浏览器 → Python 网站服务 → 学校正常 VPN 认证 → 教务认证及只读查询。前端为 HTML/CSS/ES Modules，后端使用 ThreadingHTTPServer、requests 和 cryptography；无需数据库。
+
+- `web/`：网站、学校适配器副本、账号本、静态资源、诊断及部署锁文件。
+- `tools/`：正式学校适配器、旧本地服务、历史探针和验收脚本。探针是代码，不含历史查询文件；运行需另行授权。
+- `src/`：共享课表核心和保留的用户脚本前端。
+- `scripts/`：网站模块同步和旧用户脚本构建。
+- `dist/`：源码构建的脚本和书签，不是从用户手机提取的文件。
+- `tests/`：核心、账号本、本地服务与网站安全测试，使用合成数据。
+- `docs/`、`design/`：通用说明。真实结果、截图及个人清理记录未包含。
+- `.local/`：仅本地临时、日志和备份，不上传。
+
+共享源是 `tools/school_auth.py`、`school_protocol.py`、`classroom_client.py` 与 `src/core.mjs`。`scripts/prepare-web.py` 会覆盖 `web/vendor/` 及 `web/core.mjs` 的对应副本，运行前先比较。
+
+## 启动和测试
+
+网站 Python 3.12.15；requests >=2.31,<3，cryptography >=44,<49。Node 用于构建与测试，不是网站前端运行依赖。现有 Mise 锁文件格式与版本保持原样。
+
+项目根目录：
+
+```powershell
+node --test tests/account-book.test.mjs tests/core.test.mjs
+```
+
+网站目录：
+
+```powershell
+Set-Location web
+mise install --locked
+mise run install
+mise exec -- python -B server.py --host 127.0.0.1 --port 3015
+```
+
+另开终端，在 `web/` 中运行：
+
+```powershell
+mise exec -- python -B -m unittest discover -s ../tests -p test_*.py -v
+mise exec -- python -B -m unittest discover -s ../tests/web -p test_*.py -v
+```
+
+现有测试预计为 13、4、8 项，结果应以当前执行为准。临时文件优先放项目 `.local/tmp/`，只设置当前命令的 TEMP/TMP，不改全局环境。测试成功不代表此刻学校认证或实时查询成功。
+
+## 已实现与限制
+
+日期/教学楼选择、全天12节和完整分页、最多四路查询、连续两/四节筛选、合并空闲、刷新/停止/更新时间、会话恢复、明确缓存与错误状态、本机可选双密码账号本。两/四节按编号连续可跨午休；作息未确认，不能称为两小时。学校多选节次为交集，不能一次查询反推出各节状态。
+
+未实现公开多用户、周视图、按小时、现在可用或跨学期。学校会话可提前失效，Cookie存储期限不是登录承诺。账号本保存在当前浏览器，清理站点数据会丢失；不能阻止可操作该浏览器的人自动填入密码。
+
+## 配置、隐私和继续开发
+
+三处个人部署 Origin 已替换为 `https://classroom.example.invalid`：`web/server.py`、`tools/preview_hosted.py`、`tools/verify_hosted.py`。该地址不提供实际服务，部署前配置自己的可信域名；本地 loopback 启动可以用于验证。原网站和本机原版没有因本次脱敏而改变。
+
+必要的学校地址和正常请求协议仍是程序组成部分，不包含学校账号或会话；不得将本仓库变为 Public，未经授权不公开校内接入资料。不要运行探针后将产生的原始结果、HAR或日志提交。
+
+修改功能前先保存基线并使用工作分支，小步修改、测试及本地验证后再部署。已提交的错误用普通撤销提交恢复；未提交修改先备份再按文件恢复。不要盲目覆盖环境配置。线上恢复还需验证后重新部署。
+
+若从持有原始个人历史的本机继续同步，应先重新生成脱敏备份、检查完整可达历史，再仅推送备份分支。不要直接推送原始 master，也不使用 --all 或 --mirror。

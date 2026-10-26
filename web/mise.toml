@@ -1,0 +1,18 @@
+[tools]
+python = "3.12.15"
+
+[env]
+PYTHONNOUSERSITE = "1"
+
+[tasks.install]
+run = "python -m pip install -r requirements.txt"
+
+[tasks.dev]
+run = "python server.py --host 0.0.0.0 --port 3015"
+
+[tasks.start]
+run = "python server.py --host 0.0.0.0 --port 9000"
+
+[meoo.deploy]
+mode = "server"
+port = 9000
