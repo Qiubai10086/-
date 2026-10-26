@@ -1,4 +1,4 @@
-/* Hark final reference: stage one. Geometry and colors come from reference-mockup.html. */
+/* Hark final reference. Geometry, colors and motion follow reference-mockup.html. */
 :root{
  --bg:#0E0B09;--glow-a:rgba(232,140,70,.38);--glow-b:rgba(190,90,70,.22);--glow-c:rgba(90,110,140,.18);
  --glass-bg:rgba(28,24,22,.55);--glass-blur:blur(30px) saturate(160%);--glass-border:1px solid rgba(255,255,255,.10);--glass-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 10px 30px rgba(0,0,0,.35);
@@ -42,7 +42,7 @@ footer{margin:24px 0 0;text-align:center;font-size:12px;color:var(--t3)}footer s
       .x-mark{width:26px;height:26px;border-radius:9px;background:#F4F1EC;display:grid;place-items:center}
       .x-brand{font-size:17px;font-weight:600;flex:1}
       .x-tbtn{display:inline-flex;align-items:center;min-height:44px;min-width:44px;padding:0 12px;border:0;background:none;color:var(--t2);font:inherit;font-size:14px;cursor:pointer;border-radius:999px}
-      .x-press{}
+      .x-press{transition:transform 160ms var(--ez)}
       .x-press:active{transform:scale(.96)}
       .x-tabs{position:relative;margin:0 16px 14px;height:52px;border-radius:999px;padding:4px;display:flex}
       .x-ind{position:absolute;left:4px;top:4px;bottom:4px;width:calc((100% - 8px)/3);border-radius:999px;background:rgba(255,255,255,.13);box-shadow:inset 0 1px 0 rgba(255,255,255,.1);transform:translateX(100%);}
@@ -138,7 +138,7 @@ td{background:var(--surface-2)}td.free{background:var(--success-soft);color:var(
 /* Live controls use the supplied static visual values without changing login/query behavior. */
 .x-brand{margin:0;line-height:normal}.x-top .x-mark svg{width:15px;height:15px}.x-top .x-tbtn{margin-left:auto;text-decoration:none;flex:none}
 .x-tabs:has(#tab-classrooms[aria-selected=true]) .x-ind{transform:translateX(0)}.x-tabs:has(#tab-timetable[aria-selected=true]) .x-ind{transform:translateX(100%)}.x-tabs:has(#tab-exams[aria-selected=true]) .x-ind{transform:translateX(200%)}
-.x-press:active{transform:none}.x-login{scroll-margin-top:12px}.x-login .x-lab{margin:0;flex-direction:row}.x-login .x-fr label{margin:0}.x-login .x-in{border-radius:0;box-shadow:none}.x-inwrap{min-width:0}.x-in{line-height:normal}
+.x-press:active{transform:scale(.96)}.x-login{scroll-margin-top:12px}.x-login .x-lab{margin:0;flex-direction:row}.x-login .x-fr label{margin:0}.x-login .x-in{border-radius:0;box-shadow:none}.x-inwrap{min-width:0}.x-in{line-height:normal}
 .x-chips{flex-wrap:wrap}.x-chip{position:relative;cursor:pointer;color:var(--t1);justify-content:center}.x-chip::before,.x-now::before{content:"";position:absolute;inset:-4px 0}.x-chip[aria-pressed=true]{background:var(--solid);color:var(--on-solid);border-color:var(--solid)}
 .x-switch-hit{display:flex;align-items:center;flex:none;width:46px;min-height:44px}.x-switch-hit .x-sw{display:block}
 .x-account-management{margin-bottom:16px}.x-account-management .x-row{border-top:1px solid var(--hair);font-size:14px}
@@ -151,8 +151,8 @@ td{background:var(--surface-2)}td.free{background:var(--success-soft);color:var(
 #status[aria-busy=true]::before{border-color:rgba(237,234,229,.25);border-top-color:var(--t1)}
 .x-eye .eye-slash{display:none}.x-eye[aria-pressed=true] .eye-slash{display:block}.x-eye svg{width:20px;height:20px}.x-login .privacy-details{margin:0}.privacy-details summary{list-style:none;cursor:pointer}.privacy-details summary::-webkit-details-marker{display:none}.privacy-details p{font-size:12px;color:var(--t3);line-height:1.6;margin:4px 0 0}
 .native-week{position:relative;display:block;margin:0}.native-week select{position:absolute;inset:0;opacity:0;width:100%;height:100%;padding:0;margin:0;cursor:pointer}.native-week:has(select:focus-visible){outline:2px solid rgba(237,234,229,.7);outline-offset:2px}.native-week:has(select:disabled){opacity:.3}.x-now{position:relative}
-progress.x-prog{display:block;appearance:none;-webkit-appearance:none;border:0;width:calc(100% - 28px);background:rgba(237,234,229,.12);height:3px}
-progress.x-prog::-webkit-progress-bar{background:rgba(237,234,229,.12);border-radius:999px}progress.x-prog::-webkit-progress-value{background:var(--t1);border-radius:999px}progress.x-prog::-moz-progress-bar{background:var(--t1);border-radius:999px}
+.x-prog{overflow:hidden}
+#week-progress-fill{display:block;width:100%;height:100%;border-radius:inherit;background:var(--t1);transform:scaleX(0);transform-origin:left}
 .x-ico svg{width:20px;height:20px}.x-ico[aria-busy=true] svg{animation:spin 700ms linear infinite}.x-ico span{display:none}
 #timetable-arrangements>.x-sec{margin-top:24px}.x-fcard{margin-top:24px}#account-actions{gap:0;margin-top:24px}.x-fcard .x-tbtn{font-size:14px;padding:0 12px;min-height:44px;text-decoration:none}.x-fcard #disconnect{color:var(--danger)}
 .tt-lessons{display:grid;grid-template-rows:subgrid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);min-width:0;gap:0;z-index:1}.tt-lessons .x-c{min-height:0;min-width:0;width:auto;align-self:stretch}.x-c{border:1px solid var(--course-edge);background:var(--course-bg)}
@@ -169,8 +169,17 @@ body:has(#login-section:not([hidden])) #status[aria-busy=false]{position:absolut
 .course-dialog dl{margin:0;display:grid;grid-template-columns:1fr;gap:0}.course-dialog dl>div{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--hair);font-size:14px;line-height:1.4}.course-dialog dt{color:var(--t3)}.course-dialog dd{margin:0;overflow-wrap:anywhere}.course-detail-note{font-size:13px;background:var(--warn-bg);color:var(--warn-fg);border-radius:999px;padding:6px 12px}
 .tt-skeleton{padding:0}.skeleton-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.skeleton-block{height:112px;background:rgba(255,255,255,.05);border-radius:10px}.skeleton-bar{display:none}
 @keyframes spin{to{transform:rotate(360deg)}}
+/* Stage two motion: data is rendered immediately; these affect presentation only. */
+.x-ind{transition:transform 320ms var(--ez)}
+button,.x-tbtn,.x-link{transition:transform 160ms var(--ez)}
+button:not(:disabled):active,.x-tbtn:active,.x-link:active{transform:scale(.96)}
+.x-tab{transition:color 320ms var(--ez),transform 160ms var(--ez)}
+.x-panes{position:relative;overflow-x:clip}
+.x-panes>.view-leaving{position:absolute;inset:0 0 auto;padding:inherit;pointer-events:none}
+.exam-list,#results>.table-wrap{animation:content-appear 140ms var(--ez)}
+@keyframes content-appear{from{opacity:0}to{opacity:1}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.x-glass,.course-dialog,.table-wrap,.exam-card{background:rgba(28,24,22,.92)}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}button:not(:disabled):active,.x-tbtn:active,.x-link:active,.x-press:active{transform:none}}
 .preview-note{font-size:12px;color:var(--t3);margin:8px 12px 14px}
 
 /* Unredesigned pages keep their previous geometry; only the surface palette changes. */
@@ -224,3 +233,68 @@ body:has(#login-section[hidden]):has(:is(#tab-classrooms,#tab-exams)[aria-select
 .tt-length-12{grid-row-end:span 12}.tt-offset-12{grid-row-start:12}
 .tt-length-13{grid-row-end:span 13}.tt-offset-13{grid-row-start:13}
 .tt-length-14{grid-row-end:span 14}.tt-offset-14{grid-row-start:14}
+
+/* Hark 5.3: three full-width week pages. Translation is animated by WAAPI, not inline CSS. */
+.tt-pager{overflow:hidden;touch-action:pan-y;-webkit-user-select:none;user-select:none;cursor:grab}
+.tt-pager-track{display:flex;align-items:flex-start;transform:translateX(-100%);will-change:transform}
+.tt-pager-page{flex:0 0 100%;min-width:0}
+.tt-pager-page:not(.tt-pager-current){height:0;overflow:visible;pointer-events:none}
+.tt-pager-dragging,.tt-pager[data-pager-moving]{cursor:grabbing}
+
+/* Hark stage two sheets. Entry/exit and detent timing live in timetable-panels.mjs. */
+html.tt-modal-open{overflow:hidden}
+.tt-panel-host{position:fixed;inset:0;margin:0;border:0;padding:0;width:100%;height:100dvh;max-width:none;max-height:none;overflow:hidden;background:none;color:var(--t1)}
+.tt-panel-host::backdrop{background:none;backdrop-filter:none}
+.tt-panel-scrim{position:absolute;inset:0;background:rgba(0,0,0,.45);touch-action:none}
+.is-course-panel .tt-panel-scrim{background:rgba(0,0,0,.25)}
+.tt-panel-sheet{position:absolute;box-sizing:border-box;color:var(--t1);will-change:transform}
+.tt-week-sheet{left:0;right:0;bottom:0;margin:0 auto;max-width:560px;max-height:calc(100dvh - 16px);overflow-y:auto;overscroll-behavior:contain;border-bottom:0;border-radius:28px 28px 0 0;padding:10px 20px 30px}
+.tt-sheet-handle{display:block;flex:none;width:36px;height:5px;border-radius:999px;background:rgba(255,255,255,.22);margin:0 auto 4px}
+.tt-week-heading{display:flex;align-items:flex-start;gap:10px}
+.tt-week-heading h2{flex:1;font-size:19px;font-weight:600;margin:10px 0;line-height:1.35}
+.tt-sheet-close{display:grid;place-items:center;min-width:44px;width:44px;height:44px;padding:0;border:0;background:none;color:var(--t1);font-size:24px}
+.tt-week-sub{font-size:13px;color:var(--t3);margin:-6px 0 14px}
+.tt-week-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:4px 0 18px}
+.tt-week-chip{position:relative;min-width:0;min-height:56px;border:1px solid transparent;border-radius:999px;background:rgba(255,255,255,.04);color:var(--t1);font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;padding:4px 2px}
+.tt-week-chip b{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+.tt-week-chip small{font-size:12px;color:var(--t3);font-variant-numeric:tabular-nums}
+.tt-week-chip[aria-pressed=true]{background:rgba(244,241,236,.9);color:#14110F}
+.tt-week-chip[aria-pressed=true] small{color:rgba(20,17,15,.7)}
+.tt-week-badge{position:absolute;top:-7px;left:50%;transform:translateX(-50%);font-size:12px;line-height:16px;padding:0 6px;border-radius:999px;background:#2A2420;color:#E6C590;border:1px solid rgba(230,197,144,.35);white-space:nowrap}
+.tt-week-chip.is-current:not([aria-pressed=true]){border-color:rgba(230,197,144,.35)}
+.tt-course-sheet{left:8px;right:8px;bottom:8px;margin:0 auto;max-width:560px;height:32dvh;display:flex;flex-direction:column;overflow:hidden;border-radius:24px}
+.tt-course-sheet.is-expanded{height:50dvh}
+.tt-course-top{flex:0 0 auto;padding:0 16px;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+.tt-detail-handle{display:flex;justify-content:center;align-items:flex-start;width:100%;height:44px;min-height:44px;margin-bottom:-24px;border:0;background:none;padding:8px 0 0;cursor:grab;border-radius:999px}
+.tt-detail-handle .tt-sheet-handle{margin:0}
+.tt-course-heading{position:relative;z-index:1;display:flex;align-items:center;gap:10px;min-height:44px}
+.tt-course-heading h2{flex:1;min-width:0;margin:0;font-size:17px;font-weight:600;line-height:1.35}
+.tt-course-dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--tt-sheet-hue)}
+.tt-course-close{display:grid;place-items:center;width:44px;min-width:44px;height:44px;margin-right:-6px;border:0;background:none;padding:0;cursor:pointer;flex:none;border-radius:999px;color:var(--t1)}
+.tt-course-close span{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.10);font-size:18px;line-height:1}
+.tt-course-body{flex:1 1 auto;min-height:0;overflow:hidden;padding:0 16px 16px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:none}
+.tt-course-sheet.is-expanded .tt-course-body{overflow-y:auto;touch-action:pan-y}
+.tt-course-grid{margin:8px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+.tt-course-grid div{min-width:0}.tt-course-grid .is-wide{grid-column:1/-1}
+.tt-course-grid dt{font-size:12px;color:var(--t3);margin:0 0 2px}
+.tt-course-grid dd{margin:0;font-size:14px;color:var(--t1);line-height:1.4;overflow-wrap:anywhere}
+.tt-course-sheet:not(.is-expanded) .tt-course-more{display:none}
+.tt-course-separator{height:1px;background:var(--hair);margin:16px 0 14px}
+.tt-course-label,.tt-course-section h3{font-size:12px;font-weight:400;color:var(--t3);margin:0 0 6px}
+.tt-course-value{font-size:14px;color:var(--t1);margin:0;line-height:1.4}
+.tt-course-warning{display:inline-block;background:rgba(211,165,94,.16);color:#E6C590;border-radius:999px;padding:6px 12px;font-size:13px;margin:12px 0 0}
+.tt-course-section{margin-top:14px}
+.tt-course-slot{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);margin-top:6px}
+.tt-course-slot div{flex:1;min-width:0;font-size:14px;line-height:1.4;color:var(--t1)}
+.tt-course-slot small{display:block;font-size:12px;color:var(--t3);font-variant-numeric:tabular-nums}
+.tt-course-slot.is-current{background:var(--tt-sheet-fill);border-color:var(--tt-sheet-edge)}
+.tt-course-tag{flex:none;font-size:12px;line-height:18px;padding:0 8px;border-radius:999px;background:rgba(244,241,236,.9);color:#14110F}
+.tt-sheet-color-0{--tt-sheet-hue:#B57F69;--tt-sheet-fill:rgba(181,127,105,.2);--tt-sheet-edge:rgba(181,127,105,.38)}
+.tt-sheet-color-1{--tt-sheet-hue:#A8936A;--tt-sheet-fill:rgba(168,147,106,.2);--tt-sheet-edge:rgba(168,147,106,.38)}
+.tt-sheet-color-2{--tt-sheet-hue:#6F8CA8;--tt-sheet-fill:rgba(111,140,168,.2);--tt-sheet-edge:rgba(111,140,168,.38)}
+.tt-sheet-color-3{--tt-sheet-hue:#7A9A80;--tt-sheet-fill:rgba(122,154,128,.2);--tt-sheet-edge:rgba(122,154,128,.38)}
+.tt-sheet-color-4{--tt-sheet-hue:#9483A3;--tt-sheet-fill:rgba(148,131,163,.2);--tt-sheet-edge:rgba(148,131,163,.38)}
+.tt-sheet-color-5{--tt-sheet-hue:#84909A;--tt-sheet-fill:rgba(132,144,154,.2);--tt-sheet-edge:rgba(132,144,154,.38)}
+.tt-sheet-color-6{--tt-sheet-hue:#B08D5A;--tt-sheet-fill:rgba(176,141,90,.2);--tt-sheet-edge:rgba(176,141,90,.38)}
+.tt-sheet-color-7{--tt-sheet-hue:#67958F;--tt-sheet-fill:rgba(103,149,143,.2);--tt-sheet-edge:rgba(103,149,143,.38)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.tt-panel-sheet{background:rgba(28,24,22,.92)}}

@@ -127,7 +127,24 @@ export function timetableHtml(data,config,week){const parts=timetableParts(data,
 
 export function createTimetable({api,onAuthRequired}){
   const $=id=>document.getElementById(id);
-  let config,data,week=1,identity='',generation=0,controller,busy=false,stale=false,detail,detailTrigger;
+  let config,data,week=1,identity='',generation=0,controller,busy=false,stale=false,progressValue=0,progressAnimation;
+  const motionPreference=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const reduced=()=>motionPreference?.matches;
+  motionPreference?.addEventListener('change',event=>{if(event.matches&&['running','paused'].includes(progressAnimation?.playState))progressAnimation.finish();});
+  const panels=createTimetablePanels({weekDates,termWeeks,shortLocation,coursePalette,onWeekSelect:next=>changeWeek(next)});
+  const pager=createWeekPager({viewport:$('timetable-results'),renderPage:next=>timetableParts(data,config,next).grid,onCommit:next=>{week=next;render();}});
+  function updateProgress(value,max){
+    const progress=$('week-progress'),fill=$('week-progress-fill'),fraction=max?value/max:0;
+    progress.setAttribute('aria-valuenow',String(value));progress.setAttribute('aria-valuemax',String(max||1));
+    progress.setAttribute('aria-valuetext',config?`第 ${value} 周，共 ${max} 周`:'尚未连接学校');
+    if(fraction===progressValue)return;
+    if(fill.animate){
+      const width=fill.parentElement.clientWidth,start=width?fill.getBoundingClientRect().width/width:progressValue;
+      progressAnimation?.cancel();
+      progressAnimation=fill.animate([{transform:`scaleX(${start})`},{transform:`scaleX(${fraction})`}],{duration:reduced()?0:360,easing:'cubic-bezier(.32,.72,0,1)',fill:'forwards'});
+    }
+    progressValue=fraction;
+  }
   const stamp=value=>new Date(value).toLocaleString('zh-CN',{hour12:false});
   const shortStamp=value=>new Intl.DateTimeFormat('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(value));
   function controls(){
@@ -137,32 +154,36 @@ export function createTimetable({api,onAuthRequired}){
     $('timetable-refresh').setAttribute('aria-busy',String(busy));
     $('timetable-results').setAttribute('aria-busy',String(busy));
     $('week').disabled=!config;
+    $('week-picker').disabled=!config;
     $('week-prev').disabled=!config||week<=1;
     $('week-next').disabled=!config||week>=termWeeks(config);
     $('week-current').disabled=!config;
     $('week').value=String(week);
     $('week-label').textContent=config?`第 ${week} 周 ▾`:'教学周';
     $('week-range').textContent=config?`${md(weekDates(config,week)[0])}–${md(weekDates(config,week)[6])}`:'';
-    $('week-progress').max=config?termWeeks(config):1;
-    $('week-progress').value=config?week:0;
+    $('week-picker').setAttribute('aria-label',config?`第 ${week} 周，${md(weekDates(config,week)[0])}至${md(weekDates(config,week)[6])}，选择教学周`:'选择教学周');
+    updateProgress(config?week:0,config?termWeeks(config):1);
   }
   function render(){
     controls();
     if(!config){$('timetable-results').innerHTML='<div class="x-empty">连接学校后，即可查看个人课程表。</div>';$('timetable-arrangements').innerHTML='';$('timetable-summary').textContent='';return;}
     const term=(data?.termLabel||'当前学期').replace('学年',' ');
     $('timetable-summary').textContent=`${term}${data?` · ${stale?'旧结果 · ':''}${shortStamp(data.checkedAt)} 更新`:''}`;
-    if(data){const parts=timetableParts(data,config,week);$('timetable-results').innerHTML=parts.grid;$('timetable-arrangements').innerHTML=parts.arrangements;}
+    if(data){
+      const parts=timetableParts(data,config,week);pager.set({week,maxWeek:termWeeks(config)});$('timetable-arrangements').innerHTML=parts.arrangements;
+      if(!reduced())$('timetable-arrangements').animate?.([{opacity:0},{opacity:1}],{duration:140,easing:'cubic-bezier(.32,.72,0,1)'});
+    }
     else{$('timetable-results').innerHTML=busy?'<div class="tt-skeleton" aria-hidden="true"><div class="skeleton-grid">'+'<div class="skeleton-block"></div>'.repeat(15)+'</div></div>':'<div class="x-empty">尚未取得课程表。</div>';$('timetable-arrangements').innerHTML='';}
     $('timetable-updated').textContent=data?`${stale?'上次读取':'读取时间'} ${stamp(data.checkedAt)}${stale?' · 尚未更新成功':''}`:'';
   }
   function cancel(){
+    pager.cancel();panels.closeAll({immediate:true});
     if(!busy)return;
     generation++;controller?.abort();busy=false;stale=Boolean(data);
     $('timetable-status').textContent='读取已停止';render();
   }
   function reset(){
-    if(detail?.open)detail.close();
-    if(detail)detail.innerHTML='';
+    pager.clear();panels.closeAll({immediate:true});
     generation++;controller?.abort();busy=false;data=null;config=null;identity='';stale=false;
     $('timetable-status').textContent='';$('timetable-error').hidden=true;$('timetable-updated').textContent='';render();
   }
@@ -189,27 +210,346 @@ export function createTimetable({api,onAuthRequired}){
       if(['AUTH_REQUIRED','AUTH_EXPIRED'].includes(e.code))onAuthRequired();
     }finally{if(id===generation){busy=false;render();}}
   }
-  function changeWeek(next){week=next;render();}
+  function changeWeek(next){
+    if(!config)return;
+    if(data)return pager.goTo(next);
+    week=Math.min(Math.max(1,next),termWeeks(config));render();
+  }
   function openDetail(event){
     const target=event.target.closest('[data-course]');
     if(!target||!data)return;
     const course=data.courses[Number(target.dataset.course)];
     if(!course)return;
-    if(!detail){
-      detail=document.createElement('dialog');detail.className='course-dialog';detail.setAttribute('aria-labelledby','course-detail-title');
-      detail.addEventListener('click',event=>{if(event.target.closest('[data-close-detail]')||event.target===detail)detail.close();});
-      detail.addEventListener('close',()=>{detail.innerHTML='';if(detailTrigger?.isConnected)detailTrigger.focus();});
-      document.body.append(detail);
-    }
-    detailTrigger=target;detail.innerHTML=courseDetailHtml(course);detail.showModal();
+    panels.openCourse({course,data,config,week,trigger:target});
   }
   $('timetable-results').addEventListener('click',openDetail);
   $('timetable-arrangements').addEventListener('click',openDetail);
   $('week').addEventListener('change',()=>changeWeek(Number($('week').value)));
+  $('week-picker').addEventListener('click',()=>{if(config)panels.openWeeks({config,week,trigger:$('week-picker')});});
   $('week-prev').addEventListener('click',()=>changeWeek(week-1));
   $('week-next').addEventListener('click',()=>changeWeek(week+1));
   $('week-current').addEventListener('click',()=>changeWeek(config.week));
   $('timetable-refresh').addEventListener('click',()=>load(true));
   reset();
   return {configure,load,cancel,reset,setConnected,isBusy:()=>busy,completedAt:()=>data?.checkedAt};
+}
+
+
+// Stage two: week pager (no additional static URL required).
+const easing='cubic-bezier(.32,.72,0,1)';
+const translate=offset=>`translateX(calc(-100% + ${offset}px))`;
+
+// Owns only the three rendered week pages, never the school request or account state.
+export function createWeekPager({viewport,renderPage,onCommit}){
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let week=1,maxWeek=1,track=null,drag=null,paint=null,motion=null,revision=0,suppressClick=false;
+
+  function rebuild(center=week){
+    viewport.innerHTML=`<div class="tt-pager-track">${[center-1,center,center+1].map(value=>{
+      const current=value===center;
+      const content=value>=1&&value<=maxWeek?renderPage(value):'';
+      return `<div class="tt-pager-page${current?' tt-pager-current':''}" data-pager-week="${value}"${current?'':' inert aria-hidden="true"'}>${content}</div>`;
+    }).join('')}</div>`;
+    track=viewport.querySelector('.tt-pager-track');
+  }
+  function releaseDrag(){
+    const old=drag;drag=null;
+    viewport.classList.remove('tt-pager-dragging');
+    if(old&&viewport.hasPointerCapture(old.id))viewport.releasePointerCapture(old.id);
+    paint?.cancel();paint=null;
+  }
+  function stop(){
+    revision++;
+    releaseDrag();
+    const old=motion;motion=null;
+    old?.animation.cancel();old?.resolve(false);
+    viewport.removeAttribute('data-pager-moving');
+    if(old?.previewed)rebuild();
+  }
+  function cancel(){stop();}
+  function clear(){
+    stop();track=null;viewport.innerHTML='';viewport.classList.remove('tt-pager');
+  }
+  function set(value){
+    stop();
+    maxWeek=Math.max(1,Math.trunc(value.maxWeek));
+    week=Math.min(maxWeek,Math.max(1,Math.trunc(value.week)));
+    viewport.classList.add('tt-pager');
+    rebuild();
+  }
+  function paintDrag(offset){
+    if(reduced.matches)return;
+    const frames=[{transform:translate(offset)},{transform:translate(offset)}];
+    if(!paint){paint=track.animate(frames,{duration:1,fill:'both'});paint.pause();paint.currentTime=0;}
+    else paint.effect.setKeyframes(frames);
+  }
+  function finish(current){
+    if(motion!==current||current.revision!==revision)return;
+    motion=null;current.animation.cancel();
+    viewport.removeAttribute('data-pager-moving');
+    const changed=current.target!==week;
+    week=current.target;
+    rebuild();
+    if(changed)onCommit(week);
+    current.resolve(changed);
+  }
+  function move(next,offset=0){
+    if(!track||!Number.isFinite(next))return Promise.resolve(false);
+    stop();
+    const target=Math.min(maxWeek,Math.max(1,Math.trunc(next))),distance=target-week;
+    if(!distance&&!offset)return Promise.resolve(false);
+    if(reduced.matches){
+      const changed=target!==week;week=target;rebuild();
+      if(changed)onCommit(week);
+      return Promise.resolve(changed);
+    }
+    const previewed=Math.abs(distance)>1;
+    if(previewed)rebuild(target);
+    const frames=previewed?[{opacity:0},{opacity:1}]:[
+      {transform:translate(offset)},
+      {transform:`translateX(${distance>0?-200:distance<0?0:-100}%)`},
+    ];
+    const animation=track.animate(frames,{duration:previewed?140:360,easing,fill:'forwards'});
+    viewport.setAttribute('data-pager-moving','true');
+    return new Promise(resolve=>{
+      const current={animation,target,previewed,resolve,revision};motion=current;
+      animation.finished.then(()=>finish(current),()=>{
+        if(motion===current){motion=null;viewport.removeAttribute('data-pager-moving');resolve(false);}
+      });
+    });
+  }
+  function down(event){
+    if(event.isPrimary===false||(event.pointerType==='mouse'&&event.button!==0)||!track)return;
+    stop();suppressClick=false;
+    drag={id:event.pointerId,x:event.clientX,y:event.clientY,lastX:event.clientX,lastTime:event.timeStamp,velocity:0,moves:0,offset:0,width:viewport.clientWidth,locked:false};
+  }
+  function pointerMove(event){
+    if(!drag||drag.id!==event.pointerId)return;
+    const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
+    if(!drag.locked){
+      if(Math.abs(dx)>Math.abs(dy)+8){
+        drag.locked=true;suppressClick=true;viewport.classList.add('tt-pager-dragging');
+        try{viewport.setPointerCapture(event.pointerId);}catch{}
+      }else if(Math.abs(dy)>Math.abs(dx)+8){releaseDrag();return;}
+      else return;
+    }
+    if(event.cancelable)event.preventDefault();
+    const elapsed=event.timeStamp-drag.lastTime;
+    if(elapsed>0){
+      const velocity=(event.clientX-drag.lastX)/elapsed;
+      drag.velocity=drag.moves?drag.velocity*.4+.6*velocity:velocity;drag.moves++;
+    }
+    drag.lastX=event.clientX;drag.lastTime=event.timeStamp;
+    drag.offset=((week===1&&dx>0)||(week===maxWeek&&dx<0))?dx*.35:dx;
+    paintDrag(drag.offset);
+  }
+  function up(event){
+    if(!drag||drag.id!==event.pointerId)return;
+    const last=drag;
+    if(!last.locked){releaseDrag();return;}
+    // A held finger is no longer a fast swipe, even if its last move was quick.
+    const velocity=event.timeStamp-last.lastTime<=100?last.velocity:0;
+    let next=week;
+    if(last.offset<-last.width*.25||velocity<-.4)next++;
+    else if(last.offset>last.width*.25||velocity>.4)next--;
+    move(next,last.offset);
+  }
+  function pointerCancel(event){if(drag?.id===event.pointerId)cancel();}
+  function click(event){
+    if(suppressClick&&event.detail!==0){suppressClick=false;event.preventDefault();event.stopImmediatePropagation();}
+  }
+  function reduceChanged(){
+    if(!reduced.matches)return;
+    if(motion)finish(motion);
+    else if(drag)cancel();
+  }
+  const listeners=[['pointerdown',down],['pointermove',pointerMove],['pointerup',up],['pointercancel',pointerCancel],['lostpointercapture',pointerCancel]];
+  for(const [name,listener] of listeners)viewport.addEventListener(name,listener);
+  viewport.addEventListener('click',click,true);
+  reduced.addEventListener('change',reduceChanged);
+  return {set,goTo:next=>move(next),cancel,clear,destroy(){
+    cancel();for(const [name,listener] of listeners)viewport.removeEventListener(name,listener);
+    viewport.removeEventListener('click',click,true);reduced.removeEventListener('change',reduceChanged);
+  }};
+}
+
+// Stage two: week picker and two-height course details.
+const DAYS=['星期一','星期二','星期三','星期四','星期五','星期六','星期日'];
+const START=['08:00','08:50','10:00','10:50','13:30','14:20','15:30','16:20','18:00','18:50'];
+const END=['08:45','09:35','10:45','11:35','14:15','15:05','16:15','17:05','18:45','19:35'];
+const EASE='cubic-bezier(.32,.72,0,1)';
+
+export function courseTime(course){
+  const periods=[...new Set((Array.isArray(course.periods)?course.periods:[]).filter(n=>Number.isInteger(n)&&n>=1&&n<=12))].sort((a,b)=>a-b);
+  const spans=[];
+  for(const n of periods){const last=spans.at(-1);if(last&&n===last[1]+1)last[1]=n;else spans.push([n,n]);}
+  const fallback=spans.length?`第${spans.map(([a,b])=>a===b?a:`${a}–${b}`).join('、')}节`:'节次未明确';
+  const clock=spans.map(([a,b])=>START[a-1]&&END[b-1]?`${START[a-1]}–${END[b-1]}`:'时间待核实').join(' / ')||'时间待核实';
+  return {label:`${DAYS[course.weekday-1]||'星期未明确'} ${course.periodText||fallback}`,clock};
+}
+
+export function remainingCourseWeeks(courses,name,week){
+  const same=courses.filter(course=>course.name===name);
+  if(!same.length||same.some(course=>!Array.isArray(course.weeks)||!course.weeks.length||course.weeks.some(n=>!Number.isInteger(n)||n<1)))return null;
+  const weeks=[...new Set(same.flatMap(course=>course.weeks))];
+  return {remaining:weeks.filter(n=>n>week).length,last:Math.max(...weeks)};
+}
+
+export function createTimetablePanels({weekDates,termWeeks,shortLocation,coursePalette,onWeekSelect}){
+  let host,scrim,sheet,trigger,kind='',expanded=false,generation=0,drag=null,dragAnimation,scrimDragAnimation,suppressClickUntil=0;
+  const animations=new Set();
+  const motion=globalThis.matchMedia('(prefers-reduced-motion: reduce)');
+  const reduced=()=>motion.matches;
+  const fallbackFocus=()=>document.getElementById('week-picker')||document.getElementById('week-current')||document.getElementById('tab-timetable');
+
+  function animate(element,frames,duration){
+    const animation=element.animate(frames,{duration:reduced()?0:duration,easing:EASE,fill:'both'});
+    animations.add(animation);
+    animation.finished.then(()=>animations.delete(animation),()=>animations.delete(animation));
+    return animation;
+  }
+  function cancelAnimations(){for(const animation of animations)animation.cancel();animations.clear();}
+  function stopDrag(){
+    drag=null;dragAnimation?.cancel();scrimDragAnimation?.cancel();dragAnimation=null;scrimDragAnimation=null;
+    sheet?.classList.remove('is-dragging');
+  }
+  function ensureHost(){
+    if(host)return;
+    host=document.createElement('dialog');host.className='tt-panel-host';host.setAttribute('aria-modal','true');
+    document.body.append(host);
+    host.addEventListener('cancel',event=>{event.preventDefault();closeAll();});
+    host.addEventListener('click',event=>{
+      if(Date.now()<suppressClickUntil)return;
+      if(event.target===host||event.target.closest('[data-close-panel]')){closeAll();return;}
+      const weekButton=event.target.closest('[data-pick-week]');
+      if(weekButton){
+        const next=Number(weekButton.dataset.pickWeek),intent=generation+1;
+        closeAll().then(closed=>{if(closed&&generation===intent)onWeekSelect(next);});
+      }else if(event.target.closest('[data-detail-handle]')||(kind==='course'&&event.target.closest('.tt-course-top')))setDetent(!expanded);
+    });
+    host.addEventListener('pointerdown',pointerDown);
+    host.addEventListener('pointermove',pointerMove,{passive:false});
+    host.addEventListener('pointerup',event=>pointerEnd(event,false));
+    host.addEventListener('pointercancel',event=>pointerEnd(event,true));
+    host.addEventListener('wheel',event=>{
+      if(kind!=='course')return;
+      if(!expanded){event.preventDefault();if(event.deltaY>4)setDetent(true);}
+      else if(!event.target.closest('.tt-course-body'))event.preventDefault();
+    },{passive:false});
+  }
+  function begin(type,html,newTrigger){
+    closeAll({immediate:true});ensureHost();
+    generation++;kind=type;trigger=newTrigger;expanded=false;
+    host.classList.toggle('is-course-panel',type==='course');
+    host.setAttribute('aria-labelledby',type==='course'?'tt-course-title':'tt-week-title');
+    host.innerHTML=`<div class="tt-panel-scrim" data-close-panel></div>${html}`;
+    scrim=host.querySelector('.tt-panel-scrim');sheet=host.querySelector('.tt-panel-sheet');
+    host.showModal();document.documentElement.classList.add('tt-modal-open');
+    const duration=type==='week'?360:320;
+    const entry=animate(sheet,[{transform:'translateY(calc(100% + 16px))',opacity:0},{transform:'translateY(0)',opacity:1}],duration);
+    const shade=animate(scrim,[{opacity:0},{opacity:1}],duration);
+    Promise.all([entry.finished,shade.finished]).then(()=>{entry.cancel();shade.cancel();},()=>{});
+  }
+  function closeAll({immediate=false}={}){
+    const id=++generation;
+    const fromTransform=sheet?getComputedStyle(sheet).transform:'none';
+    let exit,shade;
+    stopDrag();cancelAnimations();
+    if(!host?.open)return Promise.resolve(false);
+    const finish=()=>{
+      if(id!==generation)return false;
+      exit?.cancel();shade?.cancel();
+      host.close();host.innerHTML='';kind='';sheet=null;scrim=null;
+      document.documentElement.classList.remove('tt-modal-open');
+      const focus=trigger?.isConnected?trigger:fallbackFocus();trigger=null;
+      focus?.focus({preventScroll:true});
+      return true;
+    };
+    if(immediate||reduced())return Promise.resolve(finish());
+    const duration=kind==='week'?360:320;
+    exit=animate(sheet,[{transform:fromTransform,opacity:1},{transform:'translateY(calc(100% + 16px))',opacity:0}],duration);
+    shade=animate(scrim,[{opacity:1},{opacity:0}],duration);
+    return Promise.all([exit.finished,shade.finished]).then(finish,()=>false);
+  }
+  function openWeeks({config,week,trigger:newTrigger}){
+    const total=termWeeks(config);
+    const chips=Array.from({length:total},(_,i)=>{
+      const w=i+1,start=md(weekDates(config,w)[0]),current=w===config.week;
+      return `<button type="button" class="tt-week-chip${current?' is-current':''}" data-pick-week="${w}" aria-pressed="${w===week}" aria-label="第${w}周，${esc(start)}开始${current?'，本周':''}"><b>${w}</b><small>${esc(start)}</small>${current?'<span class="tt-week-badge">本周</span>':''}</button>`;
+    }).join('');
+    begin('week',`<section class="tt-panel-sheet tt-week-sheet x-glass"><div class="tt-sheet-handle" aria-hidden="true"></div><div class="tt-week-heading"><h2 id="tt-week-title">选择教学周</h2><button type="button" class="tt-sheet-close" data-close-panel aria-label="关闭选周面板">×</button></div><p class="tt-week-sub">共 ${total} 周 · 点选查看对应课程</p><div class="tt-week-grid">${chips}</div></section>`,newTrigger);
+    host.querySelector(`[data-pick-week="${week}"]`)?.focus({preventScroll:true});
+  }
+  function openCourse({course,data,config,week,trigger:newTrigger}){
+    const time=courseTime(course),palette=coursePalette(data.courses),color=palette.get(String(course.name||''))||0;
+    const same=data.courses.filter(item=>item.name===course.name&&Array.isArray(item.weeks)&&item.weeks.includes(week)).sort((a,b)=>(a.weekday||8)-(b.weekday||8)||(a.periods?.[0]||13)-(b.periods?.[0]||13));
+    const slots=same.map(item=>{
+      const itemTime=courseTime(item),current=item===course;
+      return `<div class="tt-course-slot${current?' is-current':''}"${current?' aria-current="true"':''}><div>${esc(itemTime.label)}<small>${esc(itemTime.clock)} · ${esc(shortLocation(item.location))}</small></div>${current?'<span class="tt-course-tag">当前</span>':''}</div>`;
+    }).join('');
+    const remaining=remainingCourseWeeks(data.courses,course.name,week);
+    begin('course',`<section class="tt-panel-sheet tt-course-sheet tt-sheet-color-${color} x-glass"><div class="tt-course-top"><button type="button" class="tt-detail-handle" data-detail-handle aria-label="展开详情" aria-expanded="false"><span class="tt-sheet-handle" aria-hidden="true"></span></button><div class="tt-course-heading"><span class="tt-course-dot" aria-hidden="true"></span><h2 id="tt-course-title">${esc(course.name)}</h2><button type="button" class="tt-course-close" data-close-panel aria-label="关闭课程详情"><span>×</span></button></div></div><div class="tt-course-body" tabindex="-1" role="region" aria-label="课程详情内容"><dl class="tt-course-grid"><div><dt>时间</dt><dd>${esc(time.label)}<br>${esc(time.clock)}</dd></div><div><dt>周次</dt><dd>${esc(course.weekText||'周次未明确')}</dd></div><div class="is-wide"><dt>地点</dt><dd>${esc(course.location||'地点未安排')}</dd></div></dl><div class="tt-course-more"><div class="tt-course-separator"></div><p class="tt-course-label">老师</p><p class="tt-course-value">${esc(course.teacher||'教师未注明')}</p>${course.adjusted?'<p class="tt-course-warning">本课程有调课，以学校通知为准</p>':''}${course.tentative?'<p class="tt-course-warning">待筛选课程，请核对学校安排</p>':''}<section class="tt-course-section"><h3>${week===config.week?'本周这门课':`第 ${week} 周这门课`}${same.length?` · ${same.length} 次`:''}</h3>${slots||'<p class="tt-course-value">暂无可核对的当周记录。</p>'}</section>${remaining?`<section class="tt-course-section"><h3>剩余</h3><p class="tt-course-value">还有 ${remaining.remaining} 周，第 ${remaining.last} 周结课</p></section>`:''}</div></div></section>`,newTrigger);
+    host.querySelector('[aria-label="关闭课程详情"]').focus({preventScroll:true});
+  }
+  function setDetent(full,{fromHeight,fromOffset=0}={}){
+    if(kind!=='course'||!host.open)return;
+    const before=fromHeight??sheet.getBoundingClientRect().height;
+    stopDrag();cancelAnimations();expanded=full;
+    sheet.classList.toggle('is-expanded',full);
+    if(!full)sheet.querySelector('.tt-course-body').scrollTop=0;
+    const handle=sheet.querySelector('[data-detail-handle]');
+    handle.setAttribute('aria-expanded',String(full));handle.setAttribute('aria-label',full?'收起详情':'展开详情');
+    sheet.querySelector('.tt-course-body').tabIndex=full?0:-1;
+    const target=sheet.getBoundingClientRect().height;
+    if(!reduced()){
+      const resize=animate(sheet,[{height:`${before}px`,transform:`translateY(${fromOffset}px)`},{height:`${target}px`,transform:'translateY(0)'}],320);
+      resize.finished.then(()=>resize.cancel(),()=>{});
+    }
+  }
+  function pointerDown(event){
+    if(kind!=='course'||!host.open||event.isPrimary===false||(event.pointerType!=='touch'&&event.button!==0))return;
+    if(!event.target.closest('.tt-course-sheet'))return;
+    const button=event.target.closest('button');if(button&&!button.hasAttribute('data-detail-handle'))return;
+    // The expanded body keeps native scrolling; use the header/handle to change height.
+    if(expanded&&!event.target.closest('.tt-course-top'))return;
+    drag={id:event.pointerId,x:event.clientX,y:event.clientY,lastY:event.clientY,lastTime:event.timeStamp,velocity:0,dy:0,locked:false,full:expanded,startHeight:sheet.getBoundingClientRect().height};
+  }
+  function pointerMove(event){
+    if(!drag||drag.id!==event.pointerId)return;
+    const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
+    if(!drag.locked){
+      if(Math.abs(dx)>Math.abs(dy)+8){drag=null;return;}
+      if(Math.abs(dy)<=Math.abs(dx)+8)return;
+      drag.locked=true;cancelAnimations();sheet.classList.add('is-dragging');sheet.setPointerCapture(event.pointerId);
+    }
+    event.preventDefault();
+    const delta=event.timeStamp-drag.lastTime;
+    if(delta>0)drag.velocity=.4*drag.velocity+.6*(event.clientY-drag.lastY)/delta;
+    drag.lastY=event.clientY;drag.lastTime=event.timeStamp;drag.dy=dy;
+    const viewport=host.getBoundingClientRect().height,low=viewport*.32,high=viewport*.5;
+    const requested=drag.startHeight-dy,height=Math.min(high,Math.max(low,requested));
+    const offset=requested<low?low-requested:requested>high?-(requested-high)*.35:0;
+    const frame={height:`${height}px`,transform:`translateY(${offset}px)`},frames=[frame,frame];
+    if(!dragAnimation){dragAnimation=sheet.animate(frames,{duration:1,fill:'both'});dragAnimation.pause();}
+    else dragAnimation.effect.setKeyframes(frames);
+    const opacity=offset>0?Math.max(0,1-offset/low):1;
+    if(!scrimDragAnimation){scrimDragAnimation=scrim.animate([{opacity},{opacity}],{duration:1,fill:'both'});scrimDragAnimation.pause();}
+    else scrimDragAnimation.effect.setKeyframes([{opacity},{opacity}]);
+  }
+  function pointerEnd(event,cancelled){
+    if(!drag||drag.id!==event.pointerId)return;
+    const state=drag;
+    if(!state.locked){drag=null;return;}
+    const height=sheet.getBoundingClientRect().height,transform=getComputedStyle(sheet).transform;
+    const offset=transform==='none'?0:new DOMMatrixReadOnly(transform).m42;
+    const velocity=event.timeStamp-state.lastTime>100?0:state.velocity;
+    suppressClickUntil=Date.now()+200;
+    if(cancelled){setDetent(state.full,{fromHeight:height,fromOffset:offset});return;}
+    if(!state.full&&(state.dy>60||(state.dy>0&&velocity>.5))){closeAll();return;}
+    const viewport=host.getBoundingClientRect().height;
+    const full=state.full&&state.dy>0?false:(state.startHeight-state.dy-velocity*200)>viewport*.41;
+    setDetent(full,{fromHeight:height,fromOffset:offset});
+  }
+  motion.addEventListener('change',()=>{if(motion.matches)for(const animation of animations)animation.finish();});
+  return {openWeeks,openCourse,closeAll};
 }

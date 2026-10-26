@@ -10,6 +10,25 @@ let configGeneration=0,configController;
 const timetable=createTimetable({api,onAuthRequired:requireConnection});
 const exams=createExams({api,onAuthRequired:requireConnection});
 const views=['classrooms','timetable','exams'];
+let viewMotion=[];
+const viewMotionPreference=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+viewMotionPreference?.addEventListener('change',event=>{if(event.matches)clearViewMotion();});
+function clearViewMotion(){
+  for(const {animation,panel} of viewMotion){animation.cancel();panel.classList.remove('view-leaving');panel.removeAttribute('aria-hidden');panel.inert=false;panel.hidden=!config?.connected||panel.id!==`${activeView}-panel`;}
+  viewMotion=[];
+}
+function animateView(previous,view,direction){
+  const incoming=$(`${view}-panel`),outgoing=$(`${previous}-panel`);
+  if(incoming.hidden||!incoming.animate||viewMotionPreference?.matches)return;
+  const options={duration:320,easing:'cubic-bezier(.32,.72,0,1)'};
+  const entry=incoming.animate([{opacity:0,transform:`translateX(${direction*48}px)`},{opacity:1,transform:'translateX(0)'}],options);
+  entry.finished.catch(()=>{});
+  viewMotion.push({animation:entry,panel:incoming});
+  outgoing.hidden=false;outgoing.classList.add('view-leaving');outgoing.setAttribute('aria-hidden','true');outgoing.inert=true;
+  const exit=outgoing.animate([{opacity:1,transform:'translateX(0)'},{opacity:0,transform:`translateX(${-direction*48}px)`}],options);
+  viewMotion.push({animation:exit,panel:outgoing});
+  exit.finished.then(()=>{if(activeView===view)clearViewMotion();},()=>{});
+}
 const accountBook=createAccountBook();let bookGeneration=0;
 const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const stamp=iso=>new Date(iso).toLocaleString('zh-CN',{hour12:false});
@@ -31,6 +50,7 @@ function stopRooms(){
   $('refresh').disabled=!config?.connected;$('refresh').textContent='刷新空教室';$('cancel').hidden=true;
 }
 function requireConnection(){
+  clearViewMotion();
   cancelInit();
   config={...config,connected:false};stopRooms();timetable.setConnected(false);exams.setConnected(false);
   $('login-section').hidden=false;$('status').textContent='学校登录已过期，请重新连接';
@@ -42,6 +62,7 @@ function requireConnection(){
 }
 function selectView(view){
   if(activeView===view)return;
+  clearViewMotion();const previous=activeView,direction=views.indexOf(view)>views.indexOf(previous)?1:-1;
   if(view!=='classrooms')stopRooms();
   if(view!=='timetable')timetable.cancel();
   if(view!=='exams')exams.cancel();
@@ -52,6 +73,7 @@ function selectView(view){
     $(`tab-${name}`).tabIndex=name===view?0:-1;
   }
   if(config?.connected){if(view==='timetable')timetable.load();else if(view==='exams')exams.load();else if(!lastComplete)refresh();}
+  animateView(previous,view,direction);
 }
 function accountNotice(message){$('account-notice').textContent=message;$('account-notice').hidden=!message;}
 function syncAccountChips(){document.querySelectorAll('[data-account]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.account===$('saved-account').value)));}
@@ -90,6 +112,7 @@ function render(){
   $('results').innerHTML=`<div class="table-wrap"><table><colgroup><col class="room-col">${'<col>'.repeat(12)}</colgroup><thead><tr><th rowspan="2">教室</th><th colspan="4">上午</th><th colspan="4">下午</th><th colspan="4">晚上</th></tr><tr>${Array.from({length:12},(_,i)=>`<th>${i+1}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 function setConfig(value,selectedDate){
+  clearViewMotion();
   $('status').setAttribute('aria-busy','false');
   config=value;$('login-section').hidden=Boolean(value.connected);$('workspace').hidden=!value.connected;
   for(const view of views)$(`${view}-panel`).hidden=view!==activeView||!value.connected;
@@ -148,7 +171,7 @@ async function refresh(){
   }
 }
 $('login-form').addEventListener('submit',async e=>{
-  e.preventDefault();cancelInit();config={...config,connected:false};stopRooms();timetable.reset();exams.reset();
+  e.preventDefault();clearViewMotion();cancelInit();config={...config,connected:false};stopRooms();timetable.reset();exams.reset();
   for(const id of ['date','building','reconnect','disconnect'])$(id).disabled=true;
   error('');resetPasswordVisibility();$('login-button').disabled=true;$('login-button').textContent='正在连接…';$('status').setAttribute('aria-busy','true');$('status').textContent='正在连接学校，请稍候…';
   const credentials={account:$('account').value.trim(),vpnPassword:$('vpn-password').value,jwPassword:$('jw-password').value},remember=$('remember-account').checked;$('vpn-password').value='';$('jw-password').value='';$('saved-account').value='';$('forget-account').disabled=true;
@@ -211,7 +234,7 @@ for(const id of ['date','building'])$(id).addEventListener('change',()=>{control
 document.querySelectorAll('[data-min]').forEach(button=>button.addEventListener('click',()=>{minimum=Number(button.dataset.min);document.querySelectorAll('[data-min]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));render();}));
 $('reconnect').addEventListener('click',()=>{$('login-section').hidden=false;showAccounts();$('login-section').scrollIntoView({block:'start',behavior:'smooth'});});
 $('disconnect').addEventListener('click',async()=>{
-  cancelInit();const previous=config;config={...config,connected:false};stopRooms();timetable.reset();exams.reset();
+  clearViewMotion();cancelInit();const previous=config;config={...config,connected:false};stopRooms();timetable.reset();exams.reset();
   for(const id of ['date','building','login-button','reconnect','disconnect'])$(id).disabled=true;
   try{await api('/api/disconnect',{});localStorage.removeItem(storageKey);periods={};lastComplete=null;await init();}
   catch(e){
@@ -222,7 +245,7 @@ $('disconnect').addEventListener('click',async()=>{
 });
 for(const view of views){
   const tab=$(`tab-${view}`);
-  tab.addEventListener('click',()=>selectView(view));
+  tab.addEventListener('click',()=>{selectView(view);tab.focus({preventScroll:true});});
   tab.addEventListener('keydown',event=>{
     if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
     event.preventDefault();const next=event.key==='Home'?views[0]:event.key==='End'?views.at(-1):views[(views.indexOf(view)+(event.key==='ArrowRight'?1:-1)+views.length)%views.length];

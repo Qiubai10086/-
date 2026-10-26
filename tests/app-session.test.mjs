@@ -11,9 +11,14 @@ async function app(){
   const elements=new Map(),storage=new Map(),calls=[],events={},timetable={current:null,
     reset(){this.current=null;},configure(value){this.current=value;},cancel(){},setConnected(){},load(){},isBusy(){return false;},completedAt(){}};
   const exams={...timetable};
+  const media={matches:false,addEventListener(name,callback){this[name]=callback;}};
   function element(id){
-    if(!elements.has(id))elements.set(id,{value:'',textContent:'',innerHTML:'',disabled:false,hidden:true,checked:false,selectedOptions:[],handlers:{},
-      addEventListener(name,callback){this.handlers[name]=callback;},replaceChildren(){},setAttribute(){},focus(){},scrollIntoView(){}});
+    if(!elements.has(id)){
+      const classes=new Set();
+      elements.set(id,{id,value:'',textContent:'',innerHTML:'',disabled:false,hidden:true,checked:false,selectedOptions:[],handlers:{},
+        classList:{add:name=>classes.add(name),remove:name=>classes.delete(name),contains:name=>classes.has(name)},
+        addEventListener(name,callback){this.handlers[name]=callback;},replaceChildren(){},setAttribute(){},removeAttribute(){},focus(){},scrollIntoView(){}});
+    }
     return elements.get(id);
   }
   class QueryError extends Error{constructor(message,code){super(message);this.code=code;}}
@@ -23,12 +28,12 @@ async function app(){
     document:{hidden:false,getElementById:element,createElement:()=>({}),querySelectorAll:()=>[],addEventListener:(name,cb)=>events[name]=cb},
     localStorage:{getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)},
     createAccountBook:()=>({list:async()=>[]}),createTimetable:()=>timetable,createExams:()=>exams,
-    QueryError,roomRows:()=>[],roomLabel:value=>value,readJson:async response=>response.json(),
+    QueryError,roomRows:()=>[],roomLabel:value=>value,readJson:async response=>response.json(),matchMedia:()=>media,
     fetch:async(path,options)=>{calls.push({path,options});return {json:async()=>harness.response(path,options)};},
     Option:function(text,value){this.text=text;this.value=value;},AbortController,AbortSignal,crypto,performance,setInterval,clearInterval,setTimeout,clearTimeout,console,
   });
   await vm.runInContext(source,context);
-  return {...harness,element,timetable,exams,context,calls,events,setResponse:callback=>harness.response=callback,day};
+  return {...harness,element,timetable,exams,context,calls,events,media,setResponse:callback=>harness.response=callback,day};
 }
 
 test('a late config response cannot overwrite a newly connected account',async()=>{
@@ -80,5 +85,46 @@ test('three tabs load only the selected personal view and keyboard navigation wr
   state.element('tab-exams').handlers.keydown({key:'ArrowRight',preventDefault(){}});
   assert.equal(state.element('classrooms-panel').hidden,false);
   state.element('tab-classrooms').handlers.keydown({key:'End',preventDefault(){}});
+  assert.equal(state.element('exams-panel').hidden,false);
+});
+
+test('starting another login removes the outgoing animated personal panel immediately',async()=>{
+  const state=await app();let connect;
+  state.setResponse(async path=>path==='/api/config'?configuration('account-A'):path==='/api/connect'?new Promise(resolve=>connect=resolve):state.day);
+  await vm.runInContext('init()',state.context);
+  const animations=[];
+  for(const name of ['classrooms','timetable'])state.element(`${name}-panel`).animate=()=>{
+    let reject;const animation={finished:new Promise((resolve,fail)=>reject=fail),cancel(){this.cancelled=true;reject(new Error('cancelled'));}};
+    animations.push(animation);return animation;
+  };
+  state.element('tab-timetable').handlers.click();
+  assert.equal(state.element('classrooms-panel').classList.contains('view-leaving'),true);
+  state.element('account').value='account-B';state.element('vpn-password').value='synthetic';state.element('jw-password').value='synthetic';
+  const pending=state.element('login-form').handlers.submit({preventDefault(){}});
+  assert.equal(state.element('classrooms-panel').classList.contains('view-leaving'),false);
+  assert.equal(state.element('classrooms-panel').hidden,true);
+  assert.equal(animations.every(animation=>animation.cancelled),true);
+  await new Promise(resolve=>setImmediate(resolve));
+  connect(configuration('account-B'));await pending;
+  assert.equal(state.timetable.current.account,'account-B');
+});
+
+test('enabling reduced motion removes a running tab exit and skips the next transition',async()=>{
+  const state=await app();
+  state.setResponse(async path=>path==='/api/config'?configuration('account-A'):state.day);
+  await vm.runInContext('init()',state.context);
+  const animations=[];
+  for(const name of ['classrooms','timetable','exams'])state.element(`${name}-panel`).animate=()=>{
+    let reject;const animation={finished:new Promise((resolve,fail)=>reject=fail),cancel(){this.cancelled=true;reject(new Error('cancelled'));}};
+    animations.push(animation);return animation;
+  };
+  state.element('tab-timetable').handlers.click();
+  assert.equal(state.element('classrooms-panel').classList.contains('view-leaving'),true);
+  state.media.matches=true;state.media.change({matches:true});
+  assert.equal(state.element('classrooms-panel').hidden,true);
+  assert.equal(state.element('timetable-panel').hidden,false);
+  assert.equal(animations.every(animation=>animation.cancelled),true);
+  state.element('tab-exams').handlers.click();
+  assert.equal(animations.length,2);
   assert.equal(state.element('exams-panel').hidden,false);
 });
