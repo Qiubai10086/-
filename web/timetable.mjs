@@ -2,6 +2,18 @@ const dayNames=['周一','周二','周三','周四','周五','周六','周日'];
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dayMs=86400000;
 const dateValue=value=>Date.parse(`${value}T00:00:00Z`);
+const md=value=>value.slice(5).split('-').map(Number).join('/');
+const gridRow=period=>period+1+(period>4?1:0)+(period>8?1:0);
+// Only confirmed start times are shown; periods 11 and 12 have none.
+const starts=['08:00','08:50','10:00','10:50','13:30','14:20','15:30','16:20','18:00','18:50'];
+const colorNames=['铁路旅客运输','铁路站场与枢纽','交通运输自动控制原理','交通运输系统规划','习近平新时代中国特色社会主义思想概论','科技论文写作与文献检索','铁路货物运输','集装箱运输与多式联运'];
+const shortNames=new Map([
+  ['习近平新时代中国特色社会主义思想概论','习近平思想概论'],
+  ['交通运输自动控制原理','自动控制原理'],
+  ['科技论文写作与文献检索','科技论文写作'],
+  ['集装箱运输与多式联运','集装箱多式联运'],
+  ['交通运输系统规划','运输系统规划'],
+]);
 
 export function weekDates(config,week){
   const monday=dateValue(config.schoolDate)+(7*(week-config.week)-config.weekday+1)*dayMs;
@@ -22,7 +34,7 @@ export function weekCourses(data,week){
   return {placed,unplaced};
 }
 
-// Put overlapping lessons in one visible stack so neither can cover the other.
+// Preserve each overlapping lesson's own start/end; the subgrid places simultaneous lessons side by side.
 export function lessonGroups(courses){
   const groups=[];
   for(let weekday=1;weekday<=7;weekday++){
@@ -31,40 +43,45 @@ export function lessonGroups(courses){
       const periods=[...new Set(course.periods)].sort((a,b)=>a-b);
       for(let i=0;i<periods.length;i++){
         const start=periods[i];let end=start;
-        while(periods[i+1]===end+1)end=periods[++i];
+        while(periods[i+1]===end+1&&end!==4&&end!==8)end=periods[++i];
         spans.push({start,end,course});
       }
     }
     spans.sort((a,b)=>a.start-b.start||a.end-b.end);
     let current;
     for(const span of spans){
-      if(!current||span.start>current.end){current={weekday,start:span.start,end:span.end,courses:[span.course]};groups.push(current);}
-      else{current.end=Math.max(current.end,span.end);if(!current.courses.includes(span.course))current.courses.push(span.course);}
+      if(!current||span.start>current.end){current={weekday,start:span.start,end:span.end,courses:[span.course],spans:[span]};groups.push(current);}
+      else{current.end=Math.max(current.end,span.end);current.spans.push(span);if(!current.courses.includes(span.course))current.courses.push(span.course);}
     }
   }
   return groups;
 }
 
-// Use the whole term, not the selected week, so colors survive week changes.
+// Known courses use the supplied palette. Unknown colors depend only on that name,
+// so adding a different course cannot shift an existing identity's color.
 export function coursePalette(courses){
-  const colors=new Map(),used=new Set();
-  for(const name of [...new Set(courses.map(c=>String(c.name||'')))].sort()){
-    let hash=0;for(const char of name)hash=(Math.imul(hash,31)+char.codePointAt(0))>>>0;
-    let color=hash%8;
-    if(used.size<8)while(used.has(color))color=(color+1)%8;
-    used.add(color);colors.set(name,color);
-  }
-  return colors;
+  return new Map(courses.map(course=>{
+    const name=String(course.name||'');let color=colorNames.indexOf(name);
+    if(color<0){let hash=0;for(const char of name)hash=(Math.imul(hash,31)+char.codePointAt(0))>>>0;color=hash%colorNames.length;}
+    return [name,color];
+  }));
+}
+
+export function shortCourseName(value){
+  const name=String(value||'');
+  if(shortNames.has(name))return shortNames.get(name);
+  if(Array.from(name).length<=7)return name;
+  return Array.from(name.split('与')[0]||name).slice(0,7).join('');
 }
 
 export function shortLocation(value){
-  return String(value||'地点待定').replace(/^本部\s*/,'').replace(/(知行|思源)楼[-－\s]*/g,'$1 ').replace(/[-－]?智慧教室/g,'').trim();
+  return String(value||'地点待定').replace(/^本部\s*/,'').replace(/(知行|思源)楼[-－\s]*/g,'$1').replace(/[-－]?智慧教室/g,'').trim();
 }
 
-function courseCard(course,index,palette,showDay=false){
-  const flags=[course.adjusted?'<small class="tt-badge" title="有调课记录">调课</small>':'',course.tentative?'<small class="tt-badge">待筛选</small>':''].join('');
+function courseCard(course,index,palette,classes=''){
   const time=`${dayNames[course.weekday-1]||'星期未明确'} · ${course.periodText||'节次未明确'}`;
-  return `<button type="button" class="tt-course tt-color-${palette.get(String(course.name||''))}${course.tentative?' tt-tentative':''}" data-course="${index}" aria-haspopup="dialog" aria-label="${esc(`${course.name}，${time}，${course.location||'地点待定'}，查看详情`)}"><strong>${esc(course.name)}</strong>${showDay?`<span class="tt-period">${esc(time)}</span>`:''}<span class="tt-location">${esc(shortLocation(course.location))}</span>${flags?`<span class="tt-flags">${flags}</span>`:''}</button>`;
+  const flags=[course.adjusted?'有调课记录':'',course.tentative?'待筛选课程':''].filter(Boolean).join('，');
+  return `<button type="button" class="x-c tt-color-${palette.get(String(course.name||''))} ${classes}" data-course="${index}" aria-haspopup="dialog" aria-label="${esc(`${course.name}，${time}，${course.location||'地点待定'}${flags?'，'+flags:''}，查看详情`)}"><span class="n">${esc(shortCourseName(course.name))}</span><span class="r">${esc(shortLocation(course.location))}</span></button>`;
 }
 
 export function courseDetailHtml(course){
@@ -73,39 +90,56 @@ export function courseDetailHtml(course){
   return `<div class="course-dialog-heading"><h2 id="course-detail-title">${esc(course.name)}</h2><button type="button" data-close-detail aria-label="关闭课程详情">关闭</button></div><dl>${rows.map(([label,value])=>`<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>${flags.map(flag=>`<p class="course-detail-note">${esc(flag)}</p>`).join('')}`;
 }
 
-export function timetableHtml(data,config,week){
+export function timetableParts(data,config,week){
   const dates=weekDates(config,week),{placed,unplaced}=weekCourses(data,week),palette=coursePalette(data.courses);
-  const card=(course,showDay=false)=>courseCard(course,data.courses.indexOf(course),palette,showDay);
-  const headers=dayNames.slice(0,5).map((name,i)=>`<div class="tt-heading tt-day-${i+1}${dates[i]===config.schoolDate?' tt-today':''}"><span>${name.slice(1)}</span><small>${dates[i].slice(5).replace('-','/')}</small></div>`).join('');
-  const slots=Array.from({length:12},(_,i)=>`<div class="tt-time tt-start-${i+1}">${i+1}</div>${dayNames.slice(0,5).map((_,j)=>`<div aria-hidden="true" class="tt-slot tt-day-${j+1} tt-start-${i+1}"></div>`).join('')}`).join('');
-  const lessons=lessonGroups(placed.filter(c=>c.weekday<=5)).map(g=>`<div class="tt-lessons tt-day-${g.weekday} tt-start-${g.start} tt-length-${g.end-g.start+1}"><span class="sr-only">${dayNames[g.weekday-1]}，第${g.start}至${g.end}节</span>${g.courses.length>1?'<small class="tt-conflict">时间重叠</small>':''}${g.courses.map(c=>card(c,g.courses.length>1)).join('')}</div>`).join('');
-  const empty=!placed.length?`<p class="empty">${unplaced.length?'本周没有能准确放入格子的课程，请查看下方待核对安排。':'本周没有固定节次的课程。'}</p>`:'';
-  const weekend=placed.filter(c=>c.weekday>5);
-  const weekends=`<section class="tt-weekend"><h3>周末安排</h3>${weekend.length?`<div class="tt-weekend-days">${[6,7].map(day=>`<div><h4>${dayNames[day-1]} <span>${dates[day-1].slice(5).replace('-','/')}</span></h4>${weekend.filter(c=>c.weekday===day).sort((a,b)=>a.periods[0]-b.periods[0]).map(c=>card(c,true)).join('')||'<p class="tt-day-empty">暂无课程</p>'}</div>`).join('')}</div>`:'<p class="tt-day-empty">本周末没有固定节次的课程</p>'}</section>`;
-  const unresolved=unplaced.length?`<section class="tt-extra"><h3>时间待核对</h3><p class="help">以下课程请按学校原文核对时间。</p><div class="tt-unplaced">${unplaced.map(c=>card(c,true)).join('')}</div></section>`:'';
-  const extra=data.extraCourses.length?`<section class="tt-extra"><h3>学期其他安排</h3><p class="help">实践、实验及其他安排按学校原文列出，请留意各自周次。</p><ul>${data.extraCourses.map(c=>`<li><strong>${esc(c.kind)}</strong> · ${esc(c.text)}</li>`).join('')}</ul></section>`:'';
-  return `${empty}<div class="tt-schedule" role="region" aria-label="第${week}周，周一至周五课程表"><div class="tt-grid"><div class="tt-corner">节次</div>${headers}${slots}${lessons}</div></div>${weekends}${unresolved}${extra}`;
+  const weekdays=placed.filter(c=>c.weekday<=5);
+  const headers=dayNames.slice(0,5).map((name,i)=>`<div class="x-dh tt-day-${i+1}${dates[i]===config.schoolDate?' today':''}"><b>${name.slice(1)}</b><small>${dates[i]===config.schoolDate?'今天':md(dates[i])}</small></div>`).join('');
+  const slots=Array.from({length:12},(_,i)=>`<div class="x-p tt-start-${i+1}"><b>${i+1}</b>${starts[i]?`<small>${starts[i]}</small>`:''}</div>`).join('');
+  const lessons=lessonGroups(weekdays).map(group=>{
+    const size=gridRow(group.end)-gridRow(group.start)+1;
+    return `<div class="tt-lessons tt-day-${group.weekday} tt-start-${group.start} tt-length-${size}">${group.spans.map(span=>courseCard(span.course,data.courses.indexOf(span.course),palette,`tt-offset-${gridRow(span.start)-gridRow(group.start)+1} tt-length-${gridRow(span.end)-gridRow(span.start)+1}`)).join('')}</div>`;
+  }).join('');
+  const noWeekdays=!weekdays.length;
+  const empty=noWeekdays?`<div class="x-empty">${placed.length?'本周工作日没有课程安排':unplaced.length?'本周没有能准确放入格子的课程，请查看下方待核对安排。':'本周没有课程安排'}</div>`:'';
+  const grid=`<div class="tt-schedule x-page" role="region" aria-label="第${week}周，周一至周五课程表"><div class="x-grid${noWeekdays?' x-grid-empty':''}"><div class="tt-corner"></div>${headers}${noWeekdays?'':`${slots}<div class="x-band tt-lunch">午休</div><div class="x-band tt-evening">晚间</div>${lessons}`}</div>${empty}</div>`;
+  const weekend=placed.filter(c=>c.weekday>5).sort((a,b)=>a.weekday-b.weekday||a.periods[0]-b.periods[0]);
+  const weekends=weekend.length?`<section class="x-glass x-card x-sec tt-weekend"><h3>周末安排</h3>${weekend.map(course=>`<button type="button" class="x-li x-wkd" data-course="${data.courses.indexOf(course)}" aria-haspopup="dialog">${esc(course.name)} · ${esc(course.periodText||'节次未明确')} · ${esc(shortLocation(course.location))}<small>${dayNames[course.weekday-1]} ${md(dates[course.weekday-1])}${dates[course.weekday-1]===config.schoolDate?' · 今天':''}</small></button>`).join('')}</section>`:'';
+  const unplacedRows=unplaced.map(course=>`<button type="button" class="x-li x-wkd" data-course="${data.courses.indexOf(course)}" aria-haspopup="dialog">${esc(course.name)}<small>时间待核对 · ${esc([course.weekText,course.periodText,course.location].filter(Boolean).join(' · ')||'学校未明确时间')}</small></button>`).join('');
+  const extraRows=data.extraCourses.map(course=>`<div class="x-li">${esc(course.kind)} · ${esc(course.text)}</div>`).join('');
+  const extras=unplacedRows||extraRows?`<section class="x-glass x-card x-sec tt-extra"><h3>学期其他安排</h3>${unplacedRows}${extraRows}</section>`:'';
+  return {grid,arrangements:weekends+extras};
 }
+
+export function timetableHtml(data,config,week){const parts=timetableParts(data,config,week);return parts.grid+parts.arrangements;}
 
 export function createTimetable({api,onAuthRequired}){
   const $=id=>document.getElementById(id);
   let config,data,week=1,identity='',generation=0,controller,busy=false,stale=false,detail,detailTrigger;
   const stamp=value=>new Date(value).toLocaleString('zh-CN',{hour12:false});
+  const shortStamp=value=>new Intl.DateTimeFormat('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(value));
   function controls(){
     $('timetable-refresh').disabled=busy||!config?.connected;
-    $('timetable-refresh').textContent=busy?'读取中…':'刷新';
+    $('timetable-refresh').innerHTML='<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg>';
+    $('timetable-refresh').setAttribute('aria-label',busy?'正在读取课程表':'刷新课程表');
+    $('timetable-refresh').setAttribute('aria-busy',String(busy));
+    $('timetable-results').setAttribute('aria-busy',String(busy));
     $('week').disabled=!config;
     $('week-prev').disabled=!config||week<=1;
     $('week-next').disabled=!config||week>=termWeeks(config);
     $('week-current').disabled=!config;
     $('week').value=String(week);
+    $('week-label').textContent=config?`第 ${week} 周 ▾`:'教学周';
+    $('week-range').textContent=config?`${md(weekDates(config,week)[0])}–${md(weekDates(config,week)[6])}`:'';
+    $('week-progress').max=config?termWeeks(config):1;
+    $('week-progress').value=config?week:0;
   }
   function render(){
     controls();
-    if(!config){$('timetable-results').innerHTML='<p class="empty">连接学校后，即可查看个人课程表。</p>';$('timetable-summary').textContent='';return;}
-    const dates=weekDates(config,week);
-    $('timetable-summary').textContent=`${data?.termLabel||'当前学期'} · ${dates[0].slice(5).replace('-','/')} — ${dates[6].slice(5).replace('-','/')}`;
-    $('timetable-results').innerHTML=data?timetableHtml(data,config,week):'<p class="empty">尚未取得课程表。</p>';
+    if(!config){$('timetable-results').innerHTML='<div class="x-empty">连接学校后，即可查看个人课程表。</div>';$('timetable-arrangements').innerHTML='';$('timetable-summary').textContent='';return;}
+    const term=(data?.termLabel||'当前学期').replace('学年',' ');
+    $('timetable-summary').textContent=`${term}${data?` · ${stale?'旧结果 · ':''}${shortStamp(data.checkedAt)} 更新`:''}`;
+    if(data){const parts=timetableParts(data,config,week);$('timetable-results').innerHTML=parts.grid;$('timetable-arrangements').innerHTML=parts.arrangements;}
+    else{$('timetable-results').innerHTML=busy?'<div class="tt-skeleton" aria-hidden="true"><div class="skeleton-grid">'+'<div class="skeleton-block"></div>'.repeat(15)+'</div></div>':'<div class="x-empty">尚未取得课程表。</div>';$('timetable-arrangements').innerHTML='';}
     $('timetable-updated').textContent=data?`${stale?'上次读取':'读取时间'} ${stamp(data.checkedAt)}${stale?' · 尚未更新成功':''}`:'';
   }
   function cancel(){
@@ -143,7 +177,7 @@ export function createTimetable({api,onAuthRequired}){
     }finally{if(id===generation){busy=false;render();}}
   }
   function changeWeek(next){week=next;render();}
-  $('timetable-results').addEventListener('click',event=>{
+  function openDetail(event){
     const target=event.target.closest('[data-course]');
     if(!target||!data)return;
     const course=data.courses[Number(target.dataset.course)];
@@ -155,7 +189,9 @@ export function createTimetable({api,onAuthRequired}){
       document.body.append(detail);
     }
     detailTrigger=target;detail.innerHTML=courseDetailHtml(course);detail.showModal();
-  });
+  }
+  $('timetable-results').addEventListener('click',openDetail);
+  $('timetable-arrangements').addEventListener('click',openDetail);
   $('week').addEventListener('change',()=>changeWeek(Number($('week').value)));
   $('week-prev').addEventListener('click',()=>changeWeek(week-1));
   $('week-next').addEventListener('click',()=>changeWeek(week+1));

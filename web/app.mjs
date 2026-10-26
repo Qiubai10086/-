@@ -22,7 +22,7 @@ async function api(path,body,signal,timeout=45000){
   try{return await readJson(await fetch(path,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'same-origin',cache:'no-store',signal:combined}));}
   catch(error){if(timer.aborted)throw new QueryError('请求超时，请检查连接后重试','TIMEOUT');if(error instanceof TypeError)throw new QueryError('无法连接网站，请检查网络','NETWORK');throw error;}
 }
-function error(message){$('error').textContent=message;$('error').hidden=!message;}
+function error(message){const inLogin=!$('login-section').hidden;for(const id of ['error','login-error']){$(id).textContent=message;$(id).hidden=!message||(id==='login-error'?!inLogin:inLogin);}}
 function roomError(message){$('room-error').textContent=message;$('room-error').hidden=!message;}
 function cancelInit(){configGeneration++;configController?.abort();configController=null;}
 function stopRooms(){
@@ -34,6 +34,10 @@ function requireConnection(){
   cancelInit();
   config={...config,connected:false};stopRooms();timetable.setConnected(false);exams.setConnected(false);
   $('login-section').hidden=false;$('status').textContent='学校登录已过期，请重新连接';
+  error('学校登录已过期，请重新连接');
+  $('workspace').hidden=true;
+  for(const view of views)$(`${view}-panel`).hidden=true;
+  $('status').setAttribute('aria-busy','false');
   for(const name of ['date','building','refresh'])$(name).disabled=true;
 }
 function selectView(view){
@@ -43,23 +47,27 @@ function selectView(view){
   if(view!=='exams')exams.cancel();
   activeView=view;
   for(const name of views){
-    $(`${name}-panel`).hidden=name!==view;
+    $(`${name}-panel`).hidden=name!==view||!config?.connected;
     $(`tab-${name}`).setAttribute('aria-selected',String(name===view));
     $(`tab-${name}`).tabIndex=name===view?0:-1;
   }
   if(config?.connected){if(view==='timetable')timetable.load();else if(view==='exams')exams.load();else if(!lastComplete)refresh();}
 }
 function accountNotice(message){$('account-notice').textContent=message;$('account-notice').hidden=!message;}
-function clearLoginFields(){bookGeneration++;for(const id of ['account','vpn-password','jw-password'])$(id).value='';$('remember-account').checked=false;$('saved-account').value='';$('forget-account').disabled=true;}
+function syncAccountChips(){document.querySelectorAll('[data-account]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.account===$('saved-account').value)));}
+function resetPasswordVisibility(){document.querySelectorAll('[data-password]').forEach(button=>{const input=$(button.dataset.password);input.type='password';button.setAttribute('aria-pressed','false');button.setAttribute('aria-label',`显示${input.id==='vpn-password'?' VPN 密码':'教务密码'}`);});}
+function clearLoginFields(){bookGeneration++;resetPasswordVisibility();for(const id of ['account','vpn-password','jw-password'])$(id).value='';$('remember-account').checked=false;$('saved-account').value='';syncAccountChips();$('forget-account').disabled=true;}
 async function showAccounts(selected=''){
   try{
     const accounts=await accountBook.list();
     $('saved-accounts').hidden=accounts.length===0;
     $('saved-account').replaceChildren(new Option('请选择学号',''),...accounts.map(account=>new Option(account,account)));
     $('saved-account').value=accounts.includes(selected)?selected:'';
+    $('saved-account-chips').innerHTML=accounts.map(account=>`<button type="button" class="x-chip" data-account="${esc(account)}" aria-pressed="${account===$('saved-account').value}">尾号 ${esc(account.slice(-4))}</button>`).join('');
+    $('account-delete-list').innerHTML=accounts.map(account=>`<div class="x-row"><span>尾号 ${esc(account.slice(-4))}</span><button class="x-tbtn x-dgr" type="button" data-forget="${esc(account)}" aria-label="删除尾号 ${esc(account.slice(-4))} 的账号">删除</button></div>`).join('');
     $('forget-account').disabled=!$('saved-account').value;
     $('book-note').textContent=accounts.length?'选择已保存的学号，即可填入两套密码。':'首次填写后，可勾选记住；登录成功才会保存。';
-  }catch(e){$('book-note').textContent=e.message;$('remember-account').checked=false;$('remember-account').disabled=true;}
+  }catch(e){$('book-note').textContent=e.message;$('book-note').className='x-help';$('remember-account').checked=false;$('remember-account').disabled=true;}
 }
 function readCache(){try{return JSON.parse(localStorage.getItem(storageKey)||'{}');}catch{return {};}}
 function validSnapshot(value){return value&&Object.keys(value.periods||{}).length===12&&Array.from({length:12},(_,i)=>value.periods[i+1]).every(p=>p?.complete===true&&Array.isArray(p.rooms));}
@@ -82,7 +90,9 @@ function render(){
   $('results').innerHTML=`<div class="table-wrap"><table><colgroup><col class="room-col">${'<col>'.repeat(12)}</colgroup><thead><tr><th rowspan="2">教室</th><th colspan="4">上午</th><th colspan="4">下午</th><th colspan="4">晚上</th></tr><tr>${Array.from({length:12},(_,i)=>`<th>${i+1}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 function setConfig(value,selectedDate){
+  $('status').setAttribute('aria-busy','false');
   config=value;$('login-section').hidden=Boolean(value.connected);$('workspace').hidden=!value.connected;
+  for(const view of views)$(`${view}-panel`).hidden=view!==activeView||!value.connected;
   $('account-actions').hidden=!value.connected;
   if(!value.connected){stopRooms();timetable.reset();exams.reset();$('status').textContent=value.message||'请先连接学校';return;}
   $('status').textContent='';error('');timetable.configure(value);exams.configure(value);
@@ -93,10 +103,11 @@ function setConfig(value,selectedDate){
   showCache();if(activeView==='classrooms')refresh();else if(activeView==='timetable')timetable.load(true);else exams.load(true);
 }
 async function init(selectedDate){
+  $('status').setAttribute('aria-busy','true');
   cancelInit();const id=configGeneration,request=new AbortController();configController=request;
   try{const value=await api('/api/config',undefined,request.signal);if(id===configGeneration)setConfig(value,selectedDate);}
   catch(e){if(id===configGeneration&&!request.signal.aborted){error(e.message);$('status').textContent='连接网站失败，请重新打开页面';}}
-  finally{if(id===configGeneration)configController=null;}
+  finally{if(id===configGeneration){configController=null;$('status').setAttribute('aria-busy','false');}}
 }
 async function refresh(){
   controller?.abort();const taskController=new AbortController();controller=taskController;const signal=taskController.signal,id=++generation;
@@ -139,8 +150,9 @@ async function refresh(){
 $('login-form').addEventListener('submit',async e=>{
   e.preventDefault();cancelInit();config={...config,connected:false};stopRooms();timetable.reset();exams.reset();
   for(const id of ['date','building','reconnect','disconnect'])$(id).disabled=true;
-  error('');$('login-button').disabled=true;$('status').textContent='正在连接学校，请稍候…';
+  error('');resetPasswordVisibility();$('login-button').disabled=true;$('login-button').textContent='正在连接…';$('status').setAttribute('aria-busy','true');$('status').textContent='正在连接学校，请稍候…';
   const credentials={account:$('account').value.trim(),vpnPassword:$('vpn-password').value,jwPassword:$('jw-password').value},remember=$('remember-account').checked;$('vpn-password').value='';$('jw-password').value='';$('saved-account').value='';$('forget-account').disabled=true;
+  syncAccountChips();
   try{
     const value=await api('/api/connect',credentials,undefined,150000);
     if(remember){
@@ -149,10 +161,12 @@ $('login-form').addEventListener('submit',async e=>{
     }else accountNotice('');
     setConfig(value);
   }catch(e){error(e.message);$('status').textContent='学校连接未完成';}
-  finally{credentials.account='';credentials.vpnPassword='';credentials.jwPassword='';$('login-button').disabled=false;$('reconnect').disabled=false;$('disconnect').disabled=false;}
+  finally{credentials.account='';credentials.vpnPassword='';credentials.jwPassword='';$('status').setAttribute('aria-busy','false');$('login-button').disabled=false;$('login-button').textContent='连接学校';$('reconnect').disabled=false;$('disconnect').disabled=false;}
 });
 $('saved-account').addEventListener('change',async()=>{
+  resetPasswordVisibility();
   const account=$('saved-account').value,id=++bookGeneration;
+  syncAccountChips();
   $('vpn-password').value='';$('jw-password').value='';$('forget-account').disabled=!account;
   if(!account){$('account').value='';$('remember-account').checked=false;return;}
   $('book-note').textContent='正在填入所选账号…';let value;
@@ -160,20 +174,36 @@ $('saved-account').addEventListener('change',async()=>{
     value=await accountBook.load(account);if(id!==bookGeneration)return;
     $('account').value=value.account;$('vpn-password').value=value.vpnPassword;$('jw-password').value=value.jwPassword;$('remember-account').checked=true;
     $('book-note').textContent='两套密码已填入，点击“连接学校”即可。';
-  }catch(e){if(id===bookGeneration)$('book-note').textContent=e.message;}
+  }catch(e){if(id===bookGeneration){$('book-note').textContent=e.message;$('book-note').className='x-help';}}
   finally{if(value){value.vpnPassword='';value.jwPassword='';}}
 });
+// Presentation controls reuse the existing account selector and login flow.
+$('saved-account-chips').addEventListener('click',event=>{
+  const button=event.target.closest('[data-account]');if(!button)return;
+  $('saved-account').value=button.dataset.account;$('saved-account').dispatchEvent(new Event('change',{bubbles:true}));
+});
+$('manage-accounts').addEventListener('click',()=>{
+  const open=$('account-management').hidden;$('account-management').hidden=!open;$('manage-accounts').setAttribute('aria-expanded',String(open));
+});
+document.querySelectorAll('[data-password]').forEach(button=>button.addEventListener('click',()=>{
+  const input=$(button.dataset.password),visible=input.type==='password';
+  input.type=visible?'text':'password';button.setAttribute('aria-pressed',String(visible));
+  button.setAttribute('aria-label',`${visible?'隐藏':'显示'}${input.id==='vpn-password'?' VPN 密码':'教务密码'}`);
+}));
+document.querySelectorAll('[data-dismiss]').forEach(button=>button.addEventListener('click',()=>$(button.dataset.dismiss).hidden=true));
 $('account').addEventListener('input',()=>{
   bookGeneration++;
-  if($('saved-account').value&&$('account').value!==$('saved-account').value){$('saved-account').value='';$('forget-account').disabled=true;$('vpn-password').value='';$('jw-password').value='';$('remember-account').checked=false;}
+  if($('saved-account').value&&$('account').value!==$('saved-account').value){$('saved-account').value='';syncAccountChips();$('forget-account').disabled=true;$('vpn-password').value='';$('jw-password').value='';$('remember-account').checked=false;}
 });
-$('forget-account').addEventListener('click',async()=>{
-  const account=$('saved-account').value;if(!account)return;bookGeneration++;
-  try{await accountBook.forget(account);clearLoginFields();await showAccounts();$('book-note').textContent='已从此浏览器删除该账号及两套密码。';accountNotice('');}catch(e){$('book-note').textContent=e.message;}
-});
+async function forgetAccount(account){
+  if(!account)return;bookGeneration++;
+  try{await accountBook.forget(account);clearLoginFields();await showAccounts();$('book-note').textContent='已从此浏览器删除该账号及两套密码。';accountNotice('');}catch(e){$('book-note').textContent=e.message;$('book-note').className='x-help';}
+}
+$('forget-account').addEventListener('click',()=>forgetAccount($('saved-account').value));
+$('account-delete-list').addEventListener('click',event=>{const button=event.target.closest('[data-forget]');if(button)forgetAccount(button.dataset.forget);});
 $('clear-accounts').addEventListener('click',async()=>{
   bookGeneration++;
-  try{await accountBook.clear();clearLoginFields();await showAccounts();$('book-note').textContent='已清空此浏览器的账号本。';accountNotice('');}catch(e){$('book-note').textContent=e.message;}
+  try{await accountBook.clear();clearLoginFields();await showAccounts();$('book-note').textContent='已清空此浏览器的账号本。';accountNotice('');}catch(e){$('book-note').textContent=e.message;$('book-note').className='x-help';}
 });
 $('filters').addEventListener('submit',e=>{e.preventDefault();refresh();});
 $('cancel').addEventListener('click',()=>controller?.abort());

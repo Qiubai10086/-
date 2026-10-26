@@ -50,3 +50,11 @@ Thumbs.db
 
 # Locally installed project skills
 /.codex/skills/
+
+# Explicitly reviewed design screenshots only
+!/docs/stage-1/*.jpg
+
+# Original local maintenance records; publish only portable stage documentation
+/docs/HARK_DESIGN_HANDOFF.md
+/docs/timetable-integration.md
+/docs/ui-redesign.md

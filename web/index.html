@@ -1,22 +1,24 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#245d45"><title>教室易视</title><link rel="stylesheet" href="/style.css"><link rel="icon" href="/icon.svg"><link rel="manifest" href="/manifest.webmanifest"></head>
-<body><main>
-<header class="app-header"><div><h1>教室易视</h1><p>沧州交通学院</p></div><div class="header-actions"><a href="/diagnostics">连接检测</a></div></header>
-<div class="page-tabs" role="tablist" aria-label="查询内容"><button id="tab-classrooms" type="button" role="tab" aria-selected="true" aria-controls="classrooms-panel">空教室</button><button id="tab-timetable" type="button" role="tab" aria-selected="false" aria-controls="timetable-panel" tabindex="-1">课程表</button><button id="tab-exams" type="button" role="tab" aria-selected="false" aria-controls="exams-panel" tabindex="-1">考试</button></div>
-<section id="login-section" class="panel" hidden>
-<h2>连接学校</h2><p id="account-notice" class="help" role="status" hidden></p><p class="help">学校登录状态会保留在此浏览器，有效时打开就能查询；过期后可选已保存的学号填入密码。无需额外访问码。</p>
-<div id="saved-accounts" hidden><label>已保存的学号<select id="saved-account"><option value="">请选择学号</option></select></label><div class="saved-actions"><button id="forget-account" type="button" disabled>删除选中账号</button><button id="clear-accounts" class="link" type="button">清空账号本</button></div></div>
-<p id="book-note" class="help" role="status"></p>
-<form id="login-form" autocomplete="off">
-<label>学校账号（学号）<input id="account" autocomplete="off" maxlength="200" required></label>
-<label>VPN 密码<input id="vpn-password" type="password" autocomplete="new-password" maxlength="200" required></label>
-<label>教务密码<input id="jw-password" type="password" autocomplete="new-password" maxlength="200" required></label>
-<label class="remember"><input id="remember-account" type="checkbox"><span>在此浏览器记住账号和两套密码</span></label>
-<p class="help">账号本仅加密保存在当前设备的当前浏览器，不云端同步。仅在自己的设备上勾选；能使用此浏览器的人也能选账号填入密码。登录时账号密码仍经 HTTPS 发送到本站，用于正常连接学校，服务器不保存密码。</p>
-<button id="login-button" class="primary" type="submit">连接学校</button></form></section>
-
-<p id="status" role="status" aria-live="polite">正在连接网站…</p><p id="error" class="error" role="alert" hidden></p>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0E0B09"><title>教室易视</title><link rel="stylesheet" href="/style.css"><link rel="icon" href="/icon.svg"><link rel="manifest" href="/manifest.webmanifest"></head>
+<body><div class="x-bgl" aria-hidden="true"><i class="a"></i><i class="b"></i><i class="c"></i></div><main>
+<header class="x-top"><span class="x-mark" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="#14110F"><path d="M12 3 3 8v2h18V8zM5 11h2v7H5zm4 0h2v7H9zm4 0h2v7h-2zm4 0h2v7h-2zM3 19h18v2H3z"/></svg></span><h1 class="x-brand">教室易视</h1><a class="x-tbtn" href="/diagnostics">连接检测</a></header>
+<div class="x-tabs x-glass" role="tablist" aria-label="查询内容"><span class="x-ind" aria-hidden="true"></span><button id="tab-classrooms" class="x-tab" type="button" role="tab" aria-selected="true" aria-controls="classrooms-panel">空教室</button><button id="tab-timetable" class="x-tab" type="button" role="tab" aria-selected="false" aria-controls="timetable-panel" tabindex="-1">课程表</button><button id="tab-exams" class="x-tab" type="button" role="tab" aria-selected="false" aria-controls="exams-panel" tabindex="-1">考试</button></div>
+<div class="x-panes">
+<section id="login-section" class="x-glass x-card x-login" hidden>
+<div class="feedback"><p id="login-error" class="error" role="alert" hidden></p><button class="x-tbtn" type="button" data-dismiss="login-error" aria-label="关闭登录提示">×</button></div>
+<div class="x-lhead"><span class="x-tile" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 12 4l9 5.5"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 20h18"/></svg></span><div><h2 class="x-h">连接学校</h2><p class="x-sub">连接后可查课程表、考试和空教室。</p></div></div>
+<div class="x-hr"></div><p id="account-notice" class="x-help" role="status" hidden></p>
+<div id="saved-accounts" hidden><div class="x-row"><span class="x-lab">已保存的账号</span><button id="manage-accounts" class="x-tbtn" type="button" aria-expanded="false" aria-controls="account-management">管理</button></div><div id="saved-account-chips" class="x-chips" role="group" aria-label="已保存的账号"></div><div id="account-management" class="x-account-management" hidden><label class="sr-only" for="saved-account">已保存的学号</label><select id="saved-account" hidden><option value="">请选择学号</option></select><div id="account-delete-list"></div><button id="forget-account" type="button" hidden disabled>删除选中账号</button><button id="clear-accounts" class="x-tbtn x-dgr" type="button">清空账号本</button></div></div>
+<p id="book-note" class="x-help sr-only" role="status"></p>
+<form id="login-form" autocomplete="off"><div class="x-group">
+<div class="x-fr"><label class="x-lab" for="account"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>学号</label><div class="x-inwrap"><input class="x-in" id="account" placeholder="输入学号" autocomplete="off" inputmode="numeric" maxlength="200" required></div></div>
+<div class="x-fr"><label class="x-lab" for="vpn-password"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6z"/></svg>VPN 密码</label><div class="x-inwrap"><input class="x-in" id="vpn-password" placeholder="输入 VPN 密码" type="password" autocomplete="new-password" maxlength="200" required><button class="x-eye" type="button" data-password="vpn-password" aria-label="显示 VPN 密码" aria-pressed="false"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="m3 3 18 18"/></svg></button></div></div>
+<div class="x-fr"><label class="x-lab" for="jw-password"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8m-3 3 2 2m0-4 2 2"/></svg>教务密码</label><div class="x-inwrap"><input class="x-in" id="jw-password" placeholder="输入教务密码" type="password" autocomplete="new-password" maxlength="200" required><button class="x-eye" type="button" data-password="jw-password" aria-label="显示教务密码" aria-pressed="false"><svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="m3 3 18 18"/></svg></button></div></div>
+</div><p class="x-help">VPN 密码和教务密码通常不同。</p>
+<label class="x-group x-swg"><span>在此浏览器记住学号和两套密码</span><span class="x-switch-hit"><input id="remember-account" type="checkbox" role="switch"><span class="x-sw" aria-hidden="true"></span></span></label>
+<button id="login-button" class="x-primary" type="submit">连接学校</button><details class="privacy-details"><summary class="x-link">账号和密码怎么保存 ›</summary><p class="x-help">账号本仅加密保存在当前设备的当前浏览器，不云端同步。仅在自己的设备上勾选；能使用此浏览器的人也能选账号填入密码。登录时账号密码仍经本站用于正常连接学校，服务器不保存密码。</p></details></form></section>
+<p id="status" class="x-help" role="status" aria-live="polite" aria-busy="true">正在连接网站…</p><div class="feedback"><p id="error" class="error" role="alert" hidden></p><button class="x-tbtn" type="button" data-dismiss="error" aria-label="关闭连接提示">×</button></div>
 <section id="classrooms-panel" role="tabpanel" aria-labelledby="tab-classrooms">
 <section id="workspace" hidden>
 <p id="room-status" role="status" aria-live="polite"></p><p id="room-error" class="error" role="alert" hidden></p>
@@ -28,21 +30,15 @@
 </section>
 </section>
 <section id="timetable-panel" role="tabpanel" aria-labelledby="tab-timetable" hidden>
-<div class="tt-toolbar">
-<button id="week-prev" class="icon-button" type="button" aria-label="上一周" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg></button>
-<label><span class="sr-only">教学周</span><select id="week" disabled></select></label>
-<button id="week-next" class="icon-button" type="button" aria-label="下一周" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg></button>
-<button id="week-current" type="button" disabled>本周</button><button id="timetable-refresh" type="button" disabled>刷新</button></div>
-<p id="timetable-summary" class="view-summary"></p>
-<div class="status-line"><p id="timetable-status" role="status" aria-live="polite"></p><p id="timetable-updated" class="help"></p></div><p id="timetable-error" class="error" role="alert" hidden></p>
-<p class="view-hint">点课程看详情 · 周末安排在下方</p><div id="timetable-results"></div>
-<p class="note">以学校最新安排为准。<a href="https://jw.vpn.czjtu.edu.cn/kbcx/xskbcx_cxXskbcxIndex.html?gnmkdm=N253508&amp;layout=default" target="_blank" rel="noopener noreferrer">打开学校原课表</a></p>
+<h2 class="sr-only">个人课程表</h2><div id="timetable-card" class="x-glass x-card x-gcard">
+<div class="x-bar"><button id="week-prev" class="x-ico" type="button" aria-label="上一周" disabled>‹</button><label class="x-wk native-week"><b id="week-label">教学周 ▾</b><small id="week-range"></small><select id="week" aria-label="教学周" disabled></select></label><button id="week-next" class="x-ico" type="button" aria-label="下一周" disabled>›</button><button id="week-current" class="x-now" type="button" disabled>本周</button><button id="timetable-refresh" class="x-ico refresh-button" type="button" aria-label="刷新课程表" disabled>刷新</button></div>
+<progress id="week-progress" class="x-prog" max="1" value="0" aria-label="教学周进度"></progress><p id="timetable-summary" class="x-meta"></p><p id="timetable-status" class="x-meta" role="status" aria-live="polite"></p><p id="timetable-updated" class="sr-only"></p>
+<div class="feedback"><p id="timetable-error" class="error" role="alert" hidden></p><button class="x-tbtn" type="button" data-dismiss="timetable-error" aria-label="关闭课程表提示">×</button></div><div id="timetable-results"></div></div><div id="timetable-arrangements"></div>
 </section>
 <section id="exams-panel" role="tabpanel" aria-labelledby="tab-exams" hidden>
 <div class="section-heading"><div><h2>考试安排</h2><p id="exams-summary" class="view-summary">当前学期</p></div><button id="exams-refresh" type="button" disabled>刷新</button></div>
 <p id="exams-status" class="status-line" role="status" aria-live="polite"></p><p id="exams-error" class="error" role="alert" hidden></p><p id="exams-updated" class="help"></p>
 <div id="exams-results"></div><p class="note">以学校最新安排为准。<a href="https://jw.vpn.czjtu.edu.cn/kwgl/kscx_cxXsksxxIndex.html?gnmkdm=N358105&amp;layout=default" target="_blank" rel="noopener noreferrer">打开学校考试查询</a></p>
 </section>
-<nav id="account-actions" hidden><button id="reconnect" class="link" type="button">账号与登录</button><button id="disconnect" class="link" type="button">断开学校并清除查询结果</button></nav>
-<footer>学校安排可能变化，以最新通知为准。</footer>
-</main><script type="module" src="/app.mjs"></script></body></html>
+<nav id="account-actions" class="x-glass x-fcard" hidden><a class="x-tbtn" href="https://jw.vpn.czjtu.edu.cn/kbcx/xskbcx_cxXskbcxIndex.html?gnmkdm=N253508&amp;layout=default" target="_blank" rel="noopener noreferrer">打开学校原课表</a><button id="reconnect" class="x-tbtn" type="button">账号与登录</button><button id="disconnect" class="x-tbtn x-dgr" type="button">断开学校并清除查询结果</button></nav>
+<footer class="x-foot">沧州交通学院 · 个人工具</footer></div></main><script type="module" src="/app.mjs"></script></body></html>
