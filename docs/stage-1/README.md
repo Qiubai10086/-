@@ -2,6 +2,8 @@
 
 日期：2026-10-26（Asia/Tokyo）。分支 `redesign`，对稿入口 [Issue #1](https://github.com/Qiubai10086/-/issues/1)。本轮不发布，不合并到 main，线上 v14 保持原样。
 
+**第一轮对稿修正：** 已按 Hark 评论 `6414772322` 处理原编号 1–3，修正记录见 [review-1.md](review-1.md)。课程表手机/电脑截图已更新；另加 360px 小屏截图。登录页及周末/其他安排截图保留初次交付版本，按本轮对稿要求未重拍。
+
 ## 本轮内容
 
 - 在现有原生 HTML/CSS/ES Modules 上实现 Hark 定稿：暖石墨底、三块固定静止光晕、30px 磨砂玻璃、共用顶栏与三个标签。
@@ -18,6 +20,7 @@
 |---|---|
 | [login-mobile-390x844.jpg](login-mobile-390x844.jpg) | 手机登录页，390×844 |
 | [timetable-mobile-390x844.jpg](timetable-mobile-390x844.jpg) | 手机第 8 周课程网格，390×844 |
+| [timetable-mobile-360x844.jpg](timetable-mobile-360x844.jpg) | 小屏 360×844，放不下的教室允许自然换行 |
 | [arrangements-mobile-390x844.jpg](arrangements-mobile-390x844.jpg) | 滚动到周末/其他安排，390×844 |
 | [login-desktop-1280x900.jpg](login-desktop-1280x900.jpg) | 电脑宽度登录页，1280×900 |
 | [timetable-desktop-1280x900.jpg](timetable-desktop-1280x900.jpg) | 电脑宽度课程表，1280×900 |

@@ -66,6 +66,8 @@ test('compact location keeps full original details available and escaped',()=>{
   const full={...course,name:'课程 <script>',location:'本部知行楼-C308-智慧教室',teacher:'教师 & 助教',adjusted:true,tentative:true};
   assert.equal(shortLocation(full.location),'知行C308');
   assert.equal(shortLocation('本部思源楼-307'),'思源307');
+  assert.equal(shortLocation('本部知行楼-C000-智慧教室'),'知行C000');
+  assert.equal(shortLocation('本部思源楼-000'),'思源000');
   const detail=courseDetailHtml(full);
   assert.match(detail,/本部知行楼-C308-智慧教室/);
   assert.match(detail,/教师 &amp; 助教/);
@@ -82,7 +84,8 @@ test('grid abbreviations never replace full source names or details',()=>{
   assert.equal(shortCourseName('短课程名称'),'短课程名称');
   assert.equal(shortCourseName('新课程非常长的名称与实验'),'新课程非常长的');
   const html=timetableHtml({courses:[full],extraCourses:[]},config,7);
-  assert.match(html,/<span class="n">习近平思想概论<\/span>/);
+  assert.match(html,/<span class="n"><span class="tt-word">习近平<\/span><wbr><span class="tt-word">思想<\/span><wbr><span class="tt-word">概论<\/span><\/span>/);
+  assert.match(html,new RegExp(`aria-label="${name}`));
   assert.match(courseDetailHtml(full),new RegExp(name));
   assert.equal(full.name,name);
 });

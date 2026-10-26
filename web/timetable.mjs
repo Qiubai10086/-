@@ -14,6 +14,17 @@ const shortNames=new Map([
   ['集装箱运输与多式联运','集装箱多式联运'],
   ['交通运输系统规划','运输系统规划'],
 ]);
+// Keep each known word together; break opportunities affect the grid only.
+const gridWords=new Map([
+  ['铁路旅客运输',['铁路','旅客','运输']],
+  ['铁路站场与枢纽',['铁路','站场','与枢纽']],
+  ['自动控制原理',['自动','控制','原理']],
+  ['运输系统规划',['运输','系统','规划']],
+  ['习近平思想概论',['习近平','思想','概论']],
+  ['科技论文写作',['科技','论文','写作']],
+  ['铁路货物运输',['铁路','货物','运输']],
+  ['集装箱多式联运',['集装箱','多式','联运']],
+]);
 
 export function weekDates(config,week){
   const monday=dateValue(config.schoolDate)+(7*(week-config.week)-config.weekday+1)*dayMs;
@@ -79,9 +90,11 @@ export function shortLocation(value){
 }
 
 function courseCard(course,index,palette,classes=''){
+  const name=shortCourseName(course.name),words=gridWords.get(name);
+  const nameHtml=words?words.map(word=>`<span class="tt-word">${esc(word)}</span>`).join('<wbr>'):esc(name);
   const time=`${dayNames[course.weekday-1]||'星期未明确'} · ${course.periodText||'节次未明确'}`;
   const flags=[course.adjusted?'有调课记录':'',course.tentative?'待筛选课程':''].filter(Boolean).join('，');
-  return `<button type="button" class="x-c tt-color-${palette.get(String(course.name||''))} ${classes}" data-course="${index}" aria-haspopup="dialog" aria-label="${esc(`${course.name}，${time}，${course.location||'地点待定'}${flags?'，'+flags:''}，查看详情`)}"><span class="n">${esc(shortCourseName(course.name))}</span><span class="r">${esc(shortLocation(course.location))}</span></button>`;
+  return `<button type="button" class="x-c tt-color-${palette.get(String(course.name||''))} ${classes}" data-course="${index}" aria-haspopup="dialog" aria-label="${esc(`${course.name}，${time}，${course.location||'地点待定'}${flags?'，'+flags:''}，查看详情`)}"><span class="n">${nameHtml}</span><span class="r">${esc(shortLocation(course.location))}</span></button>`;
 }
 
 export function courseDetailHtml(course){
