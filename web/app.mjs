@@ -1,8 +1,15 @@
 import {roomRows,roomLabel,QueryError,readJson} from './core.mjs';
 import {createAccountBook} from './account-book.mjs';
+import {createTimetable} from './timetable.mjs';
+import {createExams} from './exams.mjs';
 
 const $=id=>document.getElementById(id),storageKey='cev-complete-v1';
 let config,periods={},minimum=1,generation=0,controller,cacheMode=false,lastComplete=null;
+let activeView='classrooms';
+let configGeneration=0,configController;
+const timetable=createTimetable({api,onAuthRequired:requireConnection});
+const exams=createExams({api,onAuthRequired:requireConnection});
+const views=['classrooms','timetable','exams'];
 const accountBook=createAccountBook();let bookGeneration=0;
 const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const stamp=iso=>new Date(iso).toLocaleString('zh-CN',{hour12:false});
@@ -16,6 +23,32 @@ async function api(path,body,signal,timeout=45000){
   catch(error){if(timer.aborted)throw new QueryError('请求超时，请检查连接后重试','TIMEOUT');if(error instanceof TypeError)throw new QueryError('无法连接网站，请检查网络','NETWORK');throw error;}
 }
 function error(message){$('error').textContent=message;$('error').hidden=!message;}
+function roomError(message){$('room-error').textContent=message;$('room-error').hidden=!message;}
+function cancelInit(){configGeneration++;configController?.abort();configController=null;}
+function stopRooms(){
+  controller?.abort();generation++;
+  if(!$('cancel').hidden)$('room-status').textContent='查询已停止';
+  $('refresh').disabled=!config?.connected;$('refresh').textContent='刷新空教室';$('cancel').hidden=true;
+}
+function requireConnection(){
+  cancelInit();
+  config={...config,connected:false};stopRooms();timetable.setConnected(false);exams.setConnected(false);
+  $('login-section').hidden=false;$('status').textContent='学校登录已过期，请重新连接';
+  for(const name of ['date','building','refresh'])$(name).disabled=true;
+}
+function selectView(view){
+  if(activeView===view)return;
+  if(view!=='classrooms')stopRooms();
+  if(view!=='timetable')timetable.cancel();
+  if(view!=='exams')exams.cancel();
+  activeView=view;
+  for(const name of views){
+    $(`${name}-panel`).hidden=name!==view;
+    $(`tab-${name}`).setAttribute('aria-selected',String(name===view));
+    $(`tab-${name}`).tabIndex=name===view?0:-1;
+  }
+  if(config?.connected){if(view==='timetable')timetable.load();else if(view==='exams')exams.load();else if(!lastComplete)refresh();}
+}
 function accountNotice(message){$('account-notice').textContent=message;$('account-notice').hidden=!message;}
 function clearLoginFields(){bookGeneration++;for(const id of ['account','vpn-password','jw-password'])$(id).value='';$('remember-account').checked=false;$('saved-account').value='';$('forget-account').disabled=true;}
 async function showAccounts(selected=''){
@@ -50,20 +83,27 @@ function render(){
 }
 function setConfig(value,selectedDate){
   config=value;$('login-section').hidden=Boolean(value.connected);$('workspace').hidden=!value.connected;
-  if(!value.connected){$('status').textContent=value.message||'请先连接学校';return;}
+  $('account-actions').hidden=!value.connected;
+  if(!value.connected){stopRooms();timetable.reset();exams.reset();$('status').textContent=value.message||'请先连接学校';return;}
+  $('status').textContent='';error('');timetable.configure(value);exams.configure(value);
   for(const id of ['date','building','refresh'])$(id).disabled=false;
   $('date').min=value.minDate;$('date').max=value.maxDate;$('date').value=selectedDate&&value.minDate<=selectedDate&&selectedDate<=value.maxDate?selectedDate:today();
   $('building').replaceChildren(...value.buildings.map(item=>{const option=document.createElement('option');option.value=item.value;option.textContent=item.text;return option;}));
   const favorite=localStorage.getItem('cev-building');if(value.buildings.some(b=>b.value===favorite))$('building').value=favorite;else if(value.buildings.some(b=>b.value==='11'))$('building').value='11';
-  showCache();refresh();
+  showCache();if(activeView==='classrooms')refresh();else if(activeView==='timetable')timetable.load(true);else exams.load(true);
 }
-async function init(selectedDate){try{setConfig(await api('/api/config'),selectedDate);}catch(e){error(e.message);$('status').textContent='连接网站失败，请重新打开页面';}}
+async function init(selectedDate){
+  cancelInit();const id=configGeneration,request=new AbortController();configController=request;
+  try{const value=await api('/api/config',undefined,request.signal);if(id===configGeneration)setConfig(value,selectedDate);}
+  catch(e){if(id===configGeneration&&!request.signal.aborted){error(e.message);$('status').textContent='连接网站失败，请重新打开页面';}}
+  finally{if(id===configGeneration)configController=null;}
+}
 async function refresh(){
   controller?.abort();const taskController=new AbortController();controller=taskController;const signal=taskController.signal,id=++generation;
   const selected={date:$('date').value,building:$('building').value,queryId:crypto.randomUUID()};const requestKey=key();
-  error('');$('refresh').disabled=true;$('refresh').textContent='正在查全分页…';$('cancel').hidden=false;
+  roomError('');$('refresh').disabled=true;$('refresh').textContent='正在查全分页…';$('cancel').hidden=false;
   const fresh={},started=performance.now();let failure,completedAt;
-  const report=()=>{if(id===generation)$('status').textContent=`正在获取全天 12 节 · 已等待 ${Math.round((performance.now()-started)/1000)} 秒`;};
+  const report=()=>{if(id===generation)$('room-status').textContent=`正在获取全天 12 节 · 已等待 ${Math.round((performance.now()-started)/1000)} 秒`;};
   const ticker=setInterval(report,1000);
   const deadline=setTimeout(()=>{if(id===generation){failure=new QueryError('本次查询超过两分钟，尚未查全，请稍后重试','TIMEOUT');taskController.abort();}},120000);
   if(validSnapshot(lastComplete)){periods=lastComplete.periods;cacheMode=true;$('updated').textContent=`上次完整缓存 ${stamp(lastComplete.completedAt)} · 正在更新，不是本次实时结果`;render();}
@@ -77,20 +117,18 @@ async function refresh(){
     Object.assign(fresh,result.periods);completedAt=result.completedAt;
     if(!validSnapshot({periods:fresh}))throw new QueryError('未查全全部 12 节');
     periods=fresh;cacheMode=false;const value={periods:fresh,completedAt:completedAt||new Date().toISOString(),firstCheckedAt:Object.values(fresh).map(p=>p.checkedAt).sort()[0]};lastComplete=value;saveCache(value);
-    $('status').textContent=`已查全 12/12 节 · ${Math.round((performance.now()-started)/1000)} 秒`;
+    $('room-status').textContent=`已查全 12/12 节 · ${Math.round((performance.now()-started)/1000)} 秒`;
     $('updated').textContent=`本次完整更新 ${stamp(value.completedAt)} · 各节次为查询期间的学校返回结果`;
   }catch(e){
     if(id!==generation)return;
     if(failure)e=failure;else if(signal.aborted)e=new QueryError('查询已停止，尚未获得本次完整结果','CANCELLED');
     const count=Object.keys(fresh).length;
-    $('status').textContent=`${e.code==='CANCELLED'?'已停止':'本次查询未完成'} · ${count}/12 节`;
+    $('room-status').textContent=`${e.code==='CANCELLED'?'已停止':'本次查询未完成'} · ${count}/12 节`;
     if(cacheMode)$('updated').textContent=`仍展示上次完整缓存 ${stamp(lastComplete.completedAt)} · 本次没有更新成功`;
     else{$('updated').textContent='仅显示本次已完成节次，其余未知';periods=fresh;}
-    error(e.message);
+    roomError(e.message);
     if(['AUTH_REQUIRED','AUTH_EXPIRED'].includes(e.code)){
-      config.connected=false;$('login-section').hidden=false;
-      for(const name of ['date','building','refresh'])$(name).disabled=true;
-      $('login-section').scrollIntoView({block:'start',behavior:'smooth'});
+      requireConnection();
     }
   }finally{
     clearInterval(ticker);clearTimeout(deadline);
@@ -99,17 +137,19 @@ async function refresh(){
   }
 }
 $('login-form').addEventListener('submit',async e=>{
-  e.preventDefault();error('');$('login-button').disabled=true;$('status').textContent='正在正常登录学校 VPN 和教务系统，请稍候…';
+  e.preventDefault();cancelInit();config={...config,connected:false};stopRooms();timetable.reset();exams.reset();
+  for(const id of ['date','building','reconnect','disconnect'])$(id).disabled=true;
+  error('');$('login-button').disabled=true;$('status').textContent='正在连接学校，请稍候…';
   const credentials={account:$('account').value.trim(),vpnPassword:$('vpn-password').value,jwPassword:$('jw-password').value},remember=$('remember-account').checked;$('vpn-password').value='';$('jw-password').value='';$('saved-account').value='';$('forget-account').disabled=true;
   try{
     const value=await api('/api/connect',credentials,undefined,150000);
     if(remember){
-      try{await accountBook.save(credentials);await showAccounts();accountNotice(`已在此浏览器记住学号 ${credentials.account}，可在“账号与登录”中删除。`);}
+      try{await accountBook.save(credentials);await showAccounts();accountNotice(`账号已保存在此浏览器，可在“账号与登录”中管理。`);}
       catch{accountNotice('学校已连接，但本浏览器未能保存账号；下次需要重新填写。');}
     }else accountNotice('');
     setConfig(value);
   }catch(e){error(e.message);$('status').textContent='学校连接未完成';}
-  finally{credentials.account='';credentials.vpnPassword='';credentials.jwPassword='';$('login-button').disabled=false;}
+  finally{credentials.account='';credentials.vpnPassword='';credentials.jwPassword='';$('login-button').disabled=false;$('reconnect').disabled=false;$('disconnect').disabled=false;}
 });
 $('saved-account').addEventListener('change',async()=>{
   const account=$('saved-account').value,id=++bookGeneration;
@@ -119,7 +159,7 @@ $('saved-account').addEventListener('change',async()=>{
   try{
     value=await accountBook.load(account);if(id!==bookGeneration)return;
     $('account').value=value.account;$('vpn-password').value=value.vpnPassword;$('jw-password').value=value.jwPassword;$('remember-account').checked=true;
-    $('book-note').textContent='两套密码已填入，点击“连接学校并查询今天”即可。';
+    $('book-note').textContent='两套密码已填入，点击“连接学校”即可。';
   }catch(e){if(id===bookGeneration)$('book-note').textContent=e.message;}
   finally{if(value){value.vpnPassword='';value.jwPassword='';}}
 });
@@ -140,17 +180,36 @@ $('cancel').addEventListener('click',()=>controller?.abort());
 for(const id of ['date','building'])$(id).addEventListener('change',()=>{controller?.abort();generation++;if(id==='building')localStorage.setItem('cev-building',$('building').value);showCache();refresh();});
 document.querySelectorAll('[data-min]').forEach(button=>button.addEventListener('click',()=>{minimum=Number(button.dataset.min);document.querySelectorAll('[data-min]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));render();}));
 $('reconnect').addEventListener('click',()=>{$('login-section').hidden=false;showAccounts();$('login-section').scrollIntoView({block:'start',behavior:'smooth'});});
-$('disconnect').addEventListener('click',async()=>{controller?.abort();generation++;try{await api('/api/disconnect',{});localStorage.removeItem(storageKey);periods={};await init();}catch(e){error(e.message);}});
+$('disconnect').addEventListener('click',async()=>{
+  cancelInit();const previous=config;config={...config,connected:false};stopRooms();timetable.reset();exams.reset();
+  for(const id of ['date','building','login-button','reconnect','disconnect'])$(id).disabled=true;
+  try{await api('/api/disconnect',{});localStorage.removeItem(storageKey);periods={};lastComplete=null;await init();}
+  catch(e){
+    config=previous;if(config?.connected){timetable.configure(config);exams.configure(config);}
+    for(const id of ['date','building','refresh'])$(id).disabled=!config?.connected;
+    error(e.message);
+  }finally{for(const id of ['login-button','reconnect','disconnect'])$(id).disabled=false;}
+});
+for(const view of views){
+  const tab=$(`tab-${view}`);
+  tab.addEventListener('click',()=>selectView(view));
+  tab.addEventListener('keydown',event=>{
+    if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+    event.preventDefault();const next=event.key==='Home'?views[0]:event.key==='End'?views.at(-1):views[(views.indexOf(view)+(event.key==='ArrowRight'?1:-1)+views.length)%views.length];
+    selectView(next);$(`tab-${next}`).focus();
+  });
+}
 // Via can reuse an existing tab for a home-screen shortcut. Refresh stale
 // results on return, without polling while the phone is in the background.
 let resuming=false;
 document.addEventListener('visibilitychange',async()=>{
-  if(document.hidden||resuming||!config?.connected||!$('cancel').hidden||$('login-button').disabled)return;
-  if(config.schoolDate===today()&&Date.now()-Date.parse(lastComplete?.completedAt||'')<60000)return;
+  if(document.hidden||resuming||!config?.connected||!$('cancel').hidden||timetable.isBusy()||exams.isBusy()||$('login-button').disabled)return;
+  const completedAt=activeView==='timetable'?timetable.completedAt():activeView==='exams'?exams.completedAt():lastComplete?.completedAt;
+  if(config.schoolDate===today()&&Date.now()-Date.parse(completedAt||'')<60000)return;
   const selectedDate=$('date').value===config.schoolDate?undefined:$('date').value;
   resuming=true;
-  if(validSnapshot(lastComplete)){cacheMode=true;$('updated').textContent=`上次完整缓存 ${stamp(lastComplete.completedAt)} · 正在重新连接，不是本次实时结果`;render();}
-  $('status').textContent='正在恢复学校连接并更新课表…';
+  if(activeView==='classrooms'&&validSnapshot(lastComplete)){cacheMode=true;$('updated').textContent=`上次完整缓存 ${stamp(lastComplete.completedAt)} · 正在重新连接，不是本次实时结果`;render();}
+  $('status').textContent='正在更新学校信息…';
   try{await init(selectedDate);}finally{resuming=false;}
 });
 showAccounts();init();

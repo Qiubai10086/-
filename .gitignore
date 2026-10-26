@@ -47,3 +47,6 @@ Thumbs.db
 *.mp4
 *.apk
 *.zip
+
+# Locally installed project skills
+/.codex/skills/

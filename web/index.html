@@ -2,9 +2,10 @@
 <html lang="zh-CN">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#245d45"><title>教室易视</title><link rel="stylesheet" href="/style.css"><link rel="icon" href="/icon.svg"><link rel="manifest" href="/manifest.webmanifest"></head>
 <body><main>
-<header><div><h1>教室易视</h1><p>沧州交通学院 · 个人网站预览版</p></div><a href="/diagnostics">连接检测</a></header>
+<header class="app-header"><div><h1>教室易视</h1><p>沧州交通学院</p></div><div class="header-actions"><a href="/diagnostics">连接检测</a></div></header>
+<div class="page-tabs" role="tablist" aria-label="查询内容"><button id="tab-classrooms" type="button" role="tab" aria-selected="true" aria-controls="classrooms-panel">空教室</button><button id="tab-timetable" type="button" role="tab" aria-selected="false" aria-controls="timetable-panel" tabindex="-1">课程表</button><button id="tab-exams" type="button" role="tab" aria-selected="false" aria-controls="exams-panel" tabindex="-1">考试</button></div>
 <section id="login-section" class="panel" hidden>
-<h2>连接学校</h2><p class="help">学校登录状态会保留在此浏览器，有效时打开就能查询；过期后可选已保存的学号填入密码。无需额外访问码。</p>
+<h2>连接学校</h2><p id="account-notice" class="help" role="status" hidden></p><p class="help">学校登录状态会保留在此浏览器，有效时打开就能查询；过期后可选已保存的学号填入密码。无需额外访问码。</p>
 <div id="saved-accounts" hidden><label>已保存的学号<select id="saved-account"><option value="">请选择学号</option></select></label><div class="saved-actions"><button id="forget-account" type="button" disabled>删除选中账号</button><button id="clear-accounts" class="link" type="button">清空账号本</button></div></div>
 <p id="book-note" class="help" role="status"></p>
 <form id="login-form" autocomplete="off">
@@ -13,16 +14,35 @@
 <label>教务密码<input id="jw-password" type="password" autocomplete="new-password" maxlength="200" required></label>
 <label class="remember"><input id="remember-account" type="checkbox"><span>在此浏览器记住账号和两套密码</span></label>
 <p class="help">账号本仅加密保存在当前设备的当前浏览器，不云端同步。仅在自己的设备上勾选；能使用此浏览器的人也能选账号填入密码。登录时账号密码仍经 HTTPS 发送到本站，用于正常连接学校，服务器不保存密码。</p>
-<button id="login-button" class="primary" type="submit">连接学校并查询今天</button></form></section>
-<p id="account-notice" class="help" role="status" hidden></p>
+<button id="login-button" class="primary" type="submit">连接学校</button></form></section>
+
 <p id="status" role="status" aria-live="polite">正在连接网站…</p><p id="error" class="error" role="alert" hidden></p>
+<section id="classrooms-panel" role="tabpanel" aria-labelledby="tab-classrooms">
 <section id="workspace" hidden>
+<p id="room-status" role="status" aria-live="polite"></p><p id="room-error" class="error" role="alert" hidden></p>
 <form id="filters"><div class="fields"><label>日期<input id="date" type="date" required></label><label>教学楼<select id="building"></select></label></div><div class="actions"><button id="refresh" class="primary" type="submit">刷新空教室</button><button id="cancel" type="button" hidden>停止</button></div></form>
 <p id="updated"></p><div class="segments" aria-label="连续空闲筛选"><button data-min="1" aria-pressed="true">全部</button><button data-min="2" aria-pressed="false">至少连续2节</button><button data-min="4" aria-pressed="false">至少连续4节</button></div>
 <h2>空闲课表</h2><p id="filter-summary"></p><div id="results"></div>
 <div class="legend"><span><i></i>达到筛选长度</span><span><i class="short"></i>空闲但不足所选节数</span><span><i class="unknown"></i>未知</span></div>
 <p class="note">灰格表示学校未返回空闲，不等同于已占用。未知节次不能补成连续空闲。缓存会显示原更新时间，失败时不会混入本次数据。</p>
-<nav><button id="reconnect" class="link" type="button">账号与登录</button><button id="disconnect" class="link" type="button">断开学校并清除课表缓存</button></nav>
 </section>
-<footer>学校结果可能变化，以现场情况为准。可用浏览器菜单添加到手机桌面；下次打开会先显示上次完整缓存，再更新学校结果。</footer>
+</section>
+<section id="timetable-panel" role="tabpanel" aria-labelledby="tab-timetable" hidden>
+<div class="tt-toolbar">
+<button id="week-prev" class="icon-button" type="button" aria-label="上一周" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg></button>
+<label><span class="sr-only">教学周</span><select id="week" disabled></select></label>
+<button id="week-next" class="icon-button" type="button" aria-label="下一周" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg></button>
+<button id="week-current" type="button" disabled>本周</button><button id="timetable-refresh" type="button" disabled>刷新</button></div>
+<p id="timetable-summary" class="view-summary"></p>
+<div class="status-line"><p id="timetable-status" role="status" aria-live="polite"></p><p id="timetable-updated" class="help"></p></div><p id="timetable-error" class="error" role="alert" hidden></p>
+<p class="view-hint">点课程看详情 · 周末安排在下方</p><div id="timetable-results"></div>
+<p class="note">以学校最新安排为准。<a href="https://jw.vpn.czjtu.edu.cn/kbcx/xskbcx_cxXskbcxIndex.html?gnmkdm=N253508&amp;layout=default" target="_blank" rel="noopener noreferrer">打开学校原课表</a></p>
+</section>
+<section id="exams-panel" role="tabpanel" aria-labelledby="tab-exams" hidden>
+<div class="section-heading"><div><h2>考试安排</h2><p id="exams-summary" class="view-summary">当前学期</p></div><button id="exams-refresh" type="button" disabled>刷新</button></div>
+<p id="exams-status" class="status-line" role="status" aria-live="polite"></p><p id="exams-error" class="error" role="alert" hidden></p><p id="exams-updated" class="help"></p>
+<div id="exams-results"></div><p class="note">以学校最新安排为准。<a href="https://jw.vpn.czjtu.edu.cn/kwgl/kscx_cxXsksxxIndex.html?gnmkdm=N358105&amp;layout=default" target="_blank" rel="noopener noreferrer">打开学校考试查询</a></p>
+</section>
+<nav id="account-actions" hidden><button id="reconnect" class="link" type="button">账号与登录</button><button id="disconnect" class="link" type="button">断开学校并清除查询结果</button></nav>
+<footer>学校安排可能变化，以最新通知为准。</footer>
 </main><script type="module" src="/app.mjs"></script></body></html>

@@ -22,6 +22,8 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / 'vendor'))
 from school_auth import authenticate, read_configuration, AuthError
 from classroom_client import fetch_all, QueryError
+from timetable_client import fetch_timetable
+from exams_client import fetch_exams
 from connectivity import Probe
 
 PUBLIC_ORIGIN = 'https://classroom.example.invalid'
@@ -150,6 +152,8 @@ def make_server(address):
     static = {'/': ('index.html', 'text/html'), '/app.mjs': ('app.mjs', 'text/javascript'),
               '/core.mjs': ('core.mjs', 'text/javascript'), '/style.css': ('style.css', 'text/css'),
               '/account-book.mjs': ('account-book.mjs', 'text/javascript'),
+              '/timetable.mjs': ('timetable.mjs', 'text/javascript'),
+              '/exams.mjs': ('exams.mjs', 'text/javascript'),
               '/diagnostics': ('diagnostics.html', 'text/html'),
               '/manifest.webmanifest': ('manifest.webmanifest', 'application/manifest+json'),
               '/icon.svg': ('icon.svg', 'image/svg+xml')}
@@ -218,7 +222,7 @@ def make_server(address):
                 file, mime = static[path]
                 return self.send(200, (ROOT / file).read_bytes(), mime)
             if path == '/api/health':
-                return self.send(200, {'ok': True, 'version': '0.4.2', 'stage': 'personal-preview'})
+                return self.send(200, {'ok': True, 'version': '0.6.0', 'stage': 'personal-preview'})
             if path == '/api/probe':
                 if probe.state()['state'] == 'idle':
                     probe.start()
@@ -266,7 +270,7 @@ def make_server(address):
                         if previous and previous[0] == body.get('queryId'):
                             previous[1].set()
                     return self.send(200, {'stopped': True})
-                if self.path not in ('/api/connect', '/api/period', '/api/day'):
+                if self.path not in ('/api/connect', '/api/period', '/api/day', '/api/timetable', '/api/exams'):
                     return self.send(404, {'error': '接口不存在'})
                 if self.path == '/api/day':
                     session, config = self.school(code)
@@ -301,6 +305,10 @@ def make_server(address):
                         body.clear()
                     return self.send(200, config, cookies=[('cev_school', seal(session, config, code))])
                 session, config = self.school(code)
+                if self.path == '/api/timetable':
+                    return self.send(200, fetch_timetable(session, config), cookies=[('cev_school', seal(session, config, code))])
+                if self.path == '/api/exams':
+                    return self.send(200, fetch_exams(session, config), cookies=[('cev_school', seal(session, config, code))])
                 conditions = conditions_for(body, config)
                 started = time.monotonic()
                 def deadline():
