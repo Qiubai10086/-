@@ -54,6 +54,7 @@ Thumbs.db
 # Explicitly reviewed design screenshots only
 !/docs/stage-1/*.jpg
 !/docs/stage-2/*.jpg
+!/docs/stage-3/*.jpg
 
 # Original local maintenance records; publish only portable stage documentation
 /docs/HARK_DESIGN_HANDOFF.md

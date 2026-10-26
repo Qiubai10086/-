@@ -1,0 +1,1150 @@
+{
+  "method": "3x3 median of clean adjacent backgrounds; CSS foreground (237,234,229) alpha composed in sRGB; WCAG relative luminance and ratio. JPEG screenshot approximation, not anti-aliased glyph sampling.",
+  "foregroundRGB": [
+    237,
+    234,
+    229
+  ],
+  "images": {
+    "desktop-timetable-1280x900.jpg": "c32582e4888a911ffa9525588114482cd3a7254d1d3bb785c10b114e90c0e43b",
+    "state-auth-expired-390x844.jpg": "cfef2136f23a0b8fd7c80c4a1d6036fdb8e1fec89976f6927f112f092d3df9f7",
+    "login-desktop-1280x900.jpg": "3a3c8dab5dd6520b4009b97073379931d2d952f9ba4766aab15c83829d49b894"
+  },
+  "result": "NOT_PASSED: desktop focused school-password placeholder 4.235759966924971:1; other sampled regions meet 4.5 numerically; desktop unfocused placeholder 4.512814 is JPEG-borderline.",
+  "samples": [
+    {
+      "name": "course-col1-bottom196",
+      "x": 528,
+      "y": 191,
+      "radius": 1,
+      "alpha": 0.65,
+      "background": [
+        84,
+        58,
+        45
+      ],
+      "channelRange": [
+        2,
+        1,
+        2
+      ],
+      "image": "desktop-timetable-1280x900.jpg",
+      "contrast": 4.701022,
+      "alpha_needed_4_5": 0.627782,
+      "compositedTextRGB": [
+        183.45,
+        172.4,
+        164.6
+      ],
+      "contrast_unrounded": 4.701021794386396,
+      "passes_4_5": true
+    },
+    {
+      "name": "course-col2-bottom196",
+      "x": 679,
+      "y": 191,
+      "radius": 1,
+      "alpha": 0.65,
+      "background": [
+        69,
+        57,
+        45
+      ],
+      "channelRange": [
+        3,
+        1,
+        1
+      ],
+      "image": "desktop-timetable-1280x900.jpg",
+      "contrast": 4.979765,
+      "alpha_needed_4_5": 0.600511,
+      "compositedTextRGB": [
+        178.2,
+        172.05,
+        164.6
+      ],
+      "contrast_unrounded": 4.9797652075165555,
+      "passes_4_5": true
+    },
+    {
+      "name": "course-col4-bottom196",
+      "x": 981,
+      "y": 191,
+      "radius": 1,
+      "alpha": 0.65,
+      "background": [
+        56,
+        47,
+        38
+      ],
+      "channelRange": [
+        1,
+        2,
+        3
+      ],
+      "image": "desktop-timetable-1280x900.jpg",
+      "contrast": 5.588073,
+      "alpha_needed_4_5": 0.553458,
+      "compositedTextRGB": [
+        173.65,
+        168.55,
+        162.15
+      ],
+      "contrast_unrounded": 5.588073106254635,
+      "passes_4_5": true
+    },
+    {
+      "name": "course-col2-bottom308",
+      "x": 679,
+      "y": 303,
+      "radius": 1,
+      "alpha": 0.65,
+      "background": [
+        78,
+        54,
+        44
+      ],
+      "channelRange": [
+        3,
+        3,
+        1
+      ],
+      "image": "desktop-timetable-1280x900.jpg",
+      "contrast": 4.945116,
+      "alpha_needed_4_5": 0.603888,
+      "compositedTextRGB": [
+        181.35,
+        171.0,
+        164.25
+      ],
+      "contrast_unrounded": 4.945116039885465,
+      "passes_4_5": true
+    },
+    {
+      "name": "course-col3-bottom308",
+      "x": 830,
+      "y": 303,
+      "radius": 1,
+      "alpha": 0.65,
+      "background": [
+        49,
+        54,
+        50
+      ],
+      "channelRange": [
+        3,
+        1,
+        0
+      ],
+      "image": "desktop-timetable-1280x900.jpg",
+      "contrast": 5.347859,
+      "alpha_needed_4_5": 0.570193,
+      "compositedTextRGB": [
+        171.2,
+        171.0,
+        166.35
+      ],
+      "contrast_unrounded": 5.347858642039386,
+      "passes_4_5": true
+    },
+    {
+      "name": "course-col4-bottom308",
+      "x": 981,
+      "y": 303,
+      "radius": 1,
+      "alpha": 0.65,
+      "background": [
+        59,
+        50,
+        43
+      ],
+      "channelRange": [
+        2,
+        1,
+        2
+      ],
+      "image": "desktop-timetable-1280x900.jpg",
+      "contrast": 5.408872,
+      "alpha_needed_4_5": 0.565778,
+      "compositedTextRGB": [
+        174.7,
+        169.6,
+        163.9
+      ],
+      "contrast_unrounded": 5.4088716124704,
+      "passes_4_5": true
+    },
+    {
+      "name": "course-col5-bottom308",
+      "x": 1132,
+      "y": 303,
+      "radius": 1,
+      "alpha": 0.65,
+      "background": [
+        49,
+        50,
+        44
+      ],
+      "channelRange": [
+        2,
+        0,
+        1
+      ],
+      "image": "desktop-timetable-1280x900.jpg",
+      "contrast": 5.540829,
+      "alpha_needed_4_5": 0.556485,
+      "compositedTextRGB": [
+        171.2,
+        169.6,
+        164.25
+      ],
+      "contrast_unrounded": 5.540828950354272,
+      "passes_4_5": true
+    },
+    {
+      "name": "course-col3-bottom440",
+      "x": 830,
+      "y": 435,
+      "radius": 1,
+      "alpha": 0.65,
+      "background": [
+        61,
+        50,
+        56
+      ],
+      "channelRange": [
+        0,
+        0,
+        0
+      ],
+      "image": "desktop-timetable-1280x900.jpg",
+      "contrast": 5.328297,
+      "alpha_needed_4_5": 0.571734,
+      "compositedTextRGB": [
+        175.4,
+        169.6,
+        168.45
+      ],
+      "contrast_unrounded": 5.328296716002177,
+      "passes_4_5": true
+    },
+    {
+      "name": "course-col4-bottom440",
+      "x": 981,
+      "y": 435,
+      "radius": 1,
+      "alpha": 0.65,
+      "background": [
+        54,
+        55,
+        50
+      ],
+      "channelRange": [
+        0,
+        0,
+        0
+      ],
+      "image": "desktop-timetable-1280x900.jpg",
+      "contrast": 5.247872,
+      "alpha_needed_4_5": 0.577815,
+      "compositedTextRGB": [
+        172.95,
+        171.35,
+        166.35
+      ],
+      "contrast_unrounded": 5.247872005792264,
+      "passes_4_5": true
+    },
+    {
+      "name": "course-col1-bottom552",
+      "x": 528,
+      "y": 547,
+      "radius": 1,
+      "alpha": 0.65,
+      "background": [
+        80,
+        59,
+        55
+      ],
+      "channelRange": [
+        1,
+        1,
+        3
+      ],
+      "image": "desktop-timetable-1280x900.jpg",
+      "contrast": 4.705934,
+      "alpha_needed_4_5": 0.627189,
+      "compositedTextRGB": [
+        182.05,
+        172.75,
+        168.1
+      ],
+      "contrast_unrounded": 4.705933531212364,
+      "passes_4_5": true
+    },
+    {
+      "name": "course-col2-bottom684",
+      "x": 679,
+      "y": 679,
+      "radius": 1,
+      "alpha": 0.65,
+      "background": [
+        57,
+        55,
+        60
+      ],
+      "channelRange": [
+        1,
+        1,
+        3
+      ],
+      "image": "desktop-timetable-1280x900.jpg",
+      "contrast": 5.169246,
+      "alpha_needed_4_5": 0.584121,
+      "compositedTextRGB": [
+        174.0,
+        171.35,
+        169.85
+      ],
+      "contrast_unrounded": 5.1692460174882235,
+      "passes_4_5": true
+    },
+    {
+      "name": "course-col3-bottom684",
+      "x": 830,
+      "y": 679,
+      "radius": 1,
+      "alpha": 0.65,
+      "background": [
+        62,
+        53,
+        54
+      ],
+      "channelRange": [
+        3,
+        1,
+        0
+      ],
+      "image": "desktop-timetable-1280x900.jpg",
+      "contrast": 5.207,
+      "alpha_needed_4_5": 0.581105,
+      "compositedTextRGB": [
+        175.75,
+        170.65,
+        167.75
+      ],
+      "contrast_unrounded": 5.207000136374336,
+      "passes_4_5": true
+    },
+    {
+      "name": "course-col4-bottom684",
+      "x": 981,
+      "y": 679,
+      "radius": 1,
+      "alpha": 0.65,
+      "background": [
+        56,
+        53,
+        62
+      ],
+      "channelRange": [
+        0,
+        0,
+        2
+      ],
+      "image": "desktop-timetable-1280x900.jpg",
+      "contrast": 5.252054,
+      "alpha_needed_4_5": 0.577519,
+      "compositedTextRGB": [
+        173.65,
+        170.65,
+        170.55
+      ],
+      "contrast_unrounded": 5.25205394486059,
+      "passes_4_5": true
+    },
+    {
+      "name": "course-col1-near-smalltext-y136",
+      "x": 587,
+      "y": 136,
+      "radius": 1,
+      "alpha": 0.65,
+      "background": [
+        77,
+        55,
+        44
+      ],
+      "channelRange": [
+        0,
+        0,
+        0
+      ],
+      "image": "desktop-timetable-1280x900.jpg",
+      "contrast": 4.927447,
+      "alpha_needed_4_5": 0.605467,
+      "compositedTextRGB": [
+        181.0,
+        171.35,
+        164.25
+      ],
+      "contrast_unrounded": 4.927447210919003,
+      "passes_4_5": true
+    },
+    {
+      "name": "course-col2-near-smalltext-y136",
+      "x": 738,
+      "y": 136,
+      "radius": 1,
+      "alpha": 0.65,
+      "background": [
+        60,
+        51,
+        42
+      ],
+      "channelRange": [
+        1,
+        1,
+        1
+      ],
+      "image": "desktop-timetable-1280x900.jpg",
+      "contrast": 5.357504,
+      "alpha_needed_4_5": 0.569545,
+      "compositedTextRGB": [
+        175.05,
+        169.95,
+        163.55
+      ],
+      "contrast_unrounded": 5.357503565686319,
+      "passes_4_5": true
+    },
+    {
+      "name": "course-col4-near-smalltext-y136",
+      "x": 1041,
+      "y": 136,
+      "radius": 1,
+      "alpha": 0.65,
+      "background": [
+        54,
+        46,
+        35
+      ],
+      "channelRange": [
+        1,
+        1,
+        1
+      ],
+      "image": "desktop-timetable-1280x900.jpg",
+      "contrast": 5.666242,
+      "alpha_needed_4_5": 0.548425,
+      "compositedTextRGB": [
+        172.95,
+        168.2,
+        161.1
+      ],
+      "contrast_unrounded": 5.66624189126261,
+      "passes_4_5": true
+    },
+    {
+      "name": "course-col2-near-smalltext-y249",
+      "x": 738,
+      "y": 249,
+      "radius": 1,
+      "alpha": 0.65,
+      "background": [
+        67,
+        50,
+        43
+      ],
+      "channelRange": [
+        1,
+        1,
+        1
+      ],
+      "image": "desktop-timetable-1280x900.jpg",
+      "contrast": 5.281861,
+      "alpha_needed_4_5": 0.575434,
+      "compositedTextRGB": [
+        177.5,
+        169.6,
+        163.9
+      ],
+      "contrast_unrounded": 5.281861111463273,
+      "passes_4_5": true
+    },
+    {
+      "name": "course-col3-near-smalltext-y249",
+      "x": 890,
+      "y": 249,
+      "radius": 1,
+      "alpha": 0.65,
+      "background": [
+        47,
+        52,
+        48
+      ],
+      "channelRange": [
+        1,
+        1,
+        1
+      ],
+      "image": "desktop-timetable-1280x900.jpg",
+      "contrast": 5.463598,
+      "alpha_needed_4_5": 0.561825,
+      "compositedTextRGB": [
+        170.5,
+        170.3,
+        165.65
+      ],
+      "contrast_unrounded": 5.463598329456782,
+      "passes_4_5": true
+    },
+    {
+      "name": "course-col4-near-smalltext-y249",
+      "x": 1041,
+      "y": 249,
+      "radius": 1,
+      "alpha": 0.65,
+      "background": [
+        56,
+        49,
+        41
+      ],
+      "channelRange": [
+        1,
+        1,
+        1
+      ],
+      "image": "desktop-timetable-1280x900.jpg",
+      "contrast": 5.499144,
+      "alpha_needed_4_5": 0.55939,
+      "compositedTextRGB": [
+        173.65,
+        169.25,
+        163.2
+      ],
+      "contrast_unrounded": 5.499143733154308,
+      "passes_4_5": true
+    },
+    {
+      "name": "course-col5-near-smalltext-y249",
+      "x": 1191,
+      "y": 249,
+      "radius": 1,
+      "alpha": 0.65,
+      "background": [
+        45,
+        48,
+        41
+      ],
+      "channelRange": [
+        1,
+        1,
+        1
+      ],
+      "image": "desktop-timetable-1280x900.jpg",
+      "contrast": 5.683691,
+      "alpha_needed_4_5": 0.547218,
+      "compositedTextRGB": [
+        169.8,
+        168.9,
+        163.2
+      ],
+      "contrast_unrounded": 5.683690646677819,
+      "passes_4_5": true
+    },
+    {
+      "name": "course-col3-near-smalltext-y395",
+      "x": 890,
+      "y": 395,
+      "radius": 1,
+      "alpha": 0.65,
+      "background": [
+        59,
+        49,
+        57
+      ],
+      "channelRange": [
+        0,
+        0,
+        0
+      ],
+      "image": "desktop-timetable-1280x900.jpg",
+      "contrast": 5.391387,
+      "alpha_needed_4_5": 0.567061,
+      "compositedTextRGB": [
+        174.7,
+        169.25,
+        168.8
+      ],
+      "contrast_unrounded": 5.39138664426174,
+      "passes_4_5": true
+    },
+    {
+      "name": "course-col4-near-smalltext-y379",
+      "x": 1041,
+      "y": 379,
+      "radius": 1,
+      "alpha": 0.65,
+      "background": [
+        53,
+        53,
+        53
+      ],
+      "channelRange": [
+        0,
+        0,
+        0
+      ],
+      "image": "desktop-timetable-1280x900.jpg",
+      "contrast": 5.331379,
+      "alpha_needed_4_5": 0.571395,
+      "compositedTextRGB": [
+        172.6,
+        170.65,
+        167.4
+      ],
+      "contrast_unrounded": 5.331379228397553,
+      "passes_4_5": true
+    },
+    {
+      "name": "course-col1-near-smalltext-y511",
+      "x": 587,
+      "y": 511,
+      "radius": 1,
+      "alpha": 0.65,
+      "background": [
+        80,
+        59,
+        58
+      ],
+      "channelRange": [
+        1,
+        0,
+        0
+      ],
+      "image": "desktop-timetable-1280x900.jpg",
+      "contrast": 4.696049,
+      "alpha_needed_4_5": 0.628221,
+      "compositedTextRGB": [
+        182.05,
+        172.75,
+        169.15
+      ],
+      "contrast_unrounded": 4.69604920768971,
+      "passes_4_5": true
+    },
+    {
+      "name": "course-col2-near-smalltext-y625",
+      "x": 738,
+      "y": 625,
+      "radius": 1,
+      "alpha": 0.65,
+      "background": [
+        59,
+        54,
+        58
+      ],
+      "channelRange": [
+        1,
+        1,
+        1
+      ],
+      "image": "desktop-timetable-1280x900.jpg",
+      "contrast": 5.192387,
+      "alpha_needed_4_5": 0.582247,
+      "compositedTextRGB": [
+        174.7,
+        171.0,
+        169.15
+      ],
+      "contrast_unrounded": 5.192386987465831,
+      "passes_4_5": true
+    },
+    {
+      "name": "course-col3-near-smalltext-y625",
+      "x": 890,
+      "y": 625,
+      "radius": 1,
+      "alpha": 0.65,
+      "background": [
+        63,
+        54,
+        57
+      ],
+      "channelRange": [
+        0,
+        0,
+        0
+      ],
+      "image": "desktop-timetable-1280x900.jpg",
+      "contrast": 5.141498,
+      "alpha_needed_4_5": 0.586445,
+      "compositedTextRGB": [
+        176.1,
+        171.0,
+        168.8
+      ],
+      "contrast_unrounded": 5.141498200764244,
+      "passes_4_5": true
+    },
+    {
+      "name": "course-col4-near-smalltext-y625",
+      "x": 1041,
+      "y": 625,
+      "radius": 1,
+      "alpha": 0.65,
+      "background": [
+        58,
+        51,
+        58
+      ],
+      "channelRange": [
+        0,
+        0,
+        0
+      ],
+      "image": "desktop-timetable-1280x900.jpg",
+      "contrast": 5.32387,
+      "alpha_needed_4_5": 0.572014,
+      "compositedTextRGB": [
+        174.35,
+        169.95,
+        169.15
+      ],
+      "contrast_unrounded": 5.323869813410888,
+      "passes_4_5": true
+    },
+    {
+      "name": "status-left-clean",
+      "x": 76,
+      "y": 280,
+      "radius": 1,
+      "alpha": 0.58,
+      "background": [
+        67,
+        40,
+        21
+      ],
+      "channelRange": [
+        1,
+        1,
+        1
+      ],
+      "image": "desktop-timetable-1280x900.jpg",
+      "contrast": 4.846308,
+      "alpha_needed_4_5": 0.548594,
+      "compositedTextRGB": [
+        165.6,
+        152.52,
+        141.64
+      ],
+      "contrast_unrounded": 4.846308017318375,
+      "passes_4_5": true
+    },
+    {
+      "name": "status-right-clean",
+      "x": 340,
+      "y": 290,
+      "radius": 1,
+      "alpha": 0.58,
+      "background": [
+        65,
+        43,
+        30
+      ],
+      "channelRange": [
+        0,
+        0,
+        0
+      ],
+      "image": "desktop-timetable-1280x900.jpg",
+      "contrast": 4.791454,
+      "alpha_needed_4_5": 0.552973,
+      "compositedTextRGB": [
+        164.76,
+        153.78,
+        145.42
+      ],
+      "contrast_unrounded": 4.791453868664618,
+      "passes_4_5": true
+    },
+    {
+      "name": "status-bottom-clean",
+      "x": 220,
+      "y": 303,
+      "radius": 1,
+      "alpha": 0.58,
+      "background": [
+        65,
+        42,
+        26
+      ],
+      "channelRange": [
+        1,
+        0,
+        2
+      ],
+      "image": "desktop-timetable-1280x900.jpg",
+      "contrast": 4.822792,
+      "alpha_needed_4_5": 0.550391,
+      "compositedTextRGB": [
+        164.76,
+        153.36,
+        143.74
+      ],
+      "contrast_unrounded": 4.8227921228741275,
+      "passes_4_5": true
+    },
+    {
+      "name": "week-range-clean",
+      "x": 270,
+      "y": 190,
+      "radius": 1,
+      "alpha": 0.58,
+      "background": [
+        64,
+        41,
+        27
+      ],
+      "channelRange": [
+        0,
+        0,
+        0
+      ],
+      "image": "desktop-timetable-1280x900.jpg",
+      "contrast": 4.862682,
+      "alpha_needed_4_5": 0.547115,
+      "compositedTextRGB": [
+        164.34,
+        152.94,
+        144.16
+      ],
+      "contrast_unrounded": 4.862681515167555,
+      "passes_4_5": true
+    },
+    {
+      "name": "weekend-date-clean",
+      "x": 300,
+      "y": 423,
+      "radius": 1,
+      "alpha": 0.58,
+      "background": [
+        65,
+        43,
+        30
+      ],
+      "channelRange": [
+        0,
+        0,
+        0
+      ],
+      "image": "desktop-timetable-1280x900.jpg",
+      "contrast": 4.791454,
+      "alpha_needed_4_5": 0.552973,
+      "compositedTextRGB": [
+        164.76,
+        153.78,
+        145.42
+      ],
+      "contrast_unrounded": 4.791453868664618,
+      "passes_4_5": true
+    },
+    {
+      "name": "header-link-clean",
+      "x": 320,
+      "y": 65,
+      "radius": 1,
+      "alpha": 0.7,
+      "background": [
+        85,
+        58,
+        39
+      ],
+      "channelRange": [
+        1,
+        1,
+        0
+      ],
+      "image": "desktop-timetable-1280x900.jpg",
+      "contrast": 5.16989,
+      "alpha_needed_4_5": 0.628323,
+      "compositedTextRGB": [
+        191.4,
+        181.2,
+        172.0
+      ],
+      "contrast_unrounded": 5.169889979138083,
+      "passes_4_5": true
+    },
+    {
+      "name": "footer-clean",
+      "x": 900,
+      "y": 843,
+      "radius": 1,
+      "alpha": 0.58,
+      "background": [
+        55,
+        39,
+        39
+      ],
+      "channelRange": [
+        0,
+        0,
+        0
+      ],
+      "image": "desktop-timetable-1280x900.jpg",
+      "contrast": 5.01997,
+      "alpha_needed_4_5": 0.534724,
+      "compositedTextRGB": [
+        160.56,
+        152.1,
+        149.2
+      ],
+      "contrast_unrounded": 5.019969548791893,
+      "passes_4_5": true
+    },
+    {
+      "name": "account-placeholder-clean",
+      "x": 155,
+      "y": 341,
+      "radius": 1,
+      "alpha": 0.58,
+      "background": [
+        36,
+        28,
+        25
+      ],
+      "channelRange": [
+        0,
+        0,
+        0
+      ],
+      "image": "state-auth-expired-390x844.jpg",
+      "contrast": 5.535809,
+      "alpha_needed_4_5": 0.50257,
+      "compositedTextRGB": [
+        152.58,
+        147.48,
+        143.32
+      ],
+      "contrast_unrounded": 5.535809292124119,
+      "passes_4_5": true
+    },
+    {
+      "name": "vpn-placeholder-clean",
+      "x": 170,
+      "y": 415,
+      "radius": 1,
+      "alpha": 0.58,
+      "background": [
+        36,
+        28,
+        26
+      ],
+      "channelRange": [
+        0,
+        0,
+        0
+      ],
+      "image": "state-auth-expired-390x844.jpg",
+      "contrast": 5.533973,
+      "alpha_needed_4_5": 0.502656,
+      "compositedTextRGB": [
+        152.58,
+        147.48,
+        143.74
+      ],
+      "contrast_unrounded": 5.533972681944539,
+      "passes_4_5": true
+    },
+    {
+      "name": "school-placeholder-clean",
+      "x": 170,
+      "y": 491,
+      "radius": 1,
+      "alpha": 0.58,
+      "background": [
+        34,
+        29,
+        26
+      ],
+      "channelRange": [
+        0,
+        0,
+        0
+      ],
+      "image": "state-auth-expired-390x844.jpg",
+      "contrast": 5.530318,
+      "alpha_needed_4_5": 0.502766,
+      "compositedTextRGB": [
+        151.74,
+        147.9,
+        143.74
+      ],
+      "contrast_unrounded": 5.530318442482726,
+      "passes_4_5": true
+    },
+    {
+      "name": "password-help-clean",
+      "x": 250,
+      "y": 534,
+      "radius": 1,
+      "alpha": 0.58,
+      "background": [
+        28,
+        20,
+        17
+      ],
+      "channelRange": [
+        0,
+        0,
+        0
+      ],
+      "image": "state-auth-expired-390x844.jpg",
+      "contrast": 5.751105,
+      "alpha_needed_4_5": 0.493371,
+      "compositedTextRGB": [
+        149.22,
+        144.12,
+        139.96
+      ],
+      "contrast_unrounded": 5.751104940495476,
+      "passes_4_5": true
+    },
+    {
+      "name": "privacy-link-clean",
+      "x": 270,
+      "y": 724,
+      "radius": 1,
+      "alpha": 0.7,
+      "background": [
+        25,
+        23,
+        24
+      ],
+      "channelRange": [
+        0,
+        0,
+        0
+      ],
+      "image": "state-auth-expired-390x844.jpg",
+      "contrast": 7.773637,
+      "alpha_needed_4_5": 0.494433,
+      "compositedTextRGB": [
+        173.4,
+        170.7,
+        167.5
+      ],
+      "contrast_unrounded": 7.773637229404529,
+      "passes_4_5": true
+    },
+    {
+      "name": "account-placeholder-background",
+      "x": 500,
+      "y": 270,
+      "radius": 1,
+      "alpha": 0.58,
+      "background": [
+        70,
+        50,
+        39
+      ],
+      "channelRange": [
+        0,
+        0,
+        0
+      ],
+      "image": "login-desktop-1280x900.jpg",
+      "contrast": 4.512814,
+      "alpha_needed_4_5": 0.578704,
+      "compositedTextRGB": [
+        166.86,
+        156.72,
+        149.2
+      ],
+      "contrast_unrounded": 4.51281428054872,
+      "passes_4_5": true
+    },
+    {
+      "name": "vpn-placeholder-background",
+      "x": 550,
+      "y": 346,
+      "radius": 1,
+      "alpha": 0.58,
+      "background": [
+        70,
+        50,
+        39
+      ],
+      "channelRange": [
+        0,
+        0,
+        0
+      ],
+      "image": "login-desktop-1280x900.jpg",
+      "contrast": 4.512814,
+      "alpha_needed_4_5": 0.578704,
+      "compositedTextRGB": [
+        166.86,
+        156.72,
+        149.2
+      ],
+      "contrast_unrounded": 4.51281428054872,
+      "passes_4_5": true
+    },
+    {
+      "name": "school-placeholder-background",
+      "x": 550,
+      "y": 422,
+      "radius": 1,
+      "alpha": 0.58,
+      "background": [
+        75,
+        57,
+        45
+      ],
+      "channelRange": [
+        0,
+        0,
+        0
+      ],
+      "image": "login-desktop-1280x900.jpg",
+      "contrast": 4.23576,
+      "alpha_needed_4_5": 0.609234,
+      "compositedTextRGB": [
+        168.96,
+        159.66,
+        151.72
+      ],
+      "contrast_unrounded": 4.235759727510227,
+      "passes_4_5": false
+    },
+    {
+      "name": "group-help-background",
+      "x": 620,
+      "y": 466,
+      "radius": 1,
+      "alpha": 0.58,
+      "background": [
+        60,
+        41,
+        27
+      ],
+      "channelRange": [
+        0,
+        0,
+        0
+      ],
+      "image": "login-desktop-1280x900.jpg",
+      "contrast": 4.921803,
+      "alpha_needed_4_5": 0.542318,
+      "compositedTextRGB": [
+        162.66,
+        152.94,
+        144.16
+      ],
+      "contrast_unrounded": 4.921802768791922,
+      "passes_4_5": true
+    }
+  ]
+}

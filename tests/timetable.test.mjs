@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {weekDates,termWeeks,weekCourses,lessonGroups,timetableHtml,timetableParts,coursePalette,courseDetailHtml,shortLocation,shortCourseName} from '../web/timetable.mjs';
+import {weekDates,termWeeks,weekCourses,lessonGroups,timetableHtml,timetableParts,timetableLoadingHtml,coursePalette,courseDetailHtml,shortLocation,shortCourseName} from '../web/timetable.mjs';
 
 const config={schoolDate:'2026-10-25',week:7,weekday:7,maxDate:'2027-01-24'};
 const course={name:'合成测试课程',teacher:'测试教师',location:'测试楼101',weekday:1,periods:[1,2],weeks:[7,9],weekText:'7-9周(单)',periodText:'1-2节',adjusted:false,tentative:false};
@@ -68,6 +68,10 @@ test('compact location keeps full original details available and escaped',()=>{
   assert.equal(shortLocation('本部思源楼-307'),'思源307');
   assert.equal(shortLocation('本部知行楼-C000-智慧教室'),'知行C000');
   assert.equal(shortLocation('本部思源楼-000'),'思源000');
+  const grid=timetableParts({courses:[full],extraCourses:[]},config,7).grid;
+  assert.match(grid,/<span class="tt-full-room">本部知行楼-C308<\/span>/);
+  assert.match(grid,/<span class="tt-full-teacher">教师 &amp; 助教<\/span>/);
+  assert.doesNotMatch(grid,/<span class="tt-full-room">[^<]*智慧/);
   const detail=courseDetailHtml(full);
   assert.match(detail,/本部知行楼-C308-智慧教室/);
   assert.match(detail,/教师 &amp; 助教/);
@@ -98,8 +102,15 @@ test('rest dividers do not hide lessons and unconfirmed late times remain absent
   assert.match(html,/class="x-band tt-lunch">午休/);
   assert.match(html,/class="x-band tt-evening">晚间/);
   assert.equal((html.match(/data-course="0"/g)||[]).length,4);
-  assert.match(html,/class="x-p tt-start-10"><b>10<\/b><small>18:50<\/small>/);
+  assert.match(html,/class="x-p tt-start-10"><b>10<\/b><small><span class="tt-clock-start">18:50<\/span><span class="tt-clock-end">19:35<\/span><\/small>/);
   assert.match(html,/class="x-p tt-start-11"><b>11<\/b><\/div>/);
   assert.match(html,/class="x-p tt-start-12"><b>12<\/b><\/div>/);
   assert.doesNotMatch(html,/20:00|20:50/);
+});
+
+test('loading preserves all twelve period lines without claiming an empty personal week',()=>{
+  const html=timetableLoadingHtml(config,8);
+  assert.equal((html.match(/class="x-p tt-start-/g)||[]).length,12);
+  assert.match(html,/tt-loading-block/);assert.match(html,/正在读取学校课程表/);
+  assert.doesNotMatch(html,/data-course=|本周没有课程安排/);
 });

@@ -7,9 +7,33 @@ const $=id=>document.getElementById(id),storageKey='cev-complete-v1';
 let config,periods={},minimum=1,generation=0,controller,cacheMode=false,lastComplete=null;
 let activeView='classrooms';
 let configGeneration=0,configController;
-const timetable=createTimetable({api,onAuthRequired:requireConnection});
+const timetable=createTimetable({api,onAuthRequired:requireConnection,onReconnect:showLogin});
 const exams=createExams({api,onAuthRequired:requireConnection});
 const views=['classrooms','timetable','exams'];
+const desktopPreference=globalThis.matchMedia?.('(min-width:900px)');
+let desktopLayout=false;
+function syncDesktopLayout(){
+  if(!document.body)return;
+  const next=Boolean(desktopPreference?.matches&&config?.connected&&activeView==='timetable'&&$('login-section').hidden);
+  if(next===desktopLayout)return;
+  const focus=document.activeElement;
+  desktopLayout=next;document.body.classList.toggle('desktop-timetable',next);
+  if(next){
+    $('desktop-timetable-tools').append($('timetable-tools'));
+    $('desktop-arrangements').append($('timetable-arrangements'));
+    $('desktop-account-actions').append($('account-actions'));
+  }else{
+    $('timetable-card').insertBefore($('timetable-tools'),$('timetable-results'));
+    $('timetable-panel').append($('timetable-arrangements'));
+    document.querySelector('.x-panes').insertBefore($('account-actions'),document.querySelector('.x-foot'));
+  }
+  if(focus?.isConnected&&document.activeElement!==focus)focus.focus({preventScroll:true});
+}
+desktopPreference?.addEventListener('change',syncDesktopLayout);
+function showLogin(){
+  clearViewMotion();timetable.cancel();exams.cancel();$('login-section').hidden=false;showAccounts();syncDesktopLayout();
+  $('login-section').scrollIntoView({block:'start',behavior:viewMotionPreference?.matches?'auto':'smooth'});
+}
 let viewMotion=[];
 const viewMotionPreference=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 viewMotionPreference?.addEventListener('change',event=>{if(event.matches)clearViewMotion();});
@@ -53,8 +77,8 @@ function requireConnection(){
   clearViewMotion();
   cancelInit();
   config={...config,connected:false};stopRooms();timetable.setConnected(false);exams.setConnected(false);
-  $('login-section').hidden=false;$('status').textContent='学校登录已过期，请重新连接';
-  error('学校登录已过期，请重新连接');
+  $('login-section').hidden=false;$('status').textContent='学校登录已失效，请重新连接';
+  error('学校登录已失效，请重新连接');syncDesktopLayout();
   $('workspace').hidden=true;
   for(const view of views)$(`${view}-panel`).hidden=true;
   $('status').setAttribute('aria-busy','false');
@@ -73,7 +97,7 @@ function selectView(view){
     $(`tab-${name}`).tabIndex=name===view?0:-1;
   }
   if(config?.connected){if(view==='timetable')timetable.load();else if(view==='exams')exams.load();else if(!lastComplete)refresh();}
-  animateView(previous,view,direction);
+  syncDesktopLayout();animateView(previous,view,direction);
 }
 function accountNotice(message){$('account-notice').textContent=message;$('account-notice').hidden=!message;}
 function syncAccountChips(){document.querySelectorAll('[data-account]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.account===$('saved-account').value)));}
@@ -115,6 +139,7 @@ function setConfig(value,selectedDate){
   clearViewMotion();
   $('status').setAttribute('aria-busy','false');
   config=value;$('login-section').hidden=Boolean(value.connected);$('workspace').hidden=!value.connected;
+  syncDesktopLayout();
   for(const view of views)$(`${view}-panel`).hidden=view!==activeView||!value.connected;
   $('account-actions').hidden=!value.connected;
   if(!value.connected){stopRooms();timetable.reset();exams.reset();$('status').textContent=value.message||'请先连接学校';return;}
@@ -171,7 +196,7 @@ async function refresh(){
   }
 }
 $('login-form').addEventListener('submit',async e=>{
-  e.preventDefault();clearViewMotion();cancelInit();config={...config,connected:false};stopRooms();timetable.reset();exams.reset();
+  e.preventDefault();clearViewMotion();cancelInit();config={...config,connected:false};syncDesktopLayout();stopRooms();timetable.reset();exams.reset();
   for(const id of ['date','building','reconnect','disconnect'])$(id).disabled=true;
   error('');resetPasswordVisibility();$('login-button').disabled=true;$('login-button').textContent='正在连接…';$('status').setAttribute('aria-busy','true');$('status').textContent='正在连接学校，请稍候…';
   const credentials={account:$('account').value.trim(),vpnPassword:$('vpn-password').value,jwPassword:$('jw-password').value},remember=$('remember-account').checked;$('vpn-password').value='';$('jw-password').value='';$('saved-account').value='';$('forget-account').disabled=true;
@@ -232,13 +257,13 @@ $('filters').addEventListener('submit',e=>{e.preventDefault();refresh();});
 $('cancel').addEventListener('click',()=>controller?.abort());
 for(const id of ['date','building'])$(id).addEventListener('change',()=>{controller?.abort();generation++;if(id==='building')localStorage.setItem('cev-building',$('building').value);showCache();refresh();});
 document.querySelectorAll('[data-min]').forEach(button=>button.addEventListener('click',()=>{minimum=Number(button.dataset.min);document.querySelectorAll('[data-min]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));render();}));
-$('reconnect').addEventListener('click',()=>{$('login-section').hidden=false;showAccounts();$('login-section').scrollIntoView({block:'start',behavior:'smooth'});});
+$('reconnect').addEventListener('click',showLogin);
 $('disconnect').addEventListener('click',async()=>{
-  clearViewMotion();cancelInit();const previous=config;config={...config,connected:false};stopRooms();timetable.reset();exams.reset();
+  clearViewMotion();cancelInit();const previous=config;config={...config,connected:false};syncDesktopLayout();stopRooms();timetable.reset();exams.reset();
   for(const id of ['date','building','login-button','reconnect','disconnect'])$(id).disabled=true;
   try{await api('/api/disconnect',{});localStorage.removeItem(storageKey);periods={};lastComplete=null;await init();}
   catch(e){
-    config=previous;if(config?.connected){timetable.configure(config);exams.configure(config);}
+    config=previous;if(config?.connected){timetable.configure(config);exams.configure(config);}syncDesktopLayout();
     for(const id of ['date','building','refresh'])$(id).disabled=!config?.connected;
     error(e.message);
   }finally{for(const id of ['login-button','reconnect','disconnect'])$(id).disabled=false;}
