@@ -2,7 +2,21 @@
 const records=[];
 const samples=[0,80,160,240,320];
 const top=selector=>document.querySelector(selector)?.getBoundingClientRect().top??null;
-const snapshot=()=>({header:top('.x-top'),tabs:top('.x-tabs'),content:top('.x-panes'),grid:top('#timetable-results'),background:top('.x-bgl'),scrollY});
+const sheets=new WeakMap();let sheetSequence=0;
+const snapshot=()=>{
+  const rects={};
+  for(const [name,selector] of Object.entries({header:'.x-top',tabs:'.x-tabs',controls:'#timetable-tools',grid:'#timetable-results'})){
+    const r=document.querySelector(selector)?.getBoundingClientRect();rects[name]=r?{top:r.top,left:r.left}:null;
+  }
+  const host=document.querySelector('.tt-panel-host[open]'),sheet=host?.querySelector('.tt-course-sheet');
+  let detail=null;
+  if(sheet){
+    if(!sheets.has(sheet))sheets.set(sheet,++sheetSequence);
+    const style=getComputedStyle(host),r=host.getBoundingClientRect();
+    detail={sheetId:sheets.get(sheet),title:sheet.querySelector('h2')?.textContent,modal:host.getAttribute('aria-modal'),position:style.position,top:style.top,right:style.right,bottom:style.bottom,width:r.width,radius:getComputedStyle(sheet).borderRadius,animations:sheet.getAnimations({subtree:true}).map(a=>({duration:a.effect.getTiming().duration,easing:a.effect.getTiming().easing,frames:a.effect.getKeyframes().map(({opacity,transform})=>({opacity,transform}))}))};
+  }
+  return {header:top('.x-top'),tabs:top('.x-tabs'),content:top('.x-panes'),grid:top('#timetable-results'),background:top('.x-bgl'),scrollY,viewport:{width:innerWidth,height:innerHeight},rects,detail};
+};
 function start(name,before){
   const began=performance.now(),record={name,before,frames:[]};records.push(record);
   const publish=()=>parent.postMessage({type:'hark-motion-evidence',records},location.origin);
@@ -19,6 +33,7 @@ function start(name,before){
 const captured=new WeakMap();
 function identify(event){
   const target=event.target;
+  if(event.type==='keydown')return event.key==='Escape'&&document.querySelector('.tt-panel-host[open]')?'panel-escape-close':'';
   if(event.type==='pointerup'){
     if(target.closest('.tt-pager'))return 'week-pointerup';
     if(target.closest('.tt-course-top'))return 'detail-pointerup';
@@ -33,9 +48,11 @@ function identify(event){
   if(target.closest('[data-close-panel],.tt-panel-scrim'))return 'panel-close';
   if(target.closest('[data-course]'))return 'detail-open';
   if(target.closest('#timetable-refresh,#exams-refresh,#refresh'))return 'refresh';
+  const desktop=document.querySelector('.tt-panel-host.is-desktop-panel[open]');
+  if(desktop&&!desktop.contains(target))return 'desktop-outside-close';
   return '';
 }
-for(const kind of ['click','pointerup']){
+for(const kind of ['click','pointerup','keydown']){
   document.addEventListener(kind,event=>{const name=identify(event);if(name)captured.set(event,{name,before:snapshot()});},true);
   document.addEventListener(kind,event=>{const found=captured.get(event);if(found)start(found.name,found.before);});
 }

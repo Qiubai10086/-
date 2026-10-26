@@ -18,3 +18,5 @@
 
 
 动效返修以 docs/design/motion-principles.md 为准；Hark定视觉与数值，未写明的用「问 Hark：」确认。第三阶段继续暂停，本轮R1已知布局冲突见 docs/stage-2/MOTION-REPAIR.md，不宣称全站验收通过。
+
+Hark评论6419263585已明确三页共享顶栏及>700px右侧浮层取值。本轮按该决定实现，证据见docs/stage-2/OVERLAY-REPAIR.md；已通过pager/标签动画不改，第三阶段其余内容继续暂停。

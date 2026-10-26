@@ -1,6 +1,6 @@
 # GitHub 对稿约定
 
-当前正在处理 Hark 评论6418122724的第二阶段动效返修，已拉取20c3867的新规范；视觉/动效数值以 `docs/design/motion-principles.md` 为准，未写明的用「问 Hark：」确认。报告见 `docs/stage-2/MOTION-REPAIR.md`。第三阶段暂停；两处R1原布局冲突待Hark确定，不自行调整电脑布局或三页顶栏取值。
+当前处理 Hark 评论6419263585的第二阶段收尾：按其明确取值统一三页顶栏、使用不重排的右侧详情浮层，修正样例周次；两处已知R1位置冲突的测量见 `docs/stage-2/OVERLAY-REPAIR.md`，等待Hark实操复核。已通过的pager/标签动画不改。视觉/动效数值仍以 `docs/design/motion-principles.md` 及Hark后续评论为准，未写明的用「问 Hark：」确认。第三阶段其余内容暂停，不合并main、不发布v14。
 
 - 私有仓库：`Qiubai10086/-`。Issue：[教室易视重设计对稿 #1](https://github.com/Qiubai10086/-/issues/1)。
 - `main` 只保存核对过的正式 v14 功能与可共享说明；`redesign` 保存 Hark 改版。功能与界面分开提交，不将 redesign 合并到 main，不发布。

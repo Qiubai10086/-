@@ -184,17 +184,18 @@ button:not(:disabled):not(.x-tab):not(.tt-detail-handle):active,.x-tbtn:active,.
 .preview-note{font-size:12px;color:var(--t3);margin:8px 12px 14px}
 
 /* Unredesigned pages keep their previous geometry; only the surface palette changes. */
-body:has(#login-section[hidden]):has(:is(#tab-classrooms,#tab-exams)[aria-selected=true]) main{max-width:1080px;padding:24px 24px 32px}
-body:has(#login-section[hidden]):has(:is(#tab-classrooms,#tab-exams)[aria-selected=true]) .x-panes{padding:0}
+body:has(#login-section[hidden]):has(:is(#tab-classrooms,#tab-exams)[aria-selected=true]) main{max-width:1200px;padding:24px 24px 32px}
+body:has(#login-section[hidden]):has(:is(#tab-classrooms,#tab-exams)[aria-selected=true]) .x-panes{padding:0;max-width:calc(1080px - 48px);margin-inline:auto}
 #classrooms-panel,#exams-panel{font-size:15px;line-height:1.6}
 #classrooms-panel h2,#exams-panel h2{font-size:20px;font-weight:650;line-height:1.4;margin:0 0 12px}
 #exams-panel .section-heading h2{margin:0}
 @media(min-width:800px){#classrooms-panel .room-col{width:84px}#classrooms-panel th,#classrooms-panel td{height:44px;font-size:13px}#classrooms-panel thead th{font-size:12px}}
 @media(max-width:600px){
  /* Match a phone's usable width: page scrolling remains, with no reserved desktop scrollbar gutter. */
- html:has(#tab-timetable[aria-selected=true]){scrollbar-width:none}
+ html{scrollbar-width:none}
  .x-c{padding-left:3px;padding-right:3px}
- body:has(#login-section[hidden]):has(:is(#tab-classrooms,#tab-exams)[aria-selected=true]) main{padding:12px max(12px,env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+ body:has(#login-section[hidden]):has(:is(#tab-classrooms,#tab-exams)[aria-selected=true]) main{padding:0 max(12px,env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+ :is(#classrooms-panel,#exams-panel)>:first-child{padding-top:12px}
  #classrooms-panel .fields{gap:8px}#classrooms-panel .segments{gap:8px;margin:12px 0}#classrooms-panel .segments button{padding:8px 10px;font-size:12px}
 }
 @media(max-width:389px){.x-c .r{white-space:normal;word-break:normal;overflow-wrap:anywhere}}
@@ -310,7 +311,6 @@ html.tt-modal-open{overflow:hidden}
 .desktop-course-fields,.tt-clock-end{display:none}
 
 @media(min-width:900px){
- body.desktop-timetable{--desktop-detail-edge:max(8px,calc((100% - 1584px)/2))}
  body.desktop-timetable main{display:grid;grid-template-columns:300px minmax(0,1fr);align-items:start;gap:24px;max-width:1200px;width:100%;margin:0 auto;padding:24px}
  body.desktop-timetable #desktop-sidebar{width:300px;min-width:0}
  body.desktop-timetable .x-panes{min-width:0;padding:0;overflow:visible}
@@ -345,32 +345,31 @@ html.tt-modal-open{overflow:hidden}
  .tt-panel-host:not(.is-course-panel)[open]{display:grid;place-items:center}
  .tt-panel-host:not(.is-course-panel) .tt-week-sheet{position:relative;left:auto;right:auto;bottom:auto;width:calc(100% - 32px);max-width:560px;margin:0;border:var(--glass-border);border-radius:28px}
 
- /* The course panel occupies its own fixed-width region; the timetable reserves that region. */
- .tt-panel-host.is-desktop-panel{inset:8px var(--desktop-detail-edge,8px) 8px auto;width:360px;max-width:360px;height:calc(100dvh - 16px);max-height:none;overflow:visible;z-index:5}
+}
+
+/* Hark 6419263585: shared navigation stays at the timetable's position. */
+@media(min-width:601px){html{scrollbar-gutter:stable}}
+@media(max-width:899px){
+ body:has(#login-section[hidden]) #app-navigation{position:relative;left:50%;width:min(560px,100vw);transform:translateX(-50%)}
+}
+@media(min-width:601px) and (max-width:899px){
+ body:has(#login-section[hidden]):has(:is(#tab-classrooms,#tab-exams)[aria-selected=true]) main{padding-top:0}
+ :is(#classrooms-panel,#exams-panel)>:first-child{padding-top:24px}
+}
+@media(min-width:900px){
+ body:has(#login-section[hidden]) #app-navigation{width:300px}
+ body:has(#login-section[hidden]) #app-navigation .x-top{padding:0 0 0 2px}
+ body:has(#login-section[hidden]) #app-navigation .x-tabs{margin-left:0;margin-right:0}
+}
+
+/* Hark: a nonmodal overlay, with no layout reservation or backdrop. */
+@media(min-width:701px){
+ .tt-panel-host.is-desktop-panel{inset:24px 24px 24px auto;width:360px;max-width:360px;height:calc(100dvh - 48px);max-height:none;overflow:visible;z-index:5}
  .tt-panel-host.is-desktop-panel[open]{display:block}
  .tt-panel-host.is-desktop-panel .tt-panel-scrim{display:none}
- .tt-panel-host.is-desktop-panel .tt-course-sheet{inset:0;width:100%;max-width:none;height:100%;margin:0;border-radius:24px}
+ .tt-panel-host.is-desktop-panel .tt-course-sheet{inset:0;width:100%;max-width:none;height:100%;margin:0;border-radius:22px}
  .tt-panel-host.is-desktop-panel .tt-course-top{padding-top:16px;cursor:default;touch-action:auto}
  .tt-panel-host.is-desktop-panel .tt-detail-handle{display:none}
  .tt-panel-host.is-desktop-panel .tt-course-body{overflow-y:auto;touch-action:pan-y}
  .tt-panel-host.is-desktop-panel .tt-course-more{display:block}
- body.desktop-timetable.desktop-detail-open main{width:min(1200px,calc(100% - 400px));margin-left:var(--desktop-detail-edge);margin-right:0}
-}
-
-@media(min-width:900px) and (max-width:1399px){
- /* On smaller computers, move the side information above/below the calendar instead of covering it. */
- body.desktop-timetable.desktop-detail-open main{grid-template-columns:minmax(0,1fr);grid-template-areas:"navigation" "tools" "calendar" "arrangements" "links"}
- body.desktop-timetable.desktop-detail-open #desktop-sidebar{display:contents}
- body.desktop-timetable.desktop-detail-open #app-navigation{grid-area:navigation}
- body.desktop-timetable.desktop-detail-open #desktop-timetable-tools{grid-area:tools}
- body.desktop-timetable.desktop-detail-open #desktop-arrangements{grid-area:arrangements}
- body.desktop-timetable.desktop-detail-open #desktop-account-actions{grid-area:links}
- body.desktop-timetable.desktop-detail-open .x-panes{grid-area:calendar}
- body.desktop-timetable.desktop-detail-open #timetable-tools .x-bar{display:flex}
- body.desktop-timetable.desktop-detail-open #desktop-arrangements #timetable-arrangements{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
- body.desktop-timetable.desktop-detail-open #desktop-arrangements #timetable-arrangements>.x-sec,
- body.desktop-timetable.desktop-detail-open #desktop-account-actions #account-actions{margin-top:0}
-}
-@media(min-width:900px) and (max-width:959px){
- body.desktop-timetable.desktop-detail-open main{padding-left:4px;padding-right:4px}
 }

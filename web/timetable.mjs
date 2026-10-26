@@ -440,10 +440,11 @@ export function remainingCourseWeeks(courses,name,week){
 }
 
 export function createTimetablePanels({weekDates,termWeeks,shortLocation,coursePalette,onWeekSelect}){
-  let host,scrim,sheet,trigger,kind='',expanded=false,desktopCourse=false,generation=0,drag=null,dragAnimation,scrimDragAnimation,suppressClickUntil=0;
+  let host,scrim,sheet,trigger,kind='',expanded=false,desktopCourse=false,closing=false,generation=0,drag=null,dragAnimation,scrimDragAnimation,suppressClickUntil=0;
+  let contentAnimations=[];
   const animations=new Set();
   const motion=globalThis.matchMedia('(prefers-reduced-motion: reduce)');
-  const desktop=globalThis.matchMedia('(min-width:900px)');
+  const desktop=globalThis.matchMedia('(min-width:701px)');
   const reduced=()=>motion.matches;
   const fallbackFocus=()=>document.getElementById('week-picker')||document.getElementById('week-current')||document.getElementById('tab-timetable');
 
@@ -464,6 +465,9 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
     document.body.append(host);
     host.addEventListener('cancel',event=>{event.preventDefault();closeAll();});
     document.addEventListener('keydown',event=>{if(host.open&&desktopCourse&&event.key==='Escape'){event.preventDefault();closeAll();}});
+    document.addEventListener('click',event=>{
+      if(host.open&&desktopCourse&&!host.contains(event.target)&&!event.target.closest('#timetable-results [data-course],#timetable-arrangements [data-course]'))closeAll();
+    });
     host.addEventListener('click',event=>{
       if(Date.now()<suppressClickUntil)return;
       if(event.target===host||event.target.closest('[data-close-panel]')){closeAll();return;}
@@ -484,41 +488,62 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
     },{passive:false});
   }
   function begin(type,html,newTrigger){
+    if(type==='course'&&desktop.matches&&desktopCourse&&host?.open&&kind==='course'){
+      const from=getComputedStyle(sheet),transform=from.transform,opacity=from.opacity;
+      const wasClosing=closing;generation++;closing=false;trigger=newTrigger;
+      if(wasClosing)cancelAnimations();
+      for(const animation of contentAnimations)animation.cancel();
+      const template=document.createElement('template');template.innerHTML=html;
+      const next=template.content.firstElementChild;
+      sheet.className=next.className;sheet.classList.add('is-expanded');sheet.innerHTML=next.innerHTML;
+      sheet.querySelector('.tt-course-body').tabIndex=0;
+      contentAnimations=[...sheet.children].map(element=>{
+        const fade=animate(element,[{opacity:0},{opacity:1}],140);
+        fade.finished.then(()=>fade.cancel(),()=>{});return fade;
+      });
+      if(wasClosing){
+        const resume=animate(sheet,[{transform,opacity},{transform:'translate(0)',opacity:1}],320);
+        resume.finished.then(()=>resume.cancel(),()=>{});
+      }
+      return;
+    }
     closeAll({immediate:true});ensureHost();
-    generation++;kind=type;trigger=newTrigger;desktopCourse=type==='course'&&desktop.matches;expanded=desktopCourse;
+    generation++;closing=false;kind=type;trigger=newTrigger;desktopCourse=type==='course'&&desktop.matches;expanded=desktopCourse;
     host.classList.toggle('is-course-panel',type==='course');
     host.classList.toggle('is-desktop-panel',desktopCourse);host.setAttribute('aria-modal',String(!desktopCourse));
     host.setAttribute('aria-labelledby',type==='course'?'tt-course-title':'tt-week-title');
     host.innerHTML=`<div class="tt-panel-scrim" data-close-panel></div>${html}`;
     scrim=host.querySelector('.tt-panel-scrim');sheet=host.querySelector('.tt-panel-sheet');
     if(desktopCourse){
-      host.show();document.body.classList.add('desktop-detail-open');sheet.classList.add('is-expanded');
+      host.show();sheet.classList.add('is-expanded');
       sheet.querySelector('.tt-course-body').tabIndex=0;
     }else{host.showModal();document.documentElement.classList.add('tt-modal-open');}
     const duration=type==='week'?360:320;
-    const entry=animate(sheet,[{transform:desktopCourse?'translateX(calc(100% + 16px))':'translateY(calc(100% + 16px))',opacity:0},{transform:'translate(0)',opacity:1}],duration);
+    const entry=animate(sheet,[{transform:desktopCourse?'translateX(calc(100% + 24px))':'translateY(calc(100% + 16px))',opacity:0},{transform:'translate(0)',opacity:1}],duration);
     const shade=animate(scrim,[{opacity:0},{opacity:1}],duration);
     Promise.all([entry.finished,shade.finished]).then(()=>{entry.cancel();shade.cancel();},()=>{});
   }
   function closeAll({immediate=false}={}){
     const id=++generation;
-    const fromTransform=sheet?getComputedStyle(sheet).transform:'none';
+    const from=sheet?getComputedStyle(sheet):null,fromTransform=from?.transform||'none',fromOpacity=from?.opacity||1;
     let exit,shade;
     stopDrag();cancelAnimations();
     if(!host?.open)return Promise.resolve(false);
+    const restoreFocus=!desktopCourse||host.contains(document.activeElement);
+    closing=true;
     const finish=()=>{
       if(id!==generation)return false;
       exit?.cancel();shade?.cancel();
       host.close();host.innerHTML='';kind='';sheet=null;scrim=null;
       document.documentElement.classList.remove('tt-modal-open');
-      document.body.classList.remove('desktop-detail-open');desktopCourse=false;
+      desktopCourse=false;closing=false;contentAnimations=[];
       const focus=trigger?.isConnected?trigger:fallbackFocus();trigger=null;
-      focus?.focus({preventScroll:true});
+      if(restoreFocus)focus?.focus({preventScroll:true});
       return true;
     };
     if(immediate||reduced())return Promise.resolve(finish());
     const duration=kind==='week'?360:320;
-    exit=animate(sheet,[{transform:fromTransform,opacity:1},{transform:desktopCourse?'translateX(calc(100% + 16px))':'translateY(calc(100% + 16px))',opacity:0}],duration);
+    exit=animate(sheet,[{transform:fromTransform,opacity:fromOpacity},{transform:desktopCourse?'translateX(calc(100% + 24px))':'translateY(calc(100% + 16px))',opacity:0}],duration);
     shade=animate(scrim,[{opacity:1},{opacity:0}],duration);
     return Promise.all([exit.finished,shade.finished]).then(finish,()=>false);
   }

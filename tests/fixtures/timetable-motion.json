@@ -85,12 +85,9 @@
         "teacher": "示例教师",
         "location": "示例楼-A101",
         "weeks": [
-          7,
-          8,
-          9,
-          10
+          8
         ],
-        "weekText": "7–10周",
+        "weekText": "仅第8周",
         "adjusted": false,
         "tentative": false
       },
@@ -145,12 +142,9 @@
         "teacher": "示例教师",
         "location": "示例楼-A101",
         "weeks": [
-          7,
-          8,
-          9,
-          10
+          8
         ],
-        "weekText": "7–10周",
+        "weekText": "仅第8周",
         "adjusted": false,
         "tentative": false
       },

@@ -1,5 +1,7 @@
 # 第二阶段：翻周、选周、两档详情与动效
 
+**2026-10-27 顶栏与右浮层返修：** 已按Hark评论6419263585统一共享导航、取消电脑详情重排并修正样例周次；原pager和标签动画未改。53项测试及top/left五点测量见 [OVERLAY-REPAIR.md](OVERLAY-REPAIR.md)。第三阶段其余内容继续暂停，等待Hark实操复核。
+
 **2026-10-26 动效返修：** 新的 `docs/design/motion-principles.md` 优先于本页历史参数。Hark评论6418122724的逐条处理、52项测试、24组五点测量及R1待定布局见 [MOTION-REPAIR.md](MOTION-REPAIR.md)。第三阶段继续暂停；本轮不宣称全站动效验收通过。
 
 日期：2026-10-26（Asia/Tokyo）。分支 `redesign`。对稿入口 [Issue #1](https://github.com/Qiubai10086/-/issues/1)。
