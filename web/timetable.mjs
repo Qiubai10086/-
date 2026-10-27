@@ -2,6 +2,9 @@ import {scheduleAxisHtml,periodStarts,periodEnds,periodRow} from './schedule-axi
 import {odometerHtml,createOdometer} from './odometer.mjs';
 const dayNames=['周一','周二','周三','周四','周五','周六','周日'];
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export function sidebarTextHtml(value){
+  return esc(value).replace(/(?:\d{4}[/-])?\d{1,2}[/-]\d{1,2}\s+\d{1,2}:\d{2}(?::\d{2})?|地点待定|时间待定|待核对|未更新成功|上次完整缓存|本次完整更新|更新于|读取时间|旧结果|更新|待定/g,word=>`<span class="sidebar-nowrap">${word}</span>`);
+}
 const dayMs=86400000;
 const dateValue=value=>Date.parse(`${value}T00:00:00Z`);
 const md=value=>value.slice(5).split('-').map(Number).join('/');
@@ -118,7 +121,7 @@ export function timetableLoadingHtml(config,week){
   return timetableGridHtml(config,week,blocks)+'<p class="tt-loading-note">正在读取学校课程表…</p>';
 }
 
-export function timetableParts(data,config,week){
+export function timetableParts(data,config,week,{desktop=false}={}){
   const dates=weekDates(config,week),{placed,unplaced}=weekCourses(data,week),palette=coursePalette(data.courses);
   const weekdays=placed.filter(c=>c.weekday<=5);
   const lessons=lessonGroups(weekdays).map(group=>{
@@ -131,7 +134,7 @@ export function timetableParts(data,config,week){
   const weekend=placed.filter(c=>c.weekday>5).sort((a,b)=>a.weekday-b.weekday||a.periods[0]-b.periods[0]);
   const weekends=weekend.length?`<section class="x-glass x-card x-sec tt-weekend"><h3>周末安排</h3>${weekend.map(course=>`<button type="button" class="x-li x-wkd" data-course="${data.courses.indexOf(course)}" aria-haspopup="dialog">${esc(course.name)} · ${esc(course.periodText||'节次未明确')} · ${esc(shortLocation(course.location))}<small>${dayNames[course.weekday-1]} ${md(dates[course.weekday-1])}${dates[course.weekday-1]===config.schoolDate?' · 今天':''}</small></button>`).join('')}</section>`:'';
   const unplacedRows=unplaced.map(course=>`<button type="button" class="x-li x-wkd" data-course="${data.courses.indexOf(course)}" aria-haspopup="dialog">${esc(course.name)}<small>时间待核对 · ${esc([course.weekText,course.periodText,course.location].filter(Boolean).join(' · ')||'学校未明确时间')}</small></button>`).join('');
-  const extraRows=data.extraCourses.map(course=>`<div class="x-li">${esc(course.kind)} · ${esc(course.text)}</div>`).join('');
+  const extraRows=data.extraCourses.map(course=>`<div class="x-li">${(desktop?sidebarTextHtml:esc)(course.kind)} · ${(desktop?sidebarTextHtml:esc)(course.text)}</div>`).join('');
   const extras=unplacedRows||extraRows?`<section class="x-glass x-card x-sec tt-extra"><h3>学期其他安排</h3>${unplacedRows}${extraRows}</section>`:'';
   return {grid,arrangements:weekends+extras};
 }
@@ -233,9 +236,10 @@ export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired})
     updateNext();
     if(!config){$('timetable-results').innerHTML='<div class="x-empty">连接学校后，即可查看个人课程表。</div>';$('timetable-arrangements').innerHTML='';$('timetable-summary').textContent='';return;}
     const term=(data?.termLabel||'当前学期').replace('学年',' ');
-    $('timetable-summary').textContent=`${term}${data?` · ${stale?'旧结果 · ':''}${shortStamp(data.checkedAt)} 更新`:''}`;
+    const summary=`${term}${data?` · ${stale?'旧结果 · ':''}${shortStamp(data.checkedAt)} 更新`:''}`;
+    if(desktopPreference.matches)$('timetable-summary').innerHTML=sidebarTextHtml(summary);else $('timetable-summary').textContent=summary;
     if(data){
-      const parts=timetableParts(data,config,week);pager.set({week,maxWeek:termWeeks(config)});$('timetable-arrangements').innerHTML=parts.arrangements;
+      const parts=timetableParts(data,config,week,{desktop:desktopPreference.matches});pager.set({week,maxWeek:termWeeks(config)});$('timetable-arrangements').innerHTML=parts.arrangements;
       globalThis.requestAnimationFrame?.(fitDesktopCourses);
       if(!reduced())$('timetable-arrangements').animate?.([{opacity:0},{opacity:1}],{duration:140,easing:'cubic-bezier(.32,.72,0,1)'});
     }

@@ -1,4 +1,4 @@
-import {createTimetablePanels} from './timetable.mjs';
+import {createTimetablePanels,sidebarTextHtml} from './timetable.mjs';
 import {createOdometer,odometerHtml} from './odometer.mjs';
 const EXAM_DAY_MS=86400000;
 const examDateValue=value=>{
@@ -148,7 +148,8 @@ export function createExams({api,onAuthRequired}){
     $('exams-refresh').textContent=busy?'读取中…':'刷新';
     $('exams-summary').textContent=data?.termLabel||'当前学期';
     $('exams-results').innerHTML=data?examsHtml(data):`<p class="empty">${config?.connected?'点击刷新，查看学校公布的考试安排。':'连接学校后查看考试安排。'}</p>`;
-    $('exams-updated').textContent=data?`${stale?'上次读取':'更新于'} ${new Date(data.checkedAt).toLocaleString('zh-CN',{hour12:false})}${stale?' · 尚未更新成功':''}`:'';
+    const updateText=data?`${stale?'上次读取':'更新于'} ${new Date(data.checkedAt).toLocaleString('zh-CN',{hour12:false})}${stale?' · 尚未更新成功':''}`:'';
+    if(globalThis.matchMedia?.('(min-width:900px)').matches)$('exams-updated').innerHTML=sidebarTextHtml(updateText);else $('exams-updated').textContent=updateText;
     const now=new Date();renderedDay=examSchoolDate(now);
     rows=data?examSchedule(data,config,now):[];
     const currentWeek=examCurrentWeek(config||{},now);

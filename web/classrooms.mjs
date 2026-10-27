@@ -97,6 +97,8 @@ export function createClassroomsView(){
     if(handle){
       const handleRoot=handle.parentElement.getBoundingClientRect();
       handle.hidden=!active();handle.style.top=`${g.root.top+y-handleRoot.top}px`;
+      const labels=document.querySelector('#shared-schedule-axis .x-p b');
+      if(labels)handle.style.left=`${labels.getBoundingClientRect().right-handleRoot.left}px`;
       handle.setAttribute('aria-label',`上下拖动查看教室时间，${classroomTimeLabel(clock.minute)}`);
     }
     const bar=$('classroom-time-bar');

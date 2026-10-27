@@ -2,7 +2,7 @@ import {createClassroomsView} from './classrooms.mjs';
 import {createScheduleAxis} from './schedule-axis.mjs';
 import {roomRows,roomLabel,QueryError,readJson} from './core.mjs';
 import {createAccountBook} from './account-book.mjs';
-import {createTimetable} from './timetable.mjs';
+import {createTimetable,sidebarTextHtml} from './timetable.mjs';
 import {createExams} from './exams.mjs';
 
 const $=id=>document.getElementById(id),storageKey='cev-complete-v1';
@@ -108,6 +108,7 @@ function animateView(previous,view,direction){
 const accountBook=createAccountBook();let bookGeneration=0;
 const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const stamp=iso=>new Date(iso).toLocaleString('zh-CN',{hour12:false});
+function setUpdatedCopy(value){if(desktopPreference?.matches)$('updated').innerHTML=sidebarTextHtml(value);else $('updated').textContent=value;}
 const key=()=>`${$('date').value}|${$('building').value}`;
 const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -191,7 +192,7 @@ function readCache(){try{return JSON.parse(localStorage.getItem(storageKey)||'{}
 function validSnapshot(value){return value&&Object.keys(value.periods||{}).length===12&&Array.from({length:12},(_,i)=>value.periods[i+1]).every(p=>p?.complete===true&&Array.isArray(p.rooms));}
 function showCache(){
   const value=readCache()[key()];lastComplete=null;periods={};cacheMode=false;
-  if(validSnapshot(value)){periods=value.periods;lastComplete=value;cacheMode=true;$('updated').textContent=`上次完整缓存 ${stamp(value.completedAt)} · 不是本次实时结果`;}else $('updated').textContent='当前条件还没有完整成功记录';
+  if(validSnapshot(value)){periods=value.periods;lastComplete=value;cacheMode=true;setUpdatedCopy(`上次完整缓存 ${stamp(value.completedAt)} · 不是本次实时结果`);}else setUpdatedCopy('当前条件还没有完整成功记录');
   render();
 }
 function saveCache(value){try{const cache=readCache();cache[key()]=value;const entries=Object.entries(cache).sort((a,b)=>b[1].completedAt.localeCompare(a[1].completedAt)).slice(0,8);localStorage.setItem(storageKey,JSON.stringify(Object.fromEntries(entries)));}catch{/* Query remains valid if storage is unavailable. */}}
@@ -238,7 +239,7 @@ async function refresh(){
   const report=()=>{if(id===generation)$('room-status').textContent=`正在获取全天 12 节 · 已等待 ${Math.round((performance.now()-started)/1000)} 秒`;};
   const ticker=setInterval(report,1000);
   const deadline=setTimeout(()=>{if(id===generation){failure=new QueryError('本次查询超过两分钟，尚未查全，请稍后重试','TIMEOUT');taskController.abort();}},120000);
-  if(validSnapshot(lastComplete)){periods=lastComplete.periods;cacheMode=true;$('updated').textContent=`上次完整缓存 ${stamp(lastComplete.completedAt)} · 正在更新，不是本次实时结果`;render();}
+  if(validSnapshot(lastComplete)){periods=lastComplete.periods;cacheMode=true;setUpdatedCopy(`上次完整缓存 ${stamp(lastComplete.completedAt)} · 正在更新，不是本次实时结果`);render();}
   report();if(!cacheMode){periods={};render();}
   try{
     const result=await api('/api/day',selected,signal,105000);
@@ -250,14 +251,14 @@ async function refresh(){
     if(!validSnapshot({periods:fresh}))throw new QueryError('未查全全部 12 节');
     periods=fresh;cacheMode=false;const value={periods:fresh,completedAt:completedAt||new Date().toISOString(),firstCheckedAt:Object.values(fresh).map(p=>p.checkedAt).sort()[0]};lastComplete=value;saveCache(value);
     $('room-status').textContent=`已查全 12/12 节 · ${Math.round((performance.now()-started)/1000)} 秒`;
-    $('updated').textContent=`本次完整更新 ${stamp(value.completedAt)} · 各节次为查询期间的学校返回结果`;
+    setUpdatedCopy(`本次完整更新 ${stamp(value.completedAt)} · 各节次为查询期间的学校返回结果`);
   }catch(e){
     if(id!==generation)return;
     if(failure)e=failure;else if(signal.aborted)e=new QueryError('查询已停止，尚未获得本次完整结果','CANCELLED');
     const count=Object.keys(fresh).length;
     $('room-status').textContent=`${e.code==='CANCELLED'?'已停止':'本次查询未完成'} · ${count}/12 节`;
-    if(cacheMode)$('updated').textContent=`仍展示上次完整缓存 ${stamp(lastComplete.completedAt)} · 本次没有更新成功`;
-    else{$('updated').textContent='仅显示本次已完成节次，其余未知';periods=fresh;}
+    if(cacheMode)setUpdatedCopy(`仍展示上次完整缓存 ${stamp(lastComplete.completedAt)} · 本次没有更新成功`);
+    else{setUpdatedCopy('仅显示本次已完成节次，其余未知');periods=fresh;}
     roomError(e.message);
     if(['AUTH_REQUIRED','AUTH_EXPIRED'].includes(e.code)){
       requireConnection();
@@ -359,7 +360,7 @@ document.addEventListener('visibilitychange',async()=>{
   if(config.schoolDate===today()&&Date.now()-Date.parse(completedAt||'')<60000)return;
   const selectedDate=$('date').value===config.schoolDate?undefined:$('date').value;
   resuming=true;
-  if(activeView==='classrooms'&&validSnapshot(lastComplete)){cacheMode=true;$('updated').textContent=`上次完整缓存 ${stamp(lastComplete.completedAt)} · 正在重新连接，不是本次实时结果`;render();}
+  if(activeView==='classrooms'&&validSnapshot(lastComplete)){cacheMode=true;setUpdatedCopy(`上次完整缓存 ${stamp(lastComplete.completedAt)} · 正在重新连接，不是本次实时结果`);render();}
   $('status').textContent='正在更新学校信息…';
   try{await init(selectedDate);}finally{resuming=false;}
 });

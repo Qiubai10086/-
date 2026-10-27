@@ -1,0 +1,317 @@
+{
+  "beforeHandle": {
+    "handle": {
+      "bottom": 314.6000061035156,
+      "height": 44,
+      "left": 387.2000122070313,
+      "right": 431.2000122070313,
+      "top": 270.6000061035156,
+      "width": 44,
+      "x": 387.2000122070313,
+      "y": 270.6000061035156
+    },
+    "label3": {
+      "bottom": 288.0000190734863,
+      "height": 19.200000762939453,
+      "left": 389.2000122070313,
+      "right": 445.2000122070313,
+      "top": 268.8000183105469,
+      "width": 56,
+      "x": 389.2000122070313,
+      "y": 268.8000183105469
+    },
+    "overlap": 730.8005447387695
+  },
+  "beforePanel": {
+    "background": "rgba(28, 24, 22, 0.55)",
+    "blur": "blur(30px) saturate(1.6)",
+    "radius": "22px",
+    "right": 39.20001220703125,
+    "shadow": "rgba(255, 255, 255, 0.08) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.35) 0px 10px 30px 0px",
+    "viewport": {
+      "height": 900,
+      "width": 1280
+    },
+    "width": 360
+  },
+  "sidebar": [
+    {
+      "nowrap": "nowrap",
+      "rects": [
+        {
+          "height": 16.80000114440918,
+          "left": 161.03750610351562,
+          "top": 280.6000061035156,
+          "width": 64.01250457763672
+        }
+      ],
+      "text": "10/26 11:22"
+    },
+    {
+      "nowrap": "nowrap",
+      "rects": [
+        {
+          "height": 16.80000114440918,
+          "left": 227.75,
+          "top": 280.6000061035156,
+          "width": 24
+        }
+      ],
+      "text": "更新"
+    },
+    {
+      "nowrap": "nowrap",
+      "rects": [
+        {
+          "height": 20,
+          "left": 81.82500457763672,
+          "top": 554,
+          "width": 56
+        }
+      ],
+      "text": "地点待定"
+    }
+  ],
+  "afterHandle": {
+    "handle": {
+      "bottom": 301.6000061035156,
+      "height": 18,
+      "left": 445.2000122070313,
+      "right": 463.2000122070313,
+      "top": 283.6000061035156,
+      "width": 18,
+      "x": 445.2000122070313,
+      "y": 283.6000061035156
+    },
+    "labels": [
+      {
+        "overlap": 0,
+        "text": "1"
+      },
+      {
+        "overlap": 0,
+        "text": "08:0008:45"
+      },
+      {
+        "overlap": 0,
+        "text": "2"
+      },
+      {
+        "overlap": 0,
+        "text": "08:5009:35"
+      },
+      {
+        "overlap": 0,
+        "text": "3"
+      },
+      {
+        "overlap": 0,
+        "text": "10:0010:45"
+      },
+      {
+        "overlap": 0,
+        "text": "4"
+      },
+      {
+        "overlap": 0,
+        "text": "10:5011:35"
+      },
+      {
+        "overlap": 0,
+        "text": "5"
+      },
+      {
+        "overlap": 0,
+        "text": "13:3014:15"
+      },
+      {
+        "overlap": 0,
+        "text": "6"
+      },
+      {
+        "overlap": 0,
+        "text": "14:2015:05"
+      },
+      {
+        "overlap": 0,
+        "text": "7"
+      },
+      {
+        "overlap": 0,
+        "text": "15:3016:15"
+      },
+      {
+        "overlap": 0,
+        "text": "8"
+      },
+      {
+        "overlap": 0,
+        "text": "16:2017:05"
+      },
+      {
+        "overlap": 0,
+        "text": "9"
+      },
+      {
+        "overlap": 0,
+        "text": "18:0018:45"
+      },
+      {
+        "overlap": 0,
+        "text": "10"
+      },
+      {
+        "overlap": 0,
+        "text": "18:5019:35"
+      },
+      {
+        "overlap": 0,
+        "text": "11"
+      },
+      {
+        "overlap": 0,
+        "text": "20:0020:45"
+      },
+      {
+        "overlap": 0,
+        "text": "12"
+      },
+      {
+        "overlap": 0,
+        "text": "20:5021:35"
+      }
+    ]
+  },
+  "handleAfterDrag": {
+    "overlapMax": 0,
+    "time": "15:05",
+    "timestamp": [
+      {
+        "rects": 1,
+        "text": "本次完整更新",
+        "whiteSpace": "nowrap"
+      },
+      {
+        "rects": 1,
+        "text": "2026/10/26 11:22:30",
+        "whiteSpace": "nowrap"
+      }
+    ]
+  },
+  "coursePanel": {
+    "background": "rgba(28, 24, 22, 0.55)",
+    "blur": "blur(30px) saturate(1.6)",
+    "bottom": "24px",
+    "radius": "22px",
+    "right": "16px",
+    "shadow": "rgba(255, 255, 255, 0.08) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.35) 0px 10px 30px 0px",
+    "top": "24px",
+    "width": 360
+  },
+  "beforeOpenBackground": [
+    {
+      "id": "exam-heading",
+      "rect": {
+        "bottom": 76.79999923706055,
+        "height": 52.79999923706055,
+        "left": 380.3999938964844,
+        "right": 1208.3999938964844,
+        "top": 24,
+        "width": 828,
+        "x": 380.3999938964844,
+        "y": 24
+      }
+    },
+    {
+      "id": "exam-next",
+      "rect": {
+        "bottom": 312.90000915527344,
+        "height": 147.3000030517578,
+        "left": 380.3999938964844,
+        "right": 1208.3999938964844,
+        "top": 165.60000610351562,
+        "width": 828,
+        "x": 380.3999938964844,
+        "y": 165.60000610351562
+      }
+    },
+    {
+      "id": "exam-months",
+      "rect": {
+        "bottom": 691.2999877929688,
+        "height": 354.3999938964844,
+        "left": 380.3999938964844,
+        "right": 1208.3999938964844,
+        "top": 336.8999938964844,
+        "width": 828,
+        "x": 380.3999938964844,
+        "y": 336.8999938964844
+      }
+    }
+  ],
+  "afterPanel": {
+    "background": "rgba(28, 24, 22, 0.55)",
+    "blur": "blur(30px) saturate(1.6)",
+    "bottom": "24px",
+    "clientGap": 31.20001220703125,
+    "outerGap": 31.20001220703125,
+    "radius": "22px",
+    "right": "16px",
+    "shadow": "rgba(255, 255, 255, 0.08) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.35) 0px 10px 30px 0px",
+    "top": "24px",
+    "width": 360
+  },
+  "afterOpenBackground": [
+    {
+      "id": "exam-heading",
+      "rect": {
+        "bottom": 76.79999923706055,
+        "height": 52.79999923706055,
+        "left": 380.3999938964844,
+        "right": 1208.3999938964844,
+        "top": 24,
+        "width": 828,
+        "x": 380.3999938964844,
+        "y": 24
+      }
+    },
+    {
+      "id": "exam-next",
+      "rect": {
+        "bottom": 312.90000915527344,
+        "height": 147.3000030517578,
+        "left": 380.3999938964844,
+        "right": 1208.3999938964844,
+        "top": 165.60000610351562,
+        "width": 828,
+        "x": 380.3999938964844,
+        "y": 165.60000610351562
+      }
+    },
+    {
+      "id": "exam-months",
+      "rect": {
+        "bottom": 691.2999877929688,
+        "height": 354.3999938964844,
+        "left": 380.3999938964844,
+        "right": 1208.3999938964844,
+        "top": 336.8999938964844,
+        "width": 828,
+        "x": 380.3999938964844,
+        "y": 336.8999938964844
+      }
+    }
+  ],
+  "examSidebar": [
+    {
+      "rects": 1,
+      "text": "更新于",
+      "whiteSpace": "nowrap"
+    },
+    {
+      "rects": 1,
+      "text": "2026/10/26 11:22:30",
+      "whiteSpace": "nowrap"
+    }
+  ]
+}

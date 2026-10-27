@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {weekDates,termWeeks,weekCourses,lessonGroups,timetableHtml,timetableParts,timetableLoadingHtml,coursePalette,courseDetailHtml,shortLocation,shortCourseName,nextLessonState} from '../web/timetable.mjs';
+import {weekDates,termWeeks,weekCourses,lessonGroups,timetableHtml,timetableParts,timetableLoadingHtml,coursePalette,courseDetailHtml,shortLocation,shortCourseName,nextLessonState,sidebarTextHtml} from '../web/timetable.mjs';
 
 const config={schoolDate:'2026-10-25',week:7,weekday:7,maxDate:'2027-01-24'};
 const course={name:'合成测试课程',teacher:'测试教师',location:'测试楼101',weekday:1,periods:[1,2],weeks:[7,9],weekText:'7-9周(单)',periodText:'1-2节',adjusted:false,tentative:false};
@@ -134,4 +134,16 @@ test('next lesson splits noncontiguous periods and never fabricates unresolved c
  const gap=nextLessonState(source,anchor,new Date('2026-10-26T04:00:00Z'));
  assert.equal(gap.phase,'next');assert.equal(gap.start,'14:20');assert.equal(gap.minutes,140);
  assert.equal(nextLessonState({courses:[{...course,weeks:null}]},anchor,new Date('2026-10-26T00:00:00Z')).phase,'later');
+});
+
+
+test('sidebar no-wrap atoms preserve timestamps and known words while escaping source HTML',()=>{
+ const html=sidebarTextHtml('<img src=x> · 10/26 11:22 更新 · 地点待定');
+ assert.doesNotMatch(html,/<img/);assert.match(html,/&lt;img src=x&gt;/);
+ assert.match(html,/<span class="sidebar-nowrap">10\/26 11:22<\/span>/);
+ assert.match(html,/<span class="sidebar-nowrap">更新<\/span>/);
+ assert.match(html,/<span class="sidebar-nowrap">地点待定<\/span>/);
+ const data={courses:[],extraCourses:[{kind:'实践课',text:'地点待定'}]};
+ assert.doesNotMatch(timetableParts(data,config,8).arrangements,/sidebar-nowrap/);
+ assert.match(timetableParts(data,config,8,{desktop:true}).arrangements,/sidebar-nowrap/);
 });
