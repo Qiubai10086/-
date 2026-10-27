@@ -32,7 +32,7 @@ stamp='2026-10-26T02:22:30Z'
 
 data={
  '/api/config':fixture['config'],
- '/api/timetable':fixture['data'],
+ '/api/timetable':dict(fixture['data'],checkedAt=stamp),
  '/api/exams':dict(complete=True,exams=[dict(name='铁路旅客运输（示例）',kind='期末考试 · 虚构样例',time='2026-12-18 09:00–11:00',location='示例楼 A101',seat='12',note='仅供界面预览，不是真实考试安排'),dict(name='运输系统规划（示例）',kind='期末考试 · 虚构样例',time='2026-12-22 14:00–16:00',location='示例楼 A203',seat='08')],checkedAt=stamp,termLabel='虚构考试样例'),
  '/api/day':dict(complete=True,periods={str(p):dict(complete=True,rooms=[r for i,r in enumerate(rooms) if p in windows[i+1]],checkedAt=stamp) for p in range(1,13)},completedAt=stamp),
  '/api/stop':dict(stopped=True)}
