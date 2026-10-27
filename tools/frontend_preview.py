@@ -25,6 +25,7 @@ FILES['/app']=html.encode()
 FILES['/account-book.mjs']=b"export function createAccountBook(){return {list:async()=>[],get:async()=>null,save:async()=>{},remove:async()=>{},clear:async()=>{}};}"
 FILES['/preview-motion.mjs']=read_source('tools/preview-motion.mjs')
 fixture=json.loads(read_source('tests/fixtures/timetable-motion.json'))
+exam_fixture=json.loads(read_source('tests/fixtures/exams-motion.json'))
 rooms=[dict(code=f'example-{i}',name=f'示例楼 A{100+i}',building='sample',capacity=None if i==13 else 40+i*5) for i in range(1,14)]
 # Fictional complete day: current, future, and no remaining free windows.
 windows={1:[1,2,3,4,5,6],2:[3,4,5],3:[3,4],4:[3,4,5,6,7,8],5:[3,4,5,6,7],6:[4,5],7:[5,6,7,8],8:[8,9,10],9:[9,10],10:[11,12],11:[1,2],12:[1],13:[2]}
@@ -33,7 +34,7 @@ stamp='2026-10-26T02:22:30Z'
 data={
  '/api/config':fixture['config'],
  '/api/timetable':dict(fixture['data'],checkedAt=stamp),
- '/api/exams':dict(complete=True,exams=[dict(name='铁路旅客运输（示例）',kind='期末考试 · 虚构样例',time='2026-12-18 09:00–11:00',location='示例楼 A101',seat='12',note='仅供界面预览，不是真实考试安排'),dict(name='运输系统规划（示例）',kind='期末考试 · 虚构样例',time='2026-12-22 14:00–16:00',location='示例楼 A203',seat='08')],checkedAt=stamp,termLabel='虚构考试样例'),
+ '/api/exams':exam_fixture,
  '/api/day':dict(complete=True,periods={str(p):dict(complete=True,rooms=[r for i,r in enumerate(rooms) if p in windows[i+1]],checkedAt=stamp) for p in range(1,13)},completedAt=stamp),
  '/api/stop':dict(stopped=True)}
 boot='''const samples=DATA;
@@ -41,17 +42,22 @@ boot='''const samples=DATA;
 const NativeDate=Date;globalThis.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:['2026-10-26T02:22:30Z']));}static now(){return new NativeDate('2026-10-26T02:22:30Z').getTime();}};
 localStorage.setItem('cev-favorite-rooms-v1',JSON.stringify(['example-1','example-2','example-3','example-4','example-7']));
 localStorage.removeItem('cev-complete-v1');
-window.fetch=async(input)=>{const path=new URL(typeof input==='string'?input:input.url,location.href).pathname;await new Promise(r=>setTimeout(r,300));return new Response(JSON.stringify(samples[path]??{error:'这是纯前端预览，不提供登录或学校连接'}),{status:samples[path]?200:403,headers:{'Content-Type':'application/json'}});};
+const examScenario=new URLSearchParams(location.search).get('exams')||'normal';
+if(examScenario==='empty')samples['/api/exams'].exams=[];
+if(['today','tomorrow'].includes(examScenario))samples['/api/exams'].exams[3].time=`2026-10-${examScenario==='today'?'26':'27'} 19:00–20:30`;
+if(examScenario==='pending')samples['/api/exams'].exams=[{name:'待安排课程（示例）',time:'',location:'',kind:'待公布 · 虚构样例',seat:'',note:'时间地点尚未公布的虚构样例'}];
+let examFetches=0;
+window.fetch=async(input)=>{const path=new URL(typeof input==='string'?input:input.url,location.href).pathname;await new Promise(r=>setTimeout(r,300));if(path==='/api/exams'&&++examFetches>1&&samples[path].exams.length)samples[path].exams.find(e=>e.name==='轨道交通基础（示例）')&&(samples[path].exams.find(e=>e.name==='轨道交通基础（示例）').location='示例楼 B202 · 示例校区（变动样例）');return new Response(JSON.stringify(samples[path]??{error:'这是纯前端预览，不提供登录或学校连接'}),{status:samples[path]?200:403,headers:{'Content-Type':'application/json'}});};
 document.querySelector('#remember-account').disabled=true;
 document.querySelector('#login-form').addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();},true);
 for(const el of document.querySelectorAll('#login-form input'))el.disabled=true;
 document.addEventListener('click',e=>{if(e.target.closest('#reconnect,#disconnect,a[href="#"]')){e.preventDefault();e.stopImmediatePropagation();}},true);
-await import('/app.mjs');document.querySelector('#tab-timetable').click();await import('/preview-motion.mjs');
+await import('/app.mjs');document.querySelector(new URLSearchParams(location.search).has('exams')?'#tab-exams':'#tab-timetable').click();await import('/preview-motion.mjs');
 '''.replace('DATA',json.dumps(data,ensure_ascii=False))
 FILES['/preview-boot.mjs']=boot.encode()
-FILES['/']=f'''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>教室易视 · Hark 动效预览</title><link rel="stylesheet" href="/preview.css"><header><strong>教室易视 · 纯前端脱敏预览</strong><span>第8周 · 全部虚构 · 不连接学校</span><div><button id="wide" aria-pressed="true">电脑宽度</button><button id="phone" aria-pressed="false">手机宽度 · 鼠标试手势</button><button id="restart">重新开始第8周</button></div><p id="hint">点三个标签看滑动；按住课表左右拖可翻周；电脑详情在右侧。要试详情上拉下拉，请选“手机宽度”。</p><small>对应 redesign {COMMIT}</small></header><section><iframe title="教室易视动效预览" src="/app"></iframe></section><details><summary>动效测量记录（供对稿）</summary><pre id="motion-evidence">[]</pre></details><script src="/preview-controls.js"></script></html>'''.encode()
+FILES['/']=f'''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>教室易视 · Hark 动效预览</title><link rel="stylesheet" href="/preview.css"><header><strong>教室易视 · 纯前端脱敏预览</strong><span>第8周 · 全部虚构 · 不连接学校</span><div><button id="wide" aria-pressed="true">电脑宽度</button><button id="phone" aria-pressed="false">手机宽度 · 鼠标试手势</button><button id="restart">重新开始第8周</button></div><div>考试样例：<button data-exams-scenario="normal">正常</button><button data-exams-scenario="today">今天</button><button data-exams-scenario="tomorrow">明天</button><button data-exams-scenario="pending">待公布</button><button data-exams-scenario="empty">无安排</button></div><p id="hint">考试页点刷新演示地点变动；切三个标签看光晕；电脑详情在右侧。课表可左右拖动，手机详情请选“手机宽度”。</p><small>对应 redesign {COMMIT}</small></header><section><iframe title="教室易视动效预览" src="/app"></iframe></section><details><summary>动效测量记录（供对稿）</summary><pre id="motion-evidence">[]</pre></details><script src="/preview-controls.js"></script></html>'''.encode()
 FILES['/preview.css']='''*{box-sizing:border-box}body{margin:0;background:#0e0b09;color:#edeae5;font:14px "Microsoft YaHei",system-ui,sans-serif}header{padding:14px 20px;border-bottom:1px solid #ffffff1a}strong{font-size:17px}span{margin-left:16px;color:#edeae5b3}header div{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}button{min-height:44px;border:1px solid #ffffff26;border-radius:999px;padding:8px 16px;background:#ffffff0a;color:inherit;cursor:pointer}button[aria-pressed=true]{background:#f4f1ec;color:#14110f}p{margin:10px 0;line-height:1.6;color:#edeae5b3}small{font-size:12px;color:#edeae5b3}section{display:flex;justify-content:center;padding:16px}iframe{border:1px solid #ffffff1a;width:100%;height:900px;border-radius:16px;background:#0e0b09}body.phone iframe{box-sizing:content-box;width:390px;height:844px;flex-shrink:0}'''.encode()
-FILES['/preview-controls.js']='''window.addEventListener('message',e=>{if(e.origin===location.origin&&e.data?.type==='hark-motion-evidence')document.querySelector('#motion-evidence').textContent=JSON.stringify(e.data.records);});const f=document.querySelector('iframe');for(const id of ['wide','phone'])document.getElementById(id).onclick=()=>{document.body.classList.toggle('phone',id==='phone');for(const key of ['wide','phone'])document.getElementById(key).setAttribute('aria-pressed',String(key===id));document.querySelector('#hint').textContent=id==='phone'?'鼠标按住课表左右拖翻周；点课程后，按住面板顶部把手上拖展开、下拖收起，再下拖关闭。':'点三个标签看滑动；按住课表左右拖可翻周；电脑详情在右侧。要试详情上拉下拉，请选“手机宽度”。';};document.querySelector('#restart').onclick=()=>{f.src='/app';};'''.encode()
+FILES['/preview-controls.js']='''window.addEventListener('message',e=>{if(e.origin===location.origin&&e.data?.type==='hark-motion-evidence')document.querySelector('#motion-evidence').textContent=JSON.stringify(e.data.records);});const f=document.querySelector('iframe');const initialCase=new URLSearchParams(location.search).get('exams');if(initialCase)f.src='/app?exams='+encodeURIComponent(initialCase);for(const button of document.querySelectorAll('[data-exams-scenario]'))button.onclick=()=>{document.querySelector('#motion-evidence').textContent='[]';f.src='/app?exams='+button.dataset.examsScenario;};for(const id of ['wide','phone'])document.getElementById(id).onclick=()=>{document.body.classList.toggle('phone',id==='phone');for(const key of ['wide','phone'])document.getElementById(key).setAttribute('aria-pressed',String(key===id));document.querySelector('#hint').textContent=id==='phone'?'鼠标按住课表左右拖翻周；点课程后，按住面板顶部把手上拖展开、下拖收起，再下拖关闭。':'考试页点刷新演示地点变动；切三个标签看光晕；电脑详情在右侧。课表可左右拖动，手机详情请选“手机宽度”。';};document.querySelector('#restart').onclick=()=>{f.src='/app';};'''.encode()
 for route,content in FILES.items():
     (OUT/('preview.html' if route=='/' else route.lstrip('/').replace('/','_'))).write_bytes(content)
 class Handler(BaseHTTPRequestHandler):

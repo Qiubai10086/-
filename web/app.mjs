@@ -18,11 +18,23 @@ let desktopLayout=false,desktopView='';
 const scheduleAxis=createScheduleAxis();
 function syncDesktopLayout(){
   if(!document.body)return;
-  const next=Boolean(desktopPreference?.matches&&config?.connected&&activeView!=='exams'&&$('login-section').hidden);
+  const next=Boolean(desktopPreference?.matches&&config?.connected&&$('login-section').hidden);
   if(next===desktopLayout&&desktopView===activeView)return;
   const focus=document.activeElement;
   desktopLayout=next;desktopView=activeView;document.body.classList.toggle('desktop-timetable',next);
-  scheduleAxis.show(next);
+  scheduleAxis.show(next&&activeView!=='exams');
+  $('desktop-exams-tools').hidden=!(next&&activeView==='exams');
+  if(next&&activeView==='exams'){
+    $('desktop-exams-tools').append($('exams-tools'));
+    $('exam-refresh-slot').append($('exams-refresh'));
+    $('exam-query-slot').append($('exams-query-status'));
+    $('exam-source-slot').append($('exams-source'));
+  }else{
+    $('exams-panel').insertBefore($('exams-tools'),$('exam-desktop'));
+    $('exam-mobile-heading').append($('exams-refresh'));
+    $('exams-panel').insertBefore($('exams-query-status'),$('exams-results'));
+    $('exams-panel').append($('exams-source'));
+  }
   if(next&&activeView==='classrooms')$('desktop-classroom-tools').append($('classroom-tools'));
   else $('workspace').insertBefore($('classroom-tools'),$('classroom-grid-card'));
   $('desktop-classroom-tools').hidden=!(next&&activeView==='classrooms');

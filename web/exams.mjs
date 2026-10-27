@@ -1,4 +1,121 @@
+import {createTimetablePanels} from './timetable.mjs';
+const EXAM_DAY_MS=86400000;
+const examDateValue=value=>{
+  const ms=Date.parse(`${value}T00:00:00Z`);
+  return Number.isFinite(ms)&&new Date(ms).toISOString().slice(0,10)===value?ms:null;
+};
+const examSchoolDate=value=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(value);
+
+// Parse the school's date and HH:mm forms only. Preserve every source string;
+// unfamiliar or incomplete times remain unpublished, rather than guessed.
+export function examTimeParts(value){
+  const raw=String(value??''),text=raw.normalize('NFKC');
+  const match=text.match(/(?<!\d)(\d{4})[-/年](\d{1,2})[-/月](\d{1,2})日?(?!\d)/);
+  const candidate=match?`${match[1]}-${match[2].padStart(2,'0')}-${match[3].padStart(2,'0')}`:null;
+  const date=candidate&&examDateValue(candidate)!==null?candidate:null;
+  const tail=match?text.slice(match.index+match[0].length):text;
+  const clocks=[...tail.matchAll(/(?<![\d:])(\d{1,2}):(\d{2})(?![\d:])/g)];
+  let start=null,end=null;
+  if(clocks.length>=1&&clocks.length<=2&&clocks.every(item=>Number(item[1])<24&&Number(item[2])<60)){
+    const format=item=>`${item[1].padStart(2,'0')}:${item[2]}`;
+    const between=clocks.length===2?tail.slice(clocks[0].index+clocks[0][0].length,clocks[1].index):null;
+    const unfinished=clocks.length===1&&/^\s*[-–—~～至]/.test(tail.slice(clocks[0].index+clocks[0][0].length));
+    if(!unfinished&&(between===null||/^\s*[-–—~～至]\s*$/.test(between))){
+      start=format(clocks[0]);end=clocks[1]?format(clocks[1]):null;
+      // Overnight exams need an explicit end date; do not invent one here.
+      if(end&&end<start){start=null;end=null;}
+    }
+  }
+  return {raw,date,start,end,dateKnown:date!==null,timeKnown:start!==null};
+}
+
+export function examChangeKey(exam){return JSON.stringify([String(exam.name??''),String(exam.kind??'')]);}
+
+const examSemesterAnchor=config=>{
+  const schoolMs=typeof config.schoolDate==='string'?examDateValue(config.schoolDate):null;
+  return schoolMs!==null&&Number.isInteger(config.week)&&config.week>=1&&Number.isInteger(config.weekday)&&config.weekday>=1&&config.weekday<=7?schoolMs-((config.week-1)*7+config.weekday-1)*EXAM_DAY_MS:null;
+};
+export function examCurrentWeek(config={},now=new Date()){
+  const anchor=examSemesterAnchor(config);
+  return anchor===null?null:Math.floor((examDateValue(examSchoolDate(now))-anchor)/EXAM_DAY_MS/7)+1;
+}
+
+export function examSchedule(data,config={},now=new Date()){
+  if(data.complete!==true||!Array.isArray(data.exams))throw new Error('考试信息尚未查询完整');
+  const today=examSchoolDate(now),todayMs=examDateValue(today),nowMs=new Date(now).getTime();
+  const anchor=examSemesterAnchor(config);
+  return data.exams.map((exam,index)=>{
+    const parts=examTimeParts(exam.time),dateMs=parts.date?examDateValue(parts.date):null;
+    const days=dateMs===null?null:Math.round((dateMs-todayMs)/EXAM_DAY_MS);
+    const endMs=parts.date&&parts.end?Date.parse(`${parts.date}T${parts.end}:00+08:00`):null;
+    const past=parts.dateKnown&&parts.timeKnown&&(endMs!==null?endMs<=nowMs:days<0);
+    const weekday=dateMs===null?null:(new Date(dateMs).getUTCDay()||7);
+    const month=parts.date?.slice(0,7)??null;
+    const monthLabel=month?`${month.slice(0,4)===today.slice(0,4)?'':month.slice(0,4)+'年'}${Number(month.slice(5))}月`:'时间待公布';
+    const week=dateMs!==null&&anchor!==null?Math.floor((dateMs-anchor)/EXAM_DAY_MS/7)+1:null;
+    const sortTime=parts.date?Date.parse(`${parts.date}T${parts.start||'23:59'}:00+08:00`):Infinity;
+    return {...parts,exam,index,key:examChangeKey(exam),days,past,status:past?'past':'upcoming',weekday,weekdayLabel:weekday?`周${'一二三四五六日'[weekday-1]}`:'',dayOfMonth:parts.date?Number(parts.date.slice(8)):null,month,monthLabel,week,semesterWeek:week,countdown:parts.dateKnown&&parts.timeKnown&&!past?days:null,sortTime};
+  }).sort((a,b)=>a.sortTime-b.sortTime||a.index-b.index);
+}
+
+export function filterExamRows(rows,mode='upcoming'){
+  return mode==='all'?rows.slice():rows.filter(row=>mode==='past'?row.past:!row.past);
+}
+
+export function examMonthGroups(rows){
+  const groups=new Map();
+  for(const row of rows){
+    const key=row.month||'pending';
+    if(!groups.has(key))groups.set(key,{key,label:row.monthLabel,rows:[]});
+    groups.get(key).rows.push(row);
+  }
+  return [...groups.values()];
+}
+
+// The school does not expose a stable row id. Compare a course/kind group as
+// a multiset; if it changes, mark that group's remaining rows, without guessing
+// which of several sessions was moved. The first fetch has no change badge.
+export function changedExamKeys(previous,current){
+  if(!previous)return new Set();
+  const collect=data=>{
+    const groups=new Map();
+    for(const exam of data.exams){
+      const key=examChangeKey(exam),values=groups.get(key)||[];
+      values.push(JSON.stringify(['time','location','seat','note'].map(field=>String(exam[field]??''))));groups.set(key,values);
+    }
+    return new Map([...groups].map(([key,values])=>[key,JSON.stringify(values.sort())]));
+  };
+  const old=collect(previous),next=collect(current);
+  return new Set([...next].filter(([key,value])=>old.get(key)!==value).map(([key])=>key));
+}
+
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+export function nextExamRow(rows){
+  const upcoming=filterExamRows(rows);
+  return upcoming.find(row=>row.dateKnown&&row.days>=0)||upcoming[0];
+}
+
+const examDayLabel=row=>row.past?'已考':row.countdown===null?'待公布':row.countdown===0?'今天':row.countdown===1?'明天':`${row.countdown}天后`;
+const examClockLabel=row=>row.timeKnown?`${row.start}${row.end?'–'+row.end:''}`:'时间待公布';
+export function examTermLabel(value){
+  const match=String(value||'').match(/^(\d{4})[-–](\d{4})学年第([123])学期$/);
+  return match?`${match[1]}–${match[2]} 第${'一二三'[Number(match[3])-1]}学期`:String(value||'当前学期');
+}
+export function examDistributionHtml(rows,week){
+  const counts=Array.from({length:20},(_,i)=>rows.filter(row=>row.semesterWeek===i+1).length);
+  return `<ol class="exam-week-track">${counts.map((count,i)=>`<li class="exam-week${i+1<week?' is-past':''}${count?' has-exam':''}"${i+1===week?' aria-current="true"':''} aria-label="第${i+1}周，${count}场考试" title="第${i+1}周，${count}场考试"></li>`).join('')}</ol><div class="exam-week-ticks" aria-hidden="true">${[1,5,10,15,20].map(n=>`<span class="exam-tick-${n}">${n}</span>`).join('')}</div>`;
+}
+export function examNextHtml(row,changes=new Set()){
+  if(!row)return '<div class="x-glass x-card exam-next-card exam-next-empty"><p>暂时没有考试安排，教务一发布 Hark 就告诉你</p></div>';
+  const countdown=row.countdown===null?'<span class="exam-countdown-pending">待公布</span>':`<b>${row.countdown}</b><small>${row.countdown===0?'今天':row.countdown===1?'明天':'天后'}</small>`;
+  return `<button type="button" class="x-glass x-card exam-next-card" data-exam-detail="${row.index}" aria-label="下一场，${esc(row.exam.name)}，${esc(examDayLabel(row))}，查看考试详情"><span class="exam-next-copy"><span class="exam-next-label">下一场${changes.has(row.key)?'<span class="tt-course-tag exam-change">有更新</span>':''}</span><strong>${esc(row.exam.name)}</strong><span>${esc(row.date?`${row.date} ${row.weekdayLabel} ${examClockLabel(row)}`:'时间待公布')}</span><span>${esc(row.exam.location||'地点待公布')}</span></span><span class="exam-countdown">${countdown}</span></button>`;
+}
+export function examMonthListHtml(rows,{mode='upcoming',nextIndex,changes=new Set()}={}){
+  const filtered=filterExamRows(rows,mode);
+  if(!filtered.length)return `<p class="exam-list-empty">${mode==='past'?'暂时没有已考记录':mode==='all'?'暂时没有考试记录':'暂时没有未考记录'}</p>`;
+  return examMonthGroups(filtered).map(group=>`<section class="exam-month"><h3>${esc(group.label)}</h3><div class="exam-month-rows">${group.rows.map(row=>`<div class="exam-row${row.past?' is-past':''}"><div class="exam-date"><b>${row.dayOfMonth??'—'}</b><small>${esc(row.weekdayLabel||'待公布')}</small></div><button type="button" class="x-glass exam-row-card${row.index===nextIndex?' is-next':''}" data-exam-detail="${row.index}" aria-label="${esc(`${row.exam.name}，${row.exam.time||'时间待公布'}，${row.exam.location||'地点待公布'}，${examDayLabel(row)}，查看考试详情`)}"><span class="exam-row-copy"><span class="exam-row-title"><strong>${esc(row.exam.name)}</strong>${changes.has(row.key)&&!row.past?'<span class="tt-course-tag exam-change">有更新</span>':''}</span><small>${esc(`${examClockLabel(row)} · ${row.exam.location||'地点待公布'}`)}</small></span><span class="exam-row-remaining">${esc(examDayLabel(row))}</span></button></div>`).join('')}</div></section>`).join('');
+}
 
 export function examsHtml(data){
   if(data.complete!==true||!Array.isArray(data.exams))throw new Error('考试信息尚未查询完整');
@@ -8,33 +125,67 @@ export function examsHtml(data){
 
 export function createExams({api,onAuthRequired}){
   const $=id=>document.getElementById(id);
-  let config,data,identity='',generation=0,controller,busy=false,stale=false;
+  let config,data,identity='',generation=0,controller,busy=false,stale=false,mode='upcoming',rows=[],changes=new Set(),panels,listMotion,detailIndex,renderedDay='',loadedAt=0;
+  const motion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const reduced=()=>motion?.matches;
+  motion?.addEventListener('change',event=>{if(event.matches)listMotion?.cancel();});
+  function renderList(animate=false){
+    const next=nextExamRow(rows);listMotion?.cancel();
+    $('exam-months').innerHTML=data?examMonthListHtml(rows,{mode,nextIndex:next?.index,changes}):'';
+    for(const button of document.querySelectorAll('[data-exam-filter]'))button.setAttribute('aria-pressed',String(button.dataset.examFilter===mode));
+    if(animate&&!reduced()&&$('exam-months').animate){
+      listMotion=$('exam-months').animate([{opacity:0},{opacity:1}],{duration:140,easing:'cubic-bezier(.32,.72,0,1)'});
+      listMotion.finished.catch(()=>{});
+    }
+  }
   function render(){
     $('exams-refresh').disabled=busy||!config?.connected;
     $('exams-refresh').textContent=busy?'读取中…':'刷新';
     $('exams-summary').textContent=data?.termLabel||'当前学期';
     $('exams-results').innerHTML=data?examsHtml(data):`<p class="empty">${config?.connected?'点击刷新，查看学校公布的考试安排。':'连接学校后查看考试安排。'}</p>`;
     $('exams-updated').textContent=data?`${stale?'上次读取':'更新于'} ${new Date(data.checkedAt).toLocaleString('zh-CN',{hour12:false})}${stale?' · 尚未更新成功':''}`:'';
+    const now=new Date();renderedDay=examSchoolDate(now);
+    rows=data?examSchedule(data,config,now):[];
+    const currentWeek=examCurrentWeek(config||{},now);
+    $('exam-desktop-subtitle').textContent=data?`${examTermLabel(data.termLabel)} · ${filterExamRows(rows).length} 场未考`:'正在读取考试安排';
+    $('exam-current-week').textContent=currentWeek&&currentWeek>0?`现在第 ${currentWeek} 周`:'';
+    $('exam-distribution').innerHTML=examDistributionHtml(rows,currentWeek);
+    $('exam-next').innerHTML=data?examNextHtml(nextExamRow(rows),changes):`<div class="x-glass x-card exam-next-card exam-next-empty"><p>${busy?'正在读取学校考试安排…':config?.connected?'尚未取得完整考试安排。':'连接学校后查看考试安排。'}</p></div>`;
+    renderList();
   }
-  function cancel(){if(!busy)return;generation++;controller?.abort();busy=false;stale=Boolean(data);$('exams-status').textContent='读取已停止';render();}
-  function reset(){generation++;controller?.abort();config=null;data=null;identity='';busy=false;stale=false;$('exams-status').textContent='';$('exams-error').hidden=true;render();}
+  function cancel(){panels?.closeAll({immediate:true});listMotion?.cancel();if(!busy)return;generation++;controller?.abort();busy=false;stale=Boolean(data);$('exams-status').textContent='读取已停止';render();}
+  function reset(){panels?.closeAll({immediate:true});listMotion?.cancel();generation++;controller?.abort();config=null;data=null;identity='';busy=false;stale=false;mode='upcoming';changes=new Set();rows=[];loadedAt=0;$('exams-status').textContent='';$('exams-error').hidden=true;render();}
   function configure(value){const next=`${value.account||''}|${value.defaults.xnm}|${value.defaults.xqm}`;if(identity!==next)reset();identity=next;config=value;render();}
   function setConnected(connected){if(config)config={...config,connected};if(!connected){cancel();stale=Boolean(data);}render();}
   async function load(force=false){
-    if(!config?.connected||busy||(!force&&data))return;
+    if(!config?.connected||busy||(!force&&data&&Date.now()-loadedAt<60000))return;
     const id=++generation;controller=new AbortController();busy=true;stale=Boolean(data);
     $('exams-error').hidden=true;$('exams-status').textContent='正在读取学校考试安排…';render();
     try{
       const result=await api('/api/exams',{},controller.signal,90000);
       if(id!==generation)return;
       if(result.complete!==true||!Array.isArray(result.exams))throw new Error('学校考试信息未返回完整，请刷新重试');
-      data=result;stale=false;$('exams-status').textContent=`已读取 ${result.exams.length} 项安排`;
+      changes=changedExamKeys(data,result);data=result;loadedAt=Date.now();stale=false;$('exams-status').textContent=`已读取 ${result.exams.length} 项安排`;
     }catch(e){
       if(id!==generation)return;
       $('exams-error').textContent=e.message;$('exams-error').hidden=false;$('exams-status').textContent='考试信息未更新';
       if(['AUTH_REQUIRED','AUTH_EXPIRED'].includes(e.code))onAuthRequired();
     }finally{if(id===generation){busy=false;render();}}
   }
-  $('exams-refresh').addEventListener('click',()=>load(true));reset();
+  function openDetail(event){
+    const target=event.target.closest('[data-exam-detail]');if(!target)return;
+    const index=Number(target.dataset.examDetail),row=rows.find(item=>item.index===index);if(!row)return;detailIndex=index;
+    panels??=createTimetablePanels({focusFallback:()=>$('exam-desktop').querySelector(`[data-exam-detail="${detailIndex}"]`)||$('tab-exams')});
+    panels.openExam({exam:row.exam,date:row.date,weekday:row.weekdayLabel,week:row.semesterWeek,label:examDayLabel(row),changed:changes.has(row.key),trigger:target});
+  }
+  for(const button of document.querySelectorAll('[data-exam-filter]'))button.addEventListener('click',()=>{mode=button.dataset.examFilter;panels?.closeAll({immediate:true});renderList(true);});
+  $('exam-next').addEventListener('click',openDetail);$('exam-months').addEventListener('click',openDetail);
+  $('exams-refresh').addEventListener('click',()=>load(true));
+  setInterval(()=>{
+    if(!config?.connected||!data||document.hidden||$('exams-panel').hidden)return;
+    const fresh=examSchedule(data,config);
+    if(examSchoolDate(new Date())!==renderedDay||fresh.some((row,i)=>row.days!==rows[i]?.days||row.past!==rows[i]?.past))render();
+  },60000);
+  reset();
   return {configure,reset,cancel,setConnected,load,isBusy:()=>busy,completedAt:()=>data?.checkedAt};
 }

@@ -467,7 +467,7 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
     host.addEventListener('cancel',event=>{event.preventDefault();closeAll();});
     document.addEventListener('keydown',event=>{if(host.open&&desktopCourse&&event.key==='Escape'){event.preventDefault();closeAll();}});
     document.addEventListener('click',event=>{
-      if(host.open&&desktopCourse&&!event.composedPath().includes(host)&&!event.target.closest('#timetable-results [data-course],#timetable-arrangements [data-course],[data-room-detail]'))closeAll();
+      if(host.open&&desktopCourse&&!event.composedPath().includes(host)&&!event.target.closest('#timetable-results [data-course],#timetable-arrangements [data-course],[data-room-detail],[data-exam-detail]'))closeAll();
     });
     host.addEventListener('click',event=>{
       if(Date.now()<suppressClickUntil)return;
@@ -575,6 +575,11 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
     host.querySelector('[data-room-favorite]').addEventListener('click',onFavorite);
     host.querySelector('[aria-label="关闭教室详情"]').focus({preventScroll:true});
   }
+  function openExam({exam,date,weekday,week,label,changed,trigger:newTrigger}){
+    const fields=[['时间',exam.time||'待公布'],['地点',exam.location||'待公布'],['类型',exam.kind||'考试安排'],...(exam.seat?[['座位',exam.seat]]:[]),['状态',label],...(date?[['日期',`${date} ${weekday}${Number.isInteger(week)&&week>0?` · 第${week}周`:''}`]]:[])];
+    begin('course',`<section class="tt-panel-sheet tt-course-sheet exam-detail-sheet x-glass"><div class="tt-course-top"><div class="tt-course-heading"><span class="tt-course-dot" aria-hidden="true"></span><h2 id="tt-course-title">${esc(exam.name)}</h2><button type="button" class="tt-course-close" data-close-panel aria-label="关闭考试详情"><span>×</span></button></div></div><div class="tt-course-body" tabindex="0" role="region" aria-label="考试详情内容"><dl class="tt-course-grid">${fields.map(([name,value])=>`<div class="is-wide"><dt>${esc(name)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>${changed?'<p class="tt-course-warning">考试安排有更新，请以学校最新安排为准</p>':''}${exam.note?`<section class="tt-course-section"><h3>备注</h3><p class="tt-course-value">${esc(exam.note)}</p></section>`:''}</div></section>`,newTrigger);
+    host.querySelector('[aria-label="关闭考试详情"]').focus({preventScroll:true});
+  }
   function setDetent(full,{fromHeight,fromOffset=0}={}){
     if(kind!=='course'||!host.open||desktopCourse)return;
     const before=fromHeight??sheet.getBoundingClientRect().height;
@@ -636,5 +641,5 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
   }
   motion.addEventListener('change',()=>{if(motion.matches)for(const animation of animations)animation.finish();});
   desktop.addEventListener('change',()=>closeAll({immediate:true}));
-  return {openWeeks,openCourse,openRoom,closeAll};
+  return {openWeeks,openCourse,openRoom,openExam,closeAll};
 }

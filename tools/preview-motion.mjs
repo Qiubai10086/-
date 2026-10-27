@@ -10,10 +10,19 @@ const animationDetails=element=>(element?.getAnimations({subtree:true})??[]).map
   const timing=a.effect.getTiming();
   return {currentTime:a.currentTime,playState:a.playState,duration:timing.duration,delay:timing.delay,easing:timing.easing,progress:a.effect.getComputedTiming().progress,frames:a.effect.getKeyframes().map(({opacity,transform,offset})=>({opacity,transform,offset}))};
 });
+const observed=element=>element?{nodeId:identity(element),rect:rect(element)}:null;
+const visible=element=>Boolean(element&&!element.hidden&&element.getBoundingClientRect().width&&element.getBoundingClientRect().height&&getComputedStyle(element).visibility!=='hidden');
+function examSnapshot(){
+  const heading=document.querySelector('#exam-heading'),distribution=document.querySelector('#exam-distribution'),next=document.querySelector('#exam-next'),months=document.querySelector('#exam-months');
+  const filters=[...document.querySelectorAll('[data-exam-filter]')].map(element=>({value:element.dataset.examFilter,text:element.textContent,selected:element.getAttribute('aria-pressed')==='true'||element.getAttribute('aria-selected')==='true'}));
+  const headingText=heading?.textContent??'',upcoming=headingText.match(/(\d+)\s*场未考/);
+  const updated=document.querySelector('#exams-updated'),error=document.querySelector('#exams-error');
+  return {visible:visible(heading),heading:{...observed(heading),text:headingText},distribution:observed(distribution),next:{...observed(next),title:next?.querySelector('.exam-next-copy strong,h2,h3')?.textContent??null,summary:next?.innerText??null},months:{...observed(months),animations:animationDetails(months),rows:[...months?.querySelectorAll('[data-exam-detail]')??[]].map(element=>({index:element.dataset.examDetail,text:element.textContent,...rect(element)}))},filters,filter:filters.find(item=>item.selected)?.value??null,displayedRows:months?.querySelectorAll('[data-exam-detail]').length??0,totalUpcoming:upcoming?Number(upcoming[1]):null,updated:{text:updated?.textContent??null,visible:visible(updated)},error:{text:error?.textContent??null,visible:visible(error)}};
+}
 function snapshot(){
   const panel=document.querySelector('[role="tabpanel"]:not([hidden])');
   const columns=panel?.querySelector('.tt-pager-current .x-grid, #classroom-grid .x-grid');
-  const controls=panel?.id==='classrooms-panel'?document.querySelector('#classroom-tools'):document.querySelector('#timetable-tools');
+  const controls=document.querySelector(panel?.id==='classrooms-panel'?'#classroom-tools':panel?.id==='exams-panel'?'#exams-tools':'#timetable-tools');
   const rects={header:rect(document.querySelector('.x-top')),tabs:rect(document.querySelector('.x-tabs')),content:rect(document.querySelector('.x-panes')),controls:rect(controls),grid:rect(columns)};
   const host=document.querySelector('.tt-panel-host[open]'),sheet=host?.querySelector('.tt-course-sheet');
   let detail=null;
@@ -30,7 +39,7 @@ function snapshot(){
     const translateX=transform==='none'?0:new DOMMatrixReadOnly(transform).m41;
     glow={transform,translateX,centerOffsetX:translateX+parseFloat(style.width)/2,targetOffset:style.getPropertyValue('--glow-x'),width:style.width,height:style.height,left:style.left,top:style.top,filter:style.filter,color:style.backgroundColor,pointerEvents:getComputedStyle(glowElement.parentElement).pointerEvents,transitionProperty:style.transitionProperty,transitionDuration:style.transitionDuration,transitionTimingFunction:style.transitionTimingFunction,animations:animationDetails(glowElement)};
   }
-  return {header:top('.x-top'),tabs:top('.x-tabs'),content:top('.x-panes'),grid:rects.grid?.top??null,background:top('.x-bgl'),scrollY,viewport:{width:innerWidth,height:innerHeight},rects,detail,axis,glow,reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches,visiblePanels:[...document.querySelectorAll('[role="tabpanel"]:not([hidden])')].map(e=>e.id),animations:animationDetails(panel),columns:columns?{nodeId:identity(columns),rect:rect(columns),headers:[...columns.querySelectorAll('.x-dh')].map(element=>({text:element.textContent,...rect(element)})),animations:animationDetails(columns)}:null};
+  return {header:top('.x-top'),tabs:top('.x-tabs'),content:top('.x-panes'),grid:rects.grid?.top??null,background:top('.x-bgl'),scrollY,viewport:{width:innerWidth,height:innerHeight},rects,detail,axis,glow,exam:examSnapshot(),reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches,visiblePanels:[...document.querySelectorAll('[role="tabpanel"]:not([hidden])')].map(e=>e.id),animations:animationDetails(panel),columns:columns?{nodeId:identity(columns),rect:rect(columns),headers:[...columns.querySelectorAll('.x-dh')].map(element=>({text:element.textContent,...rect(element)})),animations:animationDetails(columns)}:null};
 }
 function start(name,before,began){
   const record={name,before,r1Samples,glowSamples,frames:[]};records.push(record);
@@ -58,6 +67,8 @@ function identify(event){
     if(target.closest('.tt-course-top'))return 'detail-pointerup';
     return '';
   }
+  const filter=target.closest('[data-exam-filter]');if(filter)return 'exam-filter-'+filter.dataset.examFilter;
+  const exam=target.closest('[data-exam-detail]');if(exam)return 'exam-detail-open';
   const tab=target.closest('.x-tab');if(tab)return 'tab-'+tab.id;
   if(target.closest('#week-next'))return 'week-next';
   if(target.closest('#week-prev'))return 'week-prev';
