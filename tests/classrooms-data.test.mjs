@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {schoolClock,classroomRows,classroomPage,CLASSROOM_TIMES} from '../web/classrooms-data.mjs';
+import {schoolClock,classroomRows,classroomPage,CLASSROOM_TIMES,classroomClockAtMinute,snapClassroomMinute,classroomTimeLabel,classroomStatusAt} from '../web/classrooms-data.mjs';
 
 const room=code=>({code,name:`示例楼 ${code}`,capacity:80,building:'example'});
 function periods(windows,missing=[]){
@@ -101,4 +101,40 @@ test('pagination shares stable order across desktop ten and future mobile four',
   const mobile=classroomPage(rows,2,4);assert.deepEqual(mobile.rows.map(r=>r.code),[4,5,6,7]);assert.equal(mobile.totalPages,4);
   assert.equal(classroomPage(rows,100,4).page,4);assert.equal(classroomPage([],1,10).totalPages,1);
   assert.throws(()=>classroomPage(rows,1,0),RangeError);
+});
+
+
+test('inspection clock maps lesson/gap times and snaps to actual start/end boundaries',()=>{
+  const at1500=classroomClockAtMinute(15*60,'2026-10-26');
+  assert.equal(at1500.period,6);assert.equal(at1500.progress,40/45);
+  assert.equal(snapClassroomMinute(900),905);assert.equal(classroomTimeLabel(905),'15:05');
+  assert.equal(snapClassroomMinute(600),600);assert.equal(snapClassroomMinute(479),480);
+  const atEnd=classroomClockAtMinute(905);assert.equal(atEnd.phase,'break');assert.equal(atEnd.nextPeriod,7);
+  assert.equal(atEnd.line.afterPeriod,6);assert.equal(atEnd.line.progress,0);
+  assert.equal(classroomClockAtMinute(480).period,1);assert.equal(classroomTimeLabel(1295),'21:35');
+});
+
+test('inspection statuses retain the room order and use complete contiguous availability',()=>{
+  const data=periods({A:[3,4,5,6,7,8],B:[5,6],C:[1,2]},[12]);
+  const rows=classroomRows(data,{clock});const order=rows.map(row=>row.code);
+  const status=rows.map(row=>[row.code,classroomStatusAt(row,classroomClockAtMinute(900))]);
+  assert.deepEqual(status.find(([code])=>code==='A')[1],{state:'free',text:'空闲至 17:05'});
+  assert.deepEqual(status.find(([code])=>code==='B')[1],{state:'free',text:'空闲至 15:05'});
+  assert.deepEqual(status.find(([code])=>code==='C')[1],{state:'busy',text:'有课'});
+  assert.deepEqual(classroomStatusAt(rows[0],classroomClockAtMinute(1250)),{state:'unknown',text:'待查询'});
+  assert.deepEqual(rows.map(row=>row.code),order);
+});
+
+
+test('inspection break uses the next lesson and final end leaves every known room free',()=>{
+  const rows=classroomRows(periods({A:[4,5,6],B:[4],C:[7]}),{clock});
+  const noon=classroomClockAtMinute(750);
+  assert.equal(noon.phase,'break');assert.equal(noon.nextPeriod,5);
+  assert.deepEqual(classroomStatusAt(rows.find(r=>r.code==='A'),noon),{state:'free',text:'空闲至 15:05'});
+  assert.deepEqual(classroomStatusAt(rows.find(r=>r.code==='B'),noon),{state:'busy',text:'有课'});
+  const end=classroomClockAtMinute(1295);
+  assert.equal(end.phase,'after');
+  for(const row of rows)assert.deepEqual(classroomStatusAt(row,end),{state:'free',text:'空闲'});
+  // Display-only end-of-day status never alters source availability.
+  assert.equal(rows.find(r=>r.code==='B').cells[11],'unavailable');
 });

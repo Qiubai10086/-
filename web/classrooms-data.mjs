@@ -12,8 +12,13 @@ export function schoolClock(instant=new Date(),selectedDate){
   const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(instant).map(({type,value})=>[type,value]));
   const date=`${parts.year}-${parts.month}-${parts.day}`;
   const minute=Number(parts.hour)*60+Number(parts.minute)+Number(parts.second)/60;
-  const base={date,minute,isToday:!selectedDate||selectedDate===date,comparable:true,period:null,currentPeriod:null,progress:0,position:null,nextPeriod:null,line:null};
-  if(selectedDate&&selectedDate!==date)return {...base,phase:selectedDate>date?'future':'past',nextPeriod:selectedDate>date?1:13,comparable:false};
+  if(selectedDate&&selectedDate!==date)return {...classroomClockAtMinute(minute,date),phase:selectedDate>date?'future':'past',nextPeriod:selectedDate>date?1:13,line:null,isToday:false,comparable:false,period:null,currentPeriod:null,progress:0,position:null};
+  return {...classroomClockAtMinute(minute,date),isToday:true};
+}
+
+// The desktop inspection line uses the exact same lesson/gap mapping as now.
+export function classroomClockAtMinute(minute,date=''){
+  const base={date,minute,isToday:false,comparable:true,period:null,currentPeriod:null,progress:0,position:null,nextPeriod:null,line:null};
   if(minute<ranges[0][0])return {...base,phase:'before',nextPeriod:1};
   for(let i=0;i<ranges.length;i++){
     const [start,end]=ranges[i];
@@ -25,6 +30,23 @@ export function schoolClock(instant=new Date(),selectedDate){
     if(next!==undefined&&minute>=end&&minute<next)return {...base,phase:'break',position:i+1,nextPeriod:i+2,line:{afterPeriod:i+1,progress:(minute-end)/(next-end)}};
   }
   return {...base,phase:'after',nextPeriod:13};
+}
+
+export function snapClassroomMinute(minute){
+  return ranges.flat().reduce((best,value)=>Math.abs(value-minute)<Math.abs(best-minute)?value:best,ranges[0][0]);
+}
+export function classroomTimeLabel(minute){
+  const rounded=Math.max(0,Math.min(1439,Math.floor(minute)));
+  return `${String(Math.floor(rounded/60)).padStart(2,'0')}:${String(rounded%60).padStart(2,'0')}`;
+}
+export function classroomStatusAt(room,clock){
+  const period=clock.period??clock.nextPeriod;
+  if(clock.phase==='after'||!period||period>12)return {state:'free',text:'空闲'};
+  const cell=room.cells[period-1];
+  if(cell==='unknown')return {state:'unknown',text:'待查询'};
+  if(cell!=='free')return {state:'busy',text:'有课'};
+  const span=room.spans.find(span=>span.free&&span.start<=period&&span.end>=period);
+  return {state:'free',text:`空闲至 ${CLASSROOM_TIMES[span.end-1][1]}`};
 }
 
 export function classroomRows(periods,{favorites=new Set(),minimum=1,catalog=[],clock={period:null,progress:0,nextPeriod:1}}={}){

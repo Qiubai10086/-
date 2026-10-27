@@ -1,17 +1,17 @@
 // Preview-only observation. Never imported by the real website.
 const records=[];
 const r1Samples=[0,80,160,240,320],glowSamples=[0,120,240,360,480];
-const samples=[...new Set([...r1Samples,...glowSamples])].sort((a,b)=>a-b);
+const samples=[...new Set([...r1Samples,...glowSamples,700,840])].sort((a,b)=>a-b);
 const identities=new WeakMap();let identitySequence=0;
 const identity=element=>{if(!element)return null;if(!identities.has(element))identities.set(element,++identitySequence);return identities.get(element);};
 const rect=element=>{if(!element)return null;const r=element.getBoundingClientRect();return {top:r.top,left:r.left,width:r.width,height:r.height};};
 const top=selector=>document.querySelector(selector)?.getBoundingClientRect().top??null;
 const animationDetails=element=>(element?.getAnimations({subtree:true})??[]).map(a=>{
   const timing=a.effect.getTiming();
-  return {currentTime:a.currentTime,playState:a.playState,duration:timing.duration,delay:timing.delay,easing:timing.easing,progress:a.effect.getComputedTiming().progress,frames:a.effect.getKeyframes().map(({opacity,transform,offset})=>({opacity,transform,offset}))};
+  return {currentTime:a.currentTime,playState:a.playState,duration:timing.duration,delay:timing.delay,easing:timing.easing,progress:a.effect.getComputedTiming().progress,frames:a.effect.getKeyframes().map(({opacity,transform,filter,borderRadius,offset})=>({opacity,transform,filter,borderRadius,offset}))};
 });
 const observed=element=>element?{nodeId:identity(element),rect:rect(element)}:null;
-const visible=element=>Boolean(element&&!element.hidden&&element.getBoundingClientRect().width&&element.getBoundingClientRect().height&&getComputedStyle(element).visibility!=='hidden');
+const visible=element=>Boolean(element&&!element.closest('[data-view-exit]')&&!element.hidden&&element.getBoundingClientRect().width&&element.getBoundingClientRect().height&&getComputedStyle(element).visibility!=='hidden');
 function examSnapshot(){
   const heading=document.querySelector('#exam-heading'),distribution=document.querySelector('#exam-distribution'),next=document.querySelector('#exam-next'),months=document.querySelector('#exam-months');
   const filters=[...document.querySelectorAll('[data-exam-filter]')].map(element=>({value:element.dataset.examFilter,text:element.textContent,selected:element.getAttribute('aria-pressed')==='true'||element.getAttribute('aria-selected')==='true'}));
@@ -39,7 +39,11 @@ function snapshot(){
     const translateX=transform==='none'?0:new DOMMatrixReadOnly(transform).m41;
     glow={transform,translateX,centerOffsetX:translateX+parseFloat(style.width)/2,targetOffset:style.getPropertyValue('--glow-x'),width:style.width,height:style.height,left:style.left,top:style.top,filter:style.filter,color:style.backgroundColor,pointerEvents:getComputedStyle(glowElement.parentElement).pointerEvents,transitionProperty:style.transitionProperty,transitionDuration:style.transitionDuration,transitionTimingFunction:style.transitionTimingFunction,animations:animationDetails(glowElement)};
   }
-  return {header:top('.x-top'),tabs:top('.x-tabs'),content:top('.x-panes'),grid:rects.grid?.top??null,background:top('.x-bgl'),scrollY,viewport:{width:innerWidth,height:innerHeight},rects,detail,axis,glow,exam:examSnapshot(),reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches,visiblePanels:[...document.querySelectorAll('[role="tabpanel"]:not([hidden])')].map(e=>e.id),animations:animationDetails(panel),columns:columns?{nodeId:identity(columns),rect:rect(columns),headers:[...columns.querySelectorAll('.x-dh')].map(element=>({text:element.textContent,...rect(element)})),animations:animationDetails(columns)}:null};
+  const cards=[...panel?.querySelectorAll('.x-glass')??[]].filter(visible).map(element=>({...observed(element),id:element.id,className:element.className}));
+  const numbers=[...document.querySelectorAll('[data-odo-key]')].filter(visible).map(element=>({...observed(element),key:element.dataset.odoKey,value:element.dataset.odoValue,moving:element.hasAttribute('data-odo-moving'),animations:animationDetails(element)}));
+  const next=document.querySelector('#timetable-next'),line=document.querySelector('.room-now');
+  const polish={cards,numbers,next:visible(next)?{...observed(next),text:next.innerText,progress:getComputedStyle(next).getPropertyValue('--lesson-progress')}:null,gridBottom:columns?columns.getBoundingClientRect().bottom:null,flip:observed(document.querySelector('.tt-exam-flip')),flipAnimations:animationDetails(document.querySelector('.tt-exam-flip')),roomLine:visible(line)?{...observed(line),text:line.textContent}:null,roomHeaders:[...document.querySelectorAll('[data-room-header]')].map(e=>({code:e.dataset.roomHeader,state:e.dataset.timeState,text:e.innerText,rect:rect(e)}))};
+  return {header:top('.x-top'),tabs:top('.x-tabs'),content:top('.x-panes'),grid:rects.grid?.top??null,background:top('.x-bgl'),scrollY,viewport:{width:innerWidth,height:innerHeight},rects,detail,axis,glow,polish,exam:examSnapshot(),reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches,visiblePanels:[...document.querySelectorAll('[role="tabpanel"]:not([hidden])')].map(e=>e.id),animations:animationDetails(panel),columns:columns?{nodeId:identity(columns),rect:rect(columns),headers:[...columns.querySelectorAll('.x-dh')].map(element=>({text:element.textContent,...rect(element)})),animations:animationDetails(columns)}:null};
 }
 function start(name,before,began){
   const record={name,before,r1Samples,glowSamples,frames:[]};records.push(record);
@@ -53,7 +57,7 @@ function start(name,before,began){
     read(0);
     for(const ms of samples.slice(1))setTimeout(()=>read(ms),Math.max(0,ms-(performance.now()-began)));
     const finite=document.getAnimations().filter(a=>Number.isFinite(a.effect?.getComputedTiming().endTime));
-    Promise.allSettled([...finite.map(a=>a.finished),new Promise(resolve=>setTimeout(resolve,Math.max(0,480-(performance.now()-began))))]).then(()=>{
+    Promise.allSettled([...finite.map(a=>a.finished),new Promise(resolve=>setTimeout(resolve,Math.max(0,840-(performance.now()-began))))]).then(()=>{
       record.settled={actualMs:performance.now()-began,...snapshot(),week:document.querySelector('#week-label')?.textContent,range:document.querySelector('#week-range')?.textContent,headers:[...document.querySelectorAll('.tt-pager-current .x-dh')].map(e=>e.textContent),courses:[...document.querySelectorAll('.tt-pager-current [data-course]')].map(e=>e.getAttribute('aria-label')),arrangements:document.querySelector('#timetable-arrangements')?.innerText,progress:document.querySelector('#week-progress')?.getAttribute('aria-valuenow')};publish();
     });
   });
@@ -63,11 +67,13 @@ function identify(event){
   const target=event.target;
   if(event.type==='keydown')return event.key==='Escape'&&document.querySelector('.tt-panel-host[open]')?'panel-escape-close':'';
   if(event.type==='pointerup'){
+    if(target.closest('[data-room-time-handle]'))return 'room-time-release';
     if(target.closest('.tt-pager'))return 'week-pointerup';
     if(target.closest('.tt-course-top'))return 'detail-pointerup';
     return '';
   }
   const filter=target.closest('[data-exam-filter]');if(filter)return 'exam-filter-'+filter.dataset.examFilter;
+  if(target.closest('.room-return-now'))return 'room-return-now';
   const exam=target.closest('[data-exam-detail]');if(exam)return 'exam-detail-open';
   const tab=target.closest('.x-tab');if(tab)return 'tab-'+tab.id;
   if(target.closest('#week-next'))return 'week-next';
@@ -86,6 +92,13 @@ function identify(event){
   if(desktop&&!desktop.contains(target))return 'desktop-outside-close';
   return '';
 }
+const seenNumbers=new WeakSet();
+new MutationObserver(()=>{
+  for(const element of document.querySelectorAll('[data-odo-moving]')){
+    if(seenNumbers.has(element)||!visible(element))continue;seenNumbers.add(element);
+    start('number-'+element.dataset.odoKey,snapshot(),performance.now());
+  }
+}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-odo-moving']});
 for(const kind of ['click','pointerup','keydown']){
   document.addEventListener(kind,event=>{const name=identify(event);if(name)captured.set(event,{name,before:snapshot(),began:performance.now()});},true);
   document.addEventListener(kind,event=>{const found=captured.get(event);if(found)start(found.name,found.before,found.began);});

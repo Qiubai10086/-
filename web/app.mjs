@@ -58,15 +58,45 @@ function showLogin(){
   $('login-section').scrollIntoView({block:'start',behavior:viewMotionPreference?.matches?'auto':'smooth'});
 }
 let viewMotion=[];
+let departingView;
 const viewMotionPreference=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 viewMotionPreference?.addEventListener('change',event=>{if(event.matches)clearViewMotion();});
 function clearViewMotion(){
   for(const {animation} of viewMotion)animation.cancel();
   viewMotion=[];
+  departingView?.remove();departingView=null;
+}
+function captureDepartingView(){
+  if(!desktopLayout||viewMotionPreference?.matches)return;
+  const source=$(`${activeView}-panel`);if(!source||source.hidden)return;
+  const rect=source.getBoundingClientRect();if(!rect.width||!rect.height)return;
+  const clone=source.cloneNode(true),originals=[source,...source.querySelectorAll('[id]')],copies=[clone,...clone.querySelectorAll('[id]')];
+  const descendants=[...source.querySelectorAll('*')],clonedDescendants=[...clone.querySelectorAll('*')];
+  const frozenProperties=['display','visibility','font','font-size','font-weight','line-height','color','background-color','padding','margin','gap','grid-template-columns','grid-template-rows','align-items','justify-content','flex-direction','overflow','white-space'];
+  descendants.forEach((element,i)=>{const style=getComputedStyle(element);for(const property of frozenProperties)clonedDescendants[i].style.setProperty(property,style.getPropertyValue(property));});
+  for(let i=0;i<copies.length;i++){
+    const style=getComputedStyle(originals[i]);
+    for(const property of style)copies[i].style.setProperty(property,style.getPropertyValue(property));
+    copies[i].removeAttribute('id');
+  }
+  clone.removeAttribute('role');clone.removeAttribute('aria-labelledby');clone.setAttribute('aria-hidden','true');clone.setAttribute('data-view-exit','');clone.inert=true;
+  Object.assign(clone.style,{position:'fixed',left:`${rect.left}px`,top:`${rect.top}px`,width:`${rect.width}px`,height:`${rect.height}px`,margin:'0',pointerEvents:'none',zIndex:'3',transform:'none',opacity:'1',filter:'none'});
+  document.body.append(clone);departingView=clone;
+  const exit=clone.animate([{opacity:1,filter:'blur(0px)'},{opacity:0,filter:'blur(10px)'}],{duration:160,easing:'cubic-bezier(.32,.72,0,1)',fill:'forwards'});
+  viewMotion.push({animation:exit});exit.finished.then(()=>{clone.remove();if(departingView===clone)departingView=null;},()=>{});
 }
 function animateView(previous,view,direction){
   const incoming=$(`${view}-panel`);
   if(incoming.hidden||!incoming.animate||viewMotionPreference?.matches)return;
+  if(desktopLayout){
+    const options={duration:360,easing:'cubic-bezier(.32,.72,0,1)'};
+    const targets=[incoming,...incoming.querySelectorAll('.x-glass')].filter((element,i)=>i===0||!element.parentElement.closest('.x-glass')).slice(0,7);
+    targets.forEach((target,i)=>{
+      const animation=target.animate(i===0?[{opacity:0,filter:'blur(12px)'},{opacity:1,filter:'blur(0px)'}]:[{opacity:0},{opacity:1}],{...options,delay:i===0?0:(i-1)*40,fill:'backwards'});
+      viewMotion.push({animation,panel:incoming});animation.finished.then(()=>{animation.cancel();viewMotion=viewMotion.filter(item=>item.animation!==animation);},()=>{});
+    });
+    return;
+  }
   const options={duration:280,easing:'cubic-bezier(.32,.72,0,1)'};
   const target=desktopLayout&&view!=='exams'?(incoming.querySelector('.tt-pager-current .x-grid')||incoming.querySelector('.x-grid')):incoming;
   if(!target)return;
@@ -109,6 +139,7 @@ function requireConnection(){
 function selectView(view){
   if(activeView===view)return;
   clearViewMotion();const previous=activeView,direction=views.indexOf(view)>views.indexOf(previous)?1:-1;
+  captureDepartingView();
   if(view!=='classrooms'){stopRooms();classrooms.cancel();}
   if(view!=='timetable')timetable.cancel();
   if(view!=='exams')exams.cancel();
@@ -120,7 +151,26 @@ function selectView(view){
   }
   if(config?.connected){if(view==='timetable')timetable.load();else if(view==='exams')exams.load();else if(!lastComplete)refresh();}
   syncDesktopLayout();animateView(previous,view,direction);
+  if(view==='timetable')timetable.refreshLocal();
+  if(view==='classrooms')classrooms.refreshTime();
 }
+
+// P12 uses the existing border only; never a moving card or an outer glow.
+const edgePreference=globalThis.matchMedia?.('(min-width:900px) and (hover:hover) and (pointer:fine)');
+let edgeCard;
+function clearEdgeLight(){edgeCard?.classList.remove('has-edge-light');edgeCard=null;}
+document.addEventListener('pointermove',event=>{
+  if(!edgePreference?.matches||viewMotionPreference?.matches){clearEdgeLight();return;}
+  const card=event.target.closest('.x-glass');
+  if(card!==edgeCard){clearEdgeLight();edgeCard=card;}
+  if(!card)return;
+  if(getComputedStyle(card).position==='static')card.style.position='relative';
+  card.classList.add('has-edge-light');const rect=card.getBoundingClientRect();
+  card.style.setProperty('--edge-x',`${event.clientX-rect.left}px`);card.style.setProperty('--edge-y',`${event.clientY-rect.top}px`);
+});
+document.addEventListener('pointerout',event=>{if(!event.relatedTarget)clearEdgeLight();});
+edgePreference?.addEventListener('change',clearEdgeLight);
+viewMotionPreference?.addEventListener('change',clearEdgeLight);
 function accountNotice(message){$('account-notice').textContent=message;$('account-notice').hidden=!message;}
 function syncAccountChips(){document.querySelectorAll('[data-account]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.account===$('saved-account').value)));}
 function resetPasswordVisibility(){document.querySelectorAll('[data-password]').forEach(button=>{const input=$(button.dataset.password);input.type='password';button.setAttribute('aria-pressed','false');button.setAttribute('aria-label',`显示${input.id==='vpn-password'?' VPN 密码':'教务密码'}`);});}

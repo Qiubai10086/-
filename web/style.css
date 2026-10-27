@@ -491,3 +491,86 @@ body:has(#tab-exams[aria-selected=true]) .x-bgl .a{--glow-x:30vw}
  .exam-change{background:var(--free-bg);color:var(--free-fg);font-weight:400}
  .exam-list-empty{font-size:14px;line-height:1.6;color:var(--t3);margin:16px 0}
 }
+
+/* Hark 6431968082 P1-P12: desktop-only polish. */
+#timetable-next{display:none}
+@media(min-width:900px){
+ :root{--free-bg:rgba(211,165,94,.22);--ease:var(--ez)}
+ .exam-week.is-past.has-exam{background:rgb(from var(--free-bg) r g b / .4)}
+ :is(.note,.help,.x-help,.x-meta,.exam-source-copy,.exam-reminder p,.exam-list-empty){text-wrap:pretty}
+ .exam-source-copy .source-last-clause{white-space:nowrap}
+ :is(.x-now,.x-chip,.x-wk,.tt-course-tag,.segments button,.x-tbtn,.x-ico,.x-tab,.room-window,.exam-row-card,.exam-next-card,.x-c,.tt-course-slot){line-height:1.25}
+ :is(.x-now,.x-chip,.tt-course-tag,.segments button,.x-tbtn,.x-ico,.x-tab){display:inline-flex;align-items:center;justify-content:center}
+ :is(.x-c,.room-window){overflow:visible;justify-content:center}
+ :is(.x-c .n,.x-c .r,.tt-full-name,.tt-full-room,.tt-full-teacher,.exam-row-title strong,.exam-row-copy>small,.exam-next-label,.exam-next-copy strong,.exam-next-copy>span,.exam-date b,.exam-date small){line-height:1.25}
+ .x-dh{display:flex;flex-direction:column;align-items:center;justify-content:center}
+ .x-dh small{line-height:1.25}
+ .tt-course-sheet{overflow:visible}
+ #timetable-next:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:12px;height:56px;margin-bottom:12px;padding:0 16px;border-radius:22px;line-height:1.25;position:relative}
+ .tt-next-copy{display:flex;align-items:center;gap:8px;min-width:0;white-space:nowrap}
+ .tt-next-copy>span{overflow:hidden;text-overflow:ellipsis}
+ .tt-next-copy .tt-course-dot{background:var(--free-fg)}
+ .tt-next-minutes{display:inline-flex;align-items:baseline;white-space:nowrap;flex:none;color:var(--free-fg)}
+ .tt-next-minutes .odo{font-size:22px;font-weight:600}
+ #timetable-next.is-current::before{content:'';position:absolute;left:0;bottom:0;width:calc(var(--lesson-progress)*100%);height:2px;background:var(--free-fg);border-radius:2px}
+}
+@media(min-width:900px) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ .x-glass.has-edge-light{border-color:transparent}
+ .has-edge-light::after{content:'';position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:radial-gradient(120px circle at var(--edge-x) var(--edge-y),rgba(255,255,255,.35),rgba(255,255,255,.10));-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+}
+
+/* P8 numeric windows only; static text stays unchanged on phones. */
+.odo{display:inline-grid;position:relative;vertical-align:baseline;font:inherit;font-variant-numeric:tabular-nums;line-height:1.25}
+.odo-placeholder{grid-area:1/1}
+.odo-live{display:none}
+@media(min-width:900px){
+ .odo-placeholder{visibility:hidden}
+ .odo-live{position:absolute;inset:0;display:flex;align-items:baseline}
+ .odo-digit{display:inline-block;width:1ch;height:1.25em;line-height:1.25;overflow:hidden}
+ .odo-strip{display:flex;flex-direction:column;line-height:1.25}
+ .odo-strip>span{display:block;flex:0 0 1.25em;height:1.25em;line-height:1.25}
+ .exam-row-remaining{display:inline-flex;align-items:baseline}
+}
+@media(prefers-reduced-motion:reduce){.odo-strip{filter:none!important}}
+
+.tt-time-lines{display:none}
+@media(min-width:900px){
+ .tt-panel-host.is-desktop-panel .tt-time-field{grid-column:1/-1}
+ .tt-panel-host.is-desktop-panel .tt-time-original{display:none}
+ .tt-panel-host.is-desktop-panel .tt-time-lines{display:flex;flex-direction:column;align-items:flex-start;line-height:1.25}
+ .tt-panel-host.is-desktop-panel .tt-time-lines>span{white-space:nowrap;overflow-wrap:normal}
+}
+.tt-exam-flip{z-index:6;pointer-events:none;user-select:none;box-sizing:border-box;overflow:visible}
+@media(prefers-reduced-motion:reduce){.tt-exam-flip{display:none}}
+
+/* Root: append inside desktop scope, exact appearance reuses existing labels/buttons. */
+@media(min-width:900px){
+ .room-window{position:relative;overflow:visible}
+ .room-now{pointer-events:auto;touch-action:none;cursor:ns-resize}
+ #shared-schedule-axis .x-page:has(.room-axis-time-handle){position:relative}
+ .room-axis-time-handle{position:absolute;left:0;transform:translateY(-50%);pointer-events:auto;touch-action:none;cursor:ns-resize;z-index:3;background:var(--free-fg);color:var(--on-solid)}
+ .room-return-now{background:none;border:0;box-shadow:none;color:var(--free-fg);font:inherit;cursor:pointer}
+ .room-has-time-status .room-capacity{display:none}
+ .room-time-status{display:flex;align-items:center;justify-content:center;line-height:1.25}
+ .room-schedule [data-room-header]{transition:opacity 160ms var(--ez)}
+ .room-schedule [data-time-state=busy]{opacity:.4}
+ .room-time-status:not([hidden]){color:var(--t3)}
+ .room-schedule [data-time-state=free] .room-time-status{color:var(--free-fg)}
+ .room-schedule [data-time-state=free] .room-time-status::before{content:'●';color:var(--free-fg)}
+}
+
+@media(min-width:900px){
+ body.desktop-timetable #shared-schedule-axis{top:68px}
+ #classroom-time-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;height:56px;margin-bottom:12px;padding:0 16px;border-radius:22px;line-height:1.25}
+ .room-status-copy{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
+ .room-status-copy .tt-course-dot{align-self:center;background:var(--free-fg)}
+ .room-status-copy .odo{color:var(--free-fg)}
+ .room-return-now{white-space:nowrap}
+}
+@media(max-width:899px){#classroom-time-bar{display:none}}
+
+@media(min-width:900px){
+ #classroom-time-bar .tt-next-copy{align-items:baseline}
+ #classroom-time-bar .tt-next-copy>span{overflow:visible;text-overflow:clip}
+ #classroom-time-bar .tt-next-copy .tt-course-dot{align-self:center}
+}

@@ -7,7 +7,7 @@ test('desktop columns preserve source strings safely and keep capacity-free head
   const html=classroomGridHtml({rows:[room],page:1},'示例楼');
   assert.doesNotMatch(html,/<script>|data-room-detail="<code>"/);
   assert.match(html,/&lt;script&gt;/);assert.match(html,/data-room-detail="&lt;code&gt;"/);
-  assert.match(html,/<small>&nbsp;<\/small>/);assert.doesNotMatch(html,/null 座/);
+  assert.match(html,/<small class="room-capacity">&nbsp;<\/small>/);assert.doesNotMatch(html,/null 座/);
   assert.equal((html.match(/class="x-dh /g)||[]).length,10);
   assert.match(html,/room-free room-col-0 tt-start-3 tt-length-5/);
   assert.match(html,/room-unknown/);assert.match(html,/第7–12节，未知/);

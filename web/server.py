@@ -157,6 +157,7 @@ def make_server(address):
               '/classrooms-data.mjs': ('classrooms-data.mjs', 'text/javascript'),
               '/classrooms.mjs': ('classrooms.mjs', 'text/javascript'),
               '/exams.mjs': ('exams.mjs', 'text/javascript'),
+              '/odometer.mjs': ('odometer.mjs', 'text/javascript'),
               '/diagnostics': ('diagnostics.html', 'text/html'),
               '/manifest.webmanifest': ('manifest.webmanifest', 'application/manifest+json'),
               '/icon.svg': ('icon.svg', 'image/svg+xml')}

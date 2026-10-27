@@ -1,0 +1,148 @@
+[
+  {
+    "axisFirst": 152.60000610351562,
+    "gridBottom": 864.5999908447266,
+    "labels": [
+      {
+        "crosses": true,
+        "hidden": false,
+        "offset": 6,
+        "remaining": 326,
+        "text": "3–8节"
+      },
+      {
+        "crosses": true,
+        "hidden": false,
+        "offset": 6,
+        "remaining": 214,
+        "text": "1–6节"
+      },
+      {
+        "crosses": true,
+        "hidden": false,
+        "offset": 6,
+        "remaining": 158,
+        "text": "3–5节"
+      },
+      {
+        "crosses": true,
+        "hidden": false,
+        "offset": 6,
+        "remaining": 270,
+        "text": "3–7节"
+      },
+      {
+        "crosses": true,
+        "hidden": false,
+        "offset": 6,
+        "remaining": 82,
+        "text": "3–4节"
+      },
+      {
+        "crosses": false,
+        "hidden": false,
+        "offset": 86.5,
+        "remaining": 158,
+        "text": "4–5节"
+      },
+      {
+        "crosses": false,
+        "hidden": false,
+        "offset": 208.5,
+        "remaining": 326,
+        "text": "5–8节"
+      },
+      {
+        "crosses": false,
+        "hidden": false,
+        "offset": 358.5000305175781,
+        "remaining": 458.0000305175781,
+        "text": "8–10节"
+      },
+      {
+        "crosses": false,
+        "hidden": false,
+        "offset": 396.5000305175781,
+        "remaining": 458.0000305175781,
+        "text": "9–10节"
+      },
+      {
+        "crosses": false,
+        "hidden": false,
+        "offset": 508.5000305175781,
+        "remaining": 570.0000305175781,
+        "text": "11–12节"
+      }
+    ],
+    "roomFirst": 152.60000610351562,
+    "state": "classrooms-now"
+  },
+  {
+    "border": "0.8px",
+    "edge": "radial-gradient(120px at 629.6px 25px, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.1))",
+    "enabled": true,
+    "fill": "rgba(28, 24, 22, 0.55)",
+    "hover": true,
+    "mask": "exclude, exclude",
+    "state": "edge-light"
+  },
+  {
+    "axisFirst": 152.60000610351562,
+    "bar": {
+      "bottom": 80,
+      "height": 56,
+      "left": 380.3999938964844,
+      "top": 24,
+      "width": 828
+    },
+    "grid": {
+      "bottom": 864.5999908447266,
+      "height": 763.7999877929688,
+      "left": 389.2000122070313,
+      "top": 100.8000030517578,
+      "width": 810.4000244140625
+    },
+    "state": "timetable-next",
+    "text": "下一节 · 铁路旅客运输 · 示例楼-A101 · 08:00\n2\n0\n分钟后",
+    "viewport": {
+      "height": 900,
+      "width": 1280
+    }
+  },
+  {
+    "gridBottom": 864.5999908447266,
+    "progress": "0.21052631578947367",
+    "state": "timetable-current",
+    "text": "正在上课 · 铁路旅客运输 · 示例楼-A101\n还剩\n7\n5\n分钟",
+    "viewport": 900
+  },
+  {
+    "clauseNoWrap": "nowrap",
+    "copyPretty": "pretty",
+    "free": "rgba(211,165,94,.22)",
+    "futureWeek": "color(srgb 0.827451 0.647059 0.368627)",
+    "heroFont": "60px",
+    "pastWeek": "color(srgb 0.827451 0.647059 0.368627 / 0.4)",
+    "state": "exams"
+  },
+  {
+    "panelWidth": 360,
+    "state": "exam-detail",
+    "time": [
+      {
+        "scrollWidth": 103,
+        "text": "2026-11-08 周日",
+        "top": 111.5999984741211,
+        "whiteSpace": "nowrap",
+        "width": 103.01250457763672
+      },
+      {
+        "scrollWidth": 77,
+        "text": "19:00–20:30",
+        "top": 129.10000610351562,
+        "whiteSpace": "nowrap",
+        "width": 77.45000457763672
+      }
+    ]
+  }
+]

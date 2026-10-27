@@ -1,0 +1,667 @@
+{
+  "records": 23,
+  "P7": [
+    {
+      "record": 2,
+      "name": "tab-tab-classrooms",
+      "from": [
+        "timetable-panel"
+      ],
+      "to": [
+        "classrooms-panel"
+      ],
+      "sampleMs": [
+        0,
+        80,
+        160,
+        240,
+        320
+      ],
+      "actualMs": [
+        31.100000001490116,
+        82.40000000037253,
+        163.80000000074506,
+        240.2000000011176,
+        321.30000000074506
+      ],
+      "headerTop": [
+        24,
+        24,
+        24,
+        24,
+        24
+      ],
+      "tabsTop": [
+        80,
+        80,
+        80,
+        80,
+        80
+      ],
+      "navExact": true,
+      "cardChanges": [],
+      "sharedAxisChanges": [],
+      "axisTops": [
+        92,
+        92,
+        92,
+        92,
+        92
+      ],
+      "firstCardNodes": [
+        22,
+        23
+      ],
+      "settledPanels": [
+        "classrooms-panel"
+      ],
+      "settledComparable": true,
+      "lateCardChanges": [
+        {
+          "nodeId": 23,
+          "diff": {
+            "height": [
+              831.4000244140625,
+              827.4000244140625
+            ]
+          }
+        }
+      ],
+      "settledNewCards": [],
+      "entryDurations": [
+        360
+      ],
+      "staggerDelays": [
+        0,
+        40
+      ]
+    },
+    {
+      "record": 4,
+      "name": "tab-tab-timetable",
+      "from": [
+        "classrooms-panel"
+      ],
+      "to": [
+        "timetable-panel"
+      ],
+      "sampleMs": [
+        0,
+        80,
+        160,
+        240,
+        320
+      ],
+      "actualMs": [
+        25,
+        80,
+        161.5,
+        239.59999999962747,
+        321
+      ],
+      "headerTop": [
+        24,
+        24,
+        24,
+        24,
+        24
+      ],
+      "tabsTop": [
+        80,
+        80,
+        80,
+        80,
+        80
+      ],
+      "navExact": true,
+      "cardChanges": [],
+      "sharedAxisChanges": [],
+      "axisTops": [
+        92,
+        92,
+        92,
+        92,
+        92
+      ],
+      "firstCardNodes": [
+        14,
+        15
+      ],
+      "settledPanels": [
+        "timetable-panel"
+      ],
+      "settledComparable": true,
+      "lateCardChanges": [],
+      "settledNewCards": [],
+      "entryDurations": [
+        360
+      ],
+      "staggerDelays": [
+        0,
+        40
+      ]
+    },
+    {
+      "record": 5,
+      "name": "tab-tab-exams",
+      "from": [
+        "timetable-panel"
+      ],
+      "to": [
+        "exams-panel"
+      ],
+      "sampleMs": [
+        0,
+        80,
+        160,
+        240,
+        320
+      ],
+      "actualMs": [
+        22.5,
+        80.5,
+        159.7999999988824,
+        240.2999999988824,
+        323.90000000037253
+      ],
+      "headerTop": [
+        24,
+        24,
+        24,
+        24,
+        24
+      ],
+      "tabsTop": [
+        80,
+        80,
+        80,
+        80,
+        80
+      ],
+      "navExact": true,
+      "cardChanges": [],
+      "sharedAxisChanges": [],
+      "axisTops": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "firstCardNodes": [
+        30
+      ],
+      "settledPanels": [
+        "exams-panel"
+      ],
+      "settledComparable": true,
+      "lateCardChanges": [],
+      "settledNewCards": [
+        31,
+        32,
+        33,
+        34,
+        35
+      ],
+      "entryDurations": [
+        360
+      ],
+      "staggerDelays": [
+        0
+      ]
+    },
+    {
+      "record": 16,
+      "name": "tab-tab-timetable",
+      "from": [
+        "exams-panel"
+      ],
+      "to": [
+        "timetable-panel"
+      ],
+      "sampleMs": [
+        0,
+        80,
+        160,
+        240,
+        320
+      ],
+      "actualMs": [
+        17.899999998509884,
+        82.09999999962747,
+        165.7999999988824,
+        241.89999999850988,
+        325.09999999962747
+      ],
+      "headerTop": [
+        24,
+        24,
+        24,
+        24,
+        24
+      ],
+      "tabsTop": [
+        80,
+        80,
+        80,
+        80,
+        80
+      ],
+      "navExact": true,
+      "cardChanges": [],
+      "sharedAxisChanges": [],
+      "axisTops": [
+        92,
+        92,
+        92,
+        92,
+        92
+      ],
+      "firstCardNodes": [
+        14,
+        15
+      ],
+      "settledPanels": [
+        "exams-panel"
+      ],
+      "settledComparable": false,
+      "lateCardChanges": [],
+      "settledNewCards": [
+        31,
+        55,
+        56,
+        57,
+        58
+      ],
+      "entryDurations": [
+        360
+      ],
+      "staggerDelays": [
+        0,
+        40
+      ]
+    },
+    {
+      "record": 17,
+      "name": "tab-tab-exams",
+      "from": [
+        "timetable-panel"
+      ],
+      "to": [
+        "exams-panel"
+      ],
+      "sampleMs": [
+        0,
+        80,
+        160,
+        240,
+        320
+      ],
+      "actualMs": [
+        22,
+        80.90000000037253,
+        164.40000000037253,
+        241.2999999988824,
+        329.7999999988824
+      ],
+      "headerTop": [
+        24,
+        24,
+        24,
+        24,
+        24
+      ],
+      "tabsTop": [
+        80,
+        80,
+        80,
+        80,
+        80
+      ],
+      "navExact": true,
+      "cardChanges": [],
+      "sharedAxisChanges": [],
+      "axisTops": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "firstCardNodes": [
+        31,
+        55,
+        56,
+        57,
+        58
+      ],
+      "settledPanels": [
+        "exams-panel"
+      ],
+      "settledComparable": true,
+      "lateCardChanges": [],
+      "settledNewCards": [],
+      "entryDurations": [
+        360
+      ],
+      "staggerDelays": [
+        0,
+        40,
+        80,
+        120,
+        160
+      ]
+    },
+    {
+      "record": 18,
+      "name": "tab-tab-classrooms",
+      "from": [
+        "exams-panel"
+      ],
+      "to": [
+        "classrooms-panel"
+      ],
+      "sampleMs": [
+        0,
+        80,
+        160,
+        240,
+        320
+      ],
+      "actualMs": [
+        26.199999999254942,
+        86,
+        162,
+        260.2999999988824,
+        327.40000000037253
+      ],
+      "headerTop": [
+        24,
+        24,
+        24,
+        24,
+        24
+      ],
+      "tabsTop": [
+        80,
+        80,
+        80,
+        80,
+        80
+      ],
+      "navExact": true,
+      "cardChanges": [],
+      "sharedAxisChanges": [],
+      "axisTops": [
+        92,
+        92,
+        92,
+        92,
+        92
+      ],
+      "firstCardNodes": [
+        22,
+        23
+      ],
+      "settledPanels": [
+        "classrooms-panel"
+      ],
+      "settledComparable": true,
+      "lateCardChanges": [],
+      "settledNewCards": [],
+      "entryDurations": [
+        360
+      ],
+      "staggerDelays": [
+        0,
+        40
+      ]
+    }
+  ],
+  "P8": [
+    {
+      "record": 0,
+      "key": "timetable-next-minutes",
+      "widths": [
+        38.95000076293945
+      ],
+      "widthExact": true,
+      "values": [
+        "308"
+      ],
+      "durations": [
+        700
+      ]
+    },
+    {
+      "record": 1,
+      "key": "room-free-count",
+      "widths": [
+        12.987500190734863
+      ],
+      "widthExact": true,
+      "values": [
+        "0",
+        "5"
+      ],
+      "durations": [
+        700
+      ]
+    },
+    {
+      "record": 3,
+      "key": "room-free-count",
+      "widths": [
+        12.987500190734863
+      ],
+      "widthExact": true,
+      "values": [
+        "5"
+      ],
+      "durations": [
+        700
+      ]
+    },
+    {
+      "record": 6,
+      "key": "exam-next:[\"轨道交通基础（示例）\",\"期末考试 · 虚构样例\"]:3",
+      "widths": [
+        70.80000305175781
+      ],
+      "widthExact": true,
+      "values": [
+        "13"
+      ],
+      "durations": [
+        700
+      ]
+    },
+    {
+      "record": 7,
+      "key": "exam-row:[\"轨道交通基础（示例）\",\"期末考试 · 虚构样例\"]:3",
+      "widths": [
+        15.550000190734863
+      ],
+      "widthExact": true,
+      "values": [
+        "13"
+      ],
+      "durations": [
+        700
+      ]
+    },
+    {
+      "record": 8,
+      "key": "exam-row:[\"运输组织基础（示例）\",\"期末考试 · 虚构样例\"]:4",
+      "widths": [
+        15.550000190734863
+      ],
+      "widthExact": true,
+      "values": [
+        "21"
+      ],
+      "durations": [
+        700
+      ]
+    },
+    {
+      "record": 9,
+      "key": "exam-row:[\"交通系统分析（示例）\",\"期末考试 · 虚构样例\"]:5",
+      "widths": [
+        15.550000190734863
+      ],
+      "widthExact": true,
+      "values": [
+        "49"
+      ],
+      "durations": [
+        700
+      ]
+    },
+    {
+      "record": 10,
+      "key": "exam-row:[\"综合实践（示例）\",\"期末考试 · 虚构样例\"]:6",
+      "widths": [
+        15.550000190734863
+      ],
+      "widthExact": true,
+      "values": [
+        "70"
+      ],
+      "durations": [
+        700
+      ]
+    },
+    {
+      "record": 19,
+      "key": "room-free-count",
+      "widths": [
+        12.987500190734863
+      ],
+      "widthExact": true,
+      "values": [
+        "3",
+        "4",
+        "6"
+      ],
+      "durations": [
+        700
+      ]
+    },
+    {
+      "record": 20,
+      "key": "room-free-count",
+      "widths": [
+        12.987500190734863
+      ],
+      "widthExact": true,
+      "values": [
+        "3",
+        "4"
+      ],
+      "durations": [
+        700
+      ]
+    },
+    {
+      "record": 21,
+      "key": "room-free-count",
+      "widths": [
+        12.987500190734863
+      ],
+      "widthExact": true,
+      "values": [
+        "3"
+      ],
+      "durations": [
+        700
+      ]
+    }
+  ],
+  "P9": [
+    {
+      "record": 14,
+      "name": "exam-detail-open",
+      "backgroundChanges": [],
+      "flipDurations": [
+        320
+      ],
+      "flipProperties": [
+        "borderRadius",
+        "transform"
+      ],
+      "contentAnimations": [
+        {
+          "ms": 360,
+          "duration": 140,
+          "frames": [
+            {
+              "opacity": "0",
+              "offset": null
+            },
+            {
+              "opacity": "1",
+              "offset": null
+            }
+          ]
+        },
+        {
+          "ms": 360,
+          "duration": 140,
+          "frames": [
+            {
+              "opacity": "0",
+              "offset": null
+            },
+            {
+              "opacity": "1",
+              "offset": null
+            }
+          ]
+        }
+      ],
+      "initialFlip": {
+        "nodeId": 64,
+        "rect": {
+          "top": 165.60000610351562,
+          "left": 356,
+          "width": 828,
+          "height": 147.3000030517578
+        }
+      },
+      "settledDetail": true,
+      "settledFlip": null
+    },
+    {
+      "record": 15,
+      "name": "panel-close",
+      "backgroundChanges": [],
+      "flipDurations": [
+        320
+      ],
+      "flipProperties": [
+        "borderRadius",
+        "transform"
+      ],
+      "contentAnimations": [],
+      "initialFlip": {
+        "nodeId": 65,
+        "rect": {
+          "top": 24,
+          "left": 832,
+          "width": 360,
+          "height": 850.4000244140625
+        }
+      },
+      "settledDetail": false,
+      "settledFlip": null
+    }
+  ],
+  "notes": [
+    "Mandatory fivepoints are target schedule; actualMs retained, 0ms read is after handlers and can be ~20–30ms.",
+    "P7 record2 first classroom load changes samecardheight831.4→827.4 at settled; top/left stable. First exam record5 replaces loading node afternetworkarrival. Cannot claim all first-load fullrects stable.",
+    "P7 record16 settled overlaps next tab; fivepoints remain valid but settledPanels is exams not intended timetable.",
+    "P8 number-exam records6–10 only firstarrival; no additional exam-number records during filters11–13 or reentry17.",
+    "P9 content140 observed at360ms after320ms flip; clone properties only transform/borderRadius."
+  ]
+}

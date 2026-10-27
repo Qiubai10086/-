@@ -1,4 +1,5 @@
 import {createTimetablePanels} from './timetable.mjs';
+import {createOdometer,odometerHtml} from './odometer.mjs';
 const EXAM_DAY_MS=86400000;
 const examDateValue=value=>{
   const ms=Date.parse(`${value}T00:00:00Z`);
@@ -97,6 +98,7 @@ export function nextExamRow(rows){
 }
 
 const examDayLabel=row=>row.past?'已考':row.countdown===null?'待公布':row.countdown===0?'今天':row.countdown===1?'明天':`${row.countdown}天后`;
+const examDayHtml=row=>row.countdown!==null&&row.countdown>1&&!row.past?`${odometerHtml(row.countdown,`exam-row:${row.key}:${row.index}`)}<span>天后</span>`:esc(examDayLabel(row));
 const examClockLabel=row=>row.timeKnown?`${row.start}${row.end?'–'+row.end:''}`:'时间待公布';
 export function examTermLabel(value){
   const match=String(value||'').match(/^(\d{4})[-–](\d{4})学年第([123])学期$/);
@@ -108,13 +110,13 @@ export function examDistributionHtml(rows,week){
 }
 export function examNextHtml(row,changes=new Set()){
   if(!row)return '<div class="x-glass x-card exam-next-card exam-next-empty"><p>暂时没有考试安排，教务一发布 Hark 就告诉你</p></div>';
-  const countdown=row.countdown===null?'<span class="exam-countdown-pending">待公布</span>':`<b>${row.countdown}</b><small>${row.countdown===0?'今天':row.countdown===1?'明天':'天后'}</small>`;
+  const countdown=row.countdown===null?'<span class="exam-countdown-pending">待公布</span>':`<b>${odometerHtml(row.countdown,`exam-next:${row.key}:${row.index}`)}</b><small>${row.countdown===0?'今天':row.countdown===1?'明天':'天后'}</small>`;
   return `<button type="button" class="x-glass x-card exam-next-card" data-exam-detail="${row.index}" aria-label="下一场，${esc(row.exam.name)}，${esc(examDayLabel(row))}，查看考试详情"><span class="exam-next-copy"><span class="exam-next-label">下一场${changes.has(row.key)?'<span class="tt-course-tag exam-change">有更新</span>':''}</span><strong>${esc(row.exam.name)}</strong><span>${esc(row.date?`${row.date} ${row.weekdayLabel} ${examClockLabel(row)}`:'时间待公布')}</span><span>${esc(row.exam.location||'地点待公布')}</span></span><span class="exam-countdown">${countdown}</span></button>`;
 }
 export function examMonthListHtml(rows,{mode='upcoming',nextIndex,changes=new Set()}={}){
   const filtered=filterExamRows(rows,mode);
   if(!filtered.length)return `<p class="exam-list-empty">${mode==='past'?'暂时没有已考记录':mode==='all'?'暂时没有考试记录':'暂时没有未考记录'}</p>`;
-  return examMonthGroups(filtered).map(group=>`<section class="exam-month"><h3>${esc(group.label)}</h3><div class="exam-month-rows">${group.rows.map(row=>`<div class="exam-row${row.past?' is-past':''}"><div class="exam-date"><b>${row.dayOfMonth??'—'}</b><small>${esc(row.weekdayLabel||'待公布')}</small></div><button type="button" class="x-glass exam-row-card${row.index===nextIndex?' is-next':''}" data-exam-detail="${row.index}" aria-label="${esc(`${row.exam.name}，${row.exam.time||'时间待公布'}，${row.exam.location||'地点待公布'}，${examDayLabel(row)}，查看考试详情`)}"><span class="exam-row-copy"><span class="exam-row-title"><strong>${esc(row.exam.name)}</strong>${changes.has(row.key)&&!row.past?'<span class="tt-course-tag exam-change">有更新</span>':''}</span><small>${esc(`${examClockLabel(row)} · ${row.exam.location||'地点待公布'}`)}</small></span><span class="exam-row-remaining">${esc(examDayLabel(row))}</span></button></div>`).join('')}</div></section>`).join('');
+  return examMonthGroups(filtered).map(group=>`<section class="exam-month"><h3>${esc(group.label)}</h3><div class="exam-month-rows">${group.rows.map(row=>`<div class="exam-row${row.past?' is-past':''}"><div class="exam-date"><b>${row.dayOfMonth??'—'}</b><small>${esc(row.weekdayLabel||'待公布')}</small></div><button type="button" class="x-glass exam-row-card${row.index===nextIndex?' is-next':''}" data-exam-detail="${row.index}" aria-label="${esc(`${row.exam.name}，${row.exam.time||'时间待公布'}，${row.exam.location||'地点待公布'}，${examDayLabel(row)}，查看考试详情`)}"><span class="exam-row-copy"><span class="exam-row-title"><strong>${esc(row.exam.name)}</strong>${changes.has(row.key)&&!row.past?'<span class="tt-course-tag exam-change">有更新</span>':''}</span><small>${esc(`${examClockLabel(row)} · ${row.exam.location||'地点待公布'}`)}</small></span><span class="exam-row-remaining">${examDayHtml(row)}</span></button></div>`).join('')}</div></section>`).join('');
 }
 
 export function examsHtml(data){
@@ -126,12 +128,15 @@ export function examsHtml(data){
 export function createExams({api,onAuthRequired}){
   const $=id=>document.getElementById(id);
   let config,data,identity='',generation=0,controller,busy=false,stale=false,mode='upcoming',rows=[],changes=new Set(),panels,listMotion,detailIndex,renderedDay='',loadedAt=0;
+  const odometer=createOdometer();
+  const mountNumbers=(container,animate=true)=>odometer.mount(container,{active:!$('exams-panel').hidden,animate});
   const motion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
   const reduced=()=>motion?.matches;
   motion?.addEventListener('change',event=>{if(event.matches)listMotion?.cancel();});
   function renderList(animate=false){
     const next=nextExamRow(rows);listMotion?.cancel();
     $('exam-months').innerHTML=data?examMonthListHtml(rows,{mode,nextIndex:next?.index,changes}):'';
+    mountNumbers($('exam-months'),!animate);
     for(const button of document.querySelectorAll('[data-exam-filter]'))button.setAttribute('aria-pressed',String(button.dataset.examFilter===mode));
     if(animate&&!reduced()&&$('exam-months').animate){
       listMotion=$('exam-months').animate([{opacity:0},{opacity:1}],{duration:140,easing:'cubic-bezier(.32,.72,0,1)'});
@@ -151,10 +156,11 @@ export function createExams({api,onAuthRequired}){
     $('exam-current-week').textContent=currentWeek&&currentWeek>0?`现在第 ${currentWeek} 周`:'';
     $('exam-distribution').innerHTML=examDistributionHtml(rows,currentWeek);
     $('exam-next').innerHTML=data?examNextHtml(nextExamRow(rows),changes):`<div class="x-glass x-card exam-next-card exam-next-empty"><p>${busy?'正在读取学校考试安排…':config?.connected?'尚未取得完整考试安排。':'连接学校后查看考试安排。'}</p></div>`;
+    mountNumbers($('exam-next'));
     renderList();
   }
-  function cancel(){panels?.closeAll({immediate:true});listMotion?.cancel();if(!busy)return;generation++;controller?.abort();busy=false;stale=Boolean(data);$('exams-status').textContent='读取已停止';render();}
-  function reset(){panels?.closeAll({immediate:true});listMotion?.cancel();generation++;controller?.abort();config=null;data=null;identity='';busy=false;stale=false;mode='upcoming';changes=new Set();rows=[];loadedAt=0;$('exams-status').textContent='';$('exams-error').hidden=true;render();}
+  function cancel(){odometer.settle();panels?.closeAll({immediate:true});listMotion?.cancel();if(!busy)return;generation++;controller?.abort();busy=false;stale=Boolean(data);$('exams-status').textContent='读取已停止';render();}
+  function reset(){odometer.reset();panels?.closeAll({immediate:true});listMotion?.cancel();generation++;controller?.abort();config=null;data=null;identity='';busy=false;stale=false;mode='upcoming';changes=new Set();rows=[];loadedAt=0;$('exams-status').textContent='';$('exams-error').hidden=true;render();}
   function configure(value){const next=`${value.account||''}|${value.defaults.xnm}|${value.defaults.xqm}`;if(identity!==next)reset();identity=next;config=value;render();}
   function setConnected(connected){if(config)config={...config,connected};if(!connected){cancel();stale=Boolean(data);}render();}
   async function load(force=false){
@@ -176,7 +182,7 @@ export function createExams({api,onAuthRequired}){
     const target=event.target.closest('[data-exam-detail]');if(!target)return;
     const index=Number(target.dataset.examDetail),row=rows.find(item=>item.index===index);if(!row)return;detailIndex=index;
     panels??=createTimetablePanels({focusFallback:()=>$('exam-desktop').querySelector(`[data-exam-detail="${detailIndex}"]`)||$('tab-exams')});
-    panels.openExam({exam:row.exam,date:row.date,weekday:row.weekdayLabel,week:row.semesterWeek,label:examDayLabel(row),changed:changes.has(row.key),trigger:target});
+    panels.openExam({exam:row.exam,date:row.date,weekday:row.weekdayLabel,clock:row.timeKnown?`${row.start}${row.end?'–'+row.end:''}`:'',week:row.semesterWeek,label:examDayLabel(row),changed:changes.has(row.key),trigger:target});
   }
   for(const button of document.querySelectorAll('[data-exam-filter]'))button.addEventListener('click',()=>{mode=button.dataset.examFilter;panels?.closeAll({immediate:true});renderList(true);});
   $('exam-next').addEventListener('click',openDetail);$('exam-months').addEventListener('click',openDetail);

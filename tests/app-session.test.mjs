@@ -9,15 +9,16 @@ const configuration=account=>({connected:true,account,schoolDate:today,minDate:t
 
 async function app(){
   const elements=new Map(),storage=new Map(),calls=[],events={},timetable={current:null,
-    reset(){this.current=null;},configure(value){this.current=value;},cancel(){},setConnected(){},load(){},isBusy(){return false;},completedAt(){}};
+    reset(){this.current=null;},configure(value){this.current=value;},cancel(){},setConnected(){},load(){},refreshLocal(){},isBusy(){return false;},completedAt(){}};
   const exams={...timetable};
-  const media={matches:false,addEventListener(name,callback){this[name]=callback;}};
+  const mediaListeners=new Set();
+  const media={matches:false,addEventListener(name,callback){if(name==='change')mediaListeners.add(callback);},change(event){for(const callback of mediaListeners)callback(event);}};
   function element(id){
     if(!elements.has(id)){
       const classes=new Set();
       elements.set(id,{id,value:'',textContent:'',innerHTML:'',disabled:false,hidden:true,checked:false,selectedOptions:[],handlers:{},
         classList:{add:name=>classes.add(name),remove:name=>classes.delete(name),contains:name=>classes.has(name)},
-        addEventListener(name,callback){this.handlers[name]=callback;},replaceChildren(){},setAttribute(){},removeAttribute(){},focus(){},scrollIntoView(){}});
+        addEventListener(name,callback){this.handlers[name]=callback;},querySelectorAll(){return [];},replaceChildren(){},setAttribute(){},removeAttribute(){},focus(){},scrollIntoView(){}});
     }
     return elements.get(id);
   }
@@ -27,7 +28,7 @@ async function app(){
   const context=vm.createContext({
     document:{hidden:false,getElementById:element,createElement:()=>({}),querySelectorAll:()=>[],addEventListener:(name,cb)=>events[name]=cb},
     localStorage:{getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)},
-    createClassroomsView:()=>({render(){},cancel(){}}),createScheduleAxis:()=>({show(){}}),createAccountBook:()=>({list:async()=>[]}),createTimetable:()=>timetable,createExams:()=>exams,
+    createClassroomsView:()=>({render(){},cancel(){},refreshTime(){}}),createScheduleAxis:()=>({show(){}}),createAccountBook:()=>({list:async()=>[]}),createTimetable:()=>timetable,createExams:()=>exams,
     QueryError,roomRows:()=>[],roomLabel:value=>value,readJson:async response=>response.json(),matchMedia:()=>media,
     fetch:async(path,options)=>{calls.push({path,options});return {json:async()=>harness.response(path,options)};},
     Option:function(text,value){this.text=text;this.value=value;},AbortController,AbortSignal,crypto,performance,setInterval,clearInterval,setTimeout,clearTimeout,console,
@@ -149,14 +150,43 @@ test('tab switching keeps only the target in layout and uses the exact Hark inco
   assert.deepEqual(['classrooms','timetable','exams'].filter(name=>!state.element(`${name}-panel`).hidden),['classrooms']);
 });
 
-test('desktop entry animates the current week columns, never an offscreen neighbor or the shared axis',async()=>{
+test('desktop P7 animates opacity/filter without transforms and staggers at most six cards by 40ms',async()=>{
   const state=await app(),animated=[];
-  const current={animate(frames,options){animated.push({frames,options});return {finished:new Promise(()=>{}),cancel(){}};}};
-  const neighbor={animate(){throw new Error('offscreen neighbor must not animate');}};
+  const animate=name=>(frames,options)=>{animated.push({name,frames,options});return {finished:new Promise(()=>{}),cancel(){}};};
+  const cards=Array.from({length:9},(_,i)=>({parentElement:{closest(){return null;}},animate:animate(`card-${i}`)}));
   const panel=state.element('timetable-panel');panel.hidden=false;
-  panel.animate=()=>{throw new Error('the full desktop panel must stay still');};
-  panel.querySelector=selector=>selector==='.tt-pager-current .x-grid'?current:neighbor;
+  panel.animate=animate('content');
+  panel.querySelectorAll=selector=>selector==='.x-glass'?cards:[];
+  state.element('shared-schedule-axis').animate=()=>{throw new Error('shared axis must not animate');};
   vm.runInContext("desktopLayout=true;animateView('classrooms','timetable',1)",state.context);
-  assert.equal(animated.length,1);assert.equal(animated[0].options.duration,280);
-  assert.equal(animated[0].frames[0].transform,'translateX(32px)');
+  assert.equal(animated.length,7);
+  assert.equal(JSON.stringify(animated[0].frames),JSON.stringify([{opacity:0,filter:'blur(12px)'},{opacity:1,filter:'blur(0px)'}]));
+  for(const [i,entry] of animated.entries()){
+    assert.equal(entry.options.duration,360);assert.equal(entry.options.easing,'cubic-bezier(.32,.72,0,1)');
+    assert.equal(entry.options.delay,i===0?0:(i-1)*40);
+    assert.ok(entry.frames.every(frame=>!('transform' in frame)));
+    if(i)assert.equal(JSON.stringify(entry.frames),JSON.stringify([{opacity:0},{opacity:1}]));
+  }
+});
+
+test('desktop departing content is an inert fixed clone and is canceled before a later selection',async()=>{
+  const state=await app(),animations=[],appended=[];
+  function animate(frames,options){
+    let reject;
+    const animation={frames,options,finished:new Promise((resolve,fail)=>reject=fail),cancel(){this.cancelled=true;reject(new Error('cancelled'));}};
+    animations.push(animation);return animation;
+  }
+  const clone={style:{setProperty(){}},querySelectorAll:()=>[],removeAttribute(){},setAttribute(){},remove(){this.removed=true;},animate};
+  const source=state.element('classrooms-panel');source.hidden=false;
+  source.getBoundingClientRect=()=>({left:356,top:24,width:828,height:800});source.cloneNode=()=>clone;
+  state.context.document.body={append:node=>appended.push(node)};
+  state.context.getComputedStyle=()=>({*[Symbol.iterator](){yield 'opacity';},getPropertyValue:()=>1});
+  vm.runInContext('desktopLayout=true;captureDepartingView()',state.context);
+  assert.equal(appended[0],clone);assert.equal(clone.inert,true);assert.equal(source.hidden,false);
+  assert.equal(clone.style.position,'fixed');assert.equal(clone.style.left,'356px');assert.equal(clone.style.top,'24px');
+  assert.equal(animations.length,1);assert.equal(animations[0].options.duration,160);
+  assert.equal(JSON.stringify(animations[0].frames),JSON.stringify([{opacity:1,filter:'blur(0px)'},{opacity:0,filter:'blur(10px)'}]));
+  vm.runInContext('clearViewMotion()',state.context);
+  assert.equal(animations[0].cancelled,true);assert.equal(clone.removed,true);
+  assert.equal(vm.runInContext('viewMotion.length',state.context),0);
 });

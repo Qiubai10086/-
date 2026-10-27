@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {weekDates,termWeeks,weekCourses,lessonGroups,timetableHtml,timetableParts,timetableLoadingHtml,coursePalette,courseDetailHtml,shortLocation,shortCourseName} from '../web/timetable.mjs';
+import {weekDates,termWeeks,weekCourses,lessonGroups,timetableHtml,timetableParts,timetableLoadingHtml,coursePalette,courseDetailHtml,shortLocation,shortCourseName,nextLessonState} from '../web/timetable.mjs';
 
 const config={schoolDate:'2026-10-25',week:7,weekday:7,maxDate:'2027-01-24'};
 const course={name:'合成测试课程',teacher:'测试教师',location:'测试楼101',weekday:1,periods:[1,2],weeks:[7,9],weekText:'7-9周(单)',periodText:'1-2节',adjusted:false,tentative:false};
@@ -113,4 +113,25 @@ test('loading preserves all twelve period lines without claiming an empty person
   assert.equal((html.match(/class="x-p tt-start-/g)||[]).length,12);
   assert.match(html,/tt-loading-block/);assert.match(html,/正在读取学校课程表/);
   assert.doesNotMatch(html,/data-course=|本周没有课程安排/);
+});
+
+
+test('next lesson uses Shanghai today independently of browsed week, includes progress and stops after last class',()=>{
+ const anchor={schoolDate:'2026-10-26',week:8,weekday:1};
+ const data={courses:[{...course,weeks:[8],periods:[1,2]}]};
+ const upcoming=nextLessonState(data,anchor,new Date('2026-10-25T23:40:00Z'));
+ assert.equal(upcoming.phase,'next');assert.equal(upcoming.minutes,20);assert.equal(upcoming.start,'08:00');
+ const current=nextLessonState(data,anchor,new Date('2026-10-26T00:20:00Z'));
+ assert.equal(current.phase,'current');assert.equal(current.minutes,75);assert.equal(current.progress,20/95);
+ assert.equal(nextLessonState(data,anchor,new Date('2026-10-26T01:35:00Z')).phase,'done');
+ assert.equal(nextLessonState(data,anchor,new Date('2026-10-27T00:00:00Z')).phase,'later');
+ assert.equal(nextLessonState(data,anchor,new Date('2026-10-31T00:00:00Z')).phase,'later');
+});
+
+test('next lesson splits noncontiguous periods and never fabricates unresolved course time',()=>{
+ const anchor={schoolDate:'2026-10-26',week:8,weekday:1};
+ const source={courses:[{...course,weeks:[8],periods:[4,6]},{...course,weeks:null,periods:null}]};
+ const gap=nextLessonState(source,anchor,new Date('2026-10-26T04:00:00Z'));
+ assert.equal(gap.phase,'next');assert.equal(gap.start,'14:20');assert.equal(gap.minutes,140);
+ assert.equal(nextLessonState({courses:[{...course,weeks:null}]},anchor,new Date('2026-10-26T00:00:00Z')).phase,'later');
 });
