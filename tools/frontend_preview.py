@@ -15,7 +15,7 @@ def read_source(path):
 OUT=ROOT/f'.local/artifacts/public-preview-{COMMIT[:7]}'
 OUT.mkdir(parents=True,exist_ok=True)
 FILES={}
-for name in ['index.html','style.css','app.mjs','core.mjs','timetable.mjs','exams.mjs','icon.svg','manifest.webmanifest']:
+for name in ['index.html','style.css','app.mjs','core.mjs','timetable.mjs','schedule-axis.mjs','classrooms.mjs','classrooms-data.mjs','exams.mjs','icon.svg','manifest.webmanifest']:
     FILES['/'+name]=read_source('web/'+name)
 html=FILES.pop('/index.html').decode().replace('src="/app.mjs"','src="/preview-boot.mjs"').replace('沧州交通学院 · 个人工具','纯前端脱敏预览 · 虚构数据')
 html=html.replace('href="/diagnostics"','href="#"').replace('>连接检测<','>脱敏预览<')
@@ -25,15 +25,22 @@ FILES['/app']=html.encode()
 FILES['/account-book.mjs']=b"export function createAccountBook(){return {list:async()=>[],get:async()=>null,save:async()=>{},remove:async()=>{},clear:async()=>{}};}"
 FILES['/preview-motion.mjs']=read_source('tools/preview-motion.mjs')
 fixture=json.loads(read_source('tests/fixtures/timetable-motion.json'))
-rooms=[dict(code=f'example-{i}',name=f'示例楼 A10{i}',building='sample',capacity=40+i*10) for i in range(1,7)]
-stamp='2026-10-26T12:00:00Z'
+rooms=[dict(code=f'example-{i}',name=f'示例楼 A{100+i}',building='sample',capacity=None if i==13 else 40+i*5) for i in range(1,14)]
+# Fictional complete day: current, future, and no remaining free windows.
+windows={1:[1,2,3,4,5,6],2:[3,4,5],3:[3,4],4:[3,4,5,6,7,8],5:[3,4,5,6,7],6:[4,5],7:[5,6,7,8],8:[8,9,10],9:[9,10],10:[11,12],11:[1,2],12:[1],13:[2]}
+stamp='2026-10-26T02:22:30Z'
+
 data={
  '/api/config':fixture['config'],
  '/api/timetable':fixture['data'],
  '/api/exams':dict(complete=True,exams=[dict(name='铁路旅客运输（示例）',kind='期末考试 · 虚构样例',time='2026-12-18 09:00–11:00',location='示例楼 A101',seat='12',note='仅供界面预览，不是真实考试安排'),dict(name='运输系统规划（示例）',kind='期末考试 · 虚构样例',time='2026-12-22 14:00–16:00',location='示例楼 A203',seat='08')],checkedAt=stamp,termLabel='虚构考试样例'),
- '/api/day':dict(complete=True,periods={str(p):dict(complete=True,rooms=[r for i,r in enumerate(rooms) if (p+i)%5 not in [0,1]],checkedAt=stamp) for p in range(1,13)},completedAt=stamp),
+ '/api/day':dict(complete=True,periods={str(p):dict(complete=True,rooms=[r for i,r in enumerate(rooms) if p in windows[i+1]],checkedAt=stamp) for p in range(1,13)},completedAt=stamp),
  '/api/stop':dict(stopped=True)}
 boot='''const samples=DATA;
+// Freeze a public, fictional Monday at period 3; never expose local real data.
+const NativeDate=Date;globalThis.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:['2026-10-26T02:22:30Z']));}static now(){return new NativeDate('2026-10-26T02:22:30Z').getTime();}};
+localStorage.setItem('cev-favorite-rooms-v1',JSON.stringify(['example-1','example-2','example-3','example-4','example-7']));
+localStorage.removeItem('cev-complete-v1');
 window.fetch=async(input)=>{const path=new URL(typeof input==='string'?input:input.url,location.href).pathname;await new Promise(r=>setTimeout(r,300));return new Response(JSON.stringify(samples[path]??{error:'这是纯前端预览，不提供登录或学校连接'}),{status:samples[path]?200:403,headers:{'Content-Type':'application/json'}});};
 document.querySelector('#remember-account').disabled=true;
 document.querySelector('#login-form').addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();},true);

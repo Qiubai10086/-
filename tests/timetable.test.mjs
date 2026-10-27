@@ -94,7 +94,7 @@ test('grid abbreviations never replace full source names or details',()=>{
   assert.equal(full.name,name);
 });
 
-test('rest dividers do not hide lessons and unconfirmed late times remain absent',()=>{
+test('rest dividers do not hide lessons and the confirmed late times are shared',()=>{
   const spanning={...course,periods:[4,5,8,9],periodText:'4-5,8-9节'};
   const groups=lessonGroups([spanning]);
   assert.deepEqual(groups.map(g=>[g.start,g.end]),[[4,4],[5,5],[8,8],[9,9]]);
@@ -103,9 +103,9 @@ test('rest dividers do not hide lessons and unconfirmed late times remain absent
   assert.match(html,/class="x-band tt-evening">晚间/);
   assert.equal((html.match(/data-course="0"/g)||[]).length,4);
   assert.match(html,/class="x-p tt-start-10"><b>10<\/b><small><span class="tt-clock-start">18:50<\/span><span class="tt-clock-end">19:35<\/span><\/small>/);
-  assert.match(html,/class="x-p tt-start-11"><b>11<\/b><\/div>/);
-  assert.match(html,/class="x-p tt-start-12"><b>12<\/b><\/div>/);
-  assert.doesNotMatch(html,/20:00|20:50/);
+  assert.match(html,/class="x-p tt-start-11"><b>11<\/b><small><span class="tt-clock-start">20:00/);
+  assert.match(html,/class="x-p tt-start-12"><b>12<\/b><small><span class="tt-clock-start">20:50/);
+  assert.match(html,/21:35/);
 });
 
 test('loading preserves all twelve period lines without claiming an empty personal week',()=>{

@@ -1,0 +1,72 @@
+import {periodStarts,periodEnds} from './schedule-axis.mjs';
+export const PERIOD_STARTS=periodStarts;
+export const PERIOD_ENDS=periodEnds;
+export const CLASSROOM_TIMES=periodStarts.map((start,i)=>[start,periodEnds[i]]);
+const minutes=value=>Number(value.slice(0,2))*60+Number(value.slice(3));
+const ranges=CLASSROOM_TIMES.map(([start,end])=>[minutes(start),minutes(end)]);
+
+// Lesson positions are zero based. A gap carries its own progress so the
+// renderer interpolates between the preceding row's bottom and next row's top,
+// including the lunch/evening spacing. Outside school hours there is no line.
+export function schoolClock(instant=new Date(),selectedDate){
+  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(instant).map(({type,value})=>[type,value]));
+  const date=`${parts.year}-${parts.month}-${parts.day}`;
+  const minute=Number(parts.hour)*60+Number(parts.minute)+Number(parts.second)/60;
+  const base={date,minute,isToday:!selectedDate||selectedDate===date,comparable:true,period:null,currentPeriod:null,progress:0,position:null,nextPeriod:null,line:null};
+  if(selectedDate&&selectedDate!==date)return {...base,phase:selectedDate>date?'future':'past',nextPeriod:selectedDate>date?1:13,comparable:false};
+  if(minute<ranges[0][0])return {...base,phase:'before',nextPeriod:1};
+  for(let i=0;i<ranges.length;i++){
+    const [start,end]=ranges[i];
+    if(minute>=start&&minute<end){
+      const progress=(minute-start)/(end-start);
+      return {...base,phase:'lesson',period:i+1,currentPeriod:i+1,progress,position:i+progress,nextPeriod:i+1,line:{period:i+1,progress}};
+    }
+    const next=ranges[i+1]?.[0];
+    if(next!==undefined&&minute>=end&&minute<next)return {...base,phase:'break',position:i+1,nextPeriod:i+2,line:{afterPeriod:i+1,progress:(minute-end)/(next-end)}};
+  }
+  return {...base,phase:'after',nextPeriod:13};
+}
+
+export function classroomRows(periods,{favorites=new Set(),minimum=1,catalog=[],clock={period:null,progress:0,nextPeriod:1}}={}){
+  const favoriteCodes=new Set(favorites),rooms=new Map(catalog.map(room=>[room.code,{...room}]));
+  const known=Array.from({length:12},(_,i)=>periods[i+1]?.complete===true&&Array.isArray(periods[i+1].rooms));
+  for(let p=1;p<=12;p++)if(known[p-1])for(const room of periods[p].rooms)if(!rooms.has(room.code))rooms.set(room.code,{...room});
+  const rows=[];
+  for(const room of rooms.values()){
+    const cells=known.map((complete,i)=>!complete?'unknown':periods[i+1].rooms.some(item=>item.code===room.code)?'free':'unavailable');
+    const free=new Set(cells.flatMap((state,i)=>state==='free'?[i+1]:[])),spans=[];
+    for(let start=1;start<=12;){
+      const state=cells[start-1];let end=start;
+      while(end<12&&cells[end]===state)end++;
+      spans.push({start,end,free:state==='free',known:state!=='unknown',matches:state==='free'&&end-start+1>=minimum});start=end+1;
+    }
+    // The old filter shows a room if any free window reaches the threshold,
+    // while preserving shorter windows in that room. With no filter, a known
+    // catalog row with no returned free window is still useful in the last group.
+    if(minimum>1&&!spans.some(span=>span.matches))continue;
+    const favorite=favoriteCodes.has(room.code),current=clock.period;
+    const active=current?spans.find(span=>span.free&&span.start<=current&&span.end>=current):null;
+    const remaining=active?active.end-current+1-(clock.progress||0):0;
+    const lower=clock.nextPeriod??1;
+    const upcoming=spans.find(span=>span.free&&span.end>=lower);
+    const nextStart=active?null:upcoming?Math.max(lower,upcoming.start):null;
+    const futureUnknown=cells.slice(Math.max(0,lower-1)).includes('unknown');
+    const group=active?(favorite?0:1):nextStart!==null?2:3;
+    const availability=active?'now':nextStart!==null?'later':futureUnknown?'unknown':free.size?'none-left':'none-today';
+    rows.push({...room,free,cells,spans,favorite,group,remaining,nextStart,nowFree:Boolean(active),availableUntil:active?.end??null,availability});
+  }
+  const compare=(a,b)=>a.group-b.group||((a.group<2)?b.remaining-a.remaining:a.group===2?a.nextStart-b.nextStart:0)||a.name.localeCompare(b.name,'zh-CN',{numeric:true})||String(a.code).localeCompare(String(b.code));
+  rows.sort(compare);
+  // Only the three longest current favorites get the dedicated leading group.
+  // Additional favorites retain their stars and mix with the other free rooms.
+  let leading=0;
+  for(const row of rows)if(row.group===0&&++leading>3)row.group=1;
+  return rows.sort(compare);
+}
+
+export function classroomPage(rows,page=1,pageSize=10){
+  if(!Number.isInteger(pageSize)||pageSize<1)throw new RangeError('每页教室数必须为正整数');
+  const totalPages=Math.max(1,Math.ceil(rows.length/pageSize));
+  const current=Math.max(1,Math.min(Number.isInteger(page)?page:1,totalPages));
+  return {rows:rows.slice((current-1)*pageSize,current*pageSize),page:current,totalPages,total:rows.length,pageSize};
+}

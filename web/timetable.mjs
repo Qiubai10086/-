@@ -1,11 +1,12 @@
+import {scheduleAxisHtml,periodStarts,periodEnds,periodRow} from './schedule-axis.mjs';
 const dayNames=['周一','周二','周三','周四','周五','周六','周日'];
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dayMs=86400000;
 const dateValue=value=>Date.parse(`${value}T00:00:00Z`);
 const md=value=>value.slice(5).split('-').map(Number).join('/');
-const gridRow=period=>period+1+(period>4?1:0)+(period>8?1:0);
-// Only confirmed start times are shown; periods 11 and 12 have none.
-const starts=['08:00','08:50','10:00','10:50','13:30','14:20','15:30','16:20','18:00','18:50'];
+const gridRow=periodRow;
+// All twelve periods confirmed by Hark 6430160865 (school 2026-09-02 notice).
+const starts=periodStarts;
 const colorNames=['铁路旅客运输','铁路站场与枢纽','交通运输自动控制原理','交通运输系统规划','习近平新时代中国特色社会主义思想概论','科技论文写作与文献检索','铁路货物运输','集装箱运输与多式联运'];
 const shortNames=new Map([
   ['习近平新时代中国特色社会主义思想概论','习近平思想概论'],
@@ -107,7 +108,7 @@ export function courseDetailHtml(course){
 function timetableGridHtml(config,week,lessons,noWeekdays=false,empty=''){
   const dates=weekDates(config,week);
   const headers=dayNames.slice(0,5).map((name,i)=>`<div class="x-dh tt-day-${i+1}${dates[i]===config.schoolDate?' today':''}"><b>${name.slice(1)}</b><small>${dates[i]===config.schoolDate?'今天':md(dates[i])}</small></div>`).join('');
-  const slots=Array.from({length:12},(_,i)=>`<div class="x-p tt-start-${i+1}"><b>${i+1}</b>${starts[i]?`<small><span class="tt-clock-start">${starts[i]}</span>${END[i]?`<span class="tt-clock-end">${END[i]}</span>`:''}</small>`:''}</div>`).join('');
+  const slots=scheduleAxisHtml();
   return `<div class="tt-schedule x-page" role="region" aria-label="第${week}周，周一至周五课程表"><div class="x-grid${noWeekdays?' x-grid-empty':''}"><div class="tt-corner"></div>${headers}${noWeekdays?'':`${slots}<div class="x-band tt-lunch">午休</div><div class="x-band tt-evening">晚间</div>${lessons}`}</div>${empty}</div>`;
 }
 
@@ -419,8 +420,8 @@ export function createWeekPager({viewport,renderPage,onCommit}){
 
 // Stage two: week picker and two-height course details.
 const DAYS=['星期一','星期二','星期三','星期四','星期五','星期六','星期日'];
-const START=['08:00','08:50','10:00','10:50','13:30','14:20','15:30','16:20','18:00','18:50'];
-const END=['08:45','09:35','10:45','11:35','14:15','15:05','16:15','17:05','18:45','19:35'];
+const START=periodStarts;
+const END=periodEnds;
 const EASE='cubic-bezier(.32,.72,0,1)';
 
 export function courseTime(course){
@@ -439,14 +440,14 @@ export function remainingCourseWeeks(courses,name,week){
   return {remaining:weeks.filter(n=>n>week).length,last:Math.max(...weeks)};
 }
 
-export function createTimetablePanels({weekDates,termWeeks,shortLocation,coursePalette,onWeekSelect}){
+export function createTimetablePanels({weekDates,termWeeks,shortLocation,coursePalette,onWeekSelect,focusFallback}){
   let host,scrim,sheet,trigger,kind='',expanded=false,desktopCourse=false,closing=false,generation=0,drag=null,dragAnimation,scrimDragAnimation,suppressClickUntil=0;
   let contentAnimations=[];
   const animations=new Set();
   const motion=globalThis.matchMedia('(prefers-reduced-motion: reduce)');
   const desktop=globalThis.matchMedia('(min-width:701px)');
   const reduced=()=>motion.matches;
-  const fallbackFocus=()=>document.getElementById('week-picker')||document.getElementById('week-current')||document.getElementById('tab-timetable');
+  const fallbackFocus=()=>focusFallback?.()||document.getElementById('week-picker')||document.getElementById('week-current')||document.getElementById('tab-timetable');
 
   function animate(element,frames,duration){
     const animation=element.animate(frames,{duration:reduced()?0:duration,easing:EASE,fill:'both'});
@@ -466,7 +467,7 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
     host.addEventListener('cancel',event=>{event.preventDefault();closeAll();});
     document.addEventListener('keydown',event=>{if(host.open&&desktopCourse&&event.key==='Escape'){event.preventDefault();closeAll();}});
     document.addEventListener('click',event=>{
-      if(host.open&&desktopCourse&&!host.contains(event.target)&&!event.target.closest('#timetable-results [data-course],#timetable-arrangements [data-course]'))closeAll();
+      if(host.open&&desktopCourse&&!event.composedPath().includes(host)&&!event.target.closest('#timetable-results [data-course],#timetable-arrangements [data-course],[data-room-detail]'))closeAll();
     });
     host.addEventListener('click',event=>{
       if(Date.now()<suppressClickUntil)return;
@@ -567,6 +568,13 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
     begin('course',`<section class="tt-panel-sheet tt-course-sheet tt-sheet-color-${color} x-glass"><div class="tt-course-top"><button type="button" class="tt-detail-handle" data-detail-handle aria-label="展开详情" aria-expanded="false"><span class="tt-sheet-handle" aria-hidden="true"></span></button><div class="tt-course-heading"><span class="tt-course-dot" aria-hidden="true"></span><h2 id="tt-course-title">${esc(course.name)}</h2><button type="button" class="tt-course-close" data-close-panel aria-label="关闭课程详情"><span>×</span></button></div></div><div class="tt-course-body" tabindex="-1" role="region" aria-label="课程详情内容"><dl class="tt-course-grid"><div><dt>时间</dt><dd>${esc(`${time.label} · ${time.clock}`)}</dd></div><div><dt>周次</dt><dd>${esc(course.weekText||'周次未明确')}</dd></div><div class="is-wide"><dt>地点</dt><dd>${esc(course.location||'地点未安排')}</dd></div></dl><div class="tt-course-more"><div class="tt-course-separator"></div><p class="tt-course-label">老师</p><p class="tt-course-value">${esc(course.teacher||'教师未注明')}</p>${course.adjusted?'<p class="tt-course-warning">本课程有调课，以学校通知为准</p>':''}${course.tentative?'<p class="tt-course-warning">待筛选课程，请核对学校安排</p>':''}<section class="tt-course-section"><h3>${week===config.week?'本周这门课':`第 ${week} 周这门课`}${same.length?` · ${same.length} 次`:''}</h3>${slots||'<p class="tt-course-value">暂无可核对的当周记录。</p>'}</section>${remaining?`<section class="tt-course-section"><h3>剩余</h3><p class="tt-course-value">还有 ${remaining.remaining} 周，第 ${remaining.last} 周结课</p></section>`:''}</div></div></section>`,newTrigger);
     host.querySelector('[aria-label="关闭课程详情"]').focus({preventScroll:true});
   }
+  function openRoom({room,date,cacheMode,trigger:newTrigger,onFavorite}){
+    const availability=room.nowFree?`空到第${room.availableUntil}节`:room.nextStart!==null?`第${room.nextStart}节起空闲`:room.availability==='unknown'?'部分节次未知':'今天没有剩余空闲';
+    const windows=room.spans.filter(span=>span.free).map(span=>`<div class="x-li">第${span.start}${span.end===span.start?'':`–${span.end}`}节${span.matches?'':' · 不足所选连续长度'}</div>`).join('');
+    begin('course',`<section class="tt-panel-sheet tt-course-sheet room-detail-sheet x-glass"><div class="tt-course-top"><div class="tt-course-heading"><span class="tt-course-dot" aria-hidden="true"></span><h2 id="tt-course-title">${esc(room.name)}</h2><button type="button" class="tt-course-close" data-close-panel aria-label="关闭教室详情"><span>×</span></button></div></div><div class="tt-course-body" tabindex="0" role="region" aria-label="教室详情内容"><dl class="tt-course-grid"><div><dt>日期</dt><dd>${esc(date)}</dd></div>${room.capacity!==null&&room.capacity!==undefined&&room.capacity!==''?`<div><dt>座位</dt><dd>${esc(room.capacity)}</dd></div>`:''}<div class="is-wide"><dt>当前安排</dt><dd>${esc(availability)}</dd></div></dl><button class="x-chip" type="button" data-room-favorite aria-pressed="${room.favorite}">${room.favorite?'★ 已收藏':'☆ 收藏教室'}</button><section class="tt-course-section"><h3>全天空闲</h3>${windows||'<p class="tt-course-value">没有可确认的空闲节次。</p>'}</section><p class="x-help">${cacheMode?'上次完整缓存，不是本次实时结果。':'学校查询结果，仅表示返回空闲的节次。'}未返回空闲不等同于已占用，未知节次不合并。</p></div></section>`,newTrigger);
+    host.querySelector('[data-room-favorite]').addEventListener('click',onFavorite);
+    host.querySelector('[aria-label="关闭教室详情"]').focus({preventScroll:true});
+  }
   function setDetent(full,{fromHeight,fromOffset=0}={}){
     if(kind!=='course'||!host.open||desktopCourse)return;
     const before=fromHeight??sheet.getBoundingClientRect().height;
@@ -628,5 +636,5 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
   }
   motion.addEventListener('change',()=>{if(motion.matches)for(const animation of animations)animation.finish();});
   desktop.addEventListener('change',()=>closeAll({immediate:true}));
-  return {openWeeks,openCourse,closeAll};
+  return {openWeeks,openCourse,openRoom,closeAll};
 }

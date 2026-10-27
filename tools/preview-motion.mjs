@@ -1,33 +1,52 @@
 // Preview-only observation. Never imported by the real website.
 const records=[];
-const samples=[0,80,160,240,320];
+const r1Samples=[0,80,160,240,320],glowSamples=[0,120,240,360,480];
+const samples=[...new Set([...r1Samples,...glowSamples])].sort((a,b)=>a-b);
+const identities=new WeakMap();let identitySequence=0;
+const identity=element=>{if(!element)return null;if(!identities.has(element))identities.set(element,++identitySequence);return identities.get(element);};
+const rect=element=>{if(!element)return null;const r=element.getBoundingClientRect();return {top:r.top,left:r.left,width:r.width,height:r.height};};
 const top=selector=>document.querySelector(selector)?.getBoundingClientRect().top??null;
-const sheets=new WeakMap();let sheetSequence=0;
-const snapshot=()=>{
-  const rects={};
-  for(const [name,selector] of Object.entries({header:'.x-top',tabs:'.x-tabs',controls:'#timetable-tools',grid:'#timetable-results'})){
-    const r=document.querySelector(selector)?.getBoundingClientRect();rects[name]=r?{top:r.top,left:r.left}:null;
-  }
+const animationDetails=element=>(element?.getAnimations({subtree:true})??[]).map(a=>{
+  const timing=a.effect.getTiming();
+  return {currentTime:a.currentTime,playState:a.playState,duration:timing.duration,delay:timing.delay,easing:timing.easing,progress:a.effect.getComputedTiming().progress,frames:a.effect.getKeyframes().map(({opacity,transform,offset})=>({opacity,transform,offset}))};
+});
+function snapshot(){
+  const panel=document.querySelector('[role="tabpanel"]:not([hidden])');
+  const columns=panel?.querySelector('.tt-pager-current .x-grid, #classroom-grid .x-grid');
+  const controls=panel?.id==='classrooms-panel'?document.querySelector('#classroom-tools'):document.querySelector('#timetable-tools');
+  const rects={header:rect(document.querySelector('.x-top')),tabs:rect(document.querySelector('.x-tabs')),content:rect(document.querySelector('.x-panes')),controls:rect(controls),grid:rect(columns)};
   const host=document.querySelector('.tt-panel-host[open]'),sheet=host?.querySelector('.tt-course-sheet');
   let detail=null;
   if(sheet){
-    if(!sheets.has(sheet))sheets.set(sheet,++sheetSequence);
     const style=getComputedStyle(host),r=host.getBoundingClientRect();
-    detail={sheetId:sheets.get(sheet),title:sheet.querySelector('h2')?.textContent,modal:host.getAttribute('aria-modal'),position:style.position,top:style.top,right:style.right,bottom:style.bottom,width:r.width,radius:getComputedStyle(sheet).borderRadius,animations:sheet.getAnimations({subtree:true}).map(a=>({duration:a.effect.getTiming().duration,easing:a.effect.getTiming().easing,frames:a.effect.getKeyframes().map(({opacity,transform})=>({opacity,transform}))}))};
+    detail={sheetId:identity(sheet),title:sheet.querySelector('h2')?.textContent,modal:host.getAttribute('aria-modal'),position:style.position,top:style.top,right:style.right,bottom:style.bottom,width:r.width,radius:getComputedStyle(sheet).borderRadius,animations:animationDetails(sheet)};
   }
-  return {header:top('.x-top'),tabs:top('.x-tabs'),content:top('.x-panes'),grid:top('#timetable-results'),background:top('.x-bgl'),scrollY,viewport:{width:innerWidth,height:innerHeight},rects,detail};
-};
-function start(name,before){
-  const began=performance.now(),record={name,before,frames:[]};records.push(record);
+  const axisHost=document.querySelector('#shared-schedule-axis');
+  const axis=axisHost?{nodeId:identity(axisHost),visible:!axisHost.hidden&&getComputedStyle(axisHost).display!=='none',rect:rect(axisHost),grid:rect(axisHost.querySelector('.x-grid')),rows:[...axisHost.querySelectorAll('.x-p')].map(element=>({nodeId:identity(element),period:Number(element.querySelector('b')?.textContent),...rect(element)}))}:null;
+  const glowElement=document.querySelector('.x-bgl .a');
+  let glow=null;
+  if(glowElement){
+    const style=getComputedStyle(glowElement),transform=style.transform;
+    const translateX=transform==='none'?0:new DOMMatrixReadOnly(transform).m41;
+    glow={transform,translateX,centerOffsetX:translateX+parseFloat(style.width)/2,targetOffset:style.getPropertyValue('--glow-x'),width:style.width,height:style.height,left:style.left,top:style.top,filter:style.filter,color:style.backgroundColor,pointerEvents:getComputedStyle(glowElement.parentElement).pointerEvents,transitionProperty:style.transitionProperty,transitionDuration:style.transitionDuration,transitionTimingFunction:style.transitionTimingFunction,animations:animationDetails(glowElement)};
+  }
+  return {header:top('.x-top'),tabs:top('.x-tabs'),content:top('.x-panes'),grid:rects.grid?.top??null,background:top('.x-bgl'),scrollY,viewport:{width:innerWidth,height:innerHeight},rects,detail,axis,glow,reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches,visiblePanels:[...document.querySelectorAll('[role="tabpanel"]:not([hidden])')].map(e=>e.id),animations:animationDetails(panel),columns:columns?{nodeId:identity(columns),rect:rect(columns),headers:[...columns.querySelectorAll('.x-dh')].map(element=>({text:element.textContent,...rect(element)})),animations:animationDetails(columns)}:null};
+}
+function start(name,before,began){
+  const record={name,before,r1Samples,glowSamples,frames:[]};records.push(record);
   const publish=()=>parent.postMessage({type:'hark-motion-evidence',records},location.origin);
   function read(ms){
-    const panel=document.querySelector('[role="tabpanel"]:not([hidden])');
-    record.frames.push({ms,actualMs:performance.now()-began,...snapshot(),visiblePanels:[...document.querySelectorAll('[role="tabpanel"]:not([hidden])')].map(e=>e.id),animations:panel?.getAnimations().map(a=>({frames:a.effect.getKeyframes().map(({opacity,transform})=>({opacity,transform})),duration:a.effect.getTiming().duration,easing:a.effect.getTiming().easing}))??[]});
-    if(ms===320)publish();
+    record.frames.push({ms,actualMs:performance.now()-began,r1Sample:r1Samples.includes(ms),glowSample:glowSamples.includes(ms),...snapshot()});
+    publish();
   }
-  read(0);for(const ms of samples.slice(1))setTimeout(()=>read(ms),ms);
-  Promise.allSettled(document.getAnimations().filter(a=>Number.isFinite(a.effect?.getComputedTiming().endTime)).map(a=>a.finished)).then(()=>{
-    record.settled={...snapshot(),week:document.querySelector('#week-label')?.textContent,range:document.querySelector('#week-range')?.textContent,headers:[...document.querySelectorAll('.tt-pager-current .x-dh')].map(e=>e.textContent),courses:[...document.querySelectorAll('.tt-pager-current [data-course]')].map(e=>e.getAttribute('aria-label')),arrangements:document.querySelector('#timetable-arrangements')?.innerText,progress:document.querySelector('#week-progress')?.getAttribute('aria-valuenow')};publish();
+  // Read after all handlers for this real event, before the next painted frame.
+  queueMicrotask(()=>{
+    read(0);
+    for(const ms of samples.slice(1))setTimeout(()=>read(ms),Math.max(0,ms-(performance.now()-began)));
+    const finite=document.getAnimations().filter(a=>Number.isFinite(a.effect?.getComputedTiming().endTime));
+    Promise.allSettled([...finite.map(a=>a.finished),new Promise(resolve=>setTimeout(resolve,Math.max(0,480-(performance.now()-began))))]).then(()=>{
+      record.settled={actualMs:performance.now()-began,...snapshot(),week:document.querySelector('#week-label')?.textContent,range:document.querySelector('#week-range')?.textContent,headers:[...document.querySelectorAll('.tt-pager-current .x-dh')].map(e=>e.textContent),courses:[...document.querySelectorAll('.tt-pager-current [data-course]')].map(e=>e.getAttribute('aria-label')),arrangements:document.querySelector('#timetable-arrangements')?.innerText,progress:document.querySelector('#week-progress')?.getAttribute('aria-valuenow')};publish();
+    });
   });
 }
 const captured=new WeakMap();
@@ -47,12 +66,16 @@ function identify(event){
   if(target.closest('[data-detail-handle]'))return 'detail-detent';
   if(target.closest('[data-close-panel],.tt-panel-scrim'))return 'panel-close';
   if(target.closest('[data-course]'))return 'detail-open';
+  if(target.closest('#rooms-prev'))return 'rooms-prev';
+  if(target.closest('#rooms-next'))return 'rooms-next';
+  if(target.closest('[data-room-detail]'))return 'room-detail-open';
+  if(target.closest('[data-room-favorite]'))return 'room-favorite';
   if(target.closest('#timetable-refresh,#exams-refresh,#refresh'))return 'refresh';
   const desktop=document.querySelector('.tt-panel-host.is-desktop-panel[open]');
   if(desktop&&!desktop.contains(target))return 'desktop-outside-close';
   return '';
 }
 for(const kind of ['click','pointerup','keydown']){
-  document.addEventListener(kind,event=>{const name=identify(event);if(name)captured.set(event,{name,before:snapshot()});},true);
-  document.addEventListener(kind,event=>{const found=captured.get(event);if(found)start(found.name,found.before);});
+  document.addEventListener(kind,event=>{const name=identify(event);if(name)captured.set(event,{name,before:snapshot(),began:performance.now()});},true);
+  document.addEventListener(kind,event=>{const found=captured.get(event);if(found)start(found.name,found.before,found.began);});
 }

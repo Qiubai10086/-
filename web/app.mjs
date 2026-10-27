@@ -1,3 +1,5 @@
+import {createClassroomsView} from './classrooms.mjs';
+import {createScheduleAxis} from './schedule-axis.mjs';
 import {roomRows,roomLabel,QueryError,readJson} from './core.mjs';
 import {createAccountBook} from './account-book.mjs';
 import {createTimetable} from './timetable.mjs';
@@ -9,16 +11,24 @@ let activeView='classrooms';
 let configGeneration=0,configController;
 const timetable=createTimetable({api,onAuthRequired:requireConnection,onReconnect:showLogin});
 const exams=createExams({api,onAuthRequired:requireConnection});
+const classrooms=createClassroomsView();
 const views=['classrooms','timetable','exams'];
 const desktopPreference=globalThis.matchMedia?.('(min-width:900px)');
-let desktopLayout=false;
+let desktopLayout=false,desktopView='';
+const scheduleAxis=createScheduleAxis();
 function syncDesktopLayout(){
   if(!document.body)return;
-  const next=Boolean(desktopPreference?.matches&&config?.connected&&activeView==='timetable'&&$('login-section').hidden);
-  if(next===desktopLayout)return;
+  const next=Boolean(desktopPreference?.matches&&config?.connected&&activeView!=='exams'&&$('login-section').hidden);
+  if(next===desktopLayout&&desktopView===activeView)return;
   const focus=document.activeElement;
-  desktopLayout=next;document.body.classList.toggle('desktop-timetable',next);
-  if(next){
+  desktopLayout=next;desktopView=activeView;document.body.classList.toggle('desktop-timetable',next);
+  scheduleAxis.show(next);
+  if(next&&activeView==='classrooms')$('desktop-classroom-tools').append($('classroom-tools'));
+  else $('workspace').insertBefore($('classroom-tools'),$('classroom-grid-card'));
+  $('desktop-classroom-tools').hidden=!(next&&activeView==='classrooms');
+  $('desktop-timetable-tools').hidden=!(next&&activeView==='timetable');
+  $('desktop-arrangements').hidden=!(next&&activeView==='timetable');
+  if(next&&activeView==='timetable'){
     $('desktop-timetable-tools').append($('timetable-tools'));
     $('desktop-arrangements').append($('timetable-arrangements'));
     $('desktop-account-actions').append($('account-actions'));
@@ -27,11 +37,12 @@ function syncDesktopLayout(){
     $('timetable-panel').append($('timetable-arrangements'));
     document.querySelector('.x-panes').insertBefore($('account-actions'),document.querySelector('.x-foot'));
   }
+  if(next)$('desktop-account-actions').append($('account-actions'));
   if(focus?.isConnected&&document.activeElement!==focus)focus.focus({preventScroll:true});
 }
 desktopPreference?.addEventListener('change',syncDesktopLayout);
 function showLogin(){
-  clearViewMotion();timetable.cancel();exams.cancel();$('login-section').hidden=false;showAccounts();syncDesktopLayout();
+  clearViewMotion();classrooms.cancel();timetable.cancel();exams.cancel();$('login-section').hidden=false;showAccounts();syncDesktopLayout();
   $('login-section').scrollIntoView({block:'start',behavior:viewMotionPreference?.matches?'auto':'smooth'});
 }
 let viewMotion=[];
@@ -45,7 +56,9 @@ function animateView(previous,view,direction){
   const incoming=$(`${view}-panel`);
   if(incoming.hidden||!incoming.animate||viewMotionPreference?.matches)return;
   const options={duration:280,easing:'cubic-bezier(.32,.72,0,1)'};
-  const entry=incoming.animate([{opacity:0,transform:`translateX(${direction*32}px)`},{opacity:1,transform:'translateX(0)'}],options);
+  const target=desktopLayout&&view!=='exams'?(incoming.querySelector('.tt-pager-current .x-grid')||incoming.querySelector('.x-grid')):incoming;
+  if(!target)return;
+  const entry=target.animate([{opacity:0,transform:`translateX(${direction*32}px)`},{opacity:1,transform:'translateX(0)'}],options);
   entry.finished.catch(()=>{});
   viewMotion.push({animation:entry,panel:incoming});
   entry.finished.then(()=>{viewMotion=viewMotion.filter(item=>item.animation!==entry);},()=>{});
@@ -71,7 +84,7 @@ function stopRooms(){
   $('refresh').disabled=!config?.connected;$('refresh').textContent='刷新空教室';$('cancel').hidden=true;
 }
 function requireConnection(){
-  clearViewMotion();
+  clearViewMotion();classrooms.cancel();
   cancelInit();
   config={...config,connected:false};stopRooms();timetable.setConnected(false);exams.setConnected(false);
   $('login-section').hidden=false;$('status').textContent='学校登录已失效，请重新连接';
@@ -84,7 +97,7 @@ function requireConnection(){
 function selectView(view){
   if(activeView===view)return;
   clearViewMotion();const previous=activeView,direction=views.indexOf(view)>views.indexOf(previous)?1:-1;
-  if(view!=='classrooms')stopRooms();
+  if(view!=='classrooms'){stopRooms();classrooms.cancel();}
   if(view!=='timetable')timetable.cancel();
   if(view!=='exams')exams.cancel();
   activeView=view;
@@ -121,6 +134,7 @@ function showCache(){
 }
 function saveCache(value){try{const cache=readCache();cache[key()]=value;const entries=Object.entries(cache).sort((a,b)=>b[1].completedAt.localeCompare(a[1].completedAt)).slice(0,8);localStorage.setItem(storageKey,JSON.stringify(Object.fromEntries(entries)));}catch{/* Query remains valid if storage is unavailable. */}}
 function render(){
+  classrooms.render({periods,minimum,date:$('date').value,building:$('building').selectedOptions[0]?.textContent||'',cacheMode});
   const rows=roomRows(periods,minimum),done=Object.keys(periods).length;
   $('filter-summary').textContent=`${cacheMode?'上次完整缓存 · ':''}${rows.length} 间教室${minimum>1?`有至少连续 ${minimum} 节空闲`:''}；按节次编号连续，可跨午休。`;
   if(!rows.length){$('results').innerHTML=`<p class="empty">${!done?'尚无可确认的空闲结果':done<12?'正在查询，未查到的节次保持未知':'当前完整结果中没有符合条件的教室'}</p>`;return;}
@@ -193,7 +207,7 @@ async function refresh(){
   }
 }
 $('login-form').addEventListener('submit',async e=>{
-  e.preventDefault();clearViewMotion();cancelInit();config={...config,connected:false};syncDesktopLayout();stopRooms();timetable.reset();exams.reset();
+  e.preventDefault();clearViewMotion();classrooms.cancel();cancelInit();config={...config,connected:false};syncDesktopLayout();stopRooms();timetable.reset();exams.reset();
   for(const id of ['date','building','reconnect','disconnect'])$(id).disabled=true;
   error('');resetPasswordVisibility();$('login-button').disabled=true;$('login-button').textContent='正在连接…';$('status').setAttribute('aria-busy','true');$('status').textContent='正在连接学校，请稍候…';
   const credentials={account:$('account').value.trim(),vpnPassword:$('vpn-password').value,jwPassword:$('jw-password').value},remember=$('remember-account').checked;$('vpn-password').value='';$('jw-password').value='';$('saved-account').value='';$('forget-account').disabled=true;
@@ -256,7 +270,7 @@ for(const id of ['date','building'])$(id).addEventListener('change',()=>{control
 document.querySelectorAll('[data-min]').forEach(button=>button.addEventListener('click',()=>{minimum=Number(button.dataset.min);document.querySelectorAll('[data-min]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));render();}));
 $('reconnect').addEventListener('click',showLogin);
 $('disconnect').addEventListener('click',async()=>{
-  clearViewMotion();cancelInit();const previous=config;config={...config,connected:false};syncDesktopLayout();stopRooms();timetable.reset();exams.reset();
+  clearViewMotion();classrooms.cancel();cancelInit();const previous=config;config={...config,connected:false};syncDesktopLayout();stopRooms();timetable.reset();exams.reset();
   for(const id of ['date','building','login-button','reconnect','disconnect'])$(id).disabled=true;
   try{await api('/api/disconnect',{});localStorage.removeItem(storageKey);periods={};lastComplete=null;await init();}
   catch(e){

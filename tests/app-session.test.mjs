@@ -27,7 +27,7 @@ async function app(){
   const context=vm.createContext({
     document:{hidden:false,getElementById:element,createElement:()=>({}),querySelectorAll:()=>[],addEventListener:(name,cb)=>events[name]=cb},
     localStorage:{getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)},
-    createAccountBook:()=>({list:async()=>[]}),createTimetable:()=>timetable,createExams:()=>exams,
+    createClassroomsView:()=>({render(){},cancel(){}}),createScheduleAxis:()=>({show(){}}),createAccountBook:()=>({list:async()=>[]}),createTimetable:()=>timetable,createExams:()=>exams,
     QueryError,roomRows:()=>[],roomLabel:value=>value,readJson:async response=>response.json(),matchMedia:()=>media,
     fetch:async(path,options)=>{calls.push({path,options});return {json:async()=>harness.response(path,options)};},
     Option:function(text,value){this.text=text;this.value=value;},AbortController,AbortSignal,crypto,performance,setInterval,clearInterval,setTimeout,clearTimeout,console,
@@ -147,4 +147,16 @@ test('tab switching keeps only the target in layout and uses the exact Hark inco
   assert.equal(animations[0].cancelled,true);
   assert.equal(animations[1].frames[0].transform,'translateX(-32px)');
   assert.deepEqual(['classrooms','timetable','exams'].filter(name=>!state.element(`${name}-panel`).hidden),['classrooms']);
+});
+
+test('desktop entry animates the current week columns, never an offscreen neighbor or the shared axis',async()=>{
+  const state=await app(),animated=[];
+  const current={animate(frames,options){animated.push({frames,options});return {finished:new Promise(()=>{}),cancel(){}};}};
+  const neighbor={animate(){throw new Error('offscreen neighbor must not animate');}};
+  const panel=state.element('timetable-panel');panel.hidden=false;
+  panel.animate=()=>{throw new Error('the full desktop panel must stay still');};
+  panel.querySelector=selector=>selector==='.tt-pager-current .x-grid'?current:neighbor;
+  vm.runInContext("desktopLayout=true;animateView('classrooms','timetable',1)",state.context);
+  assert.equal(animated.length,1);assert.equal(animated[0].options.duration,280);
+  assert.equal(animated[0].frames[0].transform,'translateX(32px)');
 });

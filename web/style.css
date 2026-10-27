@@ -373,3 +373,59 @@ html.tt-modal-open{overflow:hidden}
  .tt-panel-host.is-desktop-panel .tt-course-body{overflow-y:auto;touch-action:pan-y}
  .tt-panel-host.is-desktop-panel .tt-course-more{display:block}
 }
+
+/* Hark 6419807986: one persistent desktop axis, shared by both schedules. */
+#shared-schedule-axis,#classroom-grid-card,#desktop-classroom-tools{display:none}
+@media(min-width:900px){
+ body.desktop-timetable:has(#tab-classrooms[aria-selected=true]) main{display:grid;grid-template-columns:300px minmax(0,1fr);gap:24px;max-width:1200px;padding:24px}
+ body.desktop-timetable:has(#login-section[hidden]):has(#tab-classrooms[aria-selected=true]) .x-panes{padding:0;margin:0;max-width:none;width:100%}
+ body.desktop-timetable #classrooms-panel{font-size:14px;line-height:normal}
+ body.desktop-timetable #workspace{padding-top:0}
+ body.desktop-timetable #desktop-classroom-tools:not([hidden]){display:block}
+ body.desktop-timetable #classroom-tools{padding:8px 6px 10px;border-radius:22px;background:var(--glass-bg);border:var(--glass-border);box-shadow:var(--glass-shadow);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}
+ body.desktop-timetable #classroom-tools .fields{display:block}
+ body.desktop-timetable #classroom-tools .segments{flex-wrap:wrap}
+ body.desktop-timetable #classroom-tools label{margin-bottom:16px}
+ body.desktop-timetable #classroom-grid-card{display:block}
+ body.desktop-timetable #classrooms-panel :is(#results,.legend,.note){display:none}
+ body.desktop-timetable #shared-schedule-axis{display:block;position:absolute;inset:0 0 auto;border:1px solid transparent;pointer-events:none;z-index:1}
+ #shared-schedule-axis .schedule-axis-header{visibility:hidden;grid-column:1/-1}
+ #shared-schedule-axis .x-grid{grid-template-columns:56px minmax(0,1fr)}
+ body.desktop-timetable :is(#timetable-results,#classroom-grid) .x-p,
+ body.desktop-timetable :is(#timetable-results,#classroom-grid) .x-band{visibility:hidden}
+ body.desktop-timetable .x-grid-empty{grid-template-rows:auto repeat(4,56px) 20px repeat(4,56px) 20px repeat(4,56px)}
+ body.desktop-timetable .room-schedule .x-grid{grid-template-columns:56px repeat(10,minmax(0,1fr))}
+ .room-schedule .x-dh b{width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .room-schedule .x-dh small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .room-pages{justify-content:center}
+}
+
+/* Hark 6430160865: only the orange halo follows the selected tab. */
+:root{--free-bg:var(--warn-bg);--free-fg:var(--warn-fg)}
+.x-bgl .a{left:50%;--glow-x:-30vw;transform:translateX(calc(-50% + var(--glow-x)));transition:transform 480ms var(--ez)}
+body:has(#tab-timetable[aria-selected=true]) .x-bgl .a{--glow-x:0px}
+body:has(#tab-exams[aria-selected=true]) .x-bgl .a{--glow-x:30vw}
+.room-detail-sheet{--tt-sheet-hue:var(--free-fg)}
+@media(min-width:900px){
+ .room-schedule{position:relative}
+ .room-window{justify-content:center;align-items:center;text-align:center;background:var(--surface-2);color:var(--t3);border:0}
+ .room-free{background:var(--free-bg);color:var(--free-fg)}
+ .room-free .n{color:var(--free-fg)}
+ .room-short{background:var(--surface-2);color:var(--free-fg)}
+ .room-unknown{background:var(--surface-3)}
+ .room-schedule .x-dh button{display:block;border:0;border-radius:0;background:none;min-height:26px;min-width:0;width:100%;padding:0;font:inherit;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+ .room-now{position:absolute;left:58px;right:2px;height:1px;background:var(--free-fg);pointer-events:none;z-index:2}
+ .room-now span{position:absolute;right:0;top:0;transform:translateY(-50%);background:var(--free-fg);color:var(--on-solid)}
+ .room-separator{border-left:1px solid var(--hair)}
+ .room-divider{border-left:1px solid var(--hair);pointer-events:none;z-index:1}
+ .room-col-0{grid-column:2}
+ .room-col-1{grid-column:3}
+ .room-col-2{grid-column:4}
+ .room-col-3{grid-column:5}
+ .room-col-4{grid-column:6}
+ .room-col-5{grid-column:7}
+ .room-col-6{grid-column:8}
+ .room-col-7{grid-column:9}
+ .room-col-8{grid-column:10}
+ .room-col-9{grid-column:11}
+}

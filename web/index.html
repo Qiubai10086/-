@@ -5,7 +5,7 @@
 <aside id="desktop-sidebar"><div id="app-navigation">
 <header class="x-top"><span class="x-mark" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="#14110F"><path d="M12 3 3 8v2h18V8zM5 11h2v7H5zm4 0h2v7H9zm4 0h2v7h-2zm4 0h2v7h-2zM3 19h18v2H3z"/></svg></span><h1 class="x-brand">教室易视</h1><a class="x-tbtn" href="/diagnostics">连接检测</a></header>
 <div class="x-tabs x-glass" role="tablist" aria-label="查询内容"><span class="x-ind" aria-hidden="true"></span><button id="tab-classrooms" class="x-tab" type="button" role="tab" aria-selected="true" aria-controls="classrooms-panel">空教室</button><button id="tab-timetable" class="x-tab" type="button" role="tab" aria-selected="false" aria-controls="timetable-panel" tabindex="-1">课程表</button><button id="tab-exams" class="x-tab" type="button" role="tab" aria-selected="false" aria-controls="exams-panel" tabindex="-1">考试</button></div>
-</div><div id="desktop-timetable-tools"></div><div id="desktop-arrangements"></div><div id="desktop-account-actions"></div></aside>
+</div><div id="desktop-classroom-tools"></div><div id="desktop-timetable-tools"></div><div id="desktop-arrangements"></div><div id="desktop-account-actions"></div></aside>
 <div class="x-panes">
 <section id="login-section" class="x-glass x-card x-login" hidden>
 <div class="feedback"><p id="login-error" class="error" role="alert" hidden></p><button class="x-tbtn" type="button" data-dismiss="login-error" aria-label="关闭登录提示">×</button></div>
@@ -23,10 +23,10 @@
 <p id="status" class="x-help" role="status" aria-live="polite" aria-busy="true">正在连接网站…</p><div class="feedback"><p id="error" class="error" role="alert" hidden></p><button class="x-tbtn" type="button" data-dismiss="error" aria-label="关闭连接提示">×</button></div>
 <section id="classrooms-panel" role="tabpanel" aria-labelledby="tab-classrooms">
 <section id="workspace" hidden>
-<p id="room-status" role="status" aria-live="polite"></p><p id="room-error" class="error" role="alert" hidden></p>
+<div id="classroom-tools"><p id="room-status" role="status" aria-live="polite"></p><p id="room-error" class="error" role="alert" hidden></p>
 <form id="filters"><div class="fields"><label>日期<input id="date" type="date" required></label><label>教学楼<select id="building"></select></label></div><div class="actions"><button id="refresh" class="primary" type="submit">刷新空教室</button><button id="cancel" type="button" hidden>停止</button></div></form>
 <p id="updated"></p><div class="segments" aria-label="连续空闲筛选"><button data-min="1" aria-pressed="true">全部</button><button data-min="2" aria-pressed="false">至少连续2节</button><button data-min="4" aria-pressed="false">至少连续4节</button></div>
-<h2>空闲课表</h2><p id="filter-summary"></p><div id="results"></div>
+<h2>空闲课表</h2><p id="filter-summary"></p></div><div id="classroom-grid-card" class="x-glass x-card x-gcard"><div id="classroom-grid"></div><div class="x-bar room-pages"><button id="rooms-prev" class="x-ico" type="button" aria-label="上一页教室">‹</button><span id="rooms-page" class="x-meta"></span><button id="rooms-next" class="x-ico" type="button" aria-label="下一页教室">›</button></div></div><div id="results"></div>
 <div class="legend"><span><i></i>达到筛选长度</span><span><i class="short"></i>空闲但不足所选节数</span><span><i class="unknown"></i>未知</span></div>
 <p class="note">灰格表示学校未返回空闲，不等同于已占用。未知节次不能补成连续空闲。缓存会显示原更新时间，失败时不会混入本次数据。</p>
 </section>
