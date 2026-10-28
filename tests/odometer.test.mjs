@@ -34,7 +34,7 @@ test('same values after filter/reentry do not replay, changed values do; reduce 
     assert.ok(calls.every(call=>call.animation.cancelled));
     assert.ok(changed.strips.every(strip=>strip.style.filter==='none'&&strip.style.transform==='none'));
     mount(view,box(11));assert.equal(calls.length,4);
-    motion.matches=false;desktop.matches=false;mount(view,box(10));assert.equal(calls.length,4);
+    motion.matches=false;desktop.matches=false;mount(view,box(10));assert.equal(calls.length,6);
     desktop.matches=true;mount(view,box(10));assert.equal(calls.length,6);
     view.reset();mount(view,box(10));assert.equal(calls.length,8);view.settle();
     view.mount({querySelectorAll:()=>[box(20)]},{animate:false});assert.equal(calls.length,8);

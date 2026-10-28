@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {examsHtml,createExams,examSchedule,examNextHtml,examMonthListHtml,examDistributionHtml} from '../web/exams.mjs';
+import {examsHtml,createExams,examSchedule,examNextHtml,examMonthListHtml,examDistributionHtml,centerExamWeek} from '../web/exams.mjs';
 
 const config=account=>({connected:true,account,defaults:{xnm:'2026',xqm:'3'}});
 const result=name=>({complete:true,exams:[{name,time:'2026-12-20 09:00–11:00',location:'测试楼101',seat:'12',kind:'期末考试',note:'携带证件'}],checkedAt:'2026-10-25T07:00:00Z',termLabel:'测试学期'});
@@ -40,6 +40,39 @@ test('desktop exam view keeps unpublished dates honest and retains full text saf
   assert.match(examMonthListHtml(rows),/时间待公布/);
   assert.match(examNextHtml(null),/暂时没有考试安排，教务一发布 Hark 就告诉你/);
   assert.equal((examDistributionHtml(rows,8).match(/<li class="exam-week/g)||[]).length,20);
+});
+
+test('phone exam week centering changes only the explicit scroll track and clamps its edges',()=>{
+  const cell={left:190,width:25},track={clientWidth:343,scrollWidth:560,scrollLeft:17,getBoundingClientRect:()=>({left:16}),querySelector:()=>({getBoundingClientRect:()=>cell})};
+  centerExamWeek(track);assert.equal(track.scrollLeft,32);
+  cell.left=-100;centerExamWeek(track);assert.equal(track.scrollLeft,0);
+  cell.left=800;centerExamWeek(track);assert.equal(track.scrollLeft,217);
+  track.clientWidth=0;track.scrollLeft=12;centerExamWeek(track);assert.equal(track.scrollLeft,12);
+});
+
+test('phone exam centers its week only on first display, preserving later user scroll through data renders',async()=>{
+  const saved={document:globalThis.document,Date:globalThis.Date,setInterval:globalThis.setInterval,matchMedia:globalThis.matchMedia};
+  const realDate=globalThis.Date,now='2026-10-26T02:22:30Z',media={matches:false,addEventListener(){}};
+  globalThis.Date=class extends realDate{constructor(...args){super(...(args.length?args:[now]));}static now(){return new realDate(now).getTime();}};
+  globalThis.setInterval=()=>0;globalThis.matchMedia=()=>media;
+  const elements=new Map();let left=0,scrollWrites=0;
+  const element=id=>{
+    if(!elements.has(id))elements.set(id,{id,innerHTML:'',textContent:'',hidden:false,addEventListener(){},querySelectorAll:()=>[]});
+    return elements.get(id);
+  };
+  const track=element('exam-distribution');track.clientWidth=343;track.scrollWidth=537;
+  track.getBoundingClientRect=()=>({left:16});track.querySelector=()=>track.innerHTML.includes('aria-current="true"')?{getBoundingClientRect:()=>({left:205-left,width:24})}:null;
+  Object.defineProperty(track,'scrollLeft',{get:()=>left,set:value=>{left=value;scrollWrites++;}});
+  globalThis.document={hidden:false,getElementById:element,querySelectorAll:()=>[]};
+  try{
+    const view=createExams({api:async()=>result('示例课程'),onAuthRequired(){}});
+    view.configure({...config('sample'),schoolDate:'2026-10-26',week:8,weekday:1});
+    assert.equal(left,29.5);assert.equal(scrollWrites,1);
+    left=150;await view.load();view.refreshLocal();
+    assert.equal(left,150);assert.equal(scrollWrites,1);
+    view.reset();view.configure({...config('sample'),schoolDate:'2026-10-26',week:8,weekday:1});
+    assert.equal(left,29.5);assert.equal(scrollWrites,2);
+  }finally{for(const [name,value] of Object.entries(saved))globalThis[name]=value;}
 });
 
 test('desktop filters change only the month list, use 140ms opacity, and reduce mode skips it',async()=>{

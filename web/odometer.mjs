@@ -31,10 +31,10 @@ export function createOdometer(){
   }
   function settle(){for(const record of [...running])finish(record);}
   motion?.addEventListener('change',event=>{if(event.matches)settle();});
-  desktop?.addEventListener('change',event=>{if(!event.matches)settle();});
+  desktop?.addEventListener('change',settle);
   function mount(container,{active=true,animate=true}={}){
     for(const record of [...running])if(!record.box.isConnected)finish(record);
-    if(!active||!desktop?.matches||!container?.querySelectorAll)return;
+    if(!active||!container?.querySelectorAll)return;
     for(const box of container.querySelectorAll('[data-odo-key]')){
       const key=box.dataset.odoKey,value=Number(box.dataset.odoValue),old=previous.get(key);
       previous.set(key,value);

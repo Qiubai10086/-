@@ -19,10 +19,10 @@ const scheduleAxis=createScheduleAxis();
 function syncDesktopLayout(){
   if(!document.body)return;
   const next=Boolean(desktopPreference?.matches&&config?.connected&&$('login-section').hidden);
-  if(next===desktopLayout&&desktopView===activeView)return;
+  scheduleAxis.show(Boolean(config?.connected&&$('login-section').hidden&&activeView!=='exams'));
+  if(next===desktopLayout&&desktopView===activeView){syncMobileLayout();return;}
   const focus=document.activeElement;
   desktopLayout=next;desktopView=activeView;document.body.classList.toggle('desktop-timetable',next);
-  scheduleAxis.show(next&&activeView!=='exams');
   $('desktop-exams-tools').hidden=!(next&&activeView==='exams');
   if(next&&activeView==='exams'){
     $('desktop-exams-tools').append($('exams-tools'));
@@ -50,8 +50,63 @@ function syncDesktopLayout(){
     document.querySelector('.x-panes').insertBefore($('account-actions'),document.querySelector('.x-foot'));
   }
   if(next)$('desktop-account-actions').append($('account-actions'));
+  syncMobileLayout();
   if(focus?.isConnected&&document.activeElement!==focus)focus.focus({preventScroll:true});
 }
+
+let mobileHeightReady=false,mobileViewport='';
+function syncMobileLayout(){
+  if(!document.body||desktopPreference?.matches)return;
+  const connected=Boolean(config?.connected&&$('login-section').hidden);
+  document.body.classList.toggle('mobile-connected',connected);
+  if(!connected)return;
+  const workspace=$('workspace');let query=$('mobile-room-query');
+  if(!query){
+    query=document.createElement('details');query.id='mobile-room-query';
+    query.innerHTML='<summary>筛选与查询</summary>';
+    workspace.insertBefore(query,$('classroom-grid-card'));
+  }
+  if($('classroom-tools').parentElement!==query)query.append($('classroom-tools'));
+  let feedback=$('mobile-room-feedback');
+  if(!feedback){feedback=document.createElement('div');feedback.id='mobile-room-feedback';feedback.innerHTML='<p id="mobile-room-empty-status">尚未读取教室安排</p>';workspace.insertBefore(feedback,$('classroom-grid-card'));}
+  feedback.append($('room-status'),$('room-error'));
+  const viewport=`${innerWidth}|${innerHeight}`;
+  if(viewport!==mobileViewport){mobileViewport=viewport;mobileHeightReady=false;}
+  if(!mobileHeightReady){
+    const measure=(id,selector)=>{
+      const panel=$(id),hidden=panel.hidden,style=panel.getAttribute('style');
+      if(hidden){panel.hidden=false;Object.assign(panel.style,{position:'absolute',top:'0',left:'0',width:'100%',visibility:'hidden',pointerEvents:'none'});}
+      const row=panel.querySelector(selector),grid=panel.querySelector('.x-grid');
+      const top=row?row.getBoundingClientRect().top+scrollY:grid?grid.getBoundingClientRect().top+scrollY+44:null;
+      if(hidden){panel.hidden=true;panel.style.cssText=style||'';}
+      return top;
+    };
+    const tt=measure('timetable-panel','.tt-pager-current .x-p.tt-start-1'),room=measure('classrooms-panel','.mobile-room-page .x-p.tt-start-1');
+    if(tt!==null&&room!==null){
+      const probe=document.createElement('div');probe.style.cssText='position:fixed;visibility:hidden;pointer-events:none;height:100dvh;padding-bottom:env(safe-area-inset-bottom);box-sizing:content-box';document.body.append(probe);
+      const computed=getComputedStyle(probe),height=CSS.supports('height','100dvh')?parseFloat(computed.height):globalThis.visualViewport?.height||innerHeight,safe=parseFloat(computed.paddingBottom)||0;probe.remove();
+      const forTop=top=>Math.max(48,Math.min(58,(height-safe-top-20)/8));
+      document.body.style.setProperty('--mobile-period-height',`${Math.min(forTop(tt),forTop(room))}px`);
+      document.body.dataset.mobileGridTops=JSON.stringify({timetable:tt,classrooms:room,viewport:height,safeBottom:safe});mobileHeightReady=true;
+    }
+  }
+  const host=$('shared-schedule-axis'),panel=$(`${activeView}-panel`);
+  const grid=panel?.querySelector('.tt-pager-current .x-grid,.mobile-room-page .x-grid');
+  if(grid&&!host.hidden){
+    const root=document.querySelector('.x-panes').getBoundingClientRect(),r=grid.getBoundingClientRect();
+    const heading=activeView==='classrooms'?44:0;
+    host.style.top=`${r.top-root.top-heading}px`;
+  }
+}
+function restoreMobileLayout(){
+  if(!document.body||!desktopPreference?.matches)return;
+  document.body?.classList.remove('mobile-connected');document.body?.style.removeProperty('--mobile-period-height');
+  const tools=$('classroom-tools');if($('room-status').parentElement!==tools){tools.prepend($('room-status'),$('room-error'));}
+  $('shared-schedule-axis').style.removeProperty('top');mobileHeightReady=false;
+}
+desktopPreference?.addEventListener('change',()=>{restoreMobileLayout();syncMobileLayout();});
+globalThis.addEventListener?.('resize',()=>{if(!desktopPreference?.matches){mobileHeightReady=false;syncMobileLayout();timetable.refreshLocal();exams.refreshLocal?.();classrooms.refreshTime();}});
+if(globalThis.ResizeObserver){const mobileObserver=new ResizeObserver(()=>syncMobileLayout());mobileObserver.observe($('timetable-results'));mobileObserver.observe($('classroom-grid'));}
 desktopPreference?.addEventListener('change',syncDesktopLayout);
 function showLogin(){
   clearViewMotion();classrooms.cancel();timetable.cancel();exams.cancel();$('login-section').hidden=false;showAccounts();syncDesktopLayout();
@@ -67,7 +122,7 @@ function clearViewMotion(){
   departingView?.remove();departingView=null;
 }
 function captureDepartingView(){
-  if(!desktopLayout||viewMotionPreference?.matches)return;
+  if(viewMotionPreference?.matches)return;
   const source=$(`${activeView}-panel`);if(!source||source.hidden)return;
   const rect=source.getBoundingClientRect();if(!rect.width||!rect.height)return;
   const clone=source.cloneNode(true),originals=[source,...source.querySelectorAll('[id]')],copies=[clone,...clone.querySelectorAll('[id]')];
@@ -82,13 +137,17 @@ function captureDepartingView(){
   clone.removeAttribute('role');clone.removeAttribute('aria-labelledby');clone.setAttribute('aria-hidden','true');clone.setAttribute('data-view-exit','');clone.inert=true;
   Object.assign(clone.style,{position:'fixed',left:`${rect.left}px`,top:`${rect.top}px`,width:`${rect.width}px`,height:`${rect.height}px`,margin:'0',pointerEvents:'none',zIndex:'3',transform:'none',opacity:'1',filter:'none'});
   document.body.append(clone);departingView=clone;
+  if(!desktopPreference?.matches){
+    clone.scrollLeft=source.scrollLeft;clone.scrollTop=source.scrollTop;
+    descendants.forEach((element,i)=>{clonedDescendants[i].scrollLeft=element.scrollLeft;clonedDescendants[i].scrollTop=element.scrollTop;});
+  }
   const exit=clone.animate([{opacity:1,filter:'blur(0px)'},{opacity:0,filter:'blur(10px)'}],{duration:160,easing:'cubic-bezier(.32,.72,0,1)',fill:'forwards'});
   viewMotion.push({animation:exit});exit.finished.then(()=>{clone.remove();if(departingView===clone)departingView=null;},()=>{});
 }
 function animateView(previous,view,direction){
   const incoming=$(`${view}-panel`);
   if(incoming.hidden||!incoming.animate||viewMotionPreference?.matches)return;
-  if(desktopLayout){
+  {
     const options={duration:360,easing:'cubic-bezier(.32,.72,0,1)'};
     const targets=[incoming,...incoming.querySelectorAll('.x-glass')].filter((element,i)=>i===0||!element.parentElement.closest('.x-glass')).slice(0,7);
     targets.forEach((target,i)=>{
@@ -97,13 +156,6 @@ function animateView(previous,view,direction){
     });
     return;
   }
-  const options={duration:280,easing:'cubic-bezier(.32,.72,0,1)'};
-  const target=desktopLayout&&view!=='exams'?(incoming.querySelector('.tt-pager-current .x-grid')||incoming.querySelector('.x-grid')):incoming;
-  if(!target)return;
-  const entry=target.animate([{opacity:0,transform:`translateX(${direction*32}px)`},{opacity:1,transform:'translateX(0)'}],options);
-  entry.finished.catch(()=>{});
-  viewMotion.push({animation:entry,panel:incoming});
-  entry.finished.then(()=>{viewMotion=viewMotion.filter(item=>item.animation!==entry);},()=>{});
 }
 const accountBook=createAccountBook();let bookGeneration=0;
 const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
@@ -154,6 +206,7 @@ function selectView(view){
   syncDesktopLayout();animateView(previous,view,direction);
   if(view==='timetable')timetable.refreshLocal();
   if(view==='classrooms')classrooms.refreshTime();
+  if(view==='exams'&&!desktopPreference?.matches)exams.refreshLocal?.();
 }
 
 // P12 uses the existing border only; never a moving card or an outer glow.

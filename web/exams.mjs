@@ -108,6 +108,15 @@ export function examDistributionHtml(rows,week){
   const counts=Array.from({length:20},(_,i)=>rows.filter(row=>row.semesterWeek===i+1).length);
   return `<ol class="exam-week-track">${counts.map((count,i)=>`<li class="exam-week${i+1<week?' is-past':''}${count?' has-exam':''}"${i+1===week?' aria-current="true"':''} aria-label="第${i+1}周，${count}场考试" title="第${i+1}周，${count}场考试"></li>`).join('')}</ol><div class="exam-week-ticks" aria-hidden="true">${[1,5,10,15,20].map(n=>`<span class="exam-tick-${n}">${n}</span>`).join('')}</div>`;
 }
+// The week track is the phone's explicit horizontal scroll region. Do not
+// scroll the document or the month list when centering its current marker.
+export function centerExamWeek(container){
+  const current=container?.querySelector?.('[aria-current="true"]');
+  if(!current||!container.clientWidth)return false;
+  const frame=container.getBoundingClientRect(),cell=current.getBoundingClientRect();
+  container.scrollLeft=Math.max(0,Math.min(container.scrollWidth-container.clientWidth,container.scrollLeft+cell.left-frame.left+(cell.width-container.clientWidth)/2));
+  return true;
+}
 export function examNextHtml(row,changes=new Set()){
   if(!row)return '<div class="x-glass x-card exam-next-card exam-next-empty"><p>暂时没有考试安排，教务一发布 Hark 就告诉你</p></div>';
   const countdown=row.countdown===null?'<span class="exam-countdown-pending">待公布</span>':`<b>${odometerHtml(row.countdown,`exam-next:${row.key}:${row.index}`)}</b><small>${row.countdown===0?'今天':row.countdown===1?'明天':'天后'}</small>`;
@@ -127,9 +136,11 @@ export function examsHtml(data){
 
 export function createExams({api,onAuthRequired}){
   const $=id=>document.getElementById(id);
-  let config,data,identity='',generation=0,controller,busy=false,stale=false,mode='upcoming',rows=[],changes=new Set(),panels,listMotion,detailIndex,renderedDay='',loadedAt=0;
+  let config,data,identity='',generation=0,controller,busy=false,stale=false,mode='upcoming',rows=[],changes=new Set(),panels,listMotion,detailIndex,renderedDay='',loadedAt=0,weekCentered=false;
   const odometer=createOdometer();
   const mountNumbers=(container,animate=true)=>odometer.mount(container,{active:!$('exams-panel').hidden,animate});
+  const desktop=globalThis.matchMedia?.('(min-width:900px)');
+  desktop?.addEventListener('change',()=>{if(!desktop.matches)refreshLocal();});
   const motion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
   const reduced=()=>motion?.matches;
   motion?.addEventListener('change',event=>{if(event.matches)listMotion?.cancel();});
@@ -159,9 +170,19 @@ export function createExams({api,onAuthRequired}){
     $('exam-next').innerHTML=data?examNextHtml(nextExamRow(rows),changes):`<div class="x-glass x-card exam-next-card exam-next-empty"><p>${busy?'正在读取学校考试安排…':config?.connected?'尚未取得完整考试安排。':'连接学校后查看考试安排。'}</p></div>`;
     mountNumbers($('exam-next'));
     renderList();
+    centerMobileWeek();
+  }
+  function centerMobileWeek(){
+    if(weekCentered||desktop?.matches||$('exams-panel').hidden)return;
+    weekCentered=centerExamWeek($('exam-distribution'));
+  }
+  function refreshLocal(){
+    if($('exams-panel').hidden)return;
+    centerMobileWeek();
+    mountNumbers($('exam-next'));mountNumbers($('exam-months'),false);
   }
   function cancel(){odometer.settle();panels?.closeAll({immediate:true});listMotion?.cancel();if(!busy)return;generation++;controller?.abort();busy=false;stale=Boolean(data);$('exams-status').textContent='读取已停止';render();}
-  function reset(){odometer.reset();panels?.closeAll({immediate:true});listMotion?.cancel();generation++;controller?.abort();config=null;data=null;identity='';busy=false;stale=false;mode='upcoming';changes=new Set();rows=[];loadedAt=0;$('exams-status').textContent='';$('exams-error').hidden=true;render();}
+  function reset(){odometer.reset();panels?.closeAll({immediate:true});listMotion?.cancel();generation++;controller?.abort();config=null;data=null;identity='';busy=false;stale=false;mode='upcoming';changes=new Set();rows=[];loadedAt=0;weekCentered=false;$('exams-status').textContent='';$('exams-error').hidden=true;render();}
   function configure(value){const next=`${value.account||''}|${value.defaults.xnm}|${value.defaults.xqm}`;if(identity!==next)reset();identity=next;config=value;render();}
   function setConnected(connected){if(config)config={...config,connected};if(!connected){cancel();stale=Boolean(data);}render();}
   async function load(force=false){
@@ -194,5 +215,5 @@ export function createExams({api,onAuthRequired}){
     if(examSchoolDate(new Date())!==renderedDay||fresh.some((row,i)=>row.days!==rows[i]?.days||row.past!==rows[i]?.past))render();
   },60000);
   reset();
-  return {configure,reset,cancel,setConnected,load,isBusy:()=>busy,completedAt:()=>data?.checkedAt};
+  return {configure,reset,cancel,setConnected,load,refreshLocal,isBusy:()=>busy,completedAt:()=>data?.checkedAt};
 }
