@@ -1,12 +1,12 @@
 # 教室易视：完整项目交接
 
-更新时间：2026-10-28，Asia/Tokyo。面向没有此前聊天记录的 AI。
+更新时间：2026-10-28，Asia/Tokyo。面向没有此前聊天记录、接替旧Hark的新Hark。
 
 ## 0. 接手先看这几条
 
 1. 本项目已经有可用网站、真实学校接入和完整改版，**不是从零开发**。当前任务是收尾复核，不自行增加功能、换技术栈或重新设计。
 2. 正式网站仍是 **v14，后端 0.6.0**。Hark 新设计在 `redesign`，尚未发布。电脑端已验收，手机适配已实现、待 Hark 复核。
-3. 用户本次新决定：建立 `hark-a`、`hark-b`，两个 AI 各自在自己的分支提交，完成后通过 **Pull Request → main** 集成。它取代旧文档中“一律不合并 main”的长期协作方式；**本次仅交接、建分支，不立即合并，不部署**。
+3. **最新澄清：旧Hark额度耗尽，新Hark接替它的设计与验收职责；Codex继续负责实现。这不是两位Hark并行开发。** 之前按并行理解写的分工已撤回。继续围绕`redesign`和Issue #1串行对稿，当前不合并main、不部署。
 4. 最新交付规则：每轮只交 **完整 commit、预览链接、Issue 简短逐条回执**。视觉/动效由 Hark 用浏览器复核；不再要求执行 AI 自行拍截图、逐帧测量或写长报告。
 5. 学校密码、Token、Cookie、账号本、学校会话、真实个人查询数据、本地备份都不能提交。当前 Windows 工作区有刻意保留的本地差异，不得 `git add .`。
 
@@ -21,7 +21,7 @@
 | 仓库地址 | https://github.com/Qiubai10086/- |
 | 默认/主分支 | `main` |
 | 交接前工作分支 | `redesign`，本次文档也提交到此分支 |
-| 后续两个工作分支 | `hark-a`、`hark-b`；均从**包含本交接文档的同一个最新提交**分出 |
+| 此前创建的分支 | `hark-a`、`hark-b`仅保留，不作为本次接替工作的分工入口；新Hark请读`redesign` |
 | 当前 UI 实现提交 | `c54743cb41abb50954e44ff9c994cc4b47e4d55f`，手机 M1–M10 |
 | 电脑验收基准 | `2bed23623c5ebd61d6efe9b22425bc5664b5c899` |
 | 交接前 main | `e4442c24b53158540ba73cd0295616d3e0333264`；含已核对的 v14 功能基线 |
@@ -65,13 +65,12 @@
 
 ### 3.1 新环境安装与真实网站运行
 
-先获得此私有仓库权限。下面示例适用于 Windows PowerShell；两个 AI 各选自己的分支：
+先获得此私有仓库权限。下面示例适用于 Windows PowerShell，需要本地读代码或预览时使用当前改版分支：
 
 ```powershell
 git clone https://github.com/Qiubai10086/-.git classroom-easyview
 cd classroom-easyview
-git switch hark-a
-# 另一位 AI 使用 git switch hark-b
+git switch redesign
 
 python -m venv .venv
 & ./.venv/Scripts/python.exe -m pip install -r web/requirements.txt
@@ -199,7 +198,7 @@ cloudflared tunnel --url http://127.0.0.1:3040 --no-autoupdate
 | P1 | Hark操作手机预览并给反馈，落实真实问题 | 修复有依据，保留电脑基准、原功能与48px下界 |
 | P1 | 完成实机玻璃/手势/面板复核，处理Hark明确指出的阻塞 | 没有把模拟检查冒充实机；新视觉取值由Hark定 |
 | P2 | 明确历史聚焦占位字对比度问题是否关闭 | Hark结论或其批准的修复，不自主换配色 |
-| P2 | 两分支各自PR到main，处理公共基础与共享文件冲突 | 相关测试通过、PR描述清楚、按对稿结论集成 |
+| P2 | 新Hark和Codex完成剩余对稿；需要整合main时另行安排统一PR | 不再拆成两位Hark各自实现/各开PR；当前不合并 |
 | P3 | 用户决定是否把验收后的main发布到原网站 | 单独获得发布指令；迁移/验证后不丢账号本及会话功能 |
 
 没有用户新要求，不做今日面板、更多倒计时、新通知、日历导出、数据库、多用户或其它扩展。
@@ -208,7 +207,7 @@ cloudflared tunnel --url http://127.0.0.1:3040 --no-autoupdate
 
 整体是**暖石墨底、低饱和分类色、深暖磨砂玻璃、米白胶囊控件**，安静、清晰、以查询效率为先。基础视觉参照 `docs/design/reference-mockup.html`；具体新规则按下面的优先顺序覆盖旧样机：
 
-1. 用户最新明确决定（含本次分支/PR方式和48px下界）。
+1. 用户最新明确决定（含新Hark接替旧Hark的协作方式和48px下界）。
 2. Hark 最新对应评论；`mobile-adaptation.md`、`desktop-polish.md` 与补充规定。
 3. `classrooms-desktop.md`、`exams-desktop.md`、`motion-principles.md`。
 4. 早期 `implementation.md`、样机基础CSS；技能的默认审美不能覆盖定稿。
@@ -276,7 +275,7 @@ cloudflared tunnel --url http://127.0.0.1:3040 --no-autoupdate
 ## 6. 目录、规范和工作习惯
 
 ```text
-HANDOFF.md                 本次自包含交接与双分支协作入口
+HANDOFF.md                 新Hark接替旧Hark的自包含交接入口
 AGENTS.md                  工作区/安全约定，保留现有文件
 web/                       当前网站部署包
   index.html,style.css     共用DOM、令牌、布局和样式
@@ -310,7 +309,7 @@ dist/                      保留的历史Via用户脚本/书签产物
 - 源码备份用明确清单，排除凭据/会话/缓存；不做`git clean`、`git gc`、历史重写、force-push或删除Git恢复记录。
 - 首次接手先`git status`。本地原`master`及`private-backup`是保留历史，不合并到新工作分支、不推送本机个人证据历史。
 - commit沿用短前缀：`feat:`、`fix:`、`docs:`、`chore:`，描述最终变更。示例：`fix: keep mobile room handle aligned during drag`。已有维护提交使用`Codex <codex@localhost>`；另一AI可用自己的明确维护身份，不冒用用户；不修改全局Git作者配置。
-- 分支名以用户要求为准：本轮就是`hark-a`、`hark-b`，不另加`codex/`前缀，不让两个AI继续共写`redesign`。
+- 当前改版继续在`redesign`。`hark-a`、`hark-b`是此前并行理解下建立的分支，保留但不使用，不自行删除或覆盖。
 
 ### 对稿流程与关键决定
 
@@ -325,50 +324,41 @@ Hark决定审美数值，执行AI负责实现；Muse蓝紫方案曾被用户否�
 
 每轮先完整读取目标评论，在Issue引用其`#issuecomment-数字`与完整基准commit；按原编号逐条一行写“已改：文件/位置”或“未改：原因”，附新完整commit与预览链接。不能笼统写“全部已改”。
 
-用户可能在AI和Hark之间复制消息，不假设对方会自动收到通知。需要Hark对稿时，回复最后单独写 **“发给 Hark：”**，带Issue、阶段/任务、新完整commit、你的回执评论号、预览链接；需要用户本人作决定时写 **“问你：”**。如果接手AI本身就是Hark，则把同样事实直接写Issue和PR，避免让用户重复传同一条信息。
+用户可能在Codex和Hark之间复制消息，不假设对方会自动收到通知。Codex需要Hark对稿时，回复最后单独写 **“发给 Hark：”**，带Issue、阶段/任务、新完整commit、回执评论号、预览链接；Hark给Codex意见时，最后写 **“发给 Codex：”**。需要用户本人作决定时写 **“问你：”**。对稿内容集中留在Issue #1，末尾只给用户可原样转发的短消息。
 
-## 7. 两个 AI 的分支分工与 PR 规则
+## 7. 新Hark接替旧Hark：职责与对稿流程
 
-### 7.1 分支起点和工作环境
+### 7.1 两个角色，不是两条并行实现线
 
-- `hark-a`与`hark-b`都从本次包含`HANDOFF.md`的最新redesign提交创建并推送。当前完整UI基线c54743c在它们的历史中；交接提交只加本文件，不改UI。
-- 两位AI先`git fetch`，各选自己的分支；使用各自独立checkout/云工作环境。**同一工作目录不能同时处于两个分支**，不要在原Windows脏工作区反复切分支覆盖对方文件。本次不复制项目或创建额外工作树。
-- 不重写对方分支、不改其提交、不把自己的工作直接push到main；小步骤commit并push到各自分支。
-
-### 7.2 推荐分工：文件所有权先分开
-
-| 分支 | 建议任务 | 优先负责文件 |
+| 角色 | 负责什么 | 本轮从哪里继续 |
 |---|---|---|
-| **hark-a** | 手机视觉/动效实机复核；壳、登录、课程表、共用面板/节高/滚动；最终样式整合 | `web/style.css`、`web/index.html`、`web/app.mjs`、`web/timetable.mjs`、`web/schedule-axis.mjs`、`web/odometer.mjs`；对应`app-session`、`timetable*`、`mobile-panels`、`odometer`测试 |
-| **hark-b** | 空教室/考试的数据与交互边界复核：日期、分页定位、排序/收藏、未知/缓存、筛选、考试日期与待公布状态；不自行改视觉数值 | `web/classrooms.mjs`、`web/classrooms-data.mjs`、`web/exams.mjs`；对应`classrooms*`、`exams*`测试 |
+| **新Hark**（本文件的接手者） | 接替旧Hark的设计判断、具体尺寸/动效规范、浏览器操作复核；在Issue编号提意见，核对代码和完整commit，给“通过”或具体返修结论 | 核对c54743c的手机M1–M10；电脑2bed236已通过，不从头重做 |
+| **Codex**（原实施者） | 读取Hark意见，缺值集中提问，按批准数值改现有代码，跑相关测试，commit/push到redesign，开纯前端脱敏预览并逐条回执 | 等Hark手机反馈后修明确问题 |
 
-补充约束：
+新Hark不需要启动一套独立开发计划，也不需要把任务拆给hark-a/hark-b。需要调整规范时，可以在Issue说明或更新设计文档；与Codex先说清修改范围，避免同一轮同时改实现文件。已批准的技术栈、功能、安全保证、电脑布局继续保留。
 
-1. **共享CSS/HTML/面板文件由A统一改**。B发现样式或详情组件问题，在Issue/PR给选择器、复现与Hark批准的值，由A落地；不要两边同时改同一大CSS文件，也不要为避冲突先重构拆文件。
-2. 后端、`tools/`学校模块、`src/core.mjs`、`web/core.mjs`/vendor、账号本安全实现本轮不主动改；若确认实际后端bug，先明确任务归属和回归范围，不能两AI各改一份副本。
-3. fixtures和公共文档更新先约定一个负责者；A负责最终更新本交接/设计状态。B优先使用自己测试内合成数据，不改共同fixture影响A。
-4. 此分工是收尾范围建议，不是授权两位AI自主发明新功能。先围绕Hark手机反馈工作，无反馈时只读复核并记录实际发现。
+### 7.2 每轮串行协作
 
-### 7.3 PR → main
+1. Hark读`redesign`代码、对应完整commit和Issue回执，实际操作预览。
+2. 有问题就在Issue #1逐条编号，写清复现、涉及页面、要求的具体取值及核对的完整commit；规范缺值由Hark决定，不把审美选择留给Codex猜。
+3. Hark在回复末尾写“发给 Codex：”，用户可原样转发；Codex也可直接读指定Issue评论。
+4. Codex修改前引用评论号，完成实现和相关验证后push到redesign，简短逐条回执并给预览。
+5. Hark对着新commit复核，通过则明确写通过；否则只列尚未解决的项。随后再安排下一轮，不并行各写一套实现。
 
-各自完成一轮明确工作后：
+main尚未包含整个重设计，后续需要集成时可统一安排redesign到main的PR；这不同于之前撤回的“两位Hark各开PR”方案。当前仍不直接push/合并main，不重写历史，不部署网站；正式发布按3.5节等待用户指令。
 
-```powershell
-git push origin hark-a
-# 新克隆通常叫origin；原Windows工作区叫github-private，按 git remote -v 的实际名称替换。
-gh pr create --repo Qiubai10086/- --base main --head hark-a --title 'fix: …' --body-file <本轮PR说明文件>
-```
+### 7.3 新Hark接手的第一件事
 
-B对应使用`hark-b`。PR写问题/结果、修改范围、相关验证、预览链接和Issue评论；按对稿和PR审查结果合并。不要把提交推到自己分支后称为已合并，不直接push main，不用force覆盖冲突。
+先读手机回执[6462890018](https://github.com/Qiubai10086/-/issues/1#issuecomment-6462890018)，核对完整UI提交`c54743cb41abb50954e44ff9c994cc4b47e4d55f`，再试手机预览。若网址失效，告诉Codex续开，不当作代码问题，也不要求用户重新解释此前全部需求。
 
-**注意公共基础**：main尚未包含整个Hark重设计，两个新分支都继承redesign。因此第一份到main的PR会包含此前重设计公共基础，不能只按“本轮几行修改”审查。建议先共同确认公共基础的验收状态再按顺序合并；第一份合并后，另一位fetch最新main，在自己的干净环境合并main并处理冲突，第二份PR的差异会收敛到未合入部分。保留历史，不用reset/force删除公共基础来缩小PR。
+重点操作：三标签切换、课程表左右翻周和选周、详情32%/50%/90%和内部滚动、教室每页4列/全部教室跳转、日期/日历、时间线把手拖动、考试筛选/周条/详情FLIP，以及手机玻璃流畅度。按最新省额度规则，由Hark用浏览器判断，不再让Codex重复生产截图和测量长报告。
 
-PR集成、网站发布是两件事。用户本次允许建立这套PR协作方式，**没有要求现在发布或替换线上v14**。收到明确发布指令后才按3.5节做。
+新Hark首轮反馈应说明：读了哪个完整commit、预览是否可打开、手机适配通过还是哪些编号问题待修，并把具体意见留在Issue #1。
 
-## 8. 最小接手清单
+## 8. 新Hark最小接手清单
 
-1. 阅读本文件和AGENTS；核对自己在hark-a或hark-b，检查工作区和远端。
-2. 阅读Issue #1的最新评论，分清电脑“通过”和手机“待复核”。
-3. 跑纯前端虚构数据预览，按自己分工复核；需要真实登录让用户在网站自行填写。
-4. 规范缺值集中问Hark；修已确认的问题，相关单测后提交自己的分支。
-5. 发完整commit+可用预览+逐条短回执，完成后创建目标main的PR；不擅自部署。
+1. 阅读本文件，确认自己接替的是旧Hark的设计/验收角色；代码实施仍由Codex负责。
+2. 读`redesign`与Issue #1最新评论，分清电脑“通过”和手机“待复核”。不要使用保留的hark-a/hark-b分工。
+3. 操作纯前端虚构数据预览；确认真实接入时，由用户在网站自行填写，不索要聊天中的密码。
+4. 按当前规范核对手机；新取值由Hark明确，问题集中编号，附完整commit并给Codex。
+5. 收到Codex的新commit/回执后再验收；当前不合并main、不发布v14。
