@@ -1,0 +1,85 @@
+// Hark2 P1–P3: fixed, frontend-only Android Chrome comparison. Node 24, no packages.
+const fs=require('node:fs'),path=require('node:path'),{execFileSync}=require('node:child_process');
+const {EventEmitter}=require('node:events'),{performance}=require('node:perf_hooks');
+const option=name=>{const i=process.argv.indexOf('--'+name);return i<0?undefined:process.argv[i+1];};
+const base=option('base'),endpoint=option('cdp')||'http://127.0.0.1:9223',out=option('out'),adb=option('adb'),serial=option('serial');
+if(require.main===module&&(!base||!out||!adb||!serial))throw Error('Required: --base --out --adb --serial');
+const variants=(option('cases')||'d008e2a,c4b02a4,7e347fb,7878f07,noglow,noblur,nocontain,noodo').split(',');
+const allowed=new Set(['d008e2a','c4b02a4','7e347fb','7878f07','noglow','noblur','nocontain','noodo']);
+if(variants.some(v=>!allowed.has(v)))throw Error('Unknown comparison case');
+if(require.main===module)fs.mkdirSync(out,{recursive:true});
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const categories='devtools.timeline,disabled-by-default-devtools.timeline,disabled-by-default-devtools.timeline.frame,blink.user_timing,cc,benchmark,viz,gpu';
+function display(){const text=execFileSync(adb,['-s',serial,'shell','dumpsys','display'],{encoding:'utf8'});return {activeModeId:Number(text.match(/mActiveModeId=(\d+)/)?.[1]),renderHz:Number(text.match(/renderFrameRate\s+([\d.]+)/)?.[1])};}
+
+async function connect(){
+  const ver=await(await fetch(endpoint+'/json/version')).json(),ws=new WebSocket(ver.webSocketDebuggerUrl),pending=new Map(),events=new EventEmitter();let id=0,session;
+  ws.onmessage=event=>{const m=JSON.parse(event.data);if(m.id){const p=pending.get(m.id);if(p){clearTimeout(p.timer);pending.delete(m.id);m.error?p.reject(Error(JSON.stringify(m.error))):p.resolve(m.result);}}else if(!m.sessionId||m.sessionId===session)events.emit(m.method,m.params);};
+  await new Promise((resolve,reject)=>{ws.onopen=resolve;ws.onerror=reject;});
+  const send=(method,params={})=>{const n=++id;return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{pending.delete(n);reject(Error('CDP timeout '+method));},20000);pending.set(n,{resolve,reject,timer});ws.send(JSON.stringify({id:n,method,params,sessionId:session}));});};
+  const target=(await send('Target.getTargets')).targetInfos.find(t=>t.type==='page'&&t.url.startsWith(base+'/'));
+  if(!target)throw Error('Manually opened project test tab not found');
+  session=(await send('Target.attachToTarget',{targetId:target.targetId,flatten:true})).sessionId;
+  const evaluate=async(fn,arg)=>{const r=await send('Runtime.evaluate',{expression:`(${fn.toString()})(${JSON.stringify(arg)??'undefined'})`,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;};
+  return {send,evaluate,events,version:ver.Browser,close:()=>ws.close()};
+}
+
+function analyze(events){
+  const marks=events.filter(e=>e.name==='h2-p-start'||e.name==='h2-p-end');
+  const start=marks.find(e=>e.name==='h2-p-start'),end=marks.find(e=>e.name==='h2-p-end');if(!start||!end)throw Error('Measurement time marks missing');
+  const pid=start.pid,inside=e=>e.ts>=start.ts&&e.ts<=end.ts;
+  const records=events.filter(e=>e.pid===pid&&e.name==='PipelineReporter'&&e.args?.frame_reporter&&inside(e));
+  const rank={STATE_NO_UPDATE_DESIRED:0,STATE_DROPPED:1,STATE_PRESENTED_PARTIAL:2,STATE_PRESENTED_ALL:3},frames=new Map();
+  for(const e of records){const f=e.args.frame_reporter,key=[f.layer_tree_host_id,f.frame_source,f.frame_sequence].join(':');if(!(f.state in rank))throw Error('Unknown frame state '+f.state);const old=frames.get(key);if(!old||rank[f.state]>rank[old.state])frames.set(key,{ts:e.ts,sequence:f.frame_sequence,state:f.state,type:f.frame_type||'NORMAL',affectsSmoothness:!!f.affects_smoothness});else if(old.state===f.state&&f.affects_smoothness)old.affectsSmoothness=true;}
+  const ordered=[...frames.values()].sort((a,b)=>a.ts-b.ts),expected=ordered.filter(f=>f.state!=='STATE_NO_UPDATE_DESIRED');
+  if(!expected.length)throw Error('No expected frames; cannot invent a presentation percentage');
+  const presented=expected.filter(f=>f.state.startsWith('STATE_PRESENTED_')).length,partial=expected.filter(f=>f.state==='STATE_PRESENTED_PARTIAL').length;
+  let worst=0,run=0;for(const frame of ordered){run=frame.state==='STATE_DROPPED'?run+1:0;worst=Math.max(worst,run);}
+  const threadNames=new Map(events.filter(e=>e.name==='thread_name').map(e=>[[e.pid,e.tid].join(':'),e.args.name]));
+  const gpuPids=new Set(events.filter(e=>e.name==='process_name'&&/GPU Process/.test(e.args.name)).map(e=>e.pid));
+  const timed=events.filter(e=>e.ph==='X'&&e.dur>=0&&inside(e));
+  const gpu=timed.filter(e=>gpuPids.has(e.pid)&&/CrGpuMain|VizCompositorThread|CompositorGpuThread/.test(threadNames.get([e.pid,e.tid].join(':'))||'')&&/^(RunTask|ThreadControllerImpl::RunTask)$/.test(e.name));
+  const raster=timed.filter(e=>e.pid===pid&&/^RasterTask$/.test(e.name));
+  const longest=list=>list.length?list.reduce((a,b)=>a.dur>b.dur?a:b):null;
+  const task=e=>e?{ms:e.dur/1000,cpuMs:e.tdur===undefined?null:e.tdur/1000,thread:threadNames.get([e.pid,e.tid].join(':')),name:e.name}:null;
+  const beginTimes=events.filter(e=>e.pid===pid&&inside(e)&&e.args?.chrome_graphics_pipeline?.step==='STEP_RECEIVE_BEGIN_FRAME').map(e=>e.ts).sort((a,b)=>a-b);
+  const intervals=beginTimes.slice(1).map((ts,i)=>(ts-beginTimes[i])/1000).filter(n=>n>0).sort((a,b)=>a-b);
+  const result={durationMs:(end.ts-start.ts)/1000,expectedFrames:expected.length,presentedFrames:presented,partialFrames:partial,presentedPercent:presented/expected.length*100,worstConsecutiveDropped:worst,gpuLongest:task(longest(gpu)),rasterLongest:task(longest(raster)),rasterTaskCount:raster.length,rawDroppedFrameEvents:events.filter(e=>e.pid===pid&&e.name==='DroppedFrame'&&inside(e)).length,noUpdateFrames:ordered.length-expected.length,droppedAffectingSmoothness:expected.filter(f=>f.state==='STATE_DROPPED'&&f.affectsSmoothness).length,droppedNotAffectingSmoothness:expected.filter(f=>f.state==='STATE_DROPPED'&&!f.affectsSmoothness).length,browserBeginFrameMedianIntervalMs:intervals.length?intervals[Math.floor(intervals.length/2)]:null};
+  return {result,evidence:{frames:ordered,gpuTasks:gpu.map(task),rasterTasks:raster.map(task)}};
+}
+
+async function main(){const c=await connect(),report={browser:c.version,systemDisplay:display(),categories,cases:[]};
+try{
+  if(await c.evaluate(()=>document.visibilityState)!=='visible')throw Error('Keep the project Chrome tab in the foreground');
+  async function tap(selector,settle=600){const r=await c.evaluate(s=>{const e=document.querySelector(s);if(!e)throw Error('Missing '+s);const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+Math.min(r.height/2,20)};},selector);await c.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[r]});await wait(65);await c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await wait(settle);}
+  async function drag(x,y,dx,dy){const begin=performance.now();await c.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});for(let i=1;i<=12;i++){await wait(Math.max(0,begin+i*50-performance.now()));await c.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+dx*i/12,y:y+dy*i/12}]});}await wait(130);await c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await wait(600);}
+  const rect=selector=>c.evaluate(s=>{const r=document.querySelector(s).getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};},selector);
+  async function tab(id){await tap('#tab-'+id,1000);await c.evaluate(()=>scrollTo(0,0));}
+  async function record(variant,name,action){
+    const tracePath=path.join(out,variant+'-'+name+'.trace.json');
+    const completed=new Promise(r=>c.events.once('Tracing.tracingComplete',r));
+    await c.send('Tracing.start',{categories,options:'record-as-much-as-possible',transferMode:'ReturnAsStream'});
+    await c.evaluate(()=>{performance.clearMarks();performance.mark('h2-p-start');});await action();
+    await c.evaluate(()=>performance.mark('h2-p-end'));await wait(150);await c.send('Tracing.end');
+    const {stream}=await completed;let raw='';for(;;){const chunk=await c.send('IO.read',{handle:stream});raw+=chunk.base64Encoded?Buffer.from(chunk.data,'base64').toString():chunk.data;if(chunk.eof)break;}await c.send('IO.close',{handle:stream});
+    // Raw browser metadata can contain unrelated URLs, so keep it local only.
+    fs.writeFileSync(tracePath,raw);
+    const {result,evidence}=analyze(JSON.parse(raw).traceEvents);fs.writeFileSync(path.join(out,variant+'-'+name+'.frames.json'),JSON.stringify(evidence));console.log(JSON.stringify({variant,name,...result}));return result;
+  }
+  for(const variant of variants){
+    const mode=variant.length===7?null:variant,snapshot=mode?'7878f07':variant,url=`${base}/perf/${snapshot}/app${mode?'?perf='+mode:''}`;
+    await c.send('Page.navigate',{url});await wait(700);
+    let loaded=false;for(let n=0;n<60;n++){loaded=await c.evaluate(url=>location.href===url&&document.readyState==='complete'&&!!document.querySelector('.tt-pager-current [data-course]'),url);if(loaded)break;await wait(200);}if(!loaded)throw Error('Snapshot did not initialize '+variant);await wait(1200);
+    const row={variant,snapshot,displayBefore:display(),viewport:await c.evaluate(()=>({width:innerWidth,height:innerHeight,dpr:devicePixelRatio})),sections:{}};
+    await tab('classrooms');
+    row.sections.week=await record(variant,'week',async()=>{await tab('timetable');for(let i=0;i<4;i++){await drag(290,340,-210,0);await drag(70,340,210,0);}});
+    if(!/8/.test(await c.evaluate(()=>document.querySelector('#week-picker').textContent)))throw Error('Week round trips did not return to 8');
+    await tab('exams');
+    row.sections.sheet=await record(variant,'sheet',async()=>{await tab('timetable');for(let i=0;i<2;i++){await c.evaluate(()=>document.querySelector('.tt-pager-current [data-course]').click());await wait(600);let r=await rect('.tt-course-body');await drag(180,r.y+15,0,-150);if(await c.evaluate(()=>document.querySelector('.tt-course-sheet').dataset.detent)!=='1')throw Error('50% stop missing');r=await rect('.tt-course-body');await drag(180,r.y+15,0,-280);if(await c.evaluate(()=>document.querySelector('.tt-course-sheet').dataset.detent)!=='2')throw Error('90% stop missing');await tap('[aria-label="关闭课程详情"]');}});
+    row.sections.classrooms=await record(variant,'classrooms',async()=>{await tab('classrooms');for(let i=0;i<3;i++)await drag(300,370,-280,0);for(let i=0;i<3;i++)await drag(60,370,280,0);});
+    row.sections.exams=await record(variant,'exams',async()=>{await tab('exams');for(let i=0;i<3;i++){await tap('.exam-next-card[data-exam-detail]');await tap('[aria-label="关闭考试详情"]');}});
+    row.displayAfter=display();report.cases.push(row);fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2));
+  }
+}finally{c.close();}}
+module.exports={analyze};
+if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1;});
