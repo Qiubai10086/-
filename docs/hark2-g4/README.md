@@ -1,6 +1,6 @@
 # Hark2 G4 回执证据
 
-2026-11-02；代码提交 `2c6d3e272b307978b2cf5b655d0619560191f040`。原规范 [6576539318](https://github.com/Qiubai10086/-/issues/1#issuecomment-6576539318)，拆层许可 [6577365914](https://github.com/Qiubai10086/-/issues/1#issuecomment-6577365914)，继续开工引用 [6577507701](https://github.com/Qiubai10086/-/issues/1#issuecomment-6577507701)。仅 `codex/hark2`、<900px；不合并、不发布、v14 不动。全部截图和操作只使用虚构数据。
+2026-11-02；代码提交 `1e1926a0454764234db5d8d384025c2c9d25abc3`（主体拆层 `2c6d3e272b307978b2cf5b655d0619560191f040`；末次仅提高课程表 viewport 层级，连同左侧节次轴一起被玻璃遮挡）。原规范 [6576539318](https://github.com/Qiubai10086/-/issues/1#issuecomment-6576539318)，拆层许可 [6577365914](https://github.com/Qiubai10086/-/issues/1#issuecomment-6577365914)，继续开工引用 [6577507701](https://github.com/Qiubai10086/-/issues/1#issuecomment-6577507701)。仅 `codex/hark2`、<900px；不合并、不发布、v14 不动。全部截图和操作只使用虚构数据。
 
 - G4a：`web/timetable.mjs` 拆出星期文字轨道，静止玻璃在课程轨道之上；共同父级一次动画驱动继承的 `--tt-x`，两轨共用同一进度和 360ms 原曲线，移动轨道 backdrop 数量为 0；保留相邻周 idle 更新、点击和拖动规则。星期原节点移入文字轨道，邻周保持 inert，课程原 aria-label 保留并用 aria-describedby 关联对应星期。
 - G4b：`web/style.css` / `web/exams.mjs` / `web/index.html` 将吸顶与模糊放在考试筛选外壳同一层；IntersectionObserver 只在边界改变吸顶状态，不逐帧读布局。不改玻璃、颜色、尺寸或动画数值。
@@ -8,7 +8,7 @@
 
 ## 两处吸顶检查
 
-同台 vivo V2359A、Android 16、DPR 3.5。Chrome 149：360×708；Via 7.3.4 / WebView 153：360×650。
+同台 vivo V2359A、Android 16、DPR 3.5。Chrome 149：360×708，最终 1e1926a；Via 7.3.4 / WebView 153：360×650，主体拆层 2c6d3e2（不含最后一行节次轴层级补充）。
 
 | 检查 | Chrome / Via 实测 | 图 |
 |---|---|---|
@@ -26,7 +26,7 @@
 
 ## 补 G 轮真机 Performance：未达标
 
-代码同上，同台 vivo 的前台 Chrome 149。Playwright 的 Chrome 初始化超时，改为直接连接已打开的项目 CDP target；没有重启浏览器、关闭应用或读取其他页面。四段均为可信触摸输入；Trace 包含 devtools.timeline / frame / cc / benchmark / viz / UserTiming。只对目标 renderer 主线程统计 RunTask；下面掉帧事件也均属于该 renderer。
+测量提交为主体拆层 `2c6d3e272b307978b2cf5b655d0619560191f040`，同台 vivo 的前台 Chrome 149。末次一行 viewport 层级修正后，只重拍两张真机滚动图，四段性能未重录，不能当作最终提交的性能验收。Playwright 的 Chrome 初始化超时，改为直接连接已打开的项目 CDP target；没有重启浏览器、关闭应用或读取其他页面。四段均为可信触摸输入；Trace 包含 devtools.timeline / frame / cc / benchmark / viz / UserTiming。只对目标 renderer 主线程统计 RunTask；下面掉帧事件也均属于该 renderer。
 
 | 录制（操作次数） | DroppedFrame 事件数 | 手势中最长主线程任务 ms | 手势结束后最长主线程任务上界 ms | 结论 |
 |---|---:|---:|---:|---|
