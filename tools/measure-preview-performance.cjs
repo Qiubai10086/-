@@ -1,12 +1,14 @@
-// Hark2 P1–P3: fixed, frontend-only Android Chrome comparison. Node 24, no packages.
+// Hark2 P1–P5: fixed, frontend-only Android Chrome comparison. Node 24, no packages.
 const fs=require('node:fs'),path=require('node:path'),{execFileSync}=require('node:child_process');
 const {EventEmitter}=require('node:events'),{performance}=require('node:perf_hooks');
 const option=name=>{const i=process.argv.indexOf('--'+name);return i<0?undefined:process.argv[i+1];};
 const base=option('base'),endpoint=option('cdp')||'http://127.0.0.1:9223',out=option('out'),adb=option('adb'),serial=option('serial');
 if(require.main===module&&(!base||!out||!adb||!serial))throw Error('Required: --base --out --adb --serial');
 const variants=(option('cases')||'d008e2a,c4b02a4,7e347fb,7878f07,noglow,noblur,nocontain,noodo').split(',');
-const allowed=new Set(['d008e2a','c4b02a4','7e347fb','7878f07','noglow','noblur','nocontain','noodo']);
+const allowed=new Set(['d008e2a','c4b02a4','7e347fb','7878f07','noglow','noblur','nocontain','noodo','control','jsheader','nohighlight']);
 if(variants.some(v=>!allowed.has(v)))throw Error('Unknown comparison case');
+const selected=new Set((option('sections')||'week,sheet,classrooms,exams,animation,scroll').split(','));
+if([...selected].some(name=>!['week','sheet','classrooms','exams','animation','scroll'].includes(name)))throw Error('Unknown measurement section');
 if(require.main===module)fs.mkdirSync(out,{recursive:true});
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const categories='devtools.timeline,disabled-by-default-devtools.timeline,disabled-by-default-devtools.timeline.frame,blink.user_timing,cc,benchmark,viz,gpu';
@@ -48,7 +50,7 @@ function analyze(events){
   return {result,evidence:{frames:ordered,gpuTasks:gpu.map(task),rasterTasks:raster.map(task)}};
 }
 
-async function main(){const c=await connect(),report={browser:c.version,systemDisplay:display(),categories,cases:[]};
+async function main(){const c=await connect(),report={browser:c.version,systemDisplay:display(),setting:option('setting')||'not-specified',categories,cases:[]};
 try{
   if(await c.evaluate(()=>document.visibilityState)!=='visible')throw Error('Keep the project Chrome tab in the foreground');
   async function tap(selector,settle=600){const r=await c.evaluate(s=>{const e=document.querySelector(s);if(!e)throw Error('Missing '+s);const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+Math.min(r.height/2,20)};},selector);await c.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[r]});await wait(65);await c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await wait(settle);}
@@ -67,17 +69,31 @@ try{
     const {result,evidence}=analyze(JSON.parse(raw).traceEvents);fs.writeFileSync(path.join(out,variant+'-'+name+'.frames.json'),JSON.stringify(evidence));console.log(JSON.stringify({variant,name,...result}));return result;
   }
   for(const variant of variants){
-    const mode=variant.length===7?null:variant,snapshot=mode?'7878f07':variant,url=`${base}/perf/${snapshot}/app${mode?'?perf='+mode:''}`;
+    const control=variant==='control',mode=control||variant.length===7?null:variant,snapshot=control?null:mode?'7878f07':variant,url=control?`${base}/perf/control`:`${base}/perf/${snapshot}/app${mode?'?perf='+mode:''}`;
     await c.send('Page.navigate',{url});await wait(700);
-    let loaded=false;for(let n=0;n<60;n++){loaded=await c.evaluate(url=>location.href===url&&document.readyState==='complete'&&!!document.querySelector('.tt-pager-current [data-course]'),url);if(loaded)break;await wait(200);}if(!loaded)throw Error('Snapshot did not initialize '+variant);await wait(1200);
+    let loaded=false;for(let n=0;n<60;n++){loaded=await c.evaluate(({url,control})=>location.href===url&&document.readyState==='complete'&&(control?!!globalThis.runControlAnimation:!!document.querySelector('.tt-pager-current [data-course]')),{url,control});if(loaded)break;await wait(200);}if(!loaded)throw Error('Snapshot did not initialize '+variant);await wait(1200);
     const row={variant,snapshot,displayBefore:display(),viewport:await c.evaluate(()=>({width:innerWidth,height:innerHeight,dpr:devicePixelRatio})),sections:{}};
-    await tab('classrooms');
-    row.sections.week=await record(variant,'week',async()=>{await tab('timetable');for(let i=0;i<4;i++){await drag(290,340,-210,0);await drag(70,340,210,0);}});
-    if(!/8/.test(await c.evaluate(()=>document.querySelector('#week-picker').textContent)))throw Error('Week round trips did not return to 8');
-    await tab('exams');
-    row.sections.sheet=await record(variant,'sheet',async()=>{await tab('timetable');for(let i=0;i<2;i++){await c.evaluate(()=>document.querySelector('.tt-pager-current [data-course]').click());await wait(600);let r=await rect('.tt-course-body');await drag(180,r.y+15,0,-150);if(await c.evaluate(()=>document.querySelector('.tt-course-sheet').dataset.detent)!=='1')throw Error('50% stop missing');r=await rect('.tt-course-body');await drag(180,r.y+15,0,-280);if(await c.evaluate(()=>document.querySelector('.tt-course-sheet').dataset.detent)!=='2')throw Error('90% stop missing');await tap('[aria-label="关闭课程详情"]');}});
-    row.sections.classrooms=await record(variant,'classrooms',async()=>{await tab('classrooms');for(let i=0;i<3;i++)await drag(300,370,-280,0);for(let i=0;i<3;i++)await drag(60,370,280,0);});
-    row.sections.exams=await record(variant,'exams',async()=>{await tab('exams');for(let i=0;i<3;i++){await tap('.exam-next-card[data-exam-detail]');await tap('[aria-label="关闭考试详情"]');}});
+    if(control){
+      if(selected.has('animation'))row.sections.animation=await record(variant,'animation',()=>c.evaluate(()=>globalThis.runControlAnimation()));
+      if(selected.has('scroll')){
+        await c.evaluate(()=>{scrollTo(0,0);document.querySelector('#native-list').scrollTop=0;});const r=await rect('#native-list'),height=await c.evaluate(()=>innerHeight),x=r.x+r.width/2;
+        row.sections.scroll=await record(variant,'scroll',async()=>{for(let i=0;i<3;i++)await drag(x,Math.min(r.y+r.height-30,height-40),0,-280);for(let i=0;i<3;i++)await drag(x,r.y+30,0,280);});
+      }
+    }else{
+      if(selected.has('week')){
+        await tab('classrooms');row.sections.week=await record(variant,'week',async()=>{await tab('timetable');for(let i=0;i<4;i++){await drag(290,340,-210,0);await drag(70,340,210,0);}});
+        if(!/8/.test(await c.evaluate(()=>document.querySelector('#week-picker').textContent)))throw Error('Week round trips did not return to 8');
+      }
+      if(selected.has('sheet')){
+        await tab('exams');row.sections.sheet=await record(variant,'sheet',async()=>{await tab('timetable');for(let i=0;i<2;i++){await c.evaluate(()=>document.querySelector('.tt-pager-current [data-course]').click());await wait(600);let r=await rect('.tt-course-body');await drag(180,r.y+15,0,-150);if(await c.evaluate(()=>document.querySelector('.tt-course-sheet').dataset.detent)!=='1')throw Error('50% stop missing');r=await rect('.tt-course-body');await drag(180,r.y+15,0,-280);if(await c.evaluate(()=>document.querySelector('.tt-course-sheet').dataset.detent)!=='2')throw Error('90% stop missing');await tap('[aria-label="关闭课程详情"]');}});
+      }
+      if(selected.has('classrooms')){
+        await tab('timetable');row.sections.classrooms=await record(variant,'classrooms',async()=>{await tab('classrooms');for(let i=0;i<3;i++)await drag(300,370,-280,0);for(let i=0;i<3;i++)await drag(60,370,280,0);});
+      }
+      if(selected.has('exams')){
+        await tab('classrooms');row.sections.exams=await record(variant,'exams',async()=>{await tab('exams');for(let i=0;i<3;i++){await tap('.exam-next-card[data-exam-detail]');await tap('[aria-label="关闭考试详情"]');}});
+      }
+    }
     row.displayAfter=display();report.cases.push(row);fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2));
   }
 }finally{c.close();}}

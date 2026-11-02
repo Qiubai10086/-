@@ -53,7 +53,7 @@ document.querySelector('#remember-account').disabled=true;
 document.querySelector('#login-form').addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();},true);
 for(const el of document.querySelectorAll('#login-form input'))el.disabled=true;
 document.addEventListener('click',e=>{if(e.target.closest('#reconnect,#disconnect,a[href="#"]')){e.preventDefault();e.stopImmediatePropagation();}},true);
-if(['noglow','noblur','nocontain','noodo'].includes(new URLSearchParams(location.search).get('perf')))await import('/preview-perf.mjs');
+if(['noglow','noblur','nocontain','noodo','jsheader','nohighlight'].includes(new URLSearchParams(location.search).get('perf')))await import('/preview-perf.mjs');
 await import('/app.mjs');document.querySelector(new URLSearchParams(location.search).has('exams')?'#tab-exams':'#tab-timetable').click();if(new URLSearchParams(location.search).has('motion'))await import('/preview-motion.mjs');
 '''.replace('DATA',json.dumps(data,ensure_ascii=False))
 FILES['/preview-boot.mjs']=boot.encode()
@@ -61,6 +61,9 @@ FILES['/preview-perf.mjs']=(ROOT/'tools/preview-perf.mjs').read_bytes()
 FILES['/preview-perf-noglow.css']=b'.x-bgl{display:none!important}'
 FILES['/preview-perf-noblur.css']=b'body *,body *::before,body *::after,#app-navigation .x-tabs,#app-navigation .x-ind,.tt-week-glass,.exam-filter-card{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}'
 FILES['/preview-perf-nocontain.css']=b'#timetable-results,.mobile-room-pages,.tt-course-body{contain:none!important}'
+FILES['/preview-perf-jsheader.css']=b'.mobile-room-head-track{animation:none!important;animation-timeline:auto!important}'
+for name in ['control.html','control.css','control.mjs']:
+    FILES['/perf/control' if name=='control.html' else '/perf/'+name]=(ROOT/'tools'/('preview-'+name)).read_bytes()
 
 # All versions use the same fictional fixtures, frozen clock and preview boot.
 # Only explicitly supplied refs are exposed, never arbitrary repository paths.
@@ -74,7 +77,7 @@ for snapshot_ref in args.compare_refs:
     FILES[prefix+'/app']=snapshot_html.encode()
     for name in ['style.css','app.mjs','core.mjs','timetable.mjs','schedule-axis.mjs','classrooms.mjs','classrooms-data.mjs','exams.mjs','odometer.mjs','icon.svg','manifest.webmanifest']:
         FILES[prefix+'/'+name]=subprocess.check_output(['git','show',f'{snapshot_commit}:web/{name}'],cwd=ROOT)
-    for name in ['account-book.mjs','preview-motion.mjs','preview-perf.mjs','preview-perf-noglow.css','preview-perf-noblur.css','preview-perf-nocontain.css']:
+    for name in ['account-book.mjs','preview-motion.mjs','preview-perf.mjs','preview-perf-noglow.css','preview-perf-noblur.css','preview-perf-nocontain.css','preview-perf-jsheader.css']:
         FILES[prefix+'/'+name]=FILES['/'+name]
     FILES[prefix+'/preview-boot.mjs']=boot.replace("import('/","import('"+prefix+'/').encode()
 FILES['/']=f'''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>教室易视 · Hark 动效预览</title><link rel="stylesheet" href="/preview.css"><header><strong>教室易视 · 纯前端脱敏预览</strong><span>第8周 · 全部虚构 · 不连接学校</span><div><button id="wide" aria-pressed="true">电脑宽度</button><button id="phone" aria-pressed="false">手机宽度 · 鼠标试手势</button><button id="restart">重新开始第8周</button></div><div>考试样例：<button data-exams-scenario="normal">正常</button><button data-exams-scenario="today">今天</button><button data-exams-scenario="tomorrow">明天</button><button data-exams-scenario="pending">待公布</button><button data-exams-scenario="empty">无安排</button></div><div>课程条样例：<button data-lesson-scenario="next">下一节</button><button data-lesson-scenario="current">上课中</button><button data-lesson-scenario="done">今天已结束</button><button data-lesson-scenario="weekend">周末</button></div><p id="hint">考试页点刷新演示地点变动；切三个标签看光晕；电脑详情在右侧。课表可左右拖动，手机详情请选“手机宽度”。</p><small>对应 redesign {COMMIT}</small></header><section><iframe title="教室易视动效预览" src="/app"></iframe></section><details><summary>动效测量记录（供对稿）</summary><pre id="motion-evidence">[]</pre></details><script src="/preview-controls.js"></script></html>'''.encode()
@@ -87,7 +90,7 @@ class Handler(BaseHTTPRequestHandler):
         route=self.path.split('?',1)[0]
         payload=FILES.get(route)
         self.send_response(200 if payload else 404)
-        self.send_header('Content-Type','text/html; charset=utf-8' if route in ['/','/app'] or route.endswith('/app') else ('text/javascript' if route.endswith(('.mjs','.js')) else mimetypes.guess_type(route)[0] or 'text/plain'))
+        self.send_header('Content-Type','text/html; charset=utf-8' if route in ['/','/app','/perf/control'] or route.endswith('/app') else ('text/javascript' if route.endswith(('.mjs','.js')) else mimetypes.guess_type(route)[0] or 'text/plain'))
         self.send_header('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; frame-src 'self'; frame-ancestors 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'")
         self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff')
         self.end_headers();self.wfile.write(payload or b'Not found')
