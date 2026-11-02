@@ -6,9 +6,10 @@ const identities=new WeakMap();let identitySequence=0;
 const identity=element=>{if(!element)return null;if(!identities.has(element))identities.set(element,++identitySequence);return identities.get(element);};
 const rect=element=>{if(!element)return null;const r=element.getBoundingClientRect();return {top:r.top,left:r.left,width:r.width,height:r.height};};
 const top=selector=>document.querySelector(selector)?.getBoundingClientRect().top??null;
+const timingValue=value=>value!==null&&typeof value==='object'?String(value):value;
 const animationDetails=element=>(element?.getAnimations({subtree:true})??[]).map(a=>{
   const timing=a.effect.getTiming();
-  return {currentTime:a.currentTime,playState:a.playState,duration:timing.duration,delay:timing.delay,easing:timing.easing,progress:a.effect.getComputedTiming().progress,frames:a.effect.getKeyframes().map(({opacity,transform,filter,borderRadius,offset})=>({opacity,transform,filter,borderRadius,offset}))};
+  return {currentTime:timingValue(a.currentTime),playState:a.playState,duration:timingValue(timing.duration),delay:timingValue(timing.delay),easing:timing.easing,progress:timingValue(a.effect.getComputedTiming().progress),frames:a.effect.getKeyframes().map(({opacity,transform,filter,borderRadius,offset})=>({opacity,transform,filter,borderRadius,offset}))};
 });
 const observed=element=>element?{nodeId:identity(element),rect:rect(element)}:null;
 const visible=element=>Boolean(element&&!element.closest('[data-view-exit]')&&!element.hidden&&element.getBoundingClientRect().width&&element.getBoundingClientRect().height&&getComputedStyle(element).visibility!=='hidden');
