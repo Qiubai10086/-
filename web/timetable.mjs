@@ -320,14 +320,36 @@ export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired})
 
 // Stage two: week pager (no additional static URL required).
 const easing='cubic-bezier(.32,.72,0,1)';
-const translate=offset=>`translateX(calc(-100% + ${offset}px))`;
 
 // Owns only the three rendered week pages, never the school request or account state.
 export function createWeekPager({viewport,renderPage,onCommit}){
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const phone=matchMedia('(max-width:899px)');
   let week=1,renderedWeek=1,maxWeek=1,track=null,drag=null,paint=null,motion=null,revision=0,suppressClick=false,paintFrame=null,pendingPaint;
-  let idleNeighbors=null,pendingNeighbors=[];
+  let idleNeighbors=null,pendingNeighbors=[],headingTrack=null;
+
+  function splitHeading(page){
+    const value=page.dataset.pagerWeek,heading=viewport.ownerDocument.createElement('div');
+    heading.className='tt-heading-page';heading.dataset.headingWeek=value;
+    heading.append(viewport.ownerDocument.createElement('div'));
+    for(const cell of page.querySelectorAll('.x-dh')){
+      const day=[...cell.classList].find(name=>/^tt-day-\d$/.test(name)).slice(-1);
+      cell.id=`tt-week-${value}-day-${day}`;
+      for(const course of page.querySelectorAll(`.tt-day-${day} [data-course]`))course.setAttribute('aria-describedby',cell.id);
+      heading.append(cell);
+    }
+    return heading;
+  }
+  function markCurrent(target){
+    for(const page of [...track.children,...(headingTrack?.children||[])]){
+      const current=Number(page.dataset.pagerWeek??page.dataset.headingWeek)===target;
+      page.classList.toggle(page.dataset.headingWeek?'tt-heading-current':'tt-pager-current',current);page.inert=!current;
+      if(current)page.removeAttribute('aria-hidden');else page.setAttribute('aria-hidden','true');
+    }
+  }
+  // One inherited animation owns both tracks, including drag interruption/bounce.
+  const frame=(x,opacity)=>phone.matches?{'--tt-x':x,'--tt-alpha':opacity}:{transform:`translateX(${x})`,opacity};
+  const animate=(frames,options)=>(phone.matches?viewport:track).animate(frames,options);
 
   function cancelNeighbors(){
     if(idleNeighbors!==null){
@@ -337,22 +359,24 @@ export function createWeekPager({viewport,renderPage,onCommit}){
   }
   function fillNeighbors(){
     cancelNeighbors();const nodes=pendingNeighbors;pendingNeighbors=[];
-    for(const {node,value} of nodes)if(node.parentElement===track)node.innerHTML=value>=1&&value<=maxWeek?renderPage(value):'';
+    for(const {node,value,heading} of nodes)if(node.parentElement===track){
+      node.innerHTML=value>=1&&value<=maxWeek?renderPage(value):'';
+      const replacement=splitHeading(node);heading.replaceChildren(...replacement.children);
+    }
   }
   function recenter(target){
     const direction=target-renderedWeek;
     if(!direction)return;
     const children=[...track.children];
     const obsolete=direction>0?children[0]:children[2];obsolete.remove();
+    (direction>0?headingTrack.firstElementChild:headingTrack.lastElementChild).remove();
     const node=viewport.ownerDocument.createElement('div'),value=target+(direction>0?1:-1);
     node.className='tt-pager-page';node.dataset.pagerWeek=String(value);node.inert=true;node.setAttribute('aria-hidden','true');
     if(direction>0)track.append(node);else track.prepend(node);
-    for(const page of track.children){
-      const current=Number(page.dataset.pagerWeek)===target;
-      page.classList.toggle('tt-pager-current',current);page.inert=!current;
-      if(current)page.removeAttribute('aria-hidden');else page.setAttribute('aria-hidden','true');
-    }
-    renderedWeek=target;pendingNeighbors=[{node,value}];
+    const heading=splitHeading(node);
+    if(direction>0)headingTrack.append(heading);else headingTrack.prepend(heading);
+    markCurrent(target);
+    renderedWeek=target;pendingNeighbors=[{node,value,heading}];
     idleNeighbors=typeof requestIdleCallback==='function'?{native:true,id:requestIdleCallback(fillNeighbors,{timeout:300})}:{native:false,id:setTimeout(fillNeighbors,0)};
   }
 
@@ -365,6 +389,13 @@ export function createWeekPager({viewport,renderPage,onCommit}){
       return `<div class="tt-pager-page${current?' tt-pager-current':''}" data-pager-week="${value}"${current?'':' inert aria-hidden="true"'}>${content}</div>`;
     }).join('')}</div>`;
     track=viewport.querySelector('.tt-pager-track');
+    headingTrack=null;
+    if(phone.matches){
+      const glass=viewport.querySelector('.tt-week-glass');glass.removeAttribute('aria-hidden');
+      headingTrack=viewport.ownerDocument.createElement('div');headingTrack.className='tt-heading-track';glass.append(headingTrack);
+      for(const page of track.children)headingTrack.append(splitHeading(page));
+      markCurrent(center);
+    }
   }
   function releaseDrag(){
     if(paintFrame!==null){cancelAnimationFrame(paintFrame);paintFrame=null;}pendingPaint=null;
@@ -408,8 +439,8 @@ export function createWeekPager({viewport,renderPage,onCommit}){
   function flushPaint(){
     paintFrame=null;if(!pendingPaint||!track)return;
     const {offset,opacity}=pendingPaint;pendingPaint=null;
-    const frames=[{transform:translate(offset),opacity},{transform:translate(offset),opacity}];
-    if(!paint){paint=track.animate(frames,{duration:1,fill:'both'});paint.pause();paint.currentTime=0;}
+    const frames=[frame(`calc(-100% + ${offset}px)`,opacity),frame(`calc(-100% + ${offset}px)`,opacity)];
+    if(!paint){paint=animate(frames,{duration:1,fill:'both'});paint.pause();paint.currentTime=0;}
     else paint.effect.setKeyframes(frames);
   }
   function finish(current){
@@ -437,11 +468,12 @@ export function createWeekPager({viewport,renderPage,onCommit}){
       return Promise.resolve(changed);
     }
     if(previewed)rebuild(target);
-    const frames=previewed?[{opacity:wasFading||from.opacity<1?from.opacity:0},{opacity:1}]:[
-      {transform:translate(offset),opacity:from.opacity},
-      {transform:`translateX(${distance>0?-200:distance<0?0:-100}%)`,opacity:1},
+    const fadeKey=phone.matches?'--tt-alpha':'opacity';
+    const frames=previewed?[{[fadeKey]:wasFading||from.opacity<1?from.opacity:0},{[fadeKey]:1}]:[
+      frame(`calc(-100% + ${offset}px)`,from.opacity),
+      frame(`${distance>0?-200:distance<0?0:-100}%`,1),
     ];
-    const animation=track.animate(frames,{duration:previewed?140:360,easing,fill:'forwards'});
+    const animation=animate(frames,{duration:previewed?140:360,easing,fill:'forwards'});
     viewport.setAttribute('data-pager-moving','true');
     return new Promise(resolve=>{
       const current={animation,target,previewed,resolve,revision};motion=current;
@@ -513,9 +545,12 @@ export function createWeekPager({viewport,renderPage,onCommit}){
   for(const [name,listener] of listeners)viewport.addEventListener(name,listener);
   viewport.addEventListener('click',click,true);
   reduced.addEventListener('change',reduceChanged);
+  const resize=()=>{if(track){stop({restore:false});rebuild();}};
+  phone.addEventListener('change',resize);
   return {set,goTo:next=>move(next),cancel,clear,destroy(){
     cancel();for(const [name,listener] of listeners)viewport.removeEventListener(name,listener);
     viewport.removeEventListener('click',click,true);reduced.removeEventListener('change',reduceChanged);
+    phone.removeEventListener('change',resize);
   }};
 }
 

@@ -140,6 +140,21 @@ export function createExams({api,onAuthRequired}){
   const odometer=createOdometer();
   const mountNumbers=(container,animate=true)=>odometer.mount(container,{active:!$('exams-panel').hidden,animate});
   const desktop=globalThis.matchMedia?.('(min-width:900px)');
+  // Sample the marker only at the sticky boundary, not on every scroll frame.
+  // The sticky shell itself owns the backdrop so child contexts cannot isolate it.
+  let stickyObserver;
+  function observeFilter(){
+    if(typeof IntersectionObserver!=='function')return;
+    stickyObserver?.disconnect();
+    const marker=$('exam-sticky-marker'),shell=marker.parentElement;
+    shell.classList.remove('is-not-stuck');
+    if(desktop.matches)return;
+    const top=parseFloat(getComputedStyle(shell).top)||0;
+    stickyObserver=new IntersectionObserver(([entry])=>shell.classList.toggle('is-not-stuck',entry.isIntersecting),{rootMargin:`-${top}px 0px 0px 0px`,threshold:0});
+    stickyObserver.observe(marker);
+  }
+  observeFilter();
+  globalThis.addEventListener?.('resize',observeFilter);
   desktop?.addEventListener('change',()=>{if(!desktop.matches)refreshLocal();});
   const motion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
   const reduced=()=>motion?.matches;

@@ -25,19 +25,20 @@ function harness({week=5,maxWeek=20,reducedMotion=false,mobile=false,resetOnComm
   }
   const classes=new Set(),attrs=new Map(),captured=new Set(),handlers=new Map();
   function pageNode(value){
-    const names=new Set();return {dataset:{pagerWeek:String(value)},innerHTML:'',classList:{toggle(name,on){if(on)names.add(name);else names.delete(name);},contains:name=>names.has(name)},setAttribute(){},removeAttribute(){},remove(){this.parentElement.children=this.parentElement.children.filter(node=>node!==this);this.parentElement=null;}};
+    const names=new Set();return {dataset:{pagerWeek:String(value)},innerHTML:'',children:[],querySelectorAll:()=>[],append(node){node.parentElement=this;this.children.push(node);},prepend(node){node.parentElement=this;this.children.unshift(node);},replaceChildren(...nodes){this.children=[];for(const node of nodes)this.append(node);},get firstElementChild(){return this.children[0];},get lastElementChild(){return this.children.at(-1);},classList:{toggle(name,on){if(on)names.add(name);else names.delete(name);},contains:name=>names.has(name)},setAttribute(){},removeAttribute(){},remove(){this.parentElement.children=this.parentElement.children.filter(node=>node!==this);this.parentElement=null;}};
   }
   const viewport={
     clientWidth:400,html:'',classList:{add:value=>classes.add(value),remove:value=>classes.delete(value)},
-    ownerDocument:{createElement:()=>pageNode(0)},
-    set innerHTML(value){this.html=value;this.track={visualOffset:0,visualOpacity:1,children:[],append(node){node.parentElement=this;this.children.push(node);},prepend(node){node.parentElement=this;this.children.unshift(node);},getBoundingClientRect(){return {left:-400+this.visualOffset,width:400};},animate:(frames,options)=>new Animation(frames,options)};for(const match of value.matchAll(/data-pager-week="(-?\d+)"/g))this.track.append(pageNode(Number(match[1])));},
-    get innerHTML(){return this.html;},querySelector(){return this.track;},
+    ownerDocument:{createElement:()=>{const node=pageNode(0);node.dataset={};return node;}},
+    animate:(frames,options)=>new Animation(frames,options),
+    set innerHTML(value){this.html=value;this.glass=pageNode(0);this.track=Object.assign(pageNode(0),{visualOffset:0,visualOpacity:1,getBoundingClientRect(){return {left:-400+this.visualOffset,width:400};},animate:(frames,options)=>new Animation(frames,options)});for(const match of value.matchAll(/data-pager-week="(-?\d+)"/g))this.track.append(pageNode(Number(match[1])));},
+    get innerHTML(){return this.html;},querySelector(selector){return selector==='.tt-week-glass'?this.glass:this.track;},
     getBoundingClientRect:()=>({left:0,width:400}),
     setAttribute:(name,value)=>attrs.set(name,value),removeAttribute:name=>attrs.delete(name),
     setPointerCapture:id=>captured.add(id),hasPointerCapture:id=>captured.has(id),releasePointerCapture:id=>captured.delete(id),
     addEventListener(name,cb){handlers.set(name,cb);},removeEventListener(name){handlers.delete(name);},
   };
-  const previous=globalThis.matchMedia;globalThis.matchMedia=query=>query.includes('max-width')?{matches:mobile}:media;
+  const previous=globalThis.matchMedia;globalThis.matchMedia=query=>query.includes('max-width')?{matches:mobile,addEventListener(){},removeEventListener(){}}:media;
   const pager=createWeekPager({viewport,renderPage:value=>{rendered.push(value);return renderPage(value);},onCommit:value=>{commits.push(value);if(resetOnCommit)pager.set({week:value,maxWeek});}});
   globalThis.matchMedia=previous;
   pager.set({week,maxWeek});
@@ -49,6 +50,19 @@ function harness({week=5,maxWeek=20,reducedMotion=false,mobile=false,resetOnComm
   const moving=()=>animations.findLast(a=>!a.paused&&!a.cancelled);
   return {pager,viewport,media,animations,commits,rendered,event,moving,handlers,flushFrames};
 }
+
+test('phone headings and courses share one parent animation for dragging, settling and bounce',async()=>{
+  const h=harness({mobile:true});
+  h.event('pointerdown');h.event('pointermove',{clientX:40,timeStamp:100});
+  assert.deepEqual(h.animations[0].frames[0],{'--tt-x':'calc(-100% + -160px)','--tt-alpha':1});
+  h.event('pointerup',{clientX:40,timeStamp:120});
+  assert.equal(h.moving().options.duration,360);
+  assert.equal(h.moving().frames[1]['--tt-x'],'-200%');
+  h.moving().finish();await Promise.resolve();
+  assert.deepEqual(h.viewport.glass.children[0].children.map(node=>Number(node.dataset.headingWeek)),[5,6,7]);
+  assert.equal(h.viewport.glass.children[0].children[1].classList.contains('tt-heading-current'),true);
+  h.pager.clear();
+});
 
 test('phone commit keeps the already rendered target DOM and prepares only the new neighbor in idle time',async()=>{
   const h=harness({mobile:true});const target=h.viewport.track.children[2];
