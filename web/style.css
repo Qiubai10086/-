@@ -625,6 +625,7 @@ body:has(#tab-exams[aria-selected=true]) .x-bgl .a{--glow-x:30vw}
  .tt-next-copy{display:flex;align-items:center;gap:0;min-width:0;flex:1;white-space:nowrap;line-height:1.25}
  .tt-next-copy .tt-course-dot{background:var(--free-fg);margin-right:8px}
  .tt-next-course,.tt-next-start{flex:none}.tt-next-separator{white-space:pre;flex:none}
+ .tt-next-course{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  .tt-next-location{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  #timetable-next>span:only-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  #exams-source a{display:inline-flex;min-height:44px;min-width:44px;align-items:center}
