@@ -8,8 +8,12 @@ const frameQueue=new Map();
 globalThis.requestAnimationFrame=callback=>{const id=++frameId;frameQueue.set(id,callback);return id;};
 globalThis.cancelAnimationFrame=id=>frameQueue.delete(id);
 function flushFrames(){const callbacks=[...frameQueue.values()];frameQueue.clear();for(const callback of callbacks)callback();}
+const idleQueue=new Map();let idleId=0;
+globalThis.requestIdleCallback=(callback,options)=>{const id=++idleId;idleQueue.set(id,{callback,options});return id;};
+globalThis.cancelIdleCallback=id=>idleQueue.delete(id);
+function flushIdle(){const callbacks=[...idleQueue.values()];idleQueue.clear();for(const {callback} of callbacks)callback();}
 
-function harness({week=5,maxWeek=20,reducedMotion=false,resetOnCommit=false,renderPage=value=>`<p>Week ${value}</p>`}={}){
+function harness({week=5,maxWeek=20,reducedMotion=false,mobile=false,resetOnCommit=false,renderPage=value=>`<p>Week ${value}</p>`}={}){
   const animations=[],commits=[],rendered=[];
   const media={matches:reducedMotion,handlers:new Map(),addEventListener(name,cb){this.handlers.set(name,cb);},removeEventListener(name){this.handlers.delete(name);}};
   class Animation{
@@ -20,16 +24,20 @@ function harness({week=5,maxWeek=20,reducedMotion=false,resetOnCommit=false,rend
     finish(){this.resolve?.();}
   }
   const classes=new Set(),attrs=new Map(),captured=new Set(),handlers=new Map();
+  function pageNode(value){
+    const names=new Set();return {dataset:{pagerWeek:String(value)},innerHTML:'',classList:{toggle(name,on){if(on)names.add(name);else names.delete(name);},contains:name=>names.has(name)},setAttribute(){},removeAttribute(){},remove(){this.parentElement.children=this.parentElement.children.filter(node=>node!==this);this.parentElement=null;}};
+  }
   const viewport={
     clientWidth:400,html:'',classList:{add:value=>classes.add(value),remove:value=>classes.delete(value)},
-    set innerHTML(value){this.html=value;this.track={visualOffset:0,visualOpacity:1,getBoundingClientRect(){return {left:-400+this.visualOffset,width:400};},animate:(frames,options)=>new Animation(frames,options)};},
+    ownerDocument:{createElement:()=>pageNode(0)},
+    set innerHTML(value){this.html=value;this.track={visualOffset:0,visualOpacity:1,children:[],append(node){node.parentElement=this;this.children.push(node);},prepend(node){node.parentElement=this;this.children.unshift(node);},getBoundingClientRect(){return {left:-400+this.visualOffset,width:400};},animate:(frames,options)=>new Animation(frames,options)};for(const match of value.matchAll(/data-pager-week="(-?\d+)"/g))this.track.append(pageNode(Number(match[1])));},
     get innerHTML(){return this.html;},querySelector(){return this.track;},
     getBoundingClientRect:()=>({left:0,width:400}),
     setAttribute:(name,value)=>attrs.set(name,value),removeAttribute:name=>attrs.delete(name),
     setPointerCapture:id=>captured.add(id),hasPointerCapture:id=>captured.has(id),releasePointerCapture:id=>captured.delete(id),
     addEventListener(name,cb){handlers.set(name,cb);},removeEventListener(name){handlers.delete(name);},
   };
-  const previous=globalThis.matchMedia;globalThis.matchMedia=()=>media;
+  const previous=globalThis.matchMedia;globalThis.matchMedia=query=>query.includes('max-width')?{matches:mobile}:media;
   const pager=createWeekPager({viewport,renderPage:value=>{rendered.push(value);return renderPage(value);},onCommit:value=>{commits.push(value);if(resetOnCommit)pager.set({week:value,maxWeek});}});
   globalThis.matchMedia=previous;
   pager.set({week,maxWeek});
@@ -41,6 +49,25 @@ function harness({week=5,maxWeek=20,reducedMotion=false,resetOnCommit=false,rend
   const moving=()=>animations.findLast(a=>!a.paused&&!a.cancelled);
   return {pager,viewport,media,animations,commits,rendered,event,moving,handlers,flushFrames};
 }
+
+test('phone commit keeps the already rendered target DOM and prepares only the new neighbor in idle time',async()=>{
+  const h=harness({mobile:true});const target=h.viewport.track.children[2];
+  const next=h.pager.goTo(6);h.moving().finish();await next;
+  assert.equal(h.viewport.track.children[1],target);
+  assert.equal(target.classList.contains('tt-pager-current'),true);
+  assert.deepEqual(h.rendered,[4,5,6]);
+  assert.equal([...idleQueue.values()].at(-1).options.timeout,300);
+  flushIdle();assert.deepEqual(h.rendered,[4,5,6,7]);
+  assert.equal(h.viewport.track.children[2].innerHTML,'<p>Week 7</p>');
+});
+
+test('a new pointer intent flushes a pending neighbor, and account clearing cancels queued personal rendering',async()=>{
+  const h=harness({mobile:true});let next=h.pager.goTo(6);h.moving().finish();await next;
+  h.event('pointerdown');assert.deepEqual(h.rendered,[4,5,6,7]);h.event('pointerup');
+  next=h.pager.goTo(7);h.moving().finish();await next;
+  const pending=[...idleQueue.values()].at(-1);h.pager.clear();pending.callback();
+  assert.deepEqual(h.rendered,[4,5,6,7]);assert.equal(h.viewport.innerHTML,'');
+});
 
 test('pager renders only current and adjacent valid weeks and makes offscreen pages inert',()=>{
   const h=harness({week:1,maxWeek:3});

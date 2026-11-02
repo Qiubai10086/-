@@ -121,16 +121,16 @@ export function timetableLoadingHtml(config,week){
   return timetableGridHtml(config,week,blocks)+'<p class="tt-loading-note">正在读取学校课程表…</p>';
 }
 
-export function timetableParts(data,config,week,{desktop=false}={}){
+export function timetableParts(data,config,week,{desktop=false,skipGrid=false}={}){
   const dates=weekDates(config,week),{placed,unplaced}=weekCourses(data,week),palette=coursePalette(data.courses);
   const weekdays=placed.filter(c=>c.weekday<=5);
-  const lessons=lessonGroups(weekdays).map(group=>{
+  const lessons=skipGrid?'':lessonGroups(weekdays).map(group=>{
     const size=gridRow(group.end)-gridRow(group.start)+1;
     return `<div class="tt-lessons tt-day-${group.weekday} tt-start-${group.start} tt-length-${size}">${group.spans.map(span=>courseCard(span.course,data.courses.indexOf(span.course),palette,`tt-offset-${gridRow(span.start)-gridRow(group.start)+1} tt-length-${gridRow(span.end)-gridRow(span.start)+1}`)).join('')}</div>`;
   }).join('');
   const noWeekdays=!weekdays.length;
   const empty=noWeekdays?`<div class="x-empty">${placed.length?'本周工作日没有课程安排':unplaced.length?'本周没有能准确放入格子的课程，请查看下方待核对安排。':'本周没有课程安排'}</div>`:'';
-  const grid=timetableGridHtml(config,week,lessons,noWeekdays,empty);
+  const grid=skipGrid?'':timetableGridHtml(config,week,lessons,noWeekdays,empty);
   const weekend=placed.filter(c=>c.weekday>5).sort((a,b)=>a.weekday-b.weekday||a.periods[0]-b.periods[0]);
   const weekends=weekend.length?`<section class="x-glass x-card x-sec tt-weekend"><h3>周末安排</h3>${weekend.map(course=>`<button type="button" class="x-li x-wkd" data-course="${data.courses.indexOf(course)}" aria-haspopup="dialog">${esc(course.name)} · ${esc(course.periodText||'节次未明确')} · ${esc(shortLocation(course.location))}<small>${dayNames[course.weekday-1]} ${md(dates[course.weekday-1])}${dates[course.weekday-1]===config.schoolDate?' · 今天':''}</small></button>`).join('')}</section>`:'';
   const unplacedRows=unplaced.map(course=>`<button type="button" class="x-li x-wkd" data-course="${data.courses.indexOf(course)}" aria-haspopup="dialog">${esc(course.name)}<small>时间待核对 · ${esc([course.weekText,course.periodText,course.location].filter(Boolean).join(' · ')||'学校未明确时间')}</small></button>`).join('');
@@ -203,7 +203,7 @@ export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired})
   const reduced=()=>motionPreference?.matches;
   motionPreference?.addEventListener('change',event=>{if(event.matches&&['running','paused'].includes(progressAnimation?.playState))progressAnimation.finish();});
   const panels=createTimetablePanels({weekDates,termWeeks,shortLocation,coursePalette,onWeekSelect:next=>changeWeek(next)});
-  const pager=createWeekPager({viewport:$('timetable-results'),renderPage:next=>timetableParts(data,config,next).grid,onCommit:next=>{week=next;render();}});
+  const pager=createWeekPager({viewport:$('timetable-results'),renderPage:next=>timetableParts(data,config,next).grid,onCommit:next=>{week=next;render({pagerCommitted:!desktopPreference.matches});}});
   function updateProgress(value,max){
     const progress=$('week-progress'),fill=$('week-progress-fill'),fraction=max?value/max:0;
     progress.setAttribute('aria-valuenow',String(value));progress.setAttribute('aria-valuemax',String(max||1));
@@ -235,7 +235,7 @@ export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired})
     $('week-picker').setAttribute('aria-label',config?`第 ${week} 周，${md(weekDates(config,week)[0])}至${md(weekDates(config,week)[6])}，选择教学周`:'选择教学周');
     updateProgress(config?week:0,config?termWeeks(config):1);
   }
-  function render(){
+  function render({pagerCommitted=false}={}){
     controls();
     updateNext();
     if(!config){$('timetable-results').innerHTML='<div class="x-empty">连接学校后，即可查看个人课程表。</div>';$('timetable-arrangements').innerHTML='';$('timetable-summary').textContent='';return;}
@@ -243,7 +243,7 @@ export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired})
     const summary=`${term}${data?` · ${stale?'旧结果 · ':''}${shortStamp(data.checkedAt)} 更新`:''}`;
     if(desktopPreference.matches)$('timetable-summary').innerHTML=sidebarTextHtml(summary);else $('timetable-summary').textContent=summary;
     if(data){
-      const parts=timetableParts(data,config,week,{desktop:desktopPreference.matches});pager.set({week,maxWeek:termWeeks(config)});$('timetable-arrangements').innerHTML=parts.arrangements;
+      const parts=timetableParts(data,config,week,{desktop:desktopPreference.matches,skipGrid:pagerCommitted});if(!pagerCommitted)pager.set({week,maxWeek:termWeeks(config)});$('timetable-arrangements').innerHTML=parts.arrangements;
       globalThis.requestAnimationFrame?.(fitDesktopCourses);
       if(!reduced())$('timetable-arrangements').animate?.([{opacity:0},{opacity:1}],{duration:140,easing:'cubic-bezier(.32,.72,0,1)'});
     }
@@ -325,9 +325,39 @@ const translate=offset=>`translateX(calc(-100% + ${offset}px))`;
 // Owns only the three rendered week pages, never the school request or account state.
 export function createWeekPager({viewport,renderPage,onCommit}){
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const phone=matchMedia('(max-width:899px)');
   let week=1,renderedWeek=1,maxWeek=1,track=null,drag=null,paint=null,motion=null,revision=0,suppressClick=false,paintFrame=null,pendingPaint;
+  let idleNeighbors=null,pendingNeighbors=[];
+
+  function cancelNeighbors(){
+    if(idleNeighbors!==null){
+      if(idleNeighbors.native)cancelIdleCallback(idleNeighbors.id);else clearTimeout(idleNeighbors.id);
+      idleNeighbors=null;
+    }
+  }
+  function fillNeighbors(){
+    cancelNeighbors();const nodes=pendingNeighbors;pendingNeighbors=[];
+    for(const {node,value} of nodes)if(node.parentElement===track)node.innerHTML=value>=1&&value<=maxWeek?renderPage(value):'';
+  }
+  function recenter(target){
+    const direction=target-renderedWeek;
+    if(!direction)return;
+    const children=[...track.children];
+    const obsolete=direction>0?children[0]:children[2];obsolete.remove();
+    const node=viewport.ownerDocument.createElement('div'),value=target+(direction>0?1:-1);
+    node.className='tt-pager-page';node.dataset.pagerWeek=String(value);node.inert=true;node.setAttribute('aria-hidden','true');
+    if(direction>0)track.append(node);else track.prepend(node);
+    for(const page of track.children){
+      const current=Number(page.dataset.pagerWeek)===target;
+      page.classList.toggle('tt-pager-current',current);page.inert=!current;
+      if(current)page.removeAttribute('aria-hidden');else page.setAttribute('aria-hidden','true');
+    }
+    renderedWeek=target;pendingNeighbors=[{node,value}];
+    idleNeighbors=typeof requestIdleCallback==='function'?{native:true,id:requestIdleCallback(fillNeighbors,{timeout:300})}:{native:false,id:setTimeout(fillNeighbors,0)};
+  }
 
   function rebuild(center=week){
+    cancelNeighbors();pendingNeighbors=[];
     renderedWeek=center;
     viewport.innerHTML=`<div class="tt-week-glass" aria-hidden="true"></div><div class="tt-pager-track">${[center-1,center,center+1].map(value=>{
       const current=value===center;
@@ -360,6 +390,7 @@ export function createWeekPager({viewport,renderPage,onCommit}){
   }
   function cancel(){stop();}
   function clear(){
+    cancelNeighbors();pendingNeighbors=[];
     stop();track=null;viewport.innerHTML='';viewport.classList.remove('tt-pager');
   }
   function set(value){
@@ -387,12 +418,13 @@ export function createWeekPager({viewport,renderPage,onCommit}){
     viewport.removeAttribute('data-pager-moving');
     const changed=current.target!==week;
     week=current.target;
-    rebuild();
+    if(phone.matches)recenter(week);else rebuild();
     if(changed)onCommit(week);
     current.resolve(changed);
   }
   function move(next,offset){
     if(!track||!Number.isFinite(next))return Promise.resolve(false);
+    fillNeighbors();
     const from=presentation(),wasFading=motion?.previewed;
     offset??=from.offset;
     stop({restore:false});
@@ -420,6 +452,7 @@ export function createWeekPager({viewport,renderPage,onCommit}){
   }
   function down(event){
     if(event.isPrimary===false||(event.pointerType==='mouse'&&event.button!==0)||!track)return;
+    fillNeighbors();
     const from=presentation(),pendingTarget=motion?.target??drag?.pendingTarget;
     stop({restore:false});suppressClick=false;
     const edge=(renderedWeek===1&&from.offset>0)||(renderedWeek===maxWeek&&from.offset<0);
@@ -554,9 +587,9 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
       const fade=animate(element,[{opacity:0},{opacity:1}],140);fade.finished.then(()=>fade.cancel(),()=>{});return fade;
     });
   }
-  function openExamSurface(id,fromFrame){
-    const target=examDestination();sheet.style.visibility='hidden';
-    const surface=makeExamSurface(target);
+  function openExamSurface(id,fromFrame,prepared){
+    const target=prepared?.target||examDestination();sheet.style.visibility='hidden';
+    const surface=prepared?.surface||makeExamSurface(target);
     const destination={transform:'translate(0) scale(1)'};if(desktopCourse)destination.borderRadius=target.radius;
     const entry=animate(surface,[fromFrame||originFrame(examOrigin.rect,target),destination],320);
     if(!desktopCourse){const shade=animate(scrim,[{opacity:0},{opacity:1}],320);shade.finished.then(()=>shade.cancel(),()=>{});}
@@ -660,7 +693,18 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
       host.show();sheet.classList.add('is-expanded');
       sheet.querySelector('.tt-course-body').tabIndex=0;
     }else{host.showModal();document.documentElement.classList.add('tt-modal-open');}
-    if(examOrigin&&!reduced()){openExamSurface(generation);return;}
+    if(examOrigin&&!reduced()){
+      if(desktopCourse){openExamSurface(generation);return;}
+      const intent=generation;sheet.style.visibility='hidden';
+      requestAnimationFrame(()=>{
+        if(intent!==generation||!host.open)return;
+        const target=examDestination(),surface=makeExamSurface(target);surface.style.visibility='hidden';
+        requestAnimationFrame(()=>{
+          if(intent!==generation||!host.open)return;
+          surface.style.visibility='';openExamSurface(intent,undefined,{target,surface});
+        });
+      });return;
+    }
     const duration=type==='week'?360:320;
     const settled=type==='course'&&!desktopCourse?'translateY(58dvh)':'translate(0)';
     const entry=animate(sheet,[{transform:desktopCourse?'translateX(calc(100% + 24px))':'translateY(calc(100% + 16px))',opacity:0},{transform:settled,opacity:1}],duration);
