@@ -36,7 +36,7 @@ function syncDesktopLayout(){
     $('exams-panel').append($('exams-source'));
   }
   if(next&&activeView==='classrooms')$('desktop-classroom-tools').append($('classroom-tools'));
-  else $('workspace').insertBefore($('classroom-tools'),$('classroom-grid-card'));
+  else if(!$('mobile-room-query')?.contains($('classroom-tools')))$('workspace').insertBefore($('classroom-tools'),$('classroom-grid-card'));
   $('desktop-classroom-tools').hidden=!(next&&activeView==='classrooms');
   $('desktop-timetable-tools').hidden=!(next&&activeView==='timetable');
   $('desktop-arrangements').hidden=!(next&&activeView==='timetable');
@@ -70,6 +70,7 @@ function syncMobileLayout(){
   let feedback=$('mobile-room-feedback');
   if(!feedback){feedback=document.createElement('div');feedback.id='mobile-room-feedback';feedback.innerHTML='<p id="mobile-room-empty-status">尚未读取教室安排</p>';workspace.insertBefore(feedback,$('classroom-grid-card'));}
   feedback.append($('room-status'),$('room-error'));
+  workspace.insertBefore(feedback,$('classroom-grid-card'));
   const viewport=`${innerWidth}|${innerHeight}`;
   if(viewport!==mobileViewport){mobileViewport=viewport;mobileHeightReady=false;}
   if(!mobileHeightReady){
@@ -114,9 +115,16 @@ function showLogin(){
 }
 let viewMotion=[];
 let departingView;
+let viewSwitchTimer=null;
+const viewScrollPositions=new Map();
 const viewMotionPreference=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 viewMotionPreference?.addEventListener('change',event=>{if(event.matches)clearViewMotion();});
 function clearViewMotion(){
+  if(viewSwitchTimer!==null){clearTimeout(viewSwitchTimer);viewSwitchTimer=null;}
+  for(const view of views){
+    $(`${view}-panel`).style?.removeProperty('visibility');
+    $(`tab-${view}`).setAttribute('aria-selected',String(view===activeView));$(`tab-${view}`).tabIndex=view===activeView?0:-1;
+  }
   for(const {animation} of viewMotion)animation.cancel();
   viewMotion=[];
   departingView?.remove();departingView=null;
@@ -190,9 +198,30 @@ function requireConnection(){
   for(const name of ['date','building','refresh'])$(name).disabled=true;
 }
 function selectView(view){
-  if(activeView===view)return;
+  if(activeView===view){if(viewSwitchTimer!==null)clearViewMotion();return;}
+  if(!desktopPreference?.matches&&config?.connected&&document.body){
+    clearViewMotion();const previous=activeView;
+    viewScrollPositions.set(previous,scrollY);
+    captureDepartingView();
+    const old=$(`${previous}-panel`);old.style.visibility='hidden';
+    for(const name of views){$(`tab-${name}`).setAttribute('aria-selected',String(name===view));$(`tab-${name}`).tabIndex=name===view?0:-1;}
+    const commit=()=>{
+      viewSwitchTimer=null;
+      const root=document.documentElement,minimum=root.style.minHeight;
+      root.style.minHeight=`${Math.max(scrollY,viewScrollPositions.get(view)||0)+innerHeight}px`;
+      commitView(view,previous);old.style.removeProperty('visibility');
+      scrollTo({top:viewScrollPositions.get(view)||0,behavior:'instant'});
+      root.style.minHeight=minimum;
+      animateView(previous,view,0);
+    };
+    if(viewMotionPreference?.matches)commit();else viewSwitchTimer=setTimeout(commit,160);
+    return;
+  }
   clearViewMotion();const previous=activeView,direction=views.indexOf(view)>views.indexOf(previous)?1:-1;
   captureDepartingView();
+  commitView(view,previous);animateView(previous,view,direction);
+}
+function commitView(view,previous){
   if(view!=='classrooms'){stopRooms();classrooms.cancel();}
   if(view!=='timetable')timetable.cancel();
   if(view!=='exams')exams.cancel();
@@ -203,7 +232,7 @@ function selectView(view){
     $(`tab-${name}`).tabIndex=name===view?0:-1;
   }
   if(config?.connected){if(view==='timetable')timetable.load();else if(view==='exams')exams.load();else if(!lastComplete)refresh();}
-  syncDesktopLayout();animateView(previous,view,direction);
+  syncDesktopLayout();
   if(view==='timetable')timetable.refreshLocal();
   if(view==='classrooms')classrooms.refreshTime();
   if(view==='exams'&&!desktopPreference?.matches)exams.refreshLocal?.();
@@ -289,6 +318,7 @@ async function refresh(){
   const selected={date:$('date').value,building:$('building').value,queryId:crypto.randomUUID()};const requestKey=key();
   roomError('');$('refresh').disabled=true;$('refresh').textContent='正在查全分页…';$('cancel').hidden=false;
   const fresh={},started=performance.now();let failure,completedAt;
+  $('room-status').dataset.phase='loading';
   const report=()=>{if(id===generation)$('room-status').textContent=`正在获取全天 12 节 · 已等待 ${Math.round((performance.now()-started)/1000)} 秒`;};
   const ticker=setInterval(report,1000);
   const deadline=setTimeout(()=>{if(id===generation){failure=new QueryError('本次查询超过两分钟，尚未查全，请稍后重试','TIMEOUT');taskController.abort();}},120000);
@@ -304,12 +334,14 @@ async function refresh(){
     if(!validSnapshot({periods:fresh}))throw new QueryError('未查全全部 12 节');
     periods=fresh;cacheMode=false;const value={periods:fresh,completedAt:completedAt||new Date().toISOString(),firstCheckedAt:Object.values(fresh).map(p=>p.checkedAt).sort()[0]};lastComplete=value;saveCache(value);
     $('room-status').textContent=`已查全 12/12 节 · ${Math.round((performance.now()-started)/1000)} 秒`;
+    $('room-status').dataset.phase='complete';
     setUpdatedCopy(`本次完整更新 ${stamp(value.completedAt)} · 各节次为查询期间的学校返回结果`);
   }catch(e){
     if(id!==generation)return;
     if(failure)e=failure;else if(signal.aborted)e=new QueryError('查询已停止，尚未获得本次完整结果','CANCELLED');
     const count=Object.keys(fresh).length;
     $('room-status').textContent=`${e.code==='CANCELLED'?'已停止':'本次查询未完成'} · ${count}/12 节`;
+    $('room-status').dataset.phase='failed';
     if(cacheMode)setUpdatedCopy(`仍展示上次完整缓存 ${stamp(lastComplete.completedAt)} · 本次没有更新成功`);
     else{setUpdatedCopy('仅显示本次已完成节次，其余未知');periods=fresh;}
     roomError(e.message);
@@ -397,13 +429,16 @@ $('disconnect').addEventListener('click',async()=>{
 });
 for(const view of views){
   const tab=$(`tab-${view}`);
-  tab.addEventListener('click',()=>{selectView(view);tab.focus({preventScroll:true});});
+  tab.addEventListener('pointerdown',()=>tab.setAttribute('data-pointer-focus',''));
+  tab.addEventListener('click',()=>selectView(view));
   tab.addEventListener('keydown',event=>{
+    tab.removeAttribute('data-pointer-focus');
     if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
     event.preventDefault();const next=event.key==='Home'?views[0]:event.key==='End'?views.at(-1):views[(views.indexOf(view)+(event.key==='ArrowRight'?1:-1)+views.length)%views.length];
     selectView(next);$(`tab-${next}`).focus();
   });
 }
+document.addEventListener('keydown',event=>{if(event.key==='Tab')for(const view of views)$(`tab-${view}`).removeAttribute('data-pointer-focus');});
 // Via can reuse an existing tab for a home-screen shortcut. Refresh stale
 // results on return, without polling while the phone is in the background.
 let resuming=false;

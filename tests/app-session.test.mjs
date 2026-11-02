@@ -16,7 +16,7 @@ async function app(){
   function element(id){
     if(!elements.has(id)){
       const classes=new Set();
-      elements.set(id,{id,value:'',textContent:'',innerHTML:'',disabled:false,hidden:true,checked:false,selectedOptions:[],handlers:{},
+      elements.set(id,{id,value:'',textContent:'',innerHTML:'',disabled:false,hidden:true,checked:false,selectedOptions:[],handlers:{},dataset:{},
         classList:{add:name=>classes.add(name),remove:name=>classes.delete(name),contains:name=>classes.has(name)},
         addEventListener(name,callback){this.handlers[name]=callback;},querySelectorAll(){return [];},getBoundingClientRect(){return {left:0,top:0,width:0,height:0};},replaceChildren(){},setAttribute(){},removeAttribute(){},focus(){},scrollIntoView(){}});
     }

@@ -181,7 +181,7 @@ export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired})
       bar.innerHTML=!state.course?`<span>${esc(plain)}</span>`:`<span class="tt-next-copy"><i class="tt-course-dot" aria-hidden="true"></i><span>${state.phase==='current'?'正在上课':'下一节'} · ${esc(shortCourseName(state.course.name))} · ${esc(shortLocation(state.course.location))}${state.phase==='next'?' · '+state.start:''}</span></span><span class="tt-next-minutes">${state.phase==='current'?'还剩 ':''}${odometerHtml(state.minutes,'timetable-next-minutes')}<span>${state.phase==='current'?' 分钟':' 分钟后'}</span></span>`;
       if(!desktopPreference.matches&&state.course){
         const copy=bar.querySelector('.tt-next-copy');
-        copy.innerHTML=`<i class="tt-course-dot" aria-hidden="true"></i><span class="tt-next-course">${state.phase==='current'?'正在上课':'下一节'} · ${esc(shortCourseName(state.course.name))}</span><span class="tt-next-location"> · ${esc(shortLocation(state.course.location))}</span>${state.phase==='next'?`<span class="tt-next-start"> · ${state.start}</span>`:''}`;
+        copy.innerHTML=`<i class="tt-course-dot" aria-hidden="true"></i><span class="tt-next-course">${state.phase==='current'?'正在上课':'下一节'} · ${esc(shortCourseName(state.course.name))}</span><span class="tt-next-separator"> · </span><span class="tt-next-location">${esc(shortLocation(state.course.location))}</span>${state.phase==='next'?`<span class="tt-next-separator"> · </span><span class="tt-next-start">${state.start}</span>`:''}`;
       }
       nextSignature=signature;
     }
@@ -452,7 +452,12 @@ export function createWeekPager({viewport,renderPage,onCommit}){
     else if(last.offset>last.width*.25||velocity>.4)next--;
     move(next,last.offset);
   }
-  function pointerCancel(event){if(drag?.id===event.pointerId)cancel();}
+  function pointerCancel(event){
+    // Touch starts with implicit capture on the course child. Its normal transfer
+    // to the pager bubbles lostpointercapture; only losing our own capture cancels.
+    if(event.type==='lostpointercapture'&&event.target!==viewport)return;
+    if(drag?.id===event.pointerId)cancel();
+  }
   function click(event){
     if(suppressClick&&event.detail!==0){suppressClick=false;event.preventDefault();event.stopImmediatePropagation();}
   }
@@ -493,19 +498,16 @@ export function remainingCourseWeeks(courses,name,week){
   return {remaining:weeks.filter(n=>n>week).length,last:Math.max(...weeks)};
 }
 
-// Existing gesture thresholds select one of the three mobile snap heights.
+// H2-R4: close below the lowest stop or on a downward flick; otherwise nearest stop.
 export function mobileDetailSnap(level,dy,velocity,startHeight,viewport){
-  if(level===0&&(dy>60||(dy>0&&velocity>.5)))return -1;
-  const projected=(startHeight-dy-velocity*200)/viewport;
-  let target=[.32,.5,.9].reduce((best,value,index,stops)=>Math.abs(value-projected)<Math.abs(stops[best]-projected)?index:best,0);
-  if(dy<-60||velocity<-.5)target=Math.max(level+1,target);
-  if(dy>60||velocity>.5)target=Math.min(level-1,target);
-  return Math.max(0,Math.min(2,Math.max(level-1,Math.min(level+1,target))));
+  const height=startHeight-dy;
+  if(height<viewport*.32||velocity>.4)return -1;
+  return [.32,.5,.9].reduce((best,value,index,stops)=>Math.abs(value-height/viewport)<Math.abs(stops[best]-height/viewport)?index:best,0);
 }
 
 export function createTimetablePanels({weekDates,termWeeks,shortLocation,coursePalette,onWeekSelect,focusFallback}){
   let host,scrim,sheet,trigger,kind='',expanded=false,desktopCourse=false,closing=false,generation=0,drag=null,dragAnimation,scrimDragAnimation,suppressClickUntil=0;
-  let contentAnimations=[],examSurface=null,examOrigin=null,detent=0,roomListSelect=null,datePickerSelect=null;
+  let contentAnimations=[],examSurface=null,examOrigin=null,detent=0,roomListSelect=null,datePickerSelect=null,roomQuery=null;
   const polishDesktop=globalThis.matchMedia('(min-width:900px)');
   const animations=new Set();
   const motion=globalThis.matchMedia('(prefers-reduced-motion: reduce)');
@@ -561,6 +563,7 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
     host=document.createElement('dialog');host.className='tt-panel-host';host.setAttribute('aria-modal','true');
     document.body.append(host);
     host.addEventListener('cancel',event=>{event.preventDefault();closeAll();});
+    host.addEventListener('click',event=>{if(performance.now()<suppressClickUntil){event.preventDefault();event.stopImmediatePropagation();}},true);
     document.addEventListener('keydown',event=>{if(host.open&&desktopCourse&&event.key==='Escape'){event.preventDefault();closeAll();}});
     document.addEventListener('click',event=>{
       if(host.open&&desktopCourse&&!event.composedPath().includes(host)&&!event.target.closest('#timetable-results [data-course],#timetable-arrangements [data-course],[data-room-detail],[data-exam-detail]'))closeAll();
@@ -581,10 +584,17 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
         closeAll().then(closed=>{if(closed&&generation===intent)onWeekSelect(next);});
       }else if(event.target.closest('[data-detail-handle]')||(kind==='course'&&event.target.closest('.tt-course-top')))setDetent((detent+1)%3);
     });
-    host.addEventListener('pointerdown',pointerDown);
-    host.addEventListener('pointermove',pointerMove,{passive:false});
-    host.addEventListener('pointerup',event=>pointerEnd(event,false));
-    host.addEventListener('pointercancel',event=>pointerEnd(event,true));
+    // Keep a touch sequence through native body scrolling and pointercancel,
+    // so reaching scrollTop=0 can hand the same finger back to the sheet.
+    const touchEvent=(event,touch)=>({nativeTouch:true,pointerId:touch.identifier,clientX:touch.clientX,clientY:touch.clientY,timeStamp:event.timeStamp,target:event.target,pointerType:'touch',cancelable:event.cancelable,preventDefault:()=>event.preventDefault()});
+    host.addEventListener('touchstart',event=>{if(event.touches.length===1)pointerDown(touchEvent(event,event.changedTouches[0]));},{passive:true});
+    host.addEventListener('touchmove',event=>{if(event.touches.length===1)pointerMove(touchEvent(event,event.changedTouches[0]));},{passive:false});
+    host.addEventListener('touchend',event=>pointerEnd(touchEvent(event,event.changedTouches[0]),false));
+    host.addEventListener('touchcancel',event=>pointerEnd(touchEvent(event,event.changedTouches[0]),true));
+    host.addEventListener('pointerdown',event=>{if(event.pointerType!=='touch')pointerDown(event);});
+    host.addEventListener('pointermove',event=>{if(event.pointerType!=='touch')pointerMove(event);},{passive:false});
+    host.addEventListener('pointerup',event=>{if(event.pointerType!=='touch')pointerEnd(event,false);});
+    host.addEventListener('pointercancel',event=>{if(event.pointerType!=='touch')pointerEnd(event,true);});
     host.addEventListener('wheel',event=>{
       if(kind!=='course')return;
       if(desktopCourse){if(!event.target.closest('.tt-course-body'))event.preventDefault();return;}
@@ -657,6 +667,7 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
     const finish=()=>{
       if(id!==generation)return false;
       exit?.cancel();shade?.cancel();
+      if(roomQuery){roomQuery.home.append(roomQuery.element);roomQuery=null;}
       host.close();host.innerHTML='';kind='';sheet=null;scrim=null;
       document.documentElement.classList.remove('tt-modal-open');
       desktopCourse=false;closing=false;contentAnimations=[];examOrigin=null;roomListSelect=null;datePickerSelect=null;detent=0;
@@ -714,6 +725,8 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
   function openRoomList({html,title,trigger:newTrigger,onSelect}){
     begin('course',`<section class="tt-panel-sheet tt-course-sheet room-list-sheet x-glass"><div class="tt-course-top"><div class="tt-course-heading"><h2 id="tt-course-title">${esc(title)}</h2><button type="button" class="tt-course-close" data-close-panel aria-label="关闭全部教室"><span>×</span></button></div></div><div class="tt-course-body" tabindex="0" role="region" aria-label="全部教室列表">${html}</div></section>`,newTrigger);
     roomListSelect=onSelect;
+    const query=document.getElementById('mobile-room-query');
+    if(query&&!desktopCourse){roomQuery={element:query,home:query.parentElement};query.open=false;sheet.querySelector('.tt-course-body').prepend(query);}
     host.querySelector('[aria-label="关闭全部教室"]').focus({preventScroll:true});
   }
   function openDatePicker({date,min,max,trigger:newTrigger,onSelect}){
@@ -738,20 +751,27 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
   function pointerDown(event){
     if(kind!=='course'||!host.open||desktopCourse||event.isPrimary===false||(event.pointerType!=='touch'&&event.button!==0))return;
     if(!event.target.closest('.tt-course-sheet'))return;
-    const button=event.target.closest('button');if(button&&!button.hasAttribute('data-detail-handle'))return;
-    // The expanded body keeps native scrolling; use the header/handle to change height.
-    if(!event.target.closest('.tt-course-top'))return;
-    drag={id:event.pointerId,x:event.clientX,y:event.clientY,lastY:event.clientY,lastTime:event.timeStamp,velocity:0,dy:0,locked:false,level:detent,startHeight:sheet.getBoundingClientRect().height};
+    if(event.target.closest('[data-close-panel]'))return;
+    if(event.target.closest('input,select,summary,a'))return;
+    const body=event.target.closest('.tt-course-body');
+    drag={id:event.pointerId,x:event.clientX,y:event.clientY,lastY:event.clientY,lastTime:event.timeStamp,velocity:0,dy:0,locked:false,level:detent,startHeight:sheet.getBoundingClientRect().height,body,scrolling:detent===2&&Boolean(body)};
   }
   function pointerMove(event){
     if(!drag||drag.id!==event.pointerId)return;
+    if(drag.scrolling){
+      const downward=event.clientY-drag.lastY;
+      if(drag.body.scrollTop>0||downward<=0){
+        drag.x=event.clientX;drag.y=event.clientY;drag.lastY=event.clientY;drag.lastTime=event.timeStamp;return;
+      }
+      drag.scrolling=false;
+    }
     const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
     if(!drag.locked){
       if(Math.abs(dx)>Math.abs(dy)+8){drag=null;return;}
       if(Math.abs(dy)<=Math.abs(dx)+8)return;
-      drag.locked=true;cancelAnimations();sheet.classList.add('is-dragging');sheet.setPointerCapture(event.pointerId);
+      drag.locked=true;cancelAnimations();sheet.classList.add('is-dragging');if(!event.nativeTouch)sheet.setPointerCapture(event.pointerId);
     }
-    event.preventDefault();
+    if(event.cancelable!==false)event.preventDefault();
     const delta=event.timeStamp-drag.lastTime;
     if(delta>0)drag.velocity=.4*drag.velocity+.6*(event.clientY-drag.lastY)/delta;
     drag.lastY=event.clientY;drag.lastTime=event.timeStamp;drag.dy=dy;

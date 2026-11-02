@@ -71,6 +71,14 @@ test('vertical and indecisive diagonal gestures do not capture scrolling or turn
   assert.deepEqual(h.commits,[]);assert.equal(h.animations.length,0);
 });
 
+test('implicit touch capture moving from a course child to the pager does not cancel the swipe',async()=>{
+  const h=harness();h.event('pointerdown');
+  h.event('pointermove',{clientX:180,timeStamp:30});
+  h.event('lostpointercapture',{type:'lostpointercapture',target:{},clientX:160,timeStamp:50});
+  h.event('pointermove',{clientX:40,timeStamp:150});h.event('pointerup',{clientX:40,timeStamp:170});
+  assert.ok(h.moving());h.moving().finish();await Promise.resolve();assert.deepEqual(h.commits,[6]);
+});
+
 test('a deliberate horizontal drag settles for 360ms before committing and swallows its course click',async()=>{
   const h=harness();h.event('pointerdown');
   const drag=h.event('pointermove',{clientX:50,clientY:205,timeStamp:500});
