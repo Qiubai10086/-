@@ -314,7 +314,7 @@ export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired})
   });
   setInterval(()=>{if(!document.hidden&&config?.connected)updateNext();},60000);
   reset();
-  return {configure,load,cancel,reset,setConnected,refreshLocal:updateNext,isBusy:()=>busy,completedAt:()=>data?.checkedAt};
+  return {configure,load,cancel,reset,setConnected,refreshLocal(replay=false){if(replay)nextNumbers.reset();updateNext();},isBusy:()=>busy,completedAt:()=>data?.checkedAt};
 }
 
 
@@ -325,11 +325,11 @@ const translate=offset=>`translateX(calc(-100% + ${offset}px))`;
 // Owns only the three rendered week pages, never the school request or account state.
 export function createWeekPager({viewport,renderPage,onCommit}){
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  let week=1,renderedWeek=1,maxWeek=1,track=null,drag=null,paint=null,motion=null,revision=0,suppressClick=false;
+  let week=1,renderedWeek=1,maxWeek=1,track=null,drag=null,paint=null,motion=null,revision=0,suppressClick=false,paintFrame=null,pendingPaint;
 
   function rebuild(center=week){
     renderedWeek=center;
-    viewport.innerHTML=`<div class="tt-pager-track">${[center-1,center,center+1].map(value=>{
+    viewport.innerHTML=`<div class="tt-week-glass" aria-hidden="true"></div><div class="tt-pager-track">${[center-1,center,center+1].map(value=>{
       const current=value===center;
       const content=value>=1&&value<=maxWeek?renderPage(value):'';
       return `<div class="tt-pager-page${current?' tt-pager-current':''}" data-pager-week="${value}"${current?'':' inert aria-hidden="true"'}>${content}</div>`;
@@ -337,12 +337,16 @@ export function createWeekPager({viewport,renderPage,onCommit}){
     track=viewport.querySelector('.tt-pager-track');
   }
   function releaseDrag(){
+    if(paintFrame!==null){cancelAnimationFrame(paintFrame);paintFrame=null;}pendingPaint=null;
     const old=drag;drag=null;
     viewport.classList.remove('tt-pager-dragging');
     if(old&&viewport.hasPointerCapture(old.id))viewport.releasePointerCapture(old.id);
     paint?.cancel();paint=null;
   }
   function presentation(){
+    // At rest the CSS -100% is exact by definition. Android fractional CSS
+    // pixels must not turn a tap into a transient drag animation/hit-test layer.
+    if(!paint&&!motion)return {offset:0,opacity:1};
     const rect=track.getBoundingClientRect(),viewportRect=viewport.getBoundingClientRect();
     return {offset:rect.left-viewportRect.left+rect.width,opacity:Number(globalThis.getComputedStyle?.(track).opacity??1)};
   }
@@ -367,6 +371,12 @@ export function createWeekPager({viewport,renderPage,onCommit}){
   }
   function paintDrag(offset,opacity=1){
     if(reduced.matches)return;
+    pendingPaint={offset,opacity};
+    if(paintFrame===null)paintFrame=requestAnimationFrame(flushPaint);
+  }
+  function flushPaint(){
+    paintFrame=null;if(!pendingPaint||!track)return;
+    const {offset,opacity}=pendingPaint;pendingPaint=null;
     const frames=[{transform:translate(offset),opacity},{transform:translate(offset),opacity}];
     if(!paint){paint=track.animate(frames,{duration:1,fill:'both'});paint.pause();paint.currentTime=0;}
     else paint.effect.setKeyframes(frames);
@@ -507,7 +517,7 @@ export function mobileDetailSnap(level,dy,velocity,startHeight,viewport){
 
 export function createTimetablePanels({weekDates,termWeeks,shortLocation,coursePalette,onWeekSelect,focusFallback}){
   let host,scrim,sheet,trigger,kind='',expanded=false,desktopCourse=false,closing=false,generation=0,drag=null,dragAnimation,scrimDragAnimation,suppressClickUntil=0;
-  let contentAnimations=[],examSurface=null,examOrigin=null,detent=0,roomListSelect=null,datePickerSelect=null,roomQuery=null;
+  let contentAnimations=[],examSurface=null,examOrigin=null,detent=0,roomListSelect=null,datePickerSelect=null,roomQuery=null,sheetFrame=null,pendingSheetFrame=null;
   const polishDesktop=globalThis.matchMedia('(min-width:900px)');
   const animations=new Set();
   const motion=globalThis.matchMedia('(prefers-reduced-motion: reduce)');
@@ -528,7 +538,9 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
     return {left:rect.left,top:rect.top,width:rect.width,height:rect.height,radius:getComputedStyle(sheet).borderRadius};
   }
   function originFrame(origin,target){
-    return {transform:`translate(${origin.left-target.left}px,${origin.top-target.top}px) scale(${origin.width/target.width},${origin.height/target.height})`,borderRadius:origin.radius||examOrigin.radius};
+    const frame={transform:`translate(${origin.left-target.left}px,${origin.top-target.top}px) scale(${origin.width/target.width},${origin.height/target.height})`};
+    if(desktopCourse)frame.borderRadius=origin.radius||examOrigin.radius;
+    return frame;
   }
   function makeExamSurface(target){
     const surface=examOrigin.element.cloneNode(false);surface.removeAttribute('id');surface.removeAttribute('data-exam-detail');
@@ -545,7 +557,8 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
   function openExamSurface(id,fromFrame){
     const target=examDestination();sheet.style.visibility='hidden';
     const surface=makeExamSurface(target);
-    const entry=animate(surface,[fromFrame||originFrame(examOrigin.rect,target),{transform:'translate(0) scale(1)',borderRadius:target.radius}],320);
+    const destination={transform:'translate(0) scale(1)'};if(desktopCourse)destination.borderRadius=target.radius;
+    const entry=animate(surface,[fromFrame||originFrame(examOrigin.rect,target),destination],320);
     if(!desktopCourse){const shade=animate(scrim,[{opacity:0},{opacity:1}],320);shade.finished.then(()=>shade.cancel(),()=>{});}
     entry.finished.then(()=>{if(id!==generation)return;clearExamSurface();entry.cancel();fadeExamContent();sheet.querySelector('[data-close-panel]')?.focus({preventScroll:true});},()=>{});
   }
@@ -555,6 +568,7 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
     return parsed&&Number.isFinite(parsed.getTime())?new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',weekday:'long'}).format(parsed):'';
   }
   function stopDrag(){
+    if(sheetFrame!==null){cancelAnimationFrame(sheetFrame);sheetFrame=null;}pendingSheetFrame=null;
     drag=null;dragAnimation?.cancel();scrimDragAnimation?.cancel();dragAnimation=null;scrimDragAnimation=null;
     sheet?.classList.remove('is-dragging');
   }
@@ -577,7 +591,7 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
         const value=input.value,onSelect=datePickerSelect;closeAll().then(closed=>{if(closed)onSelect(value);});return;
       }
       const roomButton=event.target.closest('[data-select-room]');
-      if(roomButton&&roomListSelect){const code=roomButton.dataset.selectRoom,onSelect=roomListSelect;closeAll().then(closed=>{if(closed)onSelect(code);});return;}
+      if(roomButton&&roomListSelect){const code=roomButton.dataset.selectRoom,onSelect=roomListSelect;closeAll();onSelect(code);return;}
       const weekButton=event.target.closest('[data-pick-week]');
       if(weekButton){
         const next=Number(weekButton.dataset.pickWeek),intent=generation+1;
@@ -648,7 +662,8 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
     }else{host.showModal();document.documentElement.classList.add('tt-modal-open');}
     if(examOrigin&&!reduced()){openExamSurface(generation);return;}
     const duration=type==='week'?360:320;
-    const entry=animate(sheet,[{transform:desktopCourse?'translateX(calc(100% + 24px))':'translateY(calc(100% + 16px))',opacity:0},{transform:'translate(0)',opacity:1}],duration);
+    const settled=type==='course'&&!desktopCourse?'translateY(58dvh)':'translate(0)';
+    const entry=animate(sheet,[{transform:desktopCourse?'translateX(calc(100% + 24px))':'translateY(calc(100% + 16px))',opacity:0},{transform:settled,opacity:1}],duration);
     const shade=animate(scrim,[{opacity:0},{opacity:1}],duration);
     Promise.all([entry.finished,shade.finished]).then(()=>{entry.cancel();shade.cancel();},()=>{});
   }
@@ -679,7 +694,8 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
     if(flipTarget){
       const origin=examOrigin.element.isConnected?{...examOrigin.element.getBoundingClientRect().toJSON(),radius:getComputedStyle(examOrigin.element).borderRadius}:examOrigin.rect;
       const surface=makeExamSurface(flipTarget);sheet.style.visibility='hidden';
-      exit=animate(surface,[surfaceFrame||{transform:'translate(0) scale(1)',borderRadius:flipTarget.radius},originFrame(origin,flipTarget)],320);
+      const initial=surfaceFrame||{transform:'translate(0) scale(1)'};if(desktopCourse)initial.borderRadius=flipTarget.radius;else delete initial.borderRadius;
+      exit=animate(surface,[initial,originFrame(origin,flipTarget)],320);
       if(!desktopCourse)shade=animate(scrim,[{opacity:1},{opacity:0}],320);
       return Promise.all([exit.finished,...(shade?[shade.finished]:[])]).then(()=>{if(id!==generation)return false;clearExamSurface();return finish();},()=>false);
     }
@@ -736,15 +752,16 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
   }
   function setDetent(level,{fromHeight,fromOffset=0}={}){
     if(kind!=='course'||!host.open||desktopCourse)return;
-    const before=fromHeight??sheet.getBoundingClientRect().height;
+    const viewport=host.getBoundingClientRect().height;
+    const before=fromHeight!==undefined?viewport*.9-fromHeight+fromOffset:new DOMMatrixReadOnly(getComputedStyle(sheet).transform).m42;
     stopDrag();cancelAnimations();detent=Math.max(0,Math.min(2,Number(level)));expanded=detent>0;
     sheet.dataset.detent=String(detent);sheet.classList.toggle('is-expanded',expanded);
     const handle=sheet.querySelector('[data-detail-handle]');
     handle.setAttribute('aria-expanded',String(expanded));handle.setAttribute('aria-label',detent===2?'收起详情':'展开详情');
     sheet.querySelector('.tt-course-body').tabIndex=0;
-    const target=sheet.getBoundingClientRect().height;
+    const target=viewport*(.9-[.32,.5,.9][detent]);
     if(!reduced()){
-      const resize=animate(sheet,[{height:`${before}px`,transform:`translateY(${fromOffset}px)`},{height:`${target}px`,transform:'translateY(0)'}],320);
+      const resize=animate(sheet,[{transform:`translateY(${before}px)`},{transform:`translateY(${target}px)`}],320);
       resize.finished.then(()=>resize.cancel(),()=>{});
     }
   }
@@ -754,7 +771,8 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
     if(event.target.closest('[data-close-panel]'))return;
     if(event.target.closest('input,select,summary,a'))return;
     const body=event.target.closest('.tt-course-body');
-    drag={id:event.pointerId,x:event.clientX,y:event.clientY,lastY:event.clientY,lastTime:event.timeStamp,velocity:0,dy:0,locked:false,level:detent,startHeight:sheet.getBoundingClientRect().height,body,scrolling:detent===2&&Boolean(body)};
+    const viewport=host.getBoundingClientRect().height,offset=new DOMMatrixReadOnly(getComputedStyle(sheet).transform).m42;
+    drag={id:event.pointerId,x:event.clientX,y:event.clientY,lastY:event.clientY,lastTime:event.timeStamp,velocity:0,dy:0,locked:false,level:detent,viewport,startHeight:viewport*.9-offset,body,scrolling:detent===2&&Boolean(body)};
   }
   function pointerMove(event){
     if(!drag||drag.id!==event.pointerId)return;
@@ -775,13 +793,18 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
     const delta=event.timeStamp-drag.lastTime;
     if(delta>0)drag.velocity=.4*drag.velocity+.6*(event.clientY-drag.lastY)/delta;
     drag.lastY=event.clientY;drag.lastTime=event.timeStamp;drag.dy=dy;
-    const viewport=host.getBoundingClientRect().height,low=viewport*.32,high=viewport*.9;
-    const requested=drag.startHeight-dy,height=Math.min(high,Math.max(low,requested));
-    const offset=requested<low?low-requested:requested>high?-(requested-high)*.35:0;
-    const frame={height:`${height}px`,transform:`translateY(${offset}px)`},frames=[frame,frame];
+    const viewport=drag.viewport,low=viewport*.32,high=viewport*.9;
+    const requested=drag.startHeight-dy,offset=requested>high?-(requested-high)*.35:high-requested;
+    const opacity=offset>viewport*.58?Math.max(0,requested/low):1;
+    pendingSheetFrame={offset,opacity};
+    if(sheetFrame===null)sheetFrame=requestAnimationFrame(flushSheetFrame);
+  }
+  function flushSheetFrame(){
+    sheetFrame=null;if(!pendingSheetFrame||!sheet)return;
+    const {offset,opacity}=pendingSheetFrame;pendingSheetFrame=null;
+    const frame={transform:`translateY(${offset}px)`},frames=[frame,frame];
     if(!dragAnimation){dragAnimation=sheet.animate(frames,{duration:reduced()?0:1,fill:'both'});dragAnimation.pause();}
     else dragAnimation.effect.setKeyframes(frames);
-    const opacity=offset>0?Math.max(0,1-offset/low):1;
     if(!scrimDragAnimation){scrimDragAnimation=scrim.animate([{opacity},{opacity}],{duration:reduced()?0:1,fill:'both'});scrimDragAnimation.pause();}
     else scrimDragAnimation.effect.setKeyframes([{opacity},{opacity}]);
   }
@@ -789,15 +812,14 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
     if(!drag||drag.id!==event.pointerId)return;
     const state=drag;
     if(!state.locked){drag=null;return;}
-    const height=sheet.getBoundingClientRect().height,transform=getComputedStyle(sheet).transform;
-    const offset=transform==='none'?0:new DOMMatrixReadOnly(transform).m42;
+    const height=state.startHeight-state.dy;
     const velocity=event.timeStamp-state.lastTime>100?0:state.velocity;
     suppressClickUntil=performance.now()+200;
-    if(cancelled){setDetent(state.level,{fromHeight:height,fromOffset:offset});return;}
-    const viewport=host.getBoundingClientRect().height;
+    if(cancelled){setDetent(state.level,{fromHeight:height});return;}
+    const viewport=state.viewport;
     const level=mobileDetailSnap(state.level,state.dy,velocity,state.startHeight,viewport);
     if(level<0){closeAll();return;}
-    setDetent(level,{fromHeight:height,fromOffset:offset});
+    setDetent(level,{fromHeight:height});
   }
   motion.addEventListener('change',()=>{if(motion.matches)for(const animation of animations)animation.finish();});
   desktop.addEventListener('change',()=>closeAll({immediate:true}));

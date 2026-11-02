@@ -44,11 +44,12 @@ export function createClassroomsView(){
   let detailCode='',clockState='',selectedMinute=null,drag=null,snapMotion=[];
   const freeNumbers=createOdometer();
   const panels=createTimetablePanels({focusFallback:()=>$('classroom-grid').querySelector(`[data-room-detail="${CSS.escape(detailCode)}"]`)||$('tab-classrooms')});
-  let state,rows=[],page=1;
+  let state,rows=[],page=1,jumpFrame=null,jumpAnimation=null,highlightAnimation=null;
+  const scrollTimeline=CSS.supports('animation-timeline: scroll()');
   const desktop=globalThis.matchMedia('(min-width:900px)');
   const reducedMotion=globalThis.matchMedia('(prefers-reduced-motion: reduce)');
   reducedMotion.addEventListener('change',event=>{if(event.matches)stopSnap();});
-  function cancel(){panels.closeAll({immediate:true});finishDrag(true);stopSnap();freeNumbers.settle();axisHandle()?.setAttribute('hidden','');}
+  function cancel(){panels.closeAll({immediate:true});finishDrag(true);stopSnap();stopRoomJump();freeNumbers.settle();axisHandle()?.setAttribute('hidden','');}
   function axisHandle(){return document.querySelector('#shared-schedule-axis [data-room-time-handle]');}
   function ensureHandle(){
     const host=document.querySelector('#shared-schedule-axis .x-page');
@@ -80,7 +81,9 @@ export function createClassroomsView(){
       $('classroom-grid').innerHTML=classroomMobilePagesHtml(rows,next.building);
       const viewport=$('classroom-grid').querySelector('.mobile-room-pages');
       viewport.scrollLeft=(page-1)*viewport.clientWidth;syncMobilePage();
+      syncRoomTimeline();
       viewport.addEventListener('scroll',syncMobilePage,{passive:true});
+      viewport.addEventListener('pointerdown',stopRoomJump,{passive:true});
       ensureMobileControls();
     }
     $('rooms-page').textContent=`${current.page} / ${current.totalPages}`;
@@ -92,9 +95,43 @@ export function createClassroomsView(){
     if(desktop.matches)return;
     const viewport=$('classroom-grid').querySelector('.mobile-room-pages'),track=$('classroom-grid').querySelector('.mobile-room-head-track');
     if(!viewport||!track)return;
-    track.style.transform=`translateX(${-viewport.scrollLeft}px)`;
+    if(!scrollTimeline)track.style.transform=`translateX(${-viewport.scrollLeft}px)`;
     page=Math.max(1,Math.round(viewport.scrollLeft/Math.max(1,viewport.clientWidth))+1);
     $('rooms-page').textContent=`${page} / ${Math.max(1,Math.ceil(rows.length/4))}`;
+  }
+  function syncRoomTimeline(){
+    if(desktop.matches)return;
+    const viewport=$('classroom-grid').querySelector('.mobile-room-pages');
+    if(viewport)$('classroom-grid').style.setProperty('--room-max-scroll',`${viewport.scrollWidth-viewport.clientWidth}px`);
+  }
+  function stopRoomJump(){
+    if(jumpFrame!==null){cancelAnimationFrame(jumpFrame);jumpFrame=null;}
+    jumpAnimation?.cancel();jumpAnimation=null;
+    $('classroom-grid').querySelector('.mobile-room-pages')?.classList.remove('is-room-jumping');
+  }
+  function highlightRoom(code,index){
+    highlightAnimation?.cancel();
+    for(const old of $('classroom-grid').querySelectorAll('.mobile-room-target-frame'))old.remove();
+    for(const old of $('classroom-grid').querySelectorAll('.is-room-target'))old.classList.remove('is-room-target');
+    const schedule=$('classroom-grid').querySelector(`[data-mobile-room-page="${Math.floor(index/4)+1}"] .x-grid`);
+    if(!schedule)return;
+    const frame=document.createElement('i');frame.className=`mobile-room-target-frame room-col-${index%4}`;frame.setAttribute('aria-hidden','true');schedule.append(frame);
+    const header=$('classroom-grid').querySelector(`.mobile-room-headings [data-room-header="${CSS.escape(code)}"]`);header?.classList.add('is-room-target');
+    if(reducedMotion.matches){frame.remove();header?.classList.remove('is-room-target');return;}
+    const animation=frame.animate([{opacity:0,offset:0,easing:'cubic-bezier(.32,.72,0,1)'},{opacity:1,offset:160/1520,easing:'linear'},{opacity:1,offset:1160/1520,easing:'cubic-bezier(.32,.72,0,1)'},{opacity:0,offset:1}],{duration:1520,fill:'both'});highlightAnimation=animation;
+    animation.finished.then(()=>{frame.remove();header?.classList.remove('is-room-target');},()=>{frame.remove();header?.classList.remove('is-room-target');});
+  }
+  function jumpToRoom(code,index){
+    stopRoomJump();const viewport=$('classroom-grid').querySelector('.mobile-room-pages');if(!viewport)return;
+    const target=Math.floor(index/4)*viewport.clientWidth,from=viewport.scrollLeft;
+    const finish=()=>{viewport.scrollLeft=target;viewport.classList.remove('is-room-jumping');syncMobilePage();highlightRoom(code,index);};
+    if(reducedMotion.matches){finish();return;}
+    viewport.classList.add('is-room-jumping');
+    jumpAnimation=viewport.animate([{opacity:1},{opacity:1}],{duration:360,easing:'cubic-bezier(.32,.72,0,1)',fill:'both'});
+    const animation=jumpAnimation;
+    const tick=()=>{if(jumpAnimation!==animation)return;const progress=animation.effect.getComputedTiming().progress??0;viewport.scrollLeft=from+(target-from)*progress;jumpFrame=requestAnimationFrame(tick);};
+    jumpFrame=requestAnimationFrame(tick);
+    animation.finished.then(()=>{if(jumpAnimation!==animation)return;stopRoomJump();finish();},()=>{});
   }
   function ensureMobileControls(){
     if(desktop.matches)return;
@@ -106,8 +143,7 @@ export function createClassroomsView(){
       controls.querySelector('.mobile-all-rooms').addEventListener('click',event=>{
         panels.openRoomList({html:classroomRoomListHtml(rows,inspectClock(),state.building),title:`全部 ${rows.length} 间教室`,trigger:event.currentTarget,onSelect:code=>{
           const index=rows.findIndex(room=>room.code===code);if(index<0)return;
-          page=Math.floor(index/4)+1;const viewport=$('classroom-grid').querySelector('.mobile-room-pages');
-          if(viewport){viewport.scrollLeft=(page-1)*viewport.clientWidth;syncMobilePage();updateNow();}
+          jumpToRoom(code,index);
         }});
       });
       controls.querySelector('.mobile-room-dates').addEventListener('click',event=>{
@@ -256,11 +292,11 @@ export function createClassroomsView(){
     const currentDrag=drag;drag=null;
     try{currentDrag.target.releasePointerCapture(currentDrag.id);}catch{}
     if(cancelled||(!desktop.matches&&!currentDrag.moved))return;
+    if(!desktop.matches&&typeof navigator.vibrate==='function')navigator.vibrate(8);
     const line=$('classroom-grid').querySelector('.room-now'),handle=axisHandle();
     const elements=desktop.matches?[line,handle]:[...$('classroom-grid').querySelectorAll('.room-now'),handle];
     const before=elements.map(element=>element?.getBoundingClientRect().top);
     selectedMinute=snapClassroomMinute(selectedMinute);updateNow();
-    if(!desktop.matches&&typeof navigator.vibrate==='function')navigator.vibrate(8);
     if(reducedMotion.matches)return;
     elements.forEach((element,index)=>{
       if(!element||element.hidden)return;const offset=before[index]-element.getBoundingClientRect().top;
@@ -299,12 +335,12 @@ export function createClassroomsView(){
     if(!globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches)$('classroom-grid').animate([{opacity:0},{opacity:1}],{duration:140,easing:'cubic-bezier(.32,.72,0,1)'});
   });
   desktop.addEventListener('change',()=>{cancel();selectedMinute=null;render();});
-  if(globalThis.ResizeObserver)new ResizeObserver(()=>updateNow()).observe($('classroom-grid'));
+  if(globalThis.ResizeObserver)new ResizeObserver(()=>{syncRoomTimeline();updateNow();}).observe($('classroom-grid'));
   // Update only the visible foreground view; school data is never polled here.
   setInterval(()=>{
     if(document.hidden||$('classrooms-panel').hidden||!state)return;
     const clock=schoolClock(new Date(),state.date);
     if(selectedMinute!==null||!clock.isToday)updateNow();else if(clockState!==`${clock.date}|${clock.phase}|${clock.period}|${clock.nextPeriod}`)render();else updateNow(clock);
   },60000);
-  return {render,cancel,refreshTime:updateNow};
+  return {render,cancel,refreshTime(replay=false){if(replay)freeNumbers.reset();updateNow();}};
 }

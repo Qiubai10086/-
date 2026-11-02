@@ -14,7 +14,7 @@ test('numeric strips finish at their real digit and units travel furthest',()=>{
   assert.equal(odometerHtml('<text>','x'),'&lt;text&gt;');
 });
 
-test('same values after filter/reentry do not replay, changed values do; reduce settles immediately',()=>{
+test('same-value remounts do not replay; explicit entry reset replays and clears filters; reduce settles immediately',()=>{
   const saved=globalThis.matchMedia;
   const desktop={matches:true,addEventListener(){}},motion={matches:false,addEventListener(name,callback){this.change=callback;}};
   globalThis.matchMedia=query=>query.includes('min-width')?desktop:motion;

@@ -176,10 +176,11 @@ export function createExams({api,onAuthRequired}){
     if(weekCentered||desktop?.matches||$('exams-panel').hidden)return;
     weekCentered=centerExamWeek($('exam-distribution'));
   }
-  function refreshLocal(){
+  function refreshLocal(replay=false){
     if($('exams-panel').hidden)return;
+    if(replay)odometer.reset();
     centerMobileWeek();
-    mountNumbers($('exam-next'));mountNumbers($('exam-months'),false);
+    mountNumbers($('exam-next'));mountNumbers($('exam-months'),replay);
   }
   function cancel(){odometer.settle();panels?.closeAll({immediate:true});listMotion?.cancel();if(!busy)return;generation++;controller?.abort();busy=false;stale=Boolean(data);$('exams-status').textContent='读取已停止';render();}
   function reset(){odometer.reset();panels?.closeAll({immediate:true});listMotion?.cancel();generation++;controller?.abort();config=null;data=null;identity='';busy=false;stale=false;mode='upcoming';changes=new Set();rows=[];loadedAt=0;weekCentered=false;$('exams-status').textContent='';$('exams-error').hidden=true;render();}

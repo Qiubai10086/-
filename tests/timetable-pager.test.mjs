@@ -3,6 +3,12 @@ import assert from 'node:assert/strict';
 import {createWeekPager,timetableParts,weekDates} from '../web/timetable.mjs';
 import {readFile} from 'node:fs/promises';
 
+let frameId=0;
+const frameQueue=new Map();
+globalThis.requestAnimationFrame=callback=>{const id=++frameId;frameQueue.set(id,callback);return id;};
+globalThis.cancelAnimationFrame=id=>frameQueue.delete(id);
+function flushFrames(){const callbacks=[...frameQueue.values()];frameQueue.clear();for(const callback of callbacks)callback();}
+
 function harness({week=5,maxWeek=20,reducedMotion=false,resetOnCommit=false,renderPage=value=>`<p>Week ${value}</p>`}={}){
   const animations=[],commits=[],rendered=[];
   const media={matches:reducedMotion,handlers:new Map(),addEventListener(name,cb){this.handlers.set(name,cb);},removeEventListener(name){this.handlers.delete(name);}};
@@ -27,13 +33,13 @@ function harness({week=5,maxWeek=20,reducedMotion=false,resetOnCommit=false,rend
   const pager=createWeekPager({viewport,renderPage:value=>{rendered.push(value);return renderPage(value);},onCommit:value=>{commits.push(value);if(resetOnCommit)pager.set({week:value,maxWeek});}});
   globalThis.matchMedia=previous;
   pager.set({week,maxWeek});
-  function event(name,props={}){
+  function event(name,props={},flush=true){
     const value={pointerId:1,pointerType:'touch',isPrimary:true,button:0,clientX:200,clientY:200,timeStamp:0,cancelable:true,detail:1,
       preventDefault(){this.prevented=true;},stopImmediatePropagation(){this.stopped=true;},...props};
-    handlers.get(name)?.(value);return value;
+    handlers.get(name)?.(value);if(flush)flushFrames();return value;
   }
   const moving=()=>animations.findLast(a=>!a.paused&&!a.cancelled);
-  return {pager,viewport,media,animations,commits,rendered,event,moving,handlers};
+  return {pager,viewport,media,animations,commits,rendered,event,moving,handlers,flushFrames};
 }
 
 test('pager renders only current and adjacent valid weeks and makes offscreen pages inert',()=>{
@@ -56,6 +62,20 @@ test('clearing an account removes the old track and ignores swipes until new dat
   h.pager.set({week:2,maxWeek:10});
   const next=h.pager.goTo(3);h.moving().finish();assert.equal(await next,true);
   assert.deepEqual(h.commits,[3]);
+});
+
+test('Android fractional resting pixels never create a drag layer on an ordinary course tap',()=>{
+  const h=harness();h.viewport.track.visualOffset=.000003814697265625;
+  h.event('pointerdown');h.event('pointerup',{timeStamp:65});
+  assert.equal(h.animations.length,0);assert.equal(h.event('click').prevented,undefined);
+});
+
+test('pager batches multiple move events into the last transform write in one frame',()=>{
+  const h=harness();h.event('pointerdown');
+  h.event('pointermove',{clientX:170,timeStamp:10},false);
+  h.event('pointermove',{clientX:100,timeStamp:15},false);
+  assert.equal(h.animations.length,0);h.flushFrames();assert.equal(h.animations.length,1);
+  assert.match(h.animations[0].frames[0].transform,/-100px/);
 });
 
 test('vertical and indecisive diagonal gestures do not capture scrolling or turn a week',()=>{
