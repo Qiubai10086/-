@@ -218,8 +218,12 @@ export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired})
   }
   const stamp=value=>new Date(value).toLocaleString('zh-CN',{hour12:false});
   const shortStamp=value=>new Intl.DateTimeFormat('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(value));
-  let headingAnimations=[],headingCopy;
+  let headingAnimations=[],headingCopy,navigationWeek=1;
   function updateWeekHeading(value){
+    navigationWeek=value;
+    $('week').value=String(value);
+    $('week-prev').disabled=!config||value<=1;
+    $('week-next').disabled=!config||value>=termWeeks(config);
     const label=$('week-label'),range=$('week-range'),picker=$('week-picker');
     const title=config?`第 ${value} 周 ▾`:'教学周',dates=config?`${md(weekDates(config,value)[0])}–${md(weekDates(config,value)[6])}`:'';
     if(label.textContent===title&&range.textContent===dates)return;
@@ -316,15 +320,15 @@ export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired})
   $('timetable-results').addEventListener('click',openDetail);
   $('timetable-arrangements').addEventListener('click',openDetail);
   $('week').addEventListener('change',()=>changeWeek(Number($('week').value)));
-  $('week-picker').addEventListener('click',()=>{if(config)panels.openWeeks({config,week,trigger:$('week-picker')});});
-  $('week-prev').addEventListener('click',()=>changeWeek(week-1));
-  $('week-next').addEventListener('click',()=>changeWeek(week+1));
+  $('week-picker').addEventListener('click',()=>{if(config)panels.openWeeks({config,week:navigationWeek,trigger:$('week-picker')});});
+  $('week-prev').addEventListener('click',()=>changeWeek(navigationWeek-1));
+  $('week-next').addEventListener('click',()=>changeWeek(navigationWeek+1));
   $('week-current').addEventListener('click',()=>changeWeek(config.week));
   $('timetable-refresh').addEventListener('click',()=>load(true));
   document.addEventListener('keydown',event=>{
     if(!desktopPreference.matches||!config?.connected||event.defaultPrevented||event.altKey||event.ctrlKey||event.metaKey||!['ArrowLeft','ArrowRight'].includes(event.key))return;
     if(!event.target.closest('#timetable-panel,#desktop-timetable-tools')||event.target.closest('input,select,textarea,[contenteditable]'))return;
-    event.preventDefault();changeWeek(week+(event.key==='ArrowRight'?1:-1));
+    event.preventDefault();changeWeek(navigationWeek+(event.key==='ArrowRight'?1:-1));
   });
   setInterval(()=>{if(!document.hidden&&config?.connected)updateNext();},60000);
   reset();
