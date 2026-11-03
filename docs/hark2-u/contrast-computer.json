@@ -1,0 +1,80 @@
+[
+  {
+    "label": "selected week main",
+    "selector": ".tt-week-chip[aria-pressed=true]",
+    "color": "rgb(20, 17, 15)",
+    "sampledBackgrounds": [
+      [
+        223,
+        219,
+        215
+      ],
+      [
+        223,
+        219,
+        215
+      ]
+    ],
+    "ratio": 13.65612652718074,
+    "viewport": 390,
+    "source": "Edge screenshot pixels; not vivo"
+  },
+  {
+    "label": "selected date",
+    "selector": ".mobile-room-dates [aria-pressed=true]",
+    "color": "rgb(20, 17, 15)",
+    "sampledBackgrounds": [
+      [
+        244,
+        241,
+        236
+      ],
+      [
+        244,
+        241,
+        236
+      ]
+    ],
+    "ratio": 16.690184357359723,
+    "viewport": 390,
+    "source": "Edge screenshot pixels; not vivo"
+  },
+  {
+    "label": "solid primary",
+    "selector": "#refresh",
+    "color": "rgb(20, 17, 15)",
+    "sampledBackgrounds": [
+      [
+        244,
+        241,
+        236
+      ],
+      [
+        244,
+        241,
+        236
+      ]
+    ],
+    "ratio": 16.690184357359723,
+    "viewport": 1280,
+    "source": "Edge screenshot pixels; not vivo"
+  },
+  {
+    "label": "selected week secondary date",
+    "color": "rgba(20, 17, 15, 0.7)",
+    "sampledBackgrounds": [
+      [
+        223,
+        219,
+        215
+      ],
+      [
+        223,
+        219,
+        215
+      ]
+    ],
+    "ratio": 6.030617269272533,
+    "source": "Edge screenshot pixels; not vivo"
+  }
+]

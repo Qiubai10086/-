@@ -1,0 +1,7 @@
+{
+  "target": "2026-10-27",
+  "preservedNode": true,
+  "selected": "true",
+  "transition": "transform 0.16s cubic-bezier(0.32, 0.72, 0, 1), background-color 0.12s cubic-bezier(0.32, 0.72, 0, 1), color 0.12s cubic-bezier(0.32, 0.72, 0, 1)",
+  "extraCount": 7
+}
