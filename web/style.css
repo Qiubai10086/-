@@ -953,3 +953,51 @@ button.primary,button.x-primary{box-shadow:var(--solid-btn-shadow)}
  .tt-heading-page{flex:0 0 100%;min-width:0;display:grid;grid-template-columns:var(--mobile-axis-width) repeat(5,minmax(0,1fr));height:44px}
  .tt-heading-page .x-dh{height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;background:transparent}
 }
+
+/* T2 approved initial values: Hark2 6580365308 / 6604239706.
+   Glow candidates are supplied separately by the parent; no glow is chosen here. */
+:root[data-theme=light]{
+ color-scheme:light;
+ --glow-a:transparent;--glow-b:transparent;--glow-c:transparent;
+ --bg:#F6F3EE;
+ --glass-bg:rgba(255,255,255,.55);
+ --glass-blur:blur(30px) saturate(180%);
+ --glass-edge:linear-gradient(180deg,rgba(255,255,255,.90) 0%,rgba(255,255,255,.40) 40%,rgba(255,255,255,.12) 100%);
+ /* The top inset remains the accepted .10; only bottom/outer values were replaced. */
+ --glass-shadow:inset 0 1px 0 rgba(255,255,255,.10),inset 0 -1px 0 rgba(28,25,23,.08),0 8px 24px -8px rgba(28,25,23,.16);
+ --glass-btn-shadow:inset 0 1px 0 rgba(255,255,255,.90),inset 0 -1px 0 rgba(28,25,23,.10),0 4px 12px -4px rgba(28,25,23,.18);
+ --solid-btn-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 4px 12px -4px rgba(28,25,23,.28);
+ --glass-slider-bg:rgba(255,255,255,.72);
+ --glass-sheet-bg:rgba(250,248,244,.94);
+ --t1:#1C1917;
+ --t2:rgba(28,25,23,.62);
+ --t3:var(--t2);
+ --solid:#1C1917;
+ --on-solid:#F6F3EE;
+ --selected-fg:var(--t1);--selected-secondary:var(--t2);
+ --switch-knob:var(--on-solid);
+ --danger:#9E4034;
+ --danger-soft:rgba(168,71,59,.12);
+ --success:#46684D;
+ --success-soft:rgba(79,115,86,.16);
+ --warn-fg:#825A1C;
+ --warn-bg:rgba(176,128,48,.16);
+ --accent-soft:rgba(28,25,23,.08);
+ --grid-rule:rgba(28,25,23,.07);
+ --surface-2:rgba(28,25,23,.03);
+ --surface-3:rgba(28,25,23,.05);
+ --free-fill:var(--warn-bg);
+ --focus-ring:var(--t2);
+ --course-0-bg:rgba(181,127,105,.18);--course-0-edge:rgba(181,127,105,.34);--course-0-fg:#623C2D;
+ --course-1-bg:rgba(168,147,106,.18);--course-1-edge:rgba(168,147,106,.34);--course-1-fg:#52462D;
+ --course-2-bg:rgba(111,140,168,.18);--course-2-edge:rgba(111,140,168,.34);--course-2-fg:#34485B;
+ --course-3-bg:rgba(122,154,128,.18);--course-3-edge:rgba(122,154,128,.34);--course-3-fg:#384C3C;
+ --course-4-bg:rgba(148,131,163,.18);--course-4-edge:rgba(148,131,163,.34);--course-4-fg:#50425C;
+ --course-5-bg:rgba(132,144,154,.18);--course-5-edge:rgba(132,144,154,.34);--course-5-fg:#40484F;
+ --course-6-bg:rgba(176,141,90,.18);--course-6-edge:rgba(176,141,90,.34);--course-6-fg:#584427;
+ --course-7-bg:rgba(103,149,143,.18);--course-7-edge:rgba(103,149,143,.34);--course-7-fg:#314946;
+}
+:root[data-theme=light] .x-c :is(.r,.tt-full-room,.tt-full-teacher){color:var(--course-fg);opacity:.86}
+/* Measured light-only exceptions, authorized by6604239706: retain effective .62 ink. */
+:root[data-theme=light] :is(.room-schedule,.mobile-room-head-page) [data-time-state=busy]{opacity:.62;--t2:var(--t1);--t3:var(--t1)}
+:root[data-theme=light] .exam-row.is-past{--t2:rgb(from var(--t1) r g b / calc(.62 / .75));--t3:var(--t2)}

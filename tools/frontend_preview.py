@@ -22,7 +22,15 @@ html=FILES.pop('/index.html').decode().replace('src="/app.mjs"','src="/preview-b
 html=html.replace('href="/diagnostics"','href="#"').replace('>连接检测<','>脱敏预览<')
 import re
 html=re.sub(r'href="https://jw[^\"]+"','href="#"',html)
+def add_preview_appearance(html):
+    if 'src="/theme.js"' in html:
+        html=html.replace('<script src="/theme.js"></script>','<script src="/preview-appearance.js"></script><script src="/theme.js"></script>')
+        html=html.replace('<link rel="stylesheet" href="/style.css">','<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/preview-appearance.css">')
+    return html
+html=add_preview_appearance(html)
 FILES['/app']=html.encode()
+FILES['/preview-appearance.js']=(ROOT/'tools/preview-appearance.js').read_bytes()
+FILES['/preview-appearance.css']=(ROOT/'tools/preview-appearance.css').read_bytes()
 if args.worktree or subprocess.run(['git','cat-file','-e',f'{COMMIT}:web/theme.js'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:
     FILES['/theme.js']=read_source('web/theme.js')
 FILES['/account-book.mjs']=b"export function createAccountBook(){return {list:async()=>[],get:async()=>null,save:async()=>{},remove:async()=>{},clear:async()=>{}};}"
@@ -75,18 +83,29 @@ for snapshot_ref in args.compare_refs:
     snapshot_html=subprocess.check_output(['git','show',f'{snapshot_commit}:web/index.html'],cwd=ROOT).decode()
     snapshot_html=snapshot_html.replace('src="/app.mjs"','src="/preview-boot.mjs"').replace('沧州交通学院 · 个人工具','纯前端脱敏预览 · 虚构数据').replace('href="/diagnostics"','href="#"').replace('>连接检测<','>脱敏预览<')
     snapshot_html=re.sub(r'href="https://jw[^\"]+"','href="#"',snapshot_html)
+    snapshot_html=add_preview_appearance(snapshot_html)
     snapshot_html=re.sub(r'(src|href)="/',lambda match:match.group(1)+'="'+prefix+'/',snapshot_html)
     FILES[prefix+'/app']=snapshot_html.encode()
     for name in ['style.css','app.mjs','core.mjs','timetable.mjs','schedule-axis.mjs','classrooms.mjs','classrooms-data.mjs','exams.mjs','odometer.mjs','theme.js','icon.svg','manifest.webmanifest']:
         if name=='theme.js' and subprocess.run(['git','cat-file','-e',f'{snapshot_commit}:web/theme.js'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode:
             continue
         FILES[prefix+'/'+name]=subprocess.check_output(['git','show',f'{snapshot_commit}:web/{name}'],cwd=ROOT)
-    for name in ['account-book.mjs','preview-motion.mjs','preview-perf.mjs','preview-perf-noglow.css','preview-perf-noblur.css','preview-perf-nocontain.css','preview-perf-jsheader.css']:
+    for name in ['account-book.mjs','preview-motion.mjs','preview-perf.mjs','preview-perf-noglow.css','preview-perf-noblur.css','preview-perf-nocontain.css','preview-perf-jsheader.css','preview-appearance.js','preview-appearance.css']:
         FILES[prefix+'/'+name]=FILES['/'+name]
     FILES[prefix+'/preview-boot.mjs']=boot.replace("import('/","import('"+prefix+'/').encode()
 FILES['/']=f'''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>教室易视 · Hark 动效预览</title><link rel="stylesheet" href="/preview.css"><header><strong>教室易视 · 纯前端脱敏预览</strong><span>第8周 · 全部虚构 · 不连接学校</span><div><button id="wide" aria-pressed="true">电脑宽度</button><button id="phone" aria-pressed="false">手机宽度 · 鼠标试手势</button><button id="restart">重新开始第8周</button></div><div>考试样例：<button data-exams-scenario="normal">正常</button><button data-exams-scenario="today">今天</button><button data-exams-scenario="tomorrow">明天</button><button data-exams-scenario="pending">待公布</button><button data-exams-scenario="empty">无安排</button></div><div>课程条样例：<button data-lesson-scenario="next">下一节</button><button data-lesson-scenario="current">上课中</button><button data-lesson-scenario="done">今天已结束</button><button data-lesson-scenario="weekend">周末</button></div><p id="hint">考试页点刷新演示地点变动；切三个标签看光晕；电脑详情在右侧。课表可左右拖动，手机详情请选“手机宽度”。</p><small>对应 redesign {COMMIT}</small></header><section><iframe title="教室易视动效预览" src="/app"></iframe></section><details><summary>动效测量记录（供对稿）</summary><pre id="motion-evidence">[]</pre></details><script src="/preview-controls.js"></script></html>'''.encode()
 FILES['/preview.css']='''*{box-sizing:border-box}body{margin:0;background:#0e0b09;color:#edeae5;font:14px "Microsoft YaHei",system-ui,sans-serif}header{padding:14px 20px;border-bottom:1px solid #ffffff1a}strong{font-size:17px}span{margin-left:16px;color:#edeae5b3}header div{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}button{min-height:44px;border:1px solid #ffffff26;border-radius:999px;padding:8px 16px;background:#ffffff0a;color:inherit;cursor:pointer}button[aria-pressed=true]{background:#f4f1ec;color:#14110f}p{margin:10px 0;line-height:1.6;color:#edeae5b3}small{font-size:12px;color:#edeae5b3}section{display:flex;justify-content:center;padding:16px}iframe{border:1px solid #ffffff1a;width:100%;height:900px;border-radius:16px;background:#0e0b09}body.phone iframe{box-sizing:content-box;width:390px;height:844px;flex-shrink:0}'''.encode()
 FILES['/preview-controls.js']='''window.addEventListener('message',e=>{if(e.origin===location.origin&&e.data?.type==='hark-motion-evidence')document.querySelector('#motion-evidence').textContent=JSON.stringify(e.data.records);});const f=document.querySelector('iframe');const initialCase=new URLSearchParams(location.search).get('exams');if(initialCase)f.src='/app?exams='+encodeURIComponent(initialCase);const initialLesson=new URLSearchParams(location.search).get('lesson');if(initialLesson)f.src='/app?lesson='+encodeURIComponent(initialLesson);for(const button of document.querySelectorAll('[data-lesson-scenario]'))button.onclick=()=>{document.querySelector('#motion-evidence').textContent='[]';f.src='/app?lesson='+button.dataset.lessonScenario;};for(const button of document.querySelectorAll('[data-exams-scenario]'))button.onclick=()=>{document.querySelector('#motion-evidence').textContent='[]';f.src='/app?exams='+button.dataset.examsScenario;};for(const id of ['wide','phone'])document.getElementById(id).onclick=()=>{document.body.classList.toggle('phone',id==='phone');for(const key of ['wide','phone'])document.getElementById(key).setAttribute('aria-pressed',String(key===id));document.querySelector('#hint').textContent=id==='phone'?'鼠标按住课表左右拖翻周；点课程后，按住面板顶部把手上拖展开、下拖收起，再下拖关闭。':'考试页点刷新演示地点变动；切三个标签看光晕；电脑详情在右侧。课表可左右拖动，手机详情请选“手机宽度”。';};document.querySelector('#restart').onclick=()=>{f.src='/app';};'''.encode()
+FILES['/']=FILES['/'].decode().replace('<div>考试样例：','<div>外观候选（未定稿）：<button data-preview-theme="auto">自动</button><button data-preview-theme="dark">深色</button><button data-preview-glow="a">浅色 A · 柔桃</button><button data-preview-glow="b">浅色 B · 沙色</button><button data-preview-glass="clear">通透</button><button data-preview-glass="frosted">磨砂</button></div><div>考试样例：').encode()
+FILES['/preview-controls.js']+='''
+function changePreview(values){const url=new URL(f.src,location.href);for(const [key,value]of Object.entries(values))url.searchParams.set(key,value);f.src=url.pathname+url.search;document.querySelector('#motion-evidence').textContent='[]';}
+for(const b of document.querySelectorAll('[data-preview-theme]'))b.onclick=()=>changePreview({theme:b.dataset.previewTheme});
+for(const b of document.querySelectorAll('[data-preview-glow]'))b.onclick=()=>changePreview({theme:'light',glow:b.dataset.previewGlow});
+for(const b of document.querySelectorAll('[data-preview-glass]'))b.onclick=()=>changePreview({glass:b.dataset.previewGlass});
+for(const b of document.querySelectorAll('[data-exams-scenario]'))b.onclick=()=>changePreview({exams:b.dataset.examsScenario});
+for(const b of document.querySelectorAll('[data-lesson-scenario]'))b.onclick=()=>changePreview({lesson:b.dataset.lessonScenario});
+const appearanceQuery=new URLSearchParams(location.search);if(['theme','glow','glass'].some(k=>appearanceQuery.has(k))){const values={};for(const k of['theme','glow','glass','lesson','exams'])if(appearanceQuery.has(k))values[k]=appearanceQuery.get(k);changePreview(values);}
+'''.encode()
 for route,content in FILES.items():
     (OUT/('preview.html' if route=='/' else route.lstrip('/').replace('/','_'))).write_bytes(content)
 class Handler(BaseHTTPRequestHandler):

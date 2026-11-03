@@ -1,0 +1,7 @@
+/* T2 glow candidates, not a selected production palette. Existing glow geometry stays fixed. */
+:root[data-theme=light][data-light-glow=a]{
+ --glow-a:rgba(230,156,118,.42);--glow-b:rgba(220,188,146,.32);--glow-c:rgba(226,200,168,.24);
+}
+:root[data-theme=light][data-light-glow=b]{
+ --glow-a:rgba(205,174,132,.40);--glow-b:rgba(234,188,164,.28);--glow-c:rgba(212,197,175,.28);
+}
