@@ -13,20 +13,9 @@ const timetable=createTimetable({api,onAuthRequired:requireConnection,onReconnec
 const exams=createExams({api,onAuthRequired:requireConnection});
 const classrooms=createClassroomsView();
 const views=['classrooms','timetable','exams'];
-// Q2: a same-document SVG map keeps the existing self-only image CSP intact.
+// Q2: vivo Chrome accepts the syntax but did not render displacement in QA.
+// Keep the approved blur fallback; do not equate CSS.supports with visibility.
 const glassIndicator=document.querySelector?.('.x-ind');
-if(glassIndicator&&globalThis.CSS?.supports('backdrop-filter','url(#glass-refraction)')){
-  const map=$('glass-displacement-map');
-  const sizeGlassMap=()=>{
-    const {width,height}=glassIndicator.getBoundingClientRect();if(!width||!height)return;
-    map.setAttribute('width',width);map.setAttribute('height',height);map.setAttribute('viewBox',`0 0 ${width} ${height}`);
-    for(const [id,size] of [['glass-map-x',width],['glass-map-y',height]]){
-      const stops=$(id).querySelectorAll('stop');stops[1].setAttribute('offset',Math.min(.5,12/size));stops[2].setAttribute('offset',Math.max(.5,1-12/size));
-    }
-  };
-  sizeGlassMap();if(globalThis.ResizeObserver)new ResizeObserver(sizeGlassMap).observe(glassIndicator);
-  document.documentElement.classList.add('has-glass-refraction');
-}
 const desktopPreference=globalThis.matchMedia?.('(min-width:900px)');
 let desktopLayout=false,desktopView='';
 const scheduleAxis=createScheduleAxis();
