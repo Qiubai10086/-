@@ -4,6 +4,8 @@
  --glass-bg:rgba(32,28,25,.58);--glass-blur:blur(30px) saturate(160%);--glass-border:1px solid transparent;--glass-shadow:inset 0 1px 0 rgba(255,255,255,.10),inset 0 -1px 0 rgba(0,0,0,.30),0 8px 24px -8px rgba(0,0,0,.45);
  --glass-edge:linear-gradient(180deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,.06) 40%,rgba(255,255,255,.02) 100%);--glass-slider-bg:rgba(255,255,255,.13);--glass-sheet-bg:rgba(28,24,22,.92);
  --glass-highlight:rgba(255,255,255,.16);--glass-highlight-size:60px;--glass-highlight-in:120ms;--glass-highlight-out:200ms;
+ --glass-btn-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 -1px 0 rgba(0,0,0,.30),0 4px 12px -4px rgba(0,0,0,.45);
+ --solid-btn-shadow:inset 0 -1px 0 rgba(0,0,0,.18),0 4px 12px -4px rgba(0,0,0,.45);
  --t1:#EDEAE5;--t2:rgba(237,234,229,.70);--t3:rgba(237,234,229,.58);--hair:rgba(255,255,255,.08);
  --solid:#F4F1EC;--on-solid:#14110F;--danger:#E8A39A;--warn-bg:rgba(211,165,94,.16);--warn-fg:#E6C590;
  --ez:cubic-bezier(.32,.72,0,1);--font:"PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;
@@ -850,6 +852,19 @@ body:has(#tab-exams[aria-selected=true]) .x-bgl .a{--glow-x:30vw}
 .x-wk small{display:block}
 .tt-week-outgoing{position:absolute;inset:3px 4px;pointer-events:none}
 #week-progress{margin-top:6px}
+/* U3, 6597082600/6597090540: preserve hit areas and solid selected states. */
+:is(button.x-now,.x-ico,.tt-sheet-close,.tt-week-chip,.x-chip,.room-return-now,.tt-course-close span,:where(#exams-refresh,#classroom-tools .segments button)){position:relative;border-radius:var(--r-full);background:var(--glass-bg);border-color:transparent;box-shadow:var(--glass-btn-shadow)}
+:is(button.x-now,.x-ico,.tt-sheet-close,.tt-week-chip,.x-chip,.room-return-now,.tt-course-close span,:where(#exams-refresh,#classroom-tools .segments button))::after{content:'';position:absolute;inset:-1px;padding:1px;border-radius:inherit;pointer-events:none;background:var(--glass-edge);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+:is(.tt-week-chip,.x-chip)[aria-pressed=true]{box-shadow:var(--solid-btn-shadow)}
+:is(.tt-week-chip,.x-chip)[aria-pressed=true]::after{content:none}
+:is(button.x-now,.x-ico,.tt-sheet-close,.tt-week-chip,.x-chip,.room-return-now,:where(#exams-refresh,#classroom-tools .segments button)){transition:transform 160ms var(--ez),background-color 120ms var(--ez),color 120ms var(--ez)}
+button.primary,button.x-primary{box-shadow:var(--solid-btn-shadow)}
+.tt-course-close span{transition:background-color 120ms var(--ez),color 120ms var(--ez)}
+@media(min-width:900px){
+ #exams-tools .segments button{position:relative;box-shadow:var(--glass-btn-shadow);transition:transform 160ms var(--ez),background-color 120ms var(--ez),color 120ms var(--ez)}
+ #exams-tools .segments button:not([aria-pressed=true]){background:var(--glass-bg);border-color:transparent}
+ #exams-tools .segments button::after{content:'';position:absolute;inset:-1px;padding:1px;border-radius:inherit;pointer-events:none;background:var(--glass-edge);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+}
 @media(prefers-reduced-motion:reduce){.x-ind::after{display:none}}
 /* Q2 approved fallback after vivo QA: keep blur without displacement. */
 .x-ind{backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur)}
