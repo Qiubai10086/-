@@ -154,7 +154,9 @@ export function createClassroomsView(){
     }
     controls.querySelector('.mobile-all-rooms').textContent=`全部 ${rows.length} 间`;
     controls.querySelector('.mobile-all-rooms').disabled=!rows.length;
-    const input=$('date'),dates=controls.querySelector('.mobile-room-dates'),today=schoolClock(new Date()).date,range=`${today}|${input.max}|${state.date}`;
+    const input=$('date'),dates=controls.querySelector('.mobile-room-dates'),today=schoolClock(new Date()).date;
+    const extraDate=Date.parse(`${state.date}T00:00:00Z`)-Date.parse(`${today}T00:00:00Z`)>=7*86400000?state.date:'';
+    const range=`${today}|${input.max}|${extraDate}`;
     if(dates.dataset.range!==range){
       const first=Date.parse(`${today}T00:00:00Z`),last=Date.parse(`${input.max||today}T00:00:00Z`);
       const count=Math.max(1,Math.min(7,Math.round((last-first)/86400000)+1)),values=Array.from({length:count},(_,i)=>new Date(first+i*86400000).toISOString().slice(0,10));
