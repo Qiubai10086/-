@@ -116,7 +116,7 @@ try{
       }
       if(selected.has('slider')){
         await tab('timetable');const r=await rect('#tab-timetable');
-        row.sections.slider=await record(variant,'slider',async()=>{for(let i=0;i<2;i++){await drag(r.x+r.width/2,r.y+r.height/2,r.width/2,0);await drag(r.x+r.width/2,r.y+r.height/2,-r.width/2,0);}});
+        row.sections.slider=await record(variant,'slider',async()=>{for(let i=0;i<2;i++){await tab('timetable');await drag(r.x+r.width/2,r.y+r.height/2,r.width,0);await tab('timetable');await drag(r.x+r.width/2,r.y+r.height/2,-r.width,0);}});
       }
     }
     row.screenWakeLock.releasedAtEnd=await c.evaluate(()=>__perfScreenLock.released||document.visibilityState!=='visible');

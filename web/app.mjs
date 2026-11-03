@@ -511,7 +511,7 @@ if(sliderTabs&&glassIndicator){
   },{passive:false});
   sliderTabs.addEventListener('pointerup',event=>finish(event,false));
   sliderTabs.addEventListener('pointercancel',event=>finish(event,true));
-  sliderTabs.addEventListener('lostpointercapture',event=>finish(event,true));
+  sliderTabs.addEventListener('lostpointercapture',event=>{if(event.target===sliderTabs)finish(event,true);});
   sliderTabs.addEventListener('click',event=>{if(blockClick){blockClick=false;event.preventDefault();event.stopImmediatePropagation();}},true);
   sliderTabs.addEventListener('keydown',()=>{blockClick=false;if(gesture)finish({pointerId:gesture.id,timeStamp:performance.now()},true);stopSnap();glassIndicator.style.removeProperty('transform');glassIndicator.style.removeProperty('transition');});
 }
