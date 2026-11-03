@@ -1006,3 +1006,10 @@ button.primary,button.x-primary{box-shadow:var(--solid-btn-shadow)}
 /* T3 keeps the existing blur whitelist and opaque mobile sheets. Q2 is already absent. */
 :root[data-glass=frosted]{--glass-bg:var(--glass-frosted-bg)}
 :root[data-glass=frosted] .x-ind::after{display:none}
+/* T4: whole-screen opacity only, with the prescribed timing. */
+::view-transition-group(root){animation:none}
+::view-transition-old(root){animation:appearance-out 280ms var(--ez) both}
+::view-transition-new(root){animation:appearance-in 280ms var(--ez) both;mix-blend-mode:normal}
+@keyframes appearance-out{from{opacity:1}to{opacity:0}}
+@keyframes appearance-in{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}}
