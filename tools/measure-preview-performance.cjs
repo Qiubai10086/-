@@ -116,7 +116,9 @@ try{
       }
       if(selected.has('slider')){
         await tab('timetable');const r=await rect('#tab-timetable');
-        row.sections.slider=await record(variant,'slider',async()=>{for(let i=0;i<2;i++){await tab('timetable');await drag(r.x+r.width/2,r.y+r.height/2,r.width,0);await tab('timetable');await drag(r.x+r.width/2,r.y+r.height/2,-r.width,0);}});
+        // The P baseline has no drag-to-switch. Both receive the same target
+        // tap after each sweep, so every version actually changes content.
+        row.sections.slider=await record(variant,'slider',async()=>{for(let i=0;i<2;i++){await tab('timetable');await drag(r.x+r.width/2,r.y+r.height/2,r.width,0);await tab('exams');await tab('timetable');await drag(r.x+r.width/2,r.y+r.height/2,-r.width,0);await tab('classrooms');}});
       }
     }
     row.screenWakeLock.releasedAtEnd=await c.evaluate(()=>__perfScreenLock.released||document.visibilityState!=='visible');

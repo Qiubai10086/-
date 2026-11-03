@@ -854,7 +854,6 @@ body:has(#tab-exams[aria-selected=true]) .x-bgl .a{--glow-x:30vw}
 :is(.table-wrap,.exam-card){position:relative}
 :is(.x-glass,.x-ind,.course-dialog,.table-wrap,.exam-card,.tt-panel-sheet,.tt-exam-flip,#desktop-timetable-tools>#timetable-tools,body.desktop-timetable #classroom-tools,.tt-week-glass)::before{content:'';position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;background:var(--glass-edge);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
 @media(max-width:899px){
- .exam-filter-card .segments::before{content:'';position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;background:var(--glass-edge);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
  .exam-filter-card .segments::after{background:var(--glass-slider-bg);box-shadow:var(--glass-shadow)}
  #timetable-results{position:relative;z-index:2}
  .tt-pager-track,.tt-heading-track{transform:translateX(var(--tt-x));opacity:var(--tt-alpha)}
