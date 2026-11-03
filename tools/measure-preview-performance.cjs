@@ -8,7 +8,7 @@ const variants=(option('cases')||'d008e2a,c4b02a4,7e347fb,7878f07,noglow,noblur,
 const allowed=new Set(['d008e2a','c4b02a4','7e347fb','7878f07','noglow','noblur','nocontain','noodo','control','jsheader','nohighlight']);
 if(variants.some(v=>!allowed.has(v)&&!/^[a-f0-9]{7}$/.test(v)))throw Error('Unknown comparison case');
 const selected=new Set((option('sections')||'week,sheet,classrooms,exams,animation,scroll').split(','));
-if([...selected].some(name=>!['week','sheet','classrooms','exams','animation','scroll','f8'].includes(name)))throw Error('Unknown measurement section');
+if([...selected].some(name=>!['week','sheet','classrooms','exams','animation','scroll','f8','slider'].includes(name)))throw Error('Unknown measurement section');
 if(require.main===module)fs.mkdirSync(out,{recursive:true});
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const categories='devtools.timeline,disabled-by-default-devtools.timeline,disabled-by-default-devtools.timeline.frame,blink.user_timing,cc,benchmark,viz,gpu';
@@ -36,7 +36,8 @@ function analyze(events){
   const ordered=[...frames.values()].sort((a,b)=>a.ts-b.ts),expected=ordered.filter(f=>f.state!=='STATE_NO_UPDATE_DESIRED');
   if(!expected.length)throw Error('No expected frames; cannot invent a presentation percentage');
   const presented=expected.filter(f=>f.state.startsWith('STATE_PRESENTED_')).length,partial=expected.filter(f=>f.state==='STATE_PRESENTED_PARTIAL').length;
-  let worst=0,run=0;for(const frame of ordered){run=frame.state==='STATE_DROPPED'?run+1:0;worst=Math.max(worst,run);}
+  let worst=0,run=0;const droppedRuns=[];for(const frame of ordered){if(frame.state==='STATE_DROPPED'){run++;worst=Math.max(worst,run);}else if(run){droppedRuns.push(run);run=0;}}if(run)droppedRuns.push(run);
+  const sortedRuns=[...droppedRuns].sort((a,b)=>a-b),p95=sortedRuns.length?sortedRuns[Math.ceil(sortedRuns.length*.95)-1]:0;
   const threadNames=new Map(events.filter(e=>e.name==='thread_name').map(e=>[[e.pid,e.tid].join(':'),e.args.name]));
   const gpuPids=new Set(events.filter(e=>e.name==='process_name'&&/GPU Process/.test(e.args.name)).map(e=>e.pid));
   const timed=events.filter(e=>e.ph==='X'&&e.dur>=0&&inside(e));
@@ -47,7 +48,8 @@ function analyze(events){
   const beginTimes=events.filter(e=>e.pid===pid&&inside(e)&&e.args?.chrome_graphics_pipeline?.step==='STEP_RECEIVE_BEGIN_FRAME').map(e=>e.ts).sort((a,b)=>a-b);
   const intervals=beginTimes.slice(1).map((ts,i)=>(ts-beginTimes[i])/1000).filter(n=>n>0).sort((a,b)=>a-b);
   const result={durationMs:(end.ts-start.ts)/1000,expectedFrames:expected.length,presentedFrames:presented,partialFrames:partial,presentedPercent:presented/expected.length*100,worstConsecutiveDropped:worst,gpuLongest:task(longest(gpu)),rasterLongest:task(longest(raster)),rasterTaskCount:raster.length,rawDroppedFrameEvents:events.filter(e=>e.pid===pid&&e.name==='DroppedFrame'&&inside(e)).length,noUpdateFrames:ordered.length-expected.length,droppedAffectingSmoothness:expected.filter(f=>f.state==='STATE_DROPPED'&&f.affectsSmoothness).length,droppedNotAffectingSmoothness:expected.filter(f=>f.state==='STATE_DROPPED'&&!f.affectsSmoothness).length,browserBeginFrameMedianIntervalMs:intervals.length?intervals[Math.floor(intervals.length/2)]:null};
-  return {result,evidence:{frames:ordered,gpuTasks:gpu.map(task),rasterTasks:raster.map(task)}};
+  result.p95ConsecutiveDropped=p95;result.droppedRunCount=droppedRuns.length;
+  return {result,evidence:{frames:ordered,droppedRuns,gpuTasks:gpu.map(task),rasterTasks:raster.map(task)}};
 }
 
 async function main(){const c=await connect(),report={browser:c.version,systemDisplay:display(),setting:option('setting')||'not-specified',categories,cases:[]};
@@ -111,6 +113,10 @@ try{
         });
         row.f8Final=await c.evaluate(()=>{const v=document.querySelector('.mobile-room-pages');return {page:Math.round(v.scrollLeft/v.clientWidth)+1,highlightFrames:document.querySelectorAll('.mobile-room-target-frame').length,targetLabels:document.querySelectorAll('.is-room-target').length};});
         if(row.f8Final.page!==4||row.f8Final.highlightFrames||row.f8Final.targetLabels)throw Error('F8 jump or highlight cleanup failed');
+      }
+      if(selected.has('slider')){
+        await tab('timetable');const r=await rect('#tab-timetable');
+        row.sections.slider=await record(variant,'slider',async()=>{for(let i=0;i<2;i++){await drag(r.x+r.width/2,r.y+r.height/2,r.width/2,0);await drag(r.x+r.width/2,r.y+r.height/2,-r.width/2,0);}});
       }
     }
     row.screenWakeLock.releasedAtEnd=await c.evaluate(()=>__perfScreenLock.released||document.visibilityState!=='visible');
