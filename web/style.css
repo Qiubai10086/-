@@ -847,6 +847,11 @@ body:has(#tab-exams[aria-selected=true]) .x-bgl .a{--glow-x:30vw}
 .x-ind.is-slider-held::after{opacity:1;transition-duration:var(--glass-highlight-in)}
 .x-tab{transition:color 120ms var(--ez)}
 .x-tab.is-slider-target{color:var(--t1)}
+.x-wk{position:relative;overflow:visible}
+.x-wk b,.x-wk small{white-space:nowrap;overflow:visible}
+.x-wk small{display:block}
+.tt-week-outgoing{position:absolute;inset:3px 4px;pointer-events:none}
+#week-progress{margin-top:6px}
 @media(prefers-reduced-motion:reduce){.x-ind::after{display:none}}
 /* Q2 approved fallback after vivo QA: keep blur without displacement. */
 .x-ind{backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur)}

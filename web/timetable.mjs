@@ -203,7 +203,7 @@ export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired})
   const reduced=()=>motionPreference?.matches;
   motionPreference?.addEventListener('change',event=>{if(event.matches&&['running','paused'].includes(progressAnimation?.playState))progressAnimation.finish();});
   const panels=createTimetablePanels({weekDates,termWeeks,shortLocation,coursePalette,onWeekSelect:next=>changeWeek(next)});
-  const pager=createWeekPager({viewport:$('timetable-results'),renderPage:next=>timetableParts(data,config,next).grid,onCommit:next=>{week=next;render({pagerCommitted:!desktopPreference.matches});}});
+  const pager=createWeekPager({viewport:$('timetable-results'),renderPage:next=>timetableParts(data,config,next).grid,onTarget:next=>{if(config){updateProgress(next,termWeeks(config));updateWeekHeading(next);}},onCommit:next=>{week=next;render({pagerCommitted:!desktopPreference.matches});}});
   function updateProgress(value,max){
     const progress=$('week-progress'),fill=$('week-progress-fill'),fraction=max?value/max:0;
     progress.setAttribute('aria-valuenow',String(value));progress.setAttribute('aria-valuemax',String(max||1));
@@ -212,12 +212,28 @@ export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired})
     if(fill.animate){
       const width=fill.parentElement.clientWidth,start=width?fill.getBoundingClientRect().width/width:progressValue;
       progressAnimation?.cancel();
-      progressAnimation=fill.animate([{transform:`scaleX(${start})`},{transform:`scaleX(${fraction})`}],{duration:reduced()?0:360,easing:'cubic-bezier(.32,.72,0,1)',fill:'forwards'});
+      progressAnimation=fill.animate([{transform:`scaleX(${start})`},{transform:`scaleX(${fraction})`}],{duration:reduced()?0:320,easing:globalThis.getComputedStyle?.(fill).getPropertyValue?.('--ez')?.trim()||easing,fill:'forwards'});
     }
     progressValue=fraction;
   }
   const stamp=value=>new Date(value).toLocaleString('zh-CN',{hour12:false});
   const shortStamp=value=>new Intl.DateTimeFormat('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(value));
+  let headingAnimations=[],headingCopy;
+  function updateWeekHeading(value){
+    const label=$('week-label'),range=$('week-range'),picker=$('week-picker');
+    const title=config?`第 ${value} 周 ▾`:'教学周',dates=config?`${md(weekDates(config,value)[0])}–${md(weekDates(config,value)[6])}`:'';
+    if(label.textContent===title&&range.textContent===dates)return;
+    for(const animation of headingAnimations)animation.cancel();headingAnimations=[];headingCopy?.remove();headingCopy=null;
+    if(config&&label.textContent&&range.textContent&&!reduced()&&label.animate){
+      headingCopy=document.createElement('span');headingCopy.className='tt-week-outgoing';headingCopy.setAttribute('aria-hidden','true');
+      headingCopy.innerHTML=`<b>${esc(label.textContent)}</b><small>${esc(range.textContent)}</small>`;picker.append(headingCopy);
+      const copy=headingCopy,old=copy.animate([{opacity:1},{opacity:0}],{duration:120,fill:'both'});headingAnimations.push(old);
+      old.finished.then(()=>{copy.remove();old.cancel();if(headingCopy===copy)headingCopy=null;},()=>{});
+      for(const node of [label,range]){const animation=node.animate([{opacity:0},{opacity:1}],{duration:120,fill:'both'});headingAnimations.push(animation);animation.finished.then(()=>animation.cancel(),()=>{});}
+    }
+    label.textContent=title;range.textContent=dates;
+    picker.setAttribute('aria-label',config?`第 ${value} 周，${md(weekDates(config,value)[0])}至${md(weekDates(config,value)[6])}，选择教学周`:'选择教学周');
+  }
   function controls(){
     $('timetable-refresh').disabled=busy||!config?.connected;
     $('timetable-refresh').innerHTML='<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg>';
@@ -230,9 +246,7 @@ export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired})
     $('week-next').disabled=!config||week>=termWeeks(config);
     $('week-current').disabled=!config;
     $('week').value=String(week);
-    $('week-label').textContent=config?`第 ${week} 周 ▾`:'教学周';
-    $('week-range').textContent=config?`${md(weekDates(config,week)[0])}–${md(weekDates(config,week)[6])}`:'';
-    $('week-picker').setAttribute('aria-label',config?`第 ${week} 周，${md(weekDates(config,week)[0])}至${md(weekDates(config,week)[6])}，选择教学周`:'选择教学周');
+    updateWeekHeading(week);
     updateProgress(config?week:0,config?termWeeks(config):1);
   }
   function render({pagerCommitted=false}={}){
@@ -322,11 +336,12 @@ export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired})
 const easing='cubic-bezier(.32,.72,0,1)';
 
 // Owns only the three rendered week pages, never the school request or account state.
-export function createWeekPager({viewport,renderPage,onCommit}){
+export function createWeekPager({viewport,renderPage,onCommit,onTarget}){
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const phone=matchMedia('(max-width:899px)');
   let week=1,renderedWeek=1,maxWeek=1,track=null,drag=null,paint=null,motion=null,revision=0,suppressClick=false,paintFrame=null,pendingPaint;
   let idleNeighbors=null,pendingNeighbors=[],headingTrack=null;
+  let announcedWeek=1;
 
   function splitHeading(page){
     const value=page.dataset.pagerWeek,heading=viewport.ownerDocument.createElement('div');
@@ -419,7 +434,7 @@ export function createWeekPager({viewport,renderPage,onCommit}){
     viewport.removeAttribute('data-pager-moving');
     if(restore&&renderedWeek!==week)rebuild();
   }
-  function cancel(){stop();}
+  function cancel(){stop();if(announcedWeek!==week){announcedWeek=week;onTarget?.(week);}}
   function clear(){
     cancelNeighbors();pendingNeighbors=[];
     stop();track=null;viewport.innerHTML='';viewport.classList.remove('tt-pager');
@@ -428,6 +443,7 @@ export function createWeekPager({viewport,renderPage,onCommit}){
     stop();
     maxWeek=Math.max(1,Math.trunc(value.maxWeek));
     week=Math.min(maxWeek,Math.max(1,Math.trunc(value.week)));
+    announcedWeek=week;
     viewport.classList.add('tt-pager');
     rebuild();
   }
@@ -462,6 +478,7 @@ export function createWeekPager({viewport,renderPage,onCommit}){
     const target=Math.min(maxWeek,Math.max(1,Math.trunc(next))),distance=target-renderedWeek;
     const previewed=Math.abs(distance)>1||wasFading||(!distance&&!offset&&from.opacity<1);
     if(!distance&&!offset&&!previewed&&target===week)return Promise.resolve(false);
+    if(target!==announcedWeek){announcedWeek=target;onTarget?.(target);}
     if(reduced.matches){
       const changed=target!==week;week=target;rebuild();
       if(changed)onCommit(week);
@@ -473,7 +490,7 @@ export function createWeekPager({viewport,renderPage,onCommit}){
       frame(`calc(-100% + ${offset}px)`,from.opacity),
       frame(`${distance>0?-200:distance<0?0:-100}%`,1),
     ];
-    const animation=animate(frames,{duration:previewed?140:360,easing,fill:'forwards'});
+    const animation=animate(frames,{duration:previewed?140:320,easing:globalThis.getComputedStyle?.(viewport).getPropertyValue?.('--ez')?.trim()||easing,fill:'forwards'});
     viewport.setAttribute('data-pager-moving','true');
     return new Promise(resolve=>{
       const current={animation,target,previewed,resolve,revision};motion=current;

@@ -14,7 +14,7 @@ globalThis.cancelIdleCallback=id=>idleQueue.delete(id);
 function flushIdle(){const callbacks=[...idleQueue.values()];idleQueue.clear();for(const {callback} of callbacks)callback();}
 
 function harness({week=5,maxWeek=20,reducedMotion=false,mobile=false,resetOnCommit=false,renderPage=value=>`<p>Week ${value}</p>`}={}){
-  const animations=[],commits=[],rendered=[];
+  const animations=[],commits=[],rendered=[],targets=[];
   const media={matches:reducedMotion,handlers:new Map(),addEventListener(name,cb){this.handlers.set(name,cb);},removeEventListener(name){this.handlers.delete(name);}};
   class Animation{
     constructor(frames,options){this.frames=frames;this.options=options;this.effect={setKeyframes:value=>this.frames=value};animations.push(this);}
@@ -39,7 +39,7 @@ function harness({week=5,maxWeek=20,reducedMotion=false,mobile=false,resetOnComm
     addEventListener(name,cb){handlers.set(name,cb);},removeEventListener(name){handlers.delete(name);},
   };
   const previous=globalThis.matchMedia;globalThis.matchMedia=query=>query.includes('max-width')?{matches:mobile,addEventListener(){},removeEventListener(){}}:media;
-  const pager=createWeekPager({viewport,renderPage:value=>{rendered.push(value);return renderPage(value);},onCommit:value=>{commits.push(value);if(resetOnCommit)pager.set({week:value,maxWeek});}});
+  const pager=createWeekPager({viewport,renderPage:value=>{rendered.push(value);return renderPage(value);},onTarget:value=>targets.push(value),onCommit:value=>{commits.push(value);if(resetOnCommit)pager.set({week:value,maxWeek});}});
   globalThis.matchMedia=previous;
   pager.set({week,maxWeek});
   function event(name,props={},flush=true){
@@ -48,15 +48,23 @@ function harness({week=5,maxWeek=20,reducedMotion=false,mobile=false,resetOnComm
     handlers.get(name)?.(value);if(flush)flushFrames();return value;
   }
   const moving=()=>animations.findLast(a=>!a.paused&&!a.cancelled);
-  return {pager,viewport,media,animations,commits,rendered,event,moving,handlers,flushFrames};
+  return {pager,viewport,media,animations,commits,rendered,targets,event,moving,handlers,flushFrames};
 }
+
+test('U1 publishes the target before settle finishes and does not publish a cancelled drag',async()=>{
+  const h=harness();const pending=h.pager.goTo(6);
+  assert.deepEqual(h.targets,[6]);assert.deepEqual(h.commits,[]);
+  h.moving().finish();await pending;assert.deepEqual(h.commits,[6]);
+  h.event('pointerdown');h.event('pointermove',{clientX:170,timeStamp:200});h.event('pointerup',{clientX:170,timeStamp:500});
+  assert.deepEqual(h.targets,[6]);h.moving().finish();await Promise.resolve();assert.deepEqual(h.commits,[6]);
+});
 
 test('phone headings and courses share one parent animation for dragging, settling and bounce',async()=>{
   const h=harness({mobile:true});
   h.event('pointerdown');h.event('pointermove',{clientX:40,timeStamp:100});
   assert.deepEqual(h.animations[0].frames[0],{'--tt-x':'calc(-100% + -160px)','--tt-alpha':1});
   h.event('pointerup',{clientX:40,timeStamp:120});
-  assert.equal(h.moving().options.duration,360);
+  assert.equal(h.moving().options.duration,320);
   assert.equal(h.moving().frames[1]['--tt-x'],'-200%');
   h.moving().finish();await Promise.resolve();
   assert.deepEqual(h.viewport.glass.children[0].children.map(node=>Number(node.dataset.headingWeek)),[5,6,7]);
@@ -140,14 +148,14 @@ test('implicit touch capture moving from a course child to the pager does not ca
   assert.ok(h.moving());h.moving().finish();await Promise.resolve();assert.deepEqual(h.commits,[6]);
 });
 
-test('a deliberate horizontal drag settles for 360ms before committing and swallows its course click',async()=>{
+test('a deliberate horizontal drag settles for 320ms before committing and swallows its course click',async()=>{
   const h=harness();h.event('pointerdown');
   const drag=h.event('pointermove',{clientX:50,clientY:205,timeStamp:500});
   assert.equal(drag.prevented,true);
   assert.match(h.animations[0].frames[0].transform,/-150px/);
   h.event('pointerup',{clientX:50,clientY:205,timeStamp:520});
   assert.deepEqual(h.commits,[]);
-  assert.equal(h.moving().options.duration,360);
+  assert.equal(h.moving().options.duration,320);
   assert.equal(h.moving().options.easing,'cubic-bezier(.32,.72,0,1)');
   const click=h.event('click');assert.equal(click.prevented,true);assert.equal(click.stopped,true);
   h.moving().finish();await Promise.resolve();
@@ -222,7 +230,7 @@ test('an interrupted neighbor settle retargets from its visible offset without a
   const latest=h.pager.goTo(4);
   assert.equal(await first,false);
   assert.match(h.moving().frames[0].transform,/-140px/);
-  assert.equal(h.moving().options.duration,360);
+  assert.equal(h.moving().options.duration,320);
   oldAnimation.finish();await Promise.resolve();assert.deepEqual(h.commits,[]);
   h.moving().finish();assert.equal(await latest,true);assert.deepEqual(h.commits,[4]);
 });
@@ -291,7 +299,7 @@ test('dragging a partially visible multiweek target uses that rendered week as t
     h.event('pointermove',{pointerType:'mouse',clientX:100,timeStamp:100});
     h.event('pointerup',{pointerType:'mouse',clientX:100,timeStamp:120});
     assert.equal(h.moving().frames[0].opacity,.42);
-    assert.equal(h.moving().options.duration,360);
+    assert.equal(h.moving().options.duration,320);
     h.moving().finish();await Promise.resolve();assert.deepEqual(h.commits,[13]);
   }finally{if(previousStyle===undefined)delete globalThis.getComputedStyle;else globalThis.getComputedStyle=previousStyle;}
 });
