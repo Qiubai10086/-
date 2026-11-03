@@ -602,7 +602,7 @@ export function mobileDetailSnap(level,dy,velocity,startHeight,viewport){
 
 export function createTimetablePanels({weekDates,termWeeks,shortLocation,coursePalette,onWeekSelect,focusFallback}){
   let host,scrim,sheet,trigger,kind='',expanded=false,desktopCourse=false,closing=false,generation=0,drag=null,dragAnimation,scrimDragAnimation,suppressClickUntil=0;
-  let contentAnimations=[],examSurface=null,examOrigin=null,detent=0,roomListSelect=null,datePickerSelect=null,roomQuery=null,sheetFrame=null,pendingSheetFrame=null;
+  let contentAnimations=[],examSelection=null,examSelectionAnimation=null,detent=0,roomListSelect=null,datePickerSelect=null,roomQuery=null,sheetFrame=null,pendingSheetFrame=null;
   const polishDesktop=globalThis.matchMedia('(min-width:900px)');
   const animations=new Set();
   const motion=globalThis.matchMedia('(prefers-reduced-motion: reduce)');
@@ -617,35 +617,19 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
     return animation;
   }
   function cancelAnimations(){for(const animation of animations)animation.cancel();animations.clear();}
-  function clearExamSurface(){examSurface?.remove();examSurface=null;if(sheet)sheet.style.visibility='';}
-  function examDestination(){
-    const rect=sheet.getBoundingClientRect();
-    return {left:rect.left,top:rect.top,width:rect.width,height:rect.height,radius:getComputedStyle(sheet).borderRadius};
+  function clearExamSelection({immediate=false}={}){
+    const ring=examSelection;if(!ring)return;examSelection=null;
+    const opacity=getComputedStyle(ring).opacity;examSelectionAnimation?.cancel();examSelectionAnimation=null;
+    if(immediate||reduced()){ring.remove();return;}
+    const animation=ring.animate([{opacity},{opacity:0}],{duration:200,easing:EASE});
+    animation.finished.then(()=>ring.remove(),()=>ring.remove());
   }
-  function originFrame(origin,target){
-    const frame={transform:`translate(${origin.left-target.left}px,${origin.top-target.top}px) scale(${origin.width/target.width},${origin.height/target.height})`};
-    if(desktopCourse)frame.borderRadius=origin.radius||examOrigin.radius;
-    return frame;
-  }
-  function makeExamSurface(target){
-    const surface=examOrigin.element.cloneNode(false);surface.removeAttribute('id');surface.removeAttribute('data-exam-detail');
-    surface.classList.remove('has-edge-light');
-    surface.classList.add('tt-exam-flip');surface.setAttribute('aria-hidden','true');surface.tabIndex=-1;surface.inert=true;
-    Object.assign(surface.style,{position:'fixed',left:`${target.left}px`,top:`${target.top}px`,right:'auto',bottom:'auto',width:`${target.width}px`,height:`${target.height}px`,minHeight:'0',maxWidth:'none',margin:'0',transformOrigin:'top left',borderRadius:target.radius});
-    if(desktopCourse)document.body.append(surface);else host.append(surface);examSurface=surface;return surface;
-  }
-  function fadeExamContent(){
-    contentAnimations=[...sheet.children].map(element=>{
-      const fade=animate(element,[{opacity:0},{opacity:1}],140);fade.finished.then(()=>fade.cancel(),()=>{});return fade;
-    });
-  }
-  function openExamSurface(id,fromFrame,prepared){
-    const target=prepared?.target||examDestination();sheet.style.visibility='hidden';
-    const surface=prepared?.surface||makeExamSurface(target);
-    const destination={transform:'translate(0) scale(1)'};if(desktopCourse)destination.borderRadius=target.radius;
-    const entry=animate(surface,[fromFrame||originFrame(examOrigin.rect,target),destination],320);
-    if(!desktopCourse){const shade=animate(scrim,[{opacity:0},{opacity:1}],320);shade.finished.then(()=>shade.cancel(),()=>{});}
-    entry.finished.then(()=>{if(id!==generation)return;clearExamSurface();entry.cancel();fadeExamContent();sheet.querySelector('[data-close-panel]')?.focus({preventScroll:true});},()=>{});
+  function selectExamOrigin(element){
+    if(!element)return;clearExamSelection();
+    const ring=document.createElement('i');ring.className='exam-selection-outline';ring.setAttribute('aria-hidden','true');element.append(ring);examSelection=ring;
+    if(reduced())return;
+    examSelectionAnimation=ring.animate([{opacity:0},{opacity:1}],{duration:120,easing:EASE,fill:'both'});
+    const animation=examSelectionAnimation;animation.finished.then(()=>{animation.cancel();if(examSelectionAnimation===animation)examSelectionAnimation=null;},()=>{});
   }
   const timeLines=(original,first,second)=>`<span class="tt-time-original">${esc(original)}</span><span class="tt-time-lines"><span>${esc(first)}</span><span>${esc(second)}</span></span>`;
   function dateWeekday(date){
@@ -701,21 +685,18 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
       if(Math.abs(event.deltaY)>4){event.preventDefault();setDetent(Math.max(0,Math.min(2,detent+(event.deltaY>0?1:-1))));}
     },{passive:false});
   }
-  function begin(type,html,newTrigger,{exam=false}={}){
-    const nextOrigin=exam&&newTrigger?{element:newTrigger,rect:{...Object.fromEntries(['left','top','width','height'].map(key=>[key,newTrigger.getBoundingClientRect()[key]])),radius:getComputedStyle(newTrigger).borderRadius}}:null;
+  function begin(type,html,newTrigger){
+    clearExamSelection();
     if(type==='course'&&desktop.matches&&desktopCourse&&host?.open&&kind==='course'){
       const from=getComputedStyle(sheet),transform=from.transform,opacity=from.opacity;
-      const wasClosing=closing,currentSurface=examSurface?getComputedStyle(examSurface):null;
-      const interruptedSurface=currentSurface?{transform:currentSurface.transform,borderRadius:currentSurface.borderRadius}:null;
+      const wasClosing=closing;
       generation++;closing=false;trigger=newTrigger;
-      if(wasClosing||examSurface)cancelAnimations();
-      clearExamSurface();examOrigin=nextOrigin;
+      if(wasClosing)cancelAnimations();
       for(const animation of contentAnimations)animation.cancel();
       const template=document.createElement('template');template.innerHTML=html;
       const next=template.content.firstElementChild;
       sheet.className=next.className;sheet.classList.add('is-expanded');sheet.innerHTML=next.innerHTML;
       sheet.querySelector('.tt-course-body').tabIndex=0;
-      if(examOrigin&&interruptedSurface&&!reduced()){openExamSurface(generation,interruptedSurface);return;}
       contentAnimations=[...sheet.children].map(element=>{
         const fade=animate(element,[{opacity:0},{opacity:1}],140);
         fade.finished.then(()=>fade.cancel(),()=>{});return fade;
@@ -727,7 +708,7 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
       return;
     }
     closeAll({immediate:true});ensureHost();
-    generation++;closing=false;kind=type;trigger=newTrigger;desktopCourse=type==='course'&&desktop.matches;expanded=desktopCourse;examOrigin=nextOrigin;detent=0;roomListSelect=null;datePickerSelect=null;
+    generation++;closing=false;kind=type;trigger=newTrigger;desktopCourse=type==='course'&&desktop.matches;expanded=desktopCourse;detent=0;roomListSelect=null;datePickerSelect=null;
     host.classList.toggle('is-course-panel',type==='course');
     host.classList.toggle('is-desktop-panel',desktopCourse);host.setAttribute('aria-modal',String(!desktopCourse));
     host.setAttribute('aria-labelledby',type==='course'?'tt-course-title':'tt-week-title');
@@ -745,18 +726,6 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
       host.show();sheet.classList.add('is-expanded');
       sheet.querySelector('.tt-course-body').tabIndex=0;
     }else{host.showModal();document.documentElement.classList.add('tt-modal-open');}
-    if(examOrigin&&!reduced()){
-      if(desktopCourse){openExamSurface(generation);return;}
-      const intent=generation;sheet.style.visibility='hidden';
-      requestAnimationFrame(()=>{
-        if(intent!==generation||!host.open)return;
-        const target=examDestination(),surface=makeExamSurface(target);surface.style.visibility='hidden';
-        requestAnimationFrame(()=>{
-          if(intent!==generation||!host.open)return;
-          surface.style.visibility='';openExamSurface(intent,undefined,{target,surface});
-        });
-      });return;
-    }
     const duration=type==='week'?360:320;
     const settled=type==='course'&&!desktopCourse?'translateY(58dvh)':'translate(0)';
     const entry=animate(sheet,[{transform:desktopCourse?'translateX(calc(100% + 24px))':'translateY(calc(100% + 16px))',opacity:0},{transform:settled,opacity:1}],duration);
@@ -767,13 +736,10 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
     const id=++generation;
     const from=sheet?getComputedStyle(sheet):null,fromTransform=from?.transform||'none',fromOpacity=from?.opacity||1;
     let exit,shade;
-    const currentSurface=examSurface?getComputedStyle(examSurface):null;
-    const surfaceFrame=currentSurface?{transform:currentSurface.transform,borderRadius:currentSurface.borderRadius}:null;
     stopDrag();cancelAnimations();
-    if(!host?.open){clearExamSurface();return Promise.resolve(false);}
-    const restoreFocus=!desktopCourse||host.contains(document.activeElement)||Boolean(examSurface);
-    const flipTarget=examOrigin?examDestination():null;
-    clearExamSurface();
+    clearExamSelection({immediate});
+    if(!host?.open)return Promise.resolve(false);
+    const restoreFocus=!desktopCourse||host.contains(document.activeElement);
     closing=true;
     const finish=()=>{
       if(id!==generation)return false;
@@ -781,20 +747,12 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
       if(roomQuery){roomQuery.home.append(roomQuery.element);roomQuery=null;}
       host.close();host.innerHTML='';kind='';sheet=null;scrim=null;
       document.documentElement.classList.remove('tt-modal-open');
-      desktopCourse=false;closing=false;contentAnimations=[];examOrigin=null;roomListSelect=null;datePickerSelect=null;detent=0;
+      desktopCourse=false;closing=false;contentAnimations=[];roomListSelect=null;datePickerSelect=null;detent=0;
       const focus=trigger?.isConnected?trigger:fallbackFocus();trigger=null;
       if(restoreFocus)focus?.focus({preventScroll:true});
       return true;
     };
     if(immediate||reduced())return Promise.resolve(finish());
-    if(flipTarget){
-      const origin=examOrigin.element.isConnected?{...examOrigin.element.getBoundingClientRect().toJSON(),radius:getComputedStyle(examOrigin.element).borderRadius}:examOrigin.rect;
-      const surface=makeExamSurface(flipTarget);sheet.style.visibility='hidden';
-      const initial=surfaceFrame||{transform:'translate(0) scale(1)'};if(desktopCourse)initial.borderRadius=flipTarget.radius;else delete initial.borderRadius;
-      exit=animate(surface,[initial,originFrame(origin,flipTarget)],320);
-      if(!desktopCourse)shade=animate(scrim,[{opacity:1},{opacity:0}],320);
-      return Promise.all([exit.finished,...(shade?[shade.finished]:[])]).then(()=>{if(id!==generation)return false;clearExamSurface();return finish();},()=>false);
-    }
     const duration=kind==='week'?360:320;
     exit=animate(sheet,[{transform:fromTransform,opacity:fromOpacity},{transform:desktopCourse?'translateX(calc(100% + 24px))':'translateY(calc(100% + 16px))',opacity:0}],duration);
     shade=animate(scrim,[{opacity:1},{opacity:0}],duration);
@@ -831,7 +789,8 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
   }
   function openExam({exam,date,weekday,week,label,changed,clock,trigger:newTrigger}){
     const fields=[['时间',exam.time||'待公布'],['地点',exam.location||'待公布'],['类型',exam.kind||'考试安排'],...(exam.seat?[['座位',exam.seat]]:[]),['状态',label],...(date?[['日期',`${date} ${weekday}${Number.isInteger(week)&&week>0?` · 第${week}周`:''}`]]:[])];
-    begin('course',`<section class="tt-panel-sheet tt-course-sheet exam-detail-sheet x-glass"><div class="tt-course-top"><div class="tt-course-heading"><span class="tt-course-dot" aria-hidden="true"></span><h2 id="tt-course-title">${esc(exam.name)}</h2><button type="button" class="tt-course-close" data-close-panel aria-label="关闭考试详情"><span>×</span></button></div></div><div class="tt-course-body" tabindex="0" role="region" aria-label="考试详情内容"><dl class="tt-course-grid">${fields.map(([name,value])=>`<div class="is-wide${name==='时间'?' tt-time-field':''}"><dt>${esc(name)}</dt><dd>${name==='时间'?timeLines(value,date?`${date} ${weekday}`:'日期待公布',clock||exam.time||'时间待公布'):esc(value)}</dd></div>`).join('')}</dl>${changed?'<p class="tt-course-warning">考试安排有更新，请以学校最新安排为准</p>':''}${exam.note?`<section class="tt-course-section"><h3>备注</h3><p class="tt-course-value">${esc(exam.note)}</p></section>`:''}</div></section>`,newTrigger,{exam:true});
+    begin('course',`<section class="tt-panel-sheet tt-course-sheet exam-detail-sheet x-glass"><div class="tt-course-top"><div class="tt-course-heading"><span class="tt-course-dot" aria-hidden="true"></span><h2 id="tt-course-title">${esc(exam.name)}</h2><button type="button" class="tt-course-close" data-close-panel aria-label="关闭考试详情"><span>×</span></button></div></div><div class="tt-course-body" tabindex="0" role="region" aria-label="考试详情内容"><dl class="tt-course-grid">${fields.map(([name,value])=>`<div class="is-wide${name==='时间'?' tt-time-field':''}"><dt>${esc(name)}</dt><dd>${name==='时间'?timeLines(value,date?`${date} ${weekday}`:'日期待公布',clock||exam.time||'时间待公布'):esc(value)}</dd></div>`).join('')}</dl>${changed?'<p class="tt-course-warning">考试安排有更新，请以学校最新安排为准</p>':''}${exam.note?`<section class="tt-course-section"><h3>备注</h3><p class="tt-course-value">${esc(exam.note)}</p></section>`:''}</div></section>`,newTrigger);
+    selectExamOrigin(newTrigger);
     host.querySelector('[aria-label="关闭考试详情"]').focus({preventScroll:true});
   }
   function openRoomList({html,title,trigger:newTrigger,onSelect}){

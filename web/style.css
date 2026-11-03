@@ -543,8 +543,6 @@ body:has(#tab-exams[aria-selected=true]) .x-bgl .a{--glow-x:30vw}
  .tt-panel-host.is-desktop-panel .tt-time-lines{display:flex;flex-direction:column;align-items:flex-start;line-height:1.25}
  .tt-panel-host.is-desktop-panel .tt-time-lines>span{white-space:nowrap;overflow-wrap:normal}
 }
-.tt-exam-flip{z-index:6;pointer-events:none;user-select:none;box-sizing:border-box;overflow:visible}
-@media(prefers-reduced-motion:reduce){.tt-exam-flip{display:none}}
 
 /* Root: append inside desktop scope, exact appearance reuses existing labels/buttons. */
 @media(min-width:900px){
@@ -815,7 +813,6 @@ body:has(#tab-exams[aria-selected=true]) .x-bgl .a{--glow-x:30vw}
  .tt-panel-host.is-course-panel .tt-time-original{display:none}
  .tt-panel-host.is-course-panel .tt-time-lines{display:flex;flex-direction:column;align-items:flex-start;line-height:1.25}
  .tt-panel-host.is-course-panel .tt-time-lines>span{white-space:nowrap;overflow-wrap:normal}
- .tt-exam-flip{z-index:6;background:var(--glass-sheet-bg);backdrop-filter:none;-webkit-backdrop-filter:none}
  .tt-panel-host .tt-panel-sheet{background:var(--glass-sheet-bg);backdrop-filter:none;-webkit-backdrop-filter:none}
  .tt-week-glass{position:sticky;top:var(--mobile-sticky-top);height:44px;margin-bottom:-44px;z-index:3;overflow:clip;pointer-events:none;background:var(--glass-bg);backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur)}
  .tt-pager-track{position:relative;z-index:1}
@@ -847,6 +844,7 @@ body:has(#tab-exams[aria-selected=true]) .x-bgl .a{--glow-x:30vw}
 .x-ind.is-slider-held::after{opacity:1;transition-duration:var(--glass-highlight-in)}
 .x-tab{transition:color 120ms var(--ez)}
 .x-tab.is-slider-target{color:var(--t1)}
+.exam-selection-outline{position:absolute;inset:-1px;border:1px solid var(--free-fg);border-radius:inherit;pointer-events:none}
 .x-wk{position:relative;overflow:visible}
 .x-wk b,.x-wk small{white-space:nowrap;overflow:visible}
 .x-wk small{display:block}
@@ -857,7 +855,7 @@ body:has(#tab-exams[aria-selected=true]) .x-bgl .a{--glow-x:30vw}
 .x-ind{backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur)}
 /* H2-Q1: one masked edge replaces the old hairline; no layout or glow. */
 :is(.table-wrap,.exam-card){position:relative}
-:is(.x-glass,.x-ind,.course-dialog,.table-wrap,.exam-card,.tt-panel-sheet,.tt-exam-flip,#desktop-timetable-tools>#timetable-tools,body.desktop-timetable #classroom-tools,.tt-week-glass)::before{content:'';position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;background:var(--glass-edge);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+:is(.x-glass,.x-ind,.course-dialog,.table-wrap,.exam-card,.tt-panel-sheet,#desktop-timetable-tools>#timetable-tools,body.desktop-timetable #classroom-tools,.tt-week-glass)::before{content:'';position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;background:var(--glass-edge);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
 @media(max-width:899px){
  .exam-filter-card .segments::after{background:var(--glass-slider-bg);box-shadow:var(--glass-shadow)}
  #timetable-results{position:relative;z-index:2}
