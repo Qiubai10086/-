@@ -80,7 +80,6 @@ export function createClassroomsView(){
       $('classroom-grid').innerHTML=classroomMobilePagesHtml(rows,next.building);
       const viewport=$('classroom-grid').querySelector('.mobile-room-pages');
       viewport.scrollLeft=(page-1)*viewport.clientWidth;syncMobilePage();
-      syncRoomTimeline();
       viewport.addEventListener('scroll',syncMobilePage,{passive:true});
       viewport.addEventListener('pointerdown',stopRoomJump,{passive:true});
       ensureMobileControls();
@@ -97,11 +96,6 @@ export function createClassroomsView(){
     track.style.transform=`translateX(${-viewport.scrollLeft}px)`;
     page=Math.max(1,Math.round(viewport.scrollLeft/Math.max(1,viewport.clientWidth))+1);
     $('rooms-page').textContent=`${page} / ${Math.max(1,Math.ceil(rows.length/4))}`;
-  }
-  function syncRoomTimeline(){
-    if(desktop.matches)return;
-    const viewport=$('classroom-grid').querySelector('.mobile-room-pages');
-    if(viewport)$('classroom-grid').style.setProperty('--room-max-scroll',`${viewport.scrollWidth-viewport.clientWidth}px`);
   }
   function stopRoomJump(){
     if(jumpFrame!==null){cancelAnimationFrame(jumpFrame);jumpFrame=null;}
@@ -334,7 +328,7 @@ export function createClassroomsView(){
     if(!globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches)$('classroom-grid').animate([{opacity:0},{opacity:1}],{duration:140,easing:'cubic-bezier(.32,.72,0,1)'});
   });
   desktop.addEventListener('change',()=>{cancel();selectedMinute=null;render();});
-  if(globalThis.ResizeObserver)new ResizeObserver(()=>{syncRoomTimeline();updateNow();}).observe($('classroom-grid'));
+  if(globalThis.ResizeObserver)new ResizeObserver(()=>updateNow()).observe($('classroom-grid'));
   // Update only the visible foreground view; school data is never polled here.
   setInterval(()=>{
     if(document.hidden||$('classrooms-panel').hidden||!state)return;
