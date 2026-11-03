@@ -14,7 +14,7 @@ const exams=createExams({api,onAuthRequired:requireConnection});
 const classrooms=createClassroomsView();
 const views=['classrooms','timetable','exams'];
 // Q2: a same-document SVG map keeps the existing self-only image CSP intact.
-const glassIndicator=document.querySelector('.x-ind');
+const glassIndicator=document.querySelector?.('.x-ind');
 if(glassIndicator&&globalThis.CSS?.supports('backdrop-filter','url(#glass-refraction)')){
   const map=$('glass-displacement-map');
   const sizeGlassMap=()=>{
@@ -453,6 +453,68 @@ for(const view of views){
   });
 }
 document.addEventListener('keydown',event=>{if(event.key==='Tab')for(const view of views)$(`tab-${view}`).removeAttribute('data-pointer-focus');});
+// Hark2 Q3, 6595652589: drag only the currently selected label.
+function tabSliderSnap(start,position,velocity){
+  return Math.max(0,Math.min(2,Math.abs(velocity)>.4?start+Math.sign(velocity):Math.round(position)));
+}
+function tabSliderVelocity(samples,now){
+  const recent=samples.filter(sample=>sample.t>=now-100),first=recent[0],last=recent.at(-1);
+  return first&&last.t>first.t?(last.x-first.x)/(last.t-first.t):0;
+}
+const sliderTabs=document.querySelector?.('#app-navigation .x-tabs');
+if(sliderTabs&&glassIndicator){
+  const reduce=globalThis.matchMedia('(prefers-reduced-motion: reduce)');
+  let gesture=null,frame=null,snap=null,blockClick=false;
+  function cancelFrame(){if(frame!==null)cancelAnimationFrame(frame);frame=null;}
+  function clearPreview(){for(const name of views)$(`tab-${name}`).classList.remove('is-slider-target');}
+  function draw(){
+    frame=null;if(!gesture)return;const g=gesture;
+    if(g.dragging){glassIndicator.style.transform=`translateX(${g.position}px)`;clearPreview();$(`tab-${views[Math.round(g.position/g.unit)]}`).classList.add('is-slider-target');}
+    glassIndicator.style.setProperty('--px',`${g.lastX-g.origin-g.position}px`);glassIndicator.style.setProperty('--py',`${g.lastY-g.top}px`);
+  }
+  function queueDraw(){if(frame===null)frame=requestAnimationFrame(draw);}
+  function stopSnap(){if(snap){const previous=snap;snap=null;previous.cancel();}}
+  function settle(g,target){
+    clearPreview();glassIndicator.classList.remove('is-slider-held');
+    glassIndicator.style.transform=`translateX(${target*g.unit}px)`;
+    if(reduce.matches){glassIndicator.style.removeProperty('transform');glassIndicator.style.removeProperty('transition');return;}
+    const animation=glassIndicator.animate([{transform:`translateX(${g.position}px)`},{transform:`translateX(${target*g.unit}px)`}],{duration:320,easing:getComputedStyle(document.documentElement).getPropertyValue('--ez').trim()});snap=animation;
+    animation.finished.then(()=>{if(snap!==animation)return;snap=null;glassIndicator.style.removeProperty('transform');glassIndicator.style.removeProperty('transition');},()=>{});
+  }
+  function finish(event,cancelled){
+    if(!gesture||event.pointerId!==gesture.id)return;const g=gesture;
+    cancelFrame();draw();gesture=null;clearPreview();glassIndicator.classList.remove('is-slider-held');
+    if(g.dragging){
+      blockClick=true;g.samples.push({x:event.clientX??g.lastX,t:event.timeStamp});
+      const target=cancelled?g.start:tabSliderSnap(g.start,g.position/g.unit,tabSliderVelocity(g.samples,event.timeStamp));
+      settle(g,target);
+      if(!cancelled&&target!==g.start){navigator.vibrate?.(8);selectView(views[target]);}
+    }else{glassIndicator.style.removeProperty('transition');glassIndicator.style.removeProperty('transform');}
+    if(sliderTabs.hasPointerCapture?.(g.id))sliderTabs.releasePointerCapture(g.id);
+  }
+  sliderTabs.addEventListener('pointerdown',event=>{
+    blockClick=false;if(event.isPrimary===false||event.button>0)return;
+    const tab=event.target.closest('[role=tab]');if(!tab)return;
+    if(tab.getAttribute('aria-selected')!=='true'){stopSnap();glassIndicator.style.removeProperty('transform');glassIndicator.style.removeProperty('transition');return;}
+    const rect=glassIndicator.getBoundingClientRect(),matrix=new DOMMatrixReadOnly(getComputedStyle(glassIndicator).transform),position=matrix.m41;
+    stopSnap();glassIndicator.style.transition='none';glassIndicator.style.transform=`translateX(${position}px)`;
+    gesture={id:event.pointerId,start:views.indexOf(tab.id.replace('tab-','')),x:event.clientX,y:event.clientY,lastX:event.clientX,lastY:event.clientY,position,initial:position,unit:rect.width,origin:rect.left-position,top:rect.top,samples:[{x:event.clientX,t:event.timeStamp}],dragging:false};
+    glassIndicator.classList.add('is-slider-held');queueDraw();
+  });
+  sliderTabs.addEventListener('pointermove',event=>{
+    const g=gesture;if(!g||g.id!==event.pointerId)return;
+    const dx=event.clientX-g.x,dy=event.clientY-g.y;
+    if(!g.dragging&&Math.abs(dy)>=8&&Math.abs(dy)>=Math.abs(dx)){finish(event,true);return;}
+    if(!g.dragging&&Math.abs(dx)>=8&&Math.abs(dx)>Math.abs(dy)){g.dragging=true;sliderTabs.setPointerCapture(event.pointerId);}
+    g.lastX=event.clientX;g.lastY=event.clientY;g.samples.push({x:event.clientX,t:event.timeStamp});g.samples=g.samples.filter(sample=>sample.t>=event.timeStamp-100);
+    if(g.dragging){event.preventDefault();g.position=Math.max(0,Math.min(g.unit*2,g.initial+dx));}queueDraw();
+  },{passive:false});
+  sliderTabs.addEventListener('pointerup',event=>finish(event,false));
+  sliderTabs.addEventListener('pointercancel',event=>finish(event,true));
+  sliderTabs.addEventListener('lostpointercapture',event=>finish(event,true));
+  sliderTabs.addEventListener('click',event=>{if(blockClick){blockClick=false;event.preventDefault();event.stopImmediatePropagation();}},true);
+  sliderTabs.addEventListener('keydown',()=>{blockClick=false;if(gesture)finish({pointerId:gesture.id,timeStamp:performance.now()},true);stopSnap();glassIndicator.style.removeProperty('transform');glassIndicator.style.removeProperty('transition');});
+}
 // Via can reuse an existing tab for a home-screen shortcut. Refresh stale
 // results on return, without polling while the phone is in the background.
 let resuming=false;

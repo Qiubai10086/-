@@ -37,6 +37,20 @@ async function app(){
   return {...harness,element,timetable,exams,context,calls,events,media,setResponse:callback=>harness.response=callback,day};
 }
 
+test('Q3 a slow release selects the nearest label while a flick crosses at most one from its origin',async()=>{
+  const {context}=await app();
+  assert.equal(vm.runInContext('tabSliderSnap(0,1.8,.4)',context),2);
+  assert.equal(vm.runInContext('tabSliderSnap(0,1.8,.41)',context),1);
+  assert.equal(vm.runInContext('tabSliderSnap(2,.1,-.41)',context),1);
+  assert.equal(vm.runInContext('tabSliderSnap(2,2.4,.6)',context),2);
+  assert.equal(vm.runInContext('tabSliderSnap(0,-.2,-.6)',context),0);
+});
+test('Q3 release velocity uses the last 100ms rather than stale movement',async()=>{
+  const {context}=await app();
+  assert.equal(vm.runInContext('tabSliderVelocity([{x:0,t:0},{x:20,t:150},{x:40,t:200}],200)',context),.4);
+  assert.equal(vm.runInContext('tabSliderVelocity([{x:0,t:0},{x:100,t:100},{x:100,t:250}],250)',context),0);
+});
+
 test('a late config response cannot overwrite a newly connected account',async()=>{
   const state=await app();let resolveOld;
   state.setResponse(async path=>{
