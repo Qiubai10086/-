@@ -73,6 +73,11 @@ try{
     await c.send('Page.navigate',{url});await wait(700);
     let loaded=false;for(let n=0;n<60;n++){loaded=await c.evaluate(({url,control})=>location.href===url&&document.readyState==='complete'&&(control?!!globalThis.runControlAnimation:!!document.querySelector('.tt-pager-current [data-course]')),{url,control});if(loaded)break;await wait(200);}if(!loaded)throw Error('Snapshot did not initialize '+variant);await wait(1200);
     const row={variant,snapshot,displayBefore:display(),viewport:await c.evaluate(()=>({width:innerWidth,height:innerHeight,dpr:devicePixelRatio})),sections:{}};
+    row.screenWakeLock=await c.evaluate(async()=>{
+      try{globalThis.__perfScreenLock=await navigator.wakeLock.request('screen');return {held:!__perfScreenLock.released};}
+      catch(error){return {held:false,error:error.name};}
+    });
+    if(!row.screenWakeLock.held)throw Error('Screen wake lock unavailable; cannot record while the phone may sleep');
     if(control){
       if(selected.has('animation'))row.sections.animation=await record(variant,'animation',()=>c.evaluate(()=>globalThis.runControlAnimation()));
       if(selected.has('scroll')){
@@ -108,8 +113,10 @@ try{
         if(row.f8Final.page!==4||row.f8Final.highlightFrames||row.f8Final.targetLabels)throw Error('F8 jump or highlight cleanup failed');
       }
     }
+    row.screenWakeLock.releasedAtEnd=await c.evaluate(()=>__perfScreenLock.released||document.visibilityState!=='visible');
+    if(row.screenWakeLock.releasedAtEnd)throw Error('Device screen lock or foreground changed during measurement');
     row.displayAfter=display();report.cases.push(row);fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2));
   }
-}finally{c.close();}}
+}finally{try{await c.evaluate(async()=>{await globalThis.__perfScreenLock?.release();delete globalThis.__perfScreenLock;});}finally{c.close();}}}
 module.exports={analyze};
 if(require.main===module)main().catch(e=>{console.error(e);process.exitCode=1;});
