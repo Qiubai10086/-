@@ -828,9 +828,7 @@ body:has(#tab-exams[aria-selected=true]) .x-bgl .a{--glow-x:30vw}
 .tt-week-glass{display:none}
 @media(max-width:899px){.tt-week-glass{display:block}}
 @keyframes room-head-scroll{from{transform:translateX(0)}to{transform:translateX(calc(-1 * var(--room-max-scroll,0px)))}}
-@supports(animation-timeline:scroll()){
- @media(max-width:899px){.mobile-room-head-track{animation:room-head-scroll 1s linear both;animation-timeline:--room-pages;animation-range:0% 100%}}
-}
+@media(max-width:899px){.mobile-room-head-track{animation:none}}
 
 /* H2-G1/G3: keep mobile backdrop work on the few stationary overlay layers. */
 @media(max-width:899px){

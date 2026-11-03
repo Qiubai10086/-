@@ -6,9 +6,9 @@ const base=option('base'),endpoint=option('cdp')||'http://127.0.0.1:9223',out=op
 if(require.main===module&&(!base||!out||!adb||!serial))throw Error('Required: --base --out --adb --serial');
 const variants=(option('cases')||'d008e2a,c4b02a4,7e347fb,7878f07,noglow,noblur,nocontain,noodo').split(',');
 const allowed=new Set(['d008e2a','c4b02a4','7e347fb','7878f07','noglow','noblur','nocontain','noodo','control','jsheader','nohighlight']);
-if(variants.some(v=>!allowed.has(v)))throw Error('Unknown comparison case');
+if(variants.some(v=>!allowed.has(v)&&!/^[a-f0-9]{7}$/.test(v)))throw Error('Unknown comparison case');
 const selected=new Set((option('sections')||'week,sheet,classrooms,exams,animation,scroll').split(','));
-if([...selected].some(name=>!['week','sheet','classrooms','exams','animation','scroll'].includes(name)))throw Error('Unknown measurement section');
+if([...selected].some(name=>!['week','sheet','classrooms','exams','animation','scroll','f8'].includes(name)))throw Error('Unknown measurement section');
 if(require.main===module)fs.mkdirSync(out,{recursive:true});
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const categories='devtools.timeline,disabled-by-default-devtools.timeline,disabled-by-default-devtools.timeline.frame,blink.user_timing,cc,benchmark,viz,gpu';
@@ -92,6 +92,20 @@ try{
       }
       if(selected.has('exams')){
         await tab('classrooms');row.sections.exams=await record(variant,'exams',async()=>{await tab('exams');for(let i=0;i<3;i++){await tap('.exam-next-card[data-exam-detail]');await tap('[aria-label="关闭考试详情"]');}});
+      }
+      if(selected.has('f8')){
+        await tab('timetable');row.sections.f8=await record(variant,'f8',async()=>{
+          await tab('classrooms');await tap('.mobile-all-rooms');
+          let r=await rect('.room-list-sheet [data-detail-handle]');await drag(180,r.y+22,0,-150);
+          r=await rect('.room-list-sheet [data-detail-handle]');await drag(180,r.y+22,0,-280);
+          r=await rect('.room-list-sheet .tt-course-body');await drag(180,r.y+r.height-40,0,-280);
+          await tap('[data-select-room]:last-child');
+          row.f8HighlightDuring=await c.evaluate(()=>!!document.querySelector('.mobile-room-target-frame'));
+          if(!row.f8HighlightDuring)throw Error('F8 highlight did not appear');
+          await wait(1500);
+        });
+        row.f8Final=await c.evaluate(()=>{const v=document.querySelector('.mobile-room-pages');return {page:Math.round(v.scrollLeft/v.clientWidth)+1,highlightFrames:document.querySelectorAll('.mobile-room-target-frame').length,targetLabels:document.querySelectorAll('.is-room-target').length};});
+        if(row.f8Final.page!==4||row.f8Final.highlightFrames||row.f8Final.targetLabels)throw Error('F8 jump or highlight cleanup failed');
       }
     }
     row.displayAfter=display();report.cases.push(row);fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2));

@@ -45,7 +45,6 @@ export function createClassroomsView(){
   const freeNumbers=createOdometer();
   const panels=createTimetablePanels({focusFallback:()=>$('classroom-grid').querySelector(`[data-room-detail="${CSS.escape(detailCode)}"]`)||$('tab-classrooms')});
   let state,rows=[],page=1,jumpFrame=null,jumpAnimation=null,highlightAnimation=null;
-  const scrollTimeline=CSS.supports('animation-timeline: scroll()');
   const desktop=globalThis.matchMedia('(min-width:900px)');
   const reducedMotion=globalThis.matchMedia('(prefers-reduced-motion: reduce)');
   reducedMotion.addEventListener('change',event=>{if(event.matches)stopSnap();});
@@ -95,7 +94,7 @@ export function createClassroomsView(){
     if(desktop.matches)return;
     const viewport=$('classroom-grid').querySelector('.mobile-room-pages'),track=$('classroom-grid').querySelector('.mobile-room-head-track');
     if(!viewport||!track)return;
-    if(!scrollTimeline)track.style.transform=`translateX(${-viewport.scrollLeft}px)`;
+    track.style.transform=`translateX(${-viewport.scrollLeft}px)`;
     page=Math.max(1,Math.round(viewport.scrollLeft/Math.max(1,viewport.clientWidth))+1);
     $('rooms-page').textContent=`${page} / ${Math.max(1,Math.ceil(rows.length/4))}`;
   }
@@ -129,7 +128,7 @@ export function createClassroomsView(){
     viewport.classList.add('is-room-jumping');
     jumpAnimation=viewport.animate([{opacity:1},{opacity:1}],{duration:360,easing:'cubic-bezier(.32,.72,0,1)',fill:'both'});
     const animation=jumpAnimation;
-    const tick=()=>{if(jumpAnimation!==animation)return;const progress=animation.effect.getComputedTiming().progress??0;viewport.scrollLeft=from+(target-from)*progress;jumpFrame=requestAnimationFrame(tick);};
+    const tick=()=>{if(jumpAnimation!==animation)return;const progress=animation.effect.getComputedTiming().progress??0;viewport.scrollLeft=from+(target-from)*progress;syncMobilePage();jumpFrame=requestAnimationFrame(tick);};
     jumpFrame=requestAnimationFrame(tick);
     animation.finished.then(()=>{if(jumpAnimation!==animation)return;stopRoomJump();finish();},()=>{});
   }
