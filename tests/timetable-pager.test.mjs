@@ -38,7 +38,8 @@ function harness({week=5,maxWeek=20,reducedMotion=false,mobile=false,resetOnComm
     setPointerCapture:id=>captured.add(id),hasPointerCapture:id=>captured.has(id),releasePointerCapture:id=>captured.delete(id),
     addEventListener(name,cb){handlers.set(name,cb);},removeEventListener(name){handlers.delete(name);},
   };
-  const previous=globalThis.matchMedia;globalThis.matchMedia=query=>query.includes('max-width')?{matches:mobile,addEventListener(){},removeEventListener(){}}:media;
+  const phoneMedia={matches:mobile,handlers:new Map(),addEventListener(name,cb){this.handlers.set(name,cb);},removeEventListener(name){this.handlers.delete(name);}};
+  const previous=globalThis.matchMedia;globalThis.matchMedia=query=>query.includes('max-width')?phoneMedia:media;
   const pager=createWeekPager({viewport,renderPage:value=>{rendered.push(value);return renderPage(value);},onTarget:value=>targets.push(value),onCommit:value=>{commits.push(value);if(resetOnCommit)pager.set({week:value,maxWeek});}});
   globalThis.matchMedia=previous;
   pager.set({week,maxWeek});
@@ -48,15 +49,40 @@ function harness({week=5,maxWeek=20,reducedMotion=false,mobile=false,resetOnComm
     handlers.get(name)?.(value);if(flush)flushFrames();return value;
   }
   const moving=()=>animations.findLast(a=>!a.paused&&!a.cancelled);
-  return {pager,viewport,media,animations,commits,rendered,targets,event,moving,handlers,flushFrames};
+  return {pager,viewport,media,phoneMedia,animations,commits,rendered,targets,event,moving,handlers,flushFrames};
 }
 
-test('U1 publishes the target before settle finishes and does not publish a cancelled drag',async()=>{
+test('U4 publishes the target on the frame after settle starts, before commit, and not on a cancelled drag',async()=>{
   const h=harness();const pending=h.pager.goTo(6);
+  assert.ok(h.moving());assert.deepEqual(h.targets,[]);
+  h.flushFrames();
   assert.deepEqual(h.targets,[6]);assert.deepEqual(h.commits,[]);
   h.moving().finish();await pending;assert.deepEqual(h.commits,[6]);
   h.event('pointerdown');h.event('pointermove',{clientX:170,timeStamp:200});h.event('pointerup',{clientX:170,timeStamp:500});
   assert.deepEqual(h.targets,[6]);h.moving().finish();await Promise.resolve();assert.deepEqual(h.commits,[6]);
+});
+
+test('U4 cancels stale target frames on interruption or account clearing',async()=>{
+  const h=harness(),first=h.pager.goTo(6),second=h.pager.goTo(7);
+  assert.equal(await first,false);h.flushFrames();assert.deepEqual(h.targets,[7]);
+  h.moving().finish();await second;
+  const pending=h.pager.goTo(8);h.pager.clear();h.flushFrames();
+  assert.equal(await pending,false);assert.deepEqual(h.targets,[7]);
+});
+
+test('U4 cancellation before the deferred target restores navigation intent',async()=>{
+  const h=harness(),pending=h.pager.goTo(6);
+  assert.equal(h.pager.targetWeek,6);h.pager.cancel();h.flushFrames();
+  assert.equal(await pending,false);assert.equal(h.pager.targetWeek,5);assert.deepEqual(h.targets,[]);
+  const next=h.pager.goTo(h.pager.targetWeek+1);h.flushFrames();h.moving().finish();
+  assert.equal(await next,true);assert.deepEqual(h.commits,[6]);
+});
+
+test('U4 crossing the mobile breakpoint restores an announced but uncommitted target',async()=>{
+  const h=harness({mobile:true}),pending=h.pager.goTo(6);h.flushFrames();
+  assert.deepEqual(h.targets,[6]);h.phoneMedia.matches=false;h.phoneMedia.handlers.get('change')();
+  assert.equal(await pending,false);assert.equal(h.pager.targetWeek,5);
+  assert.deepEqual(h.targets,[6,5]);assert.deepEqual(h.commits,[]);
 });
 
 test('phone headings and courses share one parent animation for dragging, settling and bounce',async()=>{

@@ -165,7 +165,7 @@ export function nextLessonState(data,config,now=new Date()){
 
 export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired}){
   const $=id=>document.getElementById(id);
-  let config,data,week=1,identity='',generation=0,controller,busy=false,stale=false,failed=false,progressValue=0,progressAnimation;
+  let config,data,week=1,identity='',generation=0,controller,busy=false,stale=false,failed=false,progressValue=0,progressAnimation,progressFrom=0,progressTo=0;
   const desktopPreference=globalThis.matchMedia('(min-width:900px)');
   const nextNumbers=createOdometer();let nextSignature='';
   function updateNext(){
@@ -210,17 +210,40 @@ export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired})
     progress.setAttribute('aria-valuetext',config?`第 ${value} 周，共 ${max} 周`:'尚未连接学校');
     if(fraction===progressValue)return;
     if(fill.animate){
-      const width=fill.parentElement.clientWidth,start=width?fill.getBoundingClientRect().width/width:progressValue;
+      let start=progressValue;
+      if(globalThis.__cevPreviewPerf==='u4a'){
+        const width=fill.parentElement.clientWidth;start=width?fill.getBoundingClientRect().width/width:progressValue;
+      }else if(['running','paused'].includes(progressAnimation?.playState)){
+        const progress=progressAnimation.effect.getComputedTiming().progress;
+        if(progress!==null)start=progressFrom+(progressTo-progressFrom)*progress;
+      }
       progressAnimation?.cancel();
-      progressAnimation=fill.animate([{transform:`scaleX(${start})`},{transform:`scaleX(${fraction})`}],{duration:reduced()?0:320,easing:globalThis.getComputedStyle?.(fill).getPropertyValue?.('--ez')?.trim()||easing,fill:'forwards'});
+      progressFrom=start;progressTo=fraction;
+      progressAnimation=fill.animate([{transform:`scaleX(${start})`},{transform:`scaleX(${fraction})`}],{duration:reduced()?0:320,easing:globalThis.__cevPreviewPerf==='u4a'?globalThis.getComputedStyle?.(fill).getPropertyValue?.('--ez')?.trim()||easing:easing,fill:'forwards'});
     }
     progressValue=fraction;
   }
   const stamp=value=>new Date(value).toLocaleString('zh-CN',{hour12:false});
   const shortStamp=value=>new Intl.DateTimeFormat('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(value));
-  let headingAnimations=[],headingCopy,navigationWeek=1;
+  let headingAnimations=[],headingCopy;
+  const navigationWeek=()=>data?pager.targetWeek:week;
+  let headingSizeKey='';
+  function isolateWeekHeading(){
+    if(!config||globalThis.__cevPreviewPerf==='u4b')return;
+    const key=JSON.stringify([weekDates(config,1),termWeeks(config)]);
+    if(key===headingSizeKey)return;
+    const picker=$('week-picker'),measure=picker.cloneNode(false);measure.removeAttribute('id');
+    measure.style.cssText='position:fixed;left:-10000px;top:0;visibility:hidden;width:max-content;max-width:none;margin:0;contain:none';
+    measure.innerHTML=Array.from({length:termWeeks(config)},(_,i)=>{
+      const dates=weekDates(config,i+1);
+      return `<b>第 ${i+1} 周 ▾</b><small>${md(dates[0])}–${md(dates[6])}</small>`;
+    }).join('');
+    document.body.append(measure);
+    const width=Math.ceil(measure.getBoundingClientRect().width);measure.remove();
+    picker.style.setProperty('--week-picker-width',`${width}px`);
+    picker.classList.add('tt-week-isolated');headingSizeKey=key;
+  }
   function updateWeekHeading(value){
-    navigationWeek=value;
     $('week').value=String(value);
     $('week-prev').disabled=!config||value<=1;
     $('week-next').disabled=!config||value>=termWeeks(config);
@@ -250,7 +273,7 @@ export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired})
     $('week-next').disabled=!config||week>=termWeeks(config);
     $('week-current').disabled=!config;
     $('week').value=String(week);
-    updateWeekHeading(week);
+    isolateWeekHeading();updateWeekHeading(week);
     updateProgress(config?week:0,config?termWeeks(config):1);
   }
   function render({pagerCommitted=false}={}){
@@ -320,15 +343,15 @@ export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired})
   $('timetable-results').addEventListener('click',openDetail);
   $('timetable-arrangements').addEventListener('click',openDetail);
   $('week').addEventListener('change',()=>changeWeek(Number($('week').value)));
-  $('week-picker').addEventListener('click',()=>{if(config)panels.openWeeks({config,week:navigationWeek,trigger:$('week-picker')});});
-  $('week-prev').addEventListener('click',()=>changeWeek(navigationWeek-1));
-  $('week-next').addEventListener('click',()=>changeWeek(navigationWeek+1));
+  $('week-picker').addEventListener('click',()=>{if(config)panels.openWeeks({config,week:navigationWeek(),trigger:$('week-picker')});});
+  $('week-prev').addEventListener('click',()=>changeWeek(navigationWeek()-1));
+  $('week-next').addEventListener('click',()=>changeWeek(navigationWeek()+1));
   $('week-current').addEventListener('click',()=>changeWeek(config.week));
   $('timetable-refresh').addEventListener('click',()=>load(true));
   document.addEventListener('keydown',event=>{
     if(!desktopPreference.matches||!config?.connected||event.defaultPrevented||event.altKey||event.ctrlKey||event.metaKey||!['ArrowLeft','ArrowRight'].includes(event.key))return;
     if(!event.target.closest('#timetable-panel,#desktop-timetable-tools')||event.target.closest('input,select,textarea,[contenteditable]'))return;
-    event.preventDefault();changeWeek(navigationWeek+(event.key==='ArrowRight'?1:-1));
+    event.preventDefault();changeWeek(navigationWeek()+(event.key==='ArrowRight'?1:-1));
   });
   setInterval(()=>{if(!document.hidden&&config?.connected)updateNext();},60000);
   reset();
@@ -345,7 +368,8 @@ export function createWeekPager({viewport,renderPage,onCommit,onTarget}){
   const phone=matchMedia('(max-width:899px)');
   let week=1,renderedWeek=1,maxWeek=1,track=null,drag=null,paint=null,motion=null,revision=0,suppressClick=false,paintFrame=null,pendingPaint;
   let idleNeighbors=null,pendingNeighbors=[],headingTrack=null;
-  let announcedWeek=1;
+  let announcedWeek=1,targetFrame=null;
+  const announceTarget=target=>{if(target!==announcedWeek){announcedWeek=target;onTarget?.(target);}};
 
   function splitHeading(page){
     const value=page.dataset.pagerWeek,heading=viewport.ownerDocument.createElement('div');
@@ -432,6 +456,7 @@ export function createWeekPager({viewport,renderPage,onCommit,onTarget}){
   }
   function stop({restore=true}={}){
     revision++;
+    if(targetFrame!==null){cancelAnimationFrame(targetFrame);targetFrame=null;}
     releaseDrag();
     const old=motion;motion=null;
     old?.animation.cancel();old?.resolve(false);
@@ -465,6 +490,8 @@ export function createWeekPager({viewport,renderPage,onCommit,onTarget}){
   }
   function finish(current){
     if(motion!==current||current.revision!==revision)return;
+    if(targetFrame!==null){cancelAnimationFrame(targetFrame);targetFrame=null;}
+    announceTarget(current.target);
     motion=null;current.animation.cancel();
     viewport.removeAttribute('data-pager-moving');
     const changed=current.target!==week;
@@ -482,8 +509,9 @@ export function createWeekPager({viewport,renderPage,onCommit,onTarget}){
     const target=Math.min(maxWeek,Math.max(1,Math.trunc(next))),distance=target-renderedWeek;
     const previewed=Math.abs(distance)>1||wasFading||(!distance&&!offset&&from.opacity<1);
     if(!distance&&!offset&&!previewed&&target===week)return Promise.resolve(false);
-    if(target!==announcedWeek){announcedWeek=target;onTarget?.(target);}
+    if(globalThis.__cevPreviewPerf==='u4c')announceTarget(target);
     if(reduced.matches){
+      announceTarget(target);
       const changed=target!==week;week=target;rebuild();
       if(changed)onCommit(week);
       return Promise.resolve(changed);
@@ -498,6 +526,10 @@ export function createWeekPager({viewport,renderPage,onCommit,onTarget}){
     viewport.setAttribute('data-pager-moving','true');
     return new Promise(resolve=>{
       const current={animation,target,previewed,resolve,revision};motion=current;
+      if(target!==announcedWeek)targetFrame=requestAnimationFrame(()=>{
+        targetFrame=null;
+        if(motion===current&&current.revision===revision)announceTarget(target);
+      });
       animation.finished.then(()=>finish(current),()=>{
         if(motion===current){motion=null;viewport.removeAttribute('data-pager-moving');resolve(false);}
       });
@@ -566,9 +598,9 @@ export function createWeekPager({viewport,renderPage,onCommit,onTarget}){
   for(const [name,listener] of listeners)viewport.addEventListener(name,listener);
   viewport.addEventListener('click',click,true);
   reduced.addEventListener('change',reduceChanged);
-  const resize=()=>{if(track){stop({restore:false});rebuild();}};
+  const resize=()=>{if(track){stop({restore:false});announceTarget(week);rebuild();}};
   phone.addEventListener('change',resize);
-  return {set,goTo:next=>move(next),cancel,clear,destroy(){
+  return {set,goTo:next=>move(next),get targetWeek(){return motion?.target??drag?.pendingTarget??week;},cancel,clear,destroy(){
     cancel();for(const [name,listener] of listeners)viewport.removeEventListener(name,listener);
     viewport.removeEventListener('click',click,true);reduced.removeEventListener('change',reduceChanged);
     phone.removeEventListener('change',resize);

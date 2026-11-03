@@ -1,5 +1,6 @@
 // Preview-only diagnostic switches; this file is never part of web/ or deployment.
 const mode=new URLSearchParams(location.search).get('perf');
+if(['u4a','u4b','u4c'].includes(mode))globalThis.__cevPreviewPerf=mode;
 if(['noglow','noblur','nocontain','jsheader'].includes(mode)){
   const css=document.createElement('link');css.rel='stylesheet';
   css.href=new URL(`preview-perf-${mode}.css`,import.meta.url).href;

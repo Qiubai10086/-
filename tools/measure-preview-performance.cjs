@@ -5,7 +5,10 @@ const option=name=>{const i=process.argv.indexOf('--'+name);return i<0?undefined
 const base=option('base'),endpoint=option('cdp')||'http://127.0.0.1:9223',out=option('out'),adb=option('adb'),serial=option('serial');
 if(require.main===module&&(!base||!out||!adb||!serial))throw Error('Required: --base --out --adb --serial');
 const variants=(option('cases')||'d008e2a,c4b02a4,7e347fb,7878f07,noglow,noblur,nocontain,noodo').split(',');
-const allowed=new Set(['d008e2a','c4b02a4','7e347fb','7878f07','noglow','noblur','nocontain','noodo','control','jsheader','nohighlight']);
+const allowed=new Set(['d008e2a','c4b02a4','7e347fb','7878f07','noglow','noblur','nocontain','noodo','control','jsheader','nohighlight','u4a','u4b','u4c']);
+const switchRef=option('switch-ref')||'7878f07';
+if(!/^[a-f0-9]{7}$/.test(switchRef))throw Error('Switch ref must be an explicit seven-character snapshot');
+if(variants.some(v=>['u4a','u4b','u4c'].includes(v))&&!option('switch-ref'))throw Error('U4 ablation requires --switch-ref pointing to the U4 snapshot');
 if(variants.some(v=>!allowed.has(v)&&!/^[a-f0-9]{7}$/.test(v)))throw Error('Unknown comparison case');
 const selected=new Set((option('sections')||'week,sheet,classrooms,exams,animation,scroll').split(','));
 if([...selected].some(name=>!['week','sheet','classrooms','exams','animation','scroll','f8','slider'].includes(name)))throw Error('Unknown measurement section');
@@ -71,7 +74,7 @@ try{
     const {result,evidence}=analyze(JSON.parse(raw).traceEvents);fs.writeFileSync(path.join(out,variant+'-'+name+'.frames.json'),JSON.stringify(evidence));console.log(JSON.stringify({variant,name,...result}));return result;
   }
   for(const variant of variants){
-    const control=variant==='control',mode=control||variant.length===7?null:variant,snapshot=control?null:mode?'7878f07':variant,url=control?`${base}/perf/control`:`${base}/perf/${snapshot}/app${mode?'?perf='+mode:''}`;
+    const control=variant==='control',mode=control||variant.length===7?null:variant,snapshot=control?null:mode?switchRef:variant,url=control?`${base}/perf/control`:`${base}/perf/${snapshot}/app${mode?'?perf='+mode:''}`;
     await c.send('Page.navigate',{url});await wait(700);
     let loaded=false;for(let n=0;n<60;n++){loaded=await c.evaluate(({url,control})=>location.href===url&&document.readyState==='complete'&&(control?!!globalThis.runControlAnimation:!!document.querySelector('.tt-pager-current [data-course]')),{url,control});if(loaded)break;await wait(200);}if(!loaded)throw Error('Snapshot did not initialize '+variant);await wait(1200);
     const row={variant,snapshot,displayBefore:display(),viewport:await c.evaluate(()=>({width:innerWidth,height:innerHeight,dpr:devicePixelRatio})),sections:{}};

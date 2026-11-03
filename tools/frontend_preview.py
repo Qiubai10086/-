@@ -53,7 +53,7 @@ document.querySelector('#remember-account').disabled=true;
 document.querySelector('#login-form').addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();},true);
 for(const el of document.querySelectorAll('#login-form input'))el.disabled=true;
 document.addEventListener('click',e=>{if(e.target.closest('#reconnect,#disconnect,a[href="#"]')){e.preventDefault();e.stopImmediatePropagation();}},true);
-if(['noglow','noblur','nocontain','noodo','jsheader','nohighlight'].includes(new URLSearchParams(location.search).get('perf')))await import('/preview-perf.mjs');
+if(['noglow','noblur','nocontain','noodo','jsheader','nohighlight','u4a','u4b','u4c'].includes(new URLSearchParams(location.search).get('perf')))await import('/preview-perf.mjs');
 await import('/app.mjs');document.querySelector(new URLSearchParams(location.search).has('exams')?'#tab-exams':'#tab-timetable').click();if(new URLSearchParams(location.search).has('motion'))await import('/preview-motion.mjs');
 '''.replace('DATA',json.dumps(data,ensure_ascii=False))
 FILES['/preview-boot.mjs']=boot.encode()
