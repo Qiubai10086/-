@@ -99,3 +99,4 @@
 - U2：取消考试 FLIP，统一用课程详情的标准底板（translateY 升至 32%，320ms）。被点击的行显示选中描边，淡入 120ms、淡出 200ms。
 - U3：所有玻璃小按钮补上厚度：`--glass-btn-shadow`、`--glass-edge`、`--glass-bg`；手机端不加 backdrop，按压缩放保持 .96。
 - 顺序改为：U → 复核 → T。
+- U3 补充：选周格、日期胶囊保留浅色实心选中态；选中态和主按钮用 `--solid-btn-shadow: inset 0 -1px 0 rgba(0,0,0,.18), 0 4px 12px -4px rgba(0,0,0,.45)`，不加高光环；未选中按 U3 玻璃规格处理。
