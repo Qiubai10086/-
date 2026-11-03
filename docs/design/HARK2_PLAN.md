@@ -100,3 +100,8 @@
 - U3：所有玻璃小按钮补上厚度：`--glass-btn-shadow`、`--glass-edge`、`--glass-bg`；手机端不加 backdrop，按压缩放保持 .96。
 - 顺序改为：U → 复核 → T。
 - U3 补充：选周格、日期胶囊保留浅色实心选中态；选中态和主按钮用 `--solid-btn-shadow: inset 0 -1px 0 rgba(0,0,0,.18), 0 4px 12px -4px rgba(0,0,0,.45)`，不加高光环；未选中按 U3 玻璃规格处理。
+
+## U 复核与 U4（基于 8622821）
+- U2、U3 通过。U1 功能达标，但翻周 R 下降 5.75 个百分点，原因是吸附起步帧里同步做了强制样式和布局读取，以及标题 DOM 改写。
+- U4（不改视觉）：(a) 去掉 getComputedStyle 和 getBoundingClientRect；(b) `.x-wk` 定宽并加 contain，outgoing 节点绝对定位；(c) onTarget 推迟到下一个 rAF 执行。用开关 u4a/u4b/u4c 各做一次消融。验收：五段 R 下降 ≤3 个百分点。
+- 本批 BeginFrame 约 8.3ms（120Hz 已生效），此后每批都要报 BeginFrame，只有同为 8.3ms 的批次才能互相比较。
