@@ -4,6 +4,7 @@
  --glass-bg:rgba(32,28,25,.58);--glass-blur:blur(30px) saturate(160%);--glass-border:1px solid transparent;--glass-shadow:inset 0 1px 0 rgba(255,255,255,.10),inset 0 -1px 0 rgba(0,0,0,.30),0 8px 24px -8px rgba(0,0,0,.45);
  --glass-edge:linear-gradient(180deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,.06) 40%,rgba(255,255,255,.02) 100%);--glass-slider-bg:rgba(255,255,255,.13);--glass-sheet-bg:rgba(28,24,22,.92);
  --glass-highlight:rgba(255,255,255,.16);--glass-highlight-size:60px;--glass-highlight-in:120ms;--glass-highlight-out:200ms;
+ --glass-frosted-bg:rgba(28,24,22,.82);
  --glass-btn-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 -1px 0 rgba(0,0,0,.30),0 4px 12px -4px rgba(0,0,0,.45);
  --solid-btn-shadow:inset 0 -1px 0 rgba(0,0,0,.18),0 4px 12px -4px rgba(0,0,0,.45);
  --t1:#EDEAE5;--t2:rgba(237,234,229,.70);--t3:rgba(237,234,229,.58);--hair:rgba(255,255,255,.08);
@@ -961,6 +962,7 @@ button.primary,button.x-primary{box-shadow:var(--solid-btn-shadow)}
  --glow-a:transparent;--glow-b:transparent;--glow-c:transparent;
  --bg:#F6F3EE;
  --glass-bg:rgba(255,255,255,.55);
+ --glass-frosted-bg:rgba(255,255,255,.82);
  --glass-blur:blur(30px) saturate(180%);
  --glass-edge:linear-gradient(180deg,rgba(255,255,255,.90) 0%,rgba(255,255,255,.40) 40%,rgba(255,255,255,.12) 100%);
  /* The top inset remains the accepted .10; only bottom/outer values were replaced. */
@@ -1001,3 +1003,6 @@ button.primary,button.x-primary{box-shadow:var(--solid-btn-shadow)}
 /* Measured light-only exceptions, authorized by6604239706: retain effective .62 ink. */
 :root[data-theme=light] :is(.room-schedule,.mobile-room-head-page) [data-time-state=busy]{opacity:.62;--t2:var(--t1);--t3:var(--t1)}
 :root[data-theme=light] .exam-row.is-past{--t2:rgb(from var(--t1) r g b / calc(.62 / .75));--t3:var(--t2)}
+/* T3 keeps the existing blur whitelist and opaque mobile sheets. Q2 is already absent. */
+:root[data-glass=frosted]{--glass-bg:var(--glass-frosted-bg)}
+:root[data-glass=frosted] .x-ind::after{display:none}
