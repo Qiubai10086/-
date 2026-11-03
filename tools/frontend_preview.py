@@ -23,6 +23,8 @@ html=html.replace('href="/diagnostics"','href="#"').replace('>连接检测<','>�
 import re
 html=re.sub(r'href="https://jw[^\"]+"','href="#"',html)
 FILES['/app']=html.encode()
+if args.worktree or subprocess.run(['git','cat-file','-e',f'{COMMIT}:web/theme.js'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:
+    FILES['/theme.js']=read_source('web/theme.js')
 FILES['/account-book.mjs']=b"export function createAccountBook(){return {list:async()=>[],get:async()=>null,save:async()=>{},remove:async()=>{},clear:async()=>{}};}"
 FILES['/preview-motion.mjs']=read_source('tools/preview-motion.mjs')
 fixture=json.loads(read_source('tests/fixtures/timetable-motion.json'))
@@ -52,7 +54,7 @@ window.fetch=async(input)=>{const path=new URL(typeof input==='string'?input:inp
 document.querySelector('#remember-account').disabled=true;
 document.querySelector('#login-form').addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();},true);
 for(const el of document.querySelectorAll('#login-form input'))el.disabled=true;
-document.addEventListener('click',e=>{if(e.target.closest('#reconnect,#disconnect,a[href="#"]')){e.preventDefault();e.stopImmediatePropagation();}},true);
+document.addEventListener('click',e=>{if(e.target.closest('#disconnect,a[href="#"]')){e.preventDefault();e.stopImmediatePropagation();}},true);
 if(['noglow','noblur','nocontain','noodo','jsheader','nohighlight','u4a','u4b','u4c'].includes(new URLSearchParams(location.search).get('perf')))await import('/preview-perf.mjs');
 await import('/app.mjs');document.querySelector(new URLSearchParams(location.search).has('exams')?'#tab-exams':'#tab-timetable').click();if(new URLSearchParams(location.search).has('motion'))await import('/preview-motion.mjs');
 '''.replace('DATA',json.dumps(data,ensure_ascii=False))
@@ -75,7 +77,9 @@ for snapshot_ref in args.compare_refs:
     snapshot_html=re.sub(r'href="https://jw[^\"]+"','href="#"',snapshot_html)
     snapshot_html=re.sub(r'(src|href)="/',lambda match:match.group(1)+'="'+prefix+'/',snapshot_html)
     FILES[prefix+'/app']=snapshot_html.encode()
-    for name in ['style.css','app.mjs','core.mjs','timetable.mjs','schedule-axis.mjs','classrooms.mjs','classrooms-data.mjs','exams.mjs','odometer.mjs','icon.svg','manifest.webmanifest']:
+    for name in ['style.css','app.mjs','core.mjs','timetable.mjs','schedule-axis.mjs','classrooms.mjs','classrooms-data.mjs','exams.mjs','odometer.mjs','theme.js','icon.svg','manifest.webmanifest']:
+        if name=='theme.js' and subprocess.run(['git','cat-file','-e',f'{snapshot_commit}:web/theme.js'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode:
+            continue
         FILES[prefix+'/'+name]=subprocess.check_output(['git','show',f'{snapshot_commit}:web/{name}'],cwd=ROOT)
     for name in ['account-book.mjs','preview-motion.mjs','preview-perf.mjs','preview-perf-noglow.css','preview-perf-noblur.css','preview-perf-nocontain.css','preview-perf-jsheader.css']:
         FILES[prefix+'/'+name]=FILES['/'+name]

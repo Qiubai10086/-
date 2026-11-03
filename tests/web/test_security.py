@@ -109,7 +109,7 @@ class SecurityTests(unittest.TestCase):
                 self.assertEqual(client.post(origin + '/api/connect', json={}).status_code, 403)
                 self.assertEqual(client.post(origin + '/api/period', json={}, headers={'Origin': origin}).status_code, 401)
                 self.assertEqual(client.get(origin + '/account-book.mjs').status_code, 200)
-                for asset in ('schedule-axis.mjs','classrooms-data.mjs','classrooms.mjs'):
+                for asset in ('schedule-axis.mjs','classrooms-data.mjs','classrooms.mjs','theme.js'):
                     response=client.get(origin+'/'+asset)
                     self.assertEqual(response.status_code,200)
                     self.assertIn('text/javascript',response.headers['Content-Type'])
