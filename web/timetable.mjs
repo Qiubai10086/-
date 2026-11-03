@@ -233,7 +233,7 @@ export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired})
       headingCopy.innerHTML=`<b>${esc(label.textContent)}</b><small>${esc(range.textContent)}</small>`;picker.append(headingCopy);
       const copy=headingCopy,old=copy.animate([{opacity:1},{opacity:0}],{duration:120,fill:'both'});headingAnimations.push(old);
       old.finished.then(()=>{copy.remove();old.cancel();if(headingCopy===copy)headingCopy=null;},()=>{});
-      const animation=$('week-heading-current').animate([{opacity:0},{opacity:1}],{duration:120,fill:'both'});headingAnimations.push(animation);animation.finished.then(()=>animation.cancel(),()=>{});
+      for(const node of [label,range]){const animation=node.animate([{opacity:0},{opacity:1}],{duration:120,fill:'both'});headingAnimations.push(animation);animation.finished.then(()=>animation.cancel(),()=>{});}
     }
     label.textContent=title;range.textContent=dates;
     picker.setAttribute('aria-label',config?`第 ${value} 周，${md(weekDates(config,value)[0])}至${md(weekDates(config,value)[6])}，选择教学周`:'选择教学周');
