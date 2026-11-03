@@ -1,40 +1,59 @@
-# Hark2 P4 / P5：准备完成，真机待测
+# Hark2 P4 / P5：实测与候选方案，待确认
 
-规范：[Issue #1 6580439365](https://github.com/Qiubai10086/-/issues/1#issuecomment-6580439365)；开工引用 [6580543698](https://github.com/Qiubai10086/-/issues/1#issuecomment-6580543698)。已同步计划 `dde10e2efc225005bb834c13b93e106614361c97`。
+规范：[Issue #1 6580439365](https://github.com/Qiubai10086/-/issues/1#issuecomment-6580439365)；开工引用 [6580543698](https://github.com/Qiubai10086/-/issues/1#issuecomment-6580543698)。计划基准 `dde10e2efc225005bb834c13b93e106614361c97`，工具提交 `e8e64342f8de38417629b7e6934a568ba66fd6a7`。
 
-用户明确回复“先准备，稍后再用手机”，因此本轮只准备工具和电脑验证，**没有新真机数字，没有操作手机，也没有更改刷新率设置**。P4/P5未完成测量，不是通过回执。正式 `web/` 未改，不合并、不发布、v14不动；Q不开始。后续找到原因也只提方案，须经Hark2确认后实施。
+2026-11-03完成两档设置下P4共12段及P5共8段。仅归因和提方案，**正式UI没有改，方案等待Hark2确认，Q不开始，不合并、不发布、v14不动**。
 
-## 已准备
+## P4：实际设置与对照
 
-- `/perf/control`：独立白底页面，仅黑色方块的translateX和原生纵向列表，没有项目样式、玻璃、光晕、API或学校数据。动画4次来回、8段，每段600ms线性平移+730ms等待；滚动与P1一样，12步/600ms目标、停130ms、抬起后600ms等待，3上3下。无参数时对照页不自行播放。
-- `7878f07` 的 `?perf=jsheader`：仅预览将JS的滚动驱动特性探测置为false，同时取消表头CSS动画，让现有 `syncMobilePage` JS回退接管。没有写另一套同步算法。
-- `?perf=nohighlight`：仅预览停用 `.mobile-room-pages` 上F8的pointerdown `stopRoomJump`监听，并将高亮框动画时长归零，使其在绘制前清理。保留scroll监听和其他控件。普通手动横滑原本不创建高亮框；该开关用于区分F8相关处理，**不是可直接采用的正式修复**（中断程序跳转的监听有正常用途）。
-- 测量脚本沿用P1的 `analyze()`，增加control、两开关、`--sections`单段选择和 `--setting`标签。未改计帧公式或trace类别。每格保留BeginFrame中位间隔、呈现率、连续掉帧、GPU/raster任务等原始指标。
+同台vivo V2359A / Android16 / 前台Chrome149.0.7827.159 / DPR3.5。两档每个case前后，系统均报告120.00001Hz、modeId=1。
 
-计数说明：分母是PipelineReporter去重后的期望更新帧，不是自行用“120×秒数”推算。接近50%不能单独证明浏览器被限制60Hz；P4须结合对照页、两种系统设置与BeginFrame间隔再判断。
+- 第一轮保持用户原设置。核查原生设置后发现，全局已选“高（最高120Hz）”，但“使用高刷新率的应用”中Chrome开关关闭，UI核实checked=false。
+- 助手只帮助导航设置页面。用户手动开启Chrome开关，助手回读原生UI核实checked=true，再返回Chrome测第二轮。全局刷新率没有改。
+- 两轮独立对照页均360×690，项目页均360×708 CSS px。对照页与项目页布局不同，不将49.92%当作项目硬性天花板。
 
-## 电脑验证（非真机性能）
+| 场景 | Chrome关：BeginFrame ms | 关：呈现率 | Chrome开：BeginFrame ms | 开：呈现率 |
+|---|---:|---:|---:|---:|
+| 对照：纯平移动画 | 16.667 | 49.92% | 16.692 | 49.68% |
+| 对照：原生列表 | 16.634 | 31.49% | 16.661 | 31.38% |
+| 7878：翻周 | 16.672 | 46.56% | 16.618 | 46.06% |
+| 7878：面板 | 16.651 | 43.78% | 16.664 | 43.79% |
+| 7878：教室横滑 | 16.559 | 27.28% | 16.620 | 27.26% |
+| 7878：考试开合 | 16.632 | 45.15% | 16.690 | 44.81% |
 
-Browser plugin not available，使用已安装Playwright/Edge：
+**P4结论：本机这两次设置下，无项目样式的纯动画也观察到约60次/秒的浏览器接收节拍；开启Chrome应用高刷开关后，没有测到解锁120的变化。** 该现象并非仅项目UI存在，但不能定位到系统白名单、Chrome、远程调试或GPU中的哪一层，也不能宣称手机硬件锁60Hz或开关普遍无效。
 
-- 对照页4次动画来回约10.75秒，最终translateX归零；可信触控让原生列表scrollTop增加201px，80个条目正常，无项目CSS导入、无页面错误。
-- 默认模式：CSS timeline生效，scroll和pointerdown监听均在，高亮1520ms。
-- jsheader：CSS动画/timeline取消，JS inline transform=-356px对应scrollLeft=356px，表头误差0px。
-- nohighlight：scroll监听仍在，F8 pointerdown监听不注册；跳转后高亮时长0，框和目标列标记清理，其他功能仍可操作。
-- 默认1280×900课程表/空教室/考试与上轮预览逐像素均为0差异。JS语法检查通过；正式UI和业务未改，未重跑业务测试。
+沿用P1计数，分母是PipelineReporter去重后的期望更新帧，**不是手动用120×秒数推算**。NO_UPDATE不入分母，窗口内BACKFILL保留，ALL/PARTIAL计为呈现。部分丢帧affects_smoothness=false，主表不是Chrome顺滑度评分；没有擅自将百分比乘2或改计帧规则。
 
-## 待手机可用后的顺序
+## P5：普通教室横滑配对归因
 
-1. 用户保持当前设置，Chrome前台打开现有测试页。先测当前设置的control两段和7878f07四段；再测同设置下的d008e2a、7878f07、jsheader、nohighlight教室单段。P5使用本批相同起点/设置的基线，上轮37.83%仅作历史参考，不把不同预热或设置的行直接相减。
-2. 第一轮完成后，再请用户手动进入“设置→显示与亮度→屏幕刷新率”，选择“高/120Hz”；若有按应用设置，让Chrome选120Hz。记录实际设置标签，回到Chrome。助手不自行改系统显示偏好。
-3. 重测control两段和7878f07四段，`--setting high-120`。各case前后读取系统模式；报告两种设置的BeginFrame中位间隔和呈现率。若选项不可用/已是高档，如实记录，不虚构第二档或结果。
-4. P4/P5实际测完，在Issue逐条回执；P5原因有证据后先提方案，等待Hark2确认。Hark2复核P4/P5之前，Q保持暂停。
+每档重新打开各版本，仅测同一教室单段：从课程表进入空教室，4页0→1→2→3→2→1→0，共6次横滑。与P4四段连跑的预热不同，**只在P5同档同批内部比较**，不拿P4的27.28%与本表28.18%交叉相减。
 
-示例（先由用户明确手机可占用，再转发9223；ADB路径/序号使用当前实际设备）：
+| 教室单段版本／开关 | Chrome关 | Chrome开 |
+|---|---:|---:|
+| d008e2a | 40.68% | 38.87% |
+| 7878f07 | 28.18% | 29.61% |
+| 7878f07 + jsheader | 40.25% | 38.79% |
+| 7878f07 + nohighlight | 27.81% | 29.63% |
 
-```powershell
-node tools/measure-preview-performance.cjs --base https://mysql-tricks-shift-containing.trycloudflare.com --out .local/artifacts/hark2-p4-current --adb <adb绝对路径> --serial <设备序号> --cases control,7878f07 --setting current
-node tools/measure-preview-performance.cjs --base https://mysql-tricks-shift-containing.trycloudflare.com --out .local/artifacts/hark2-p5-current --adb <adb绝对路径> --serial <设备序号> --cases d008e2a,7878f07,jsheader,nohighlight --sections classrooms --setting current
-# 用户手动切高档并回Chrome后，才运行：
-node tools/measure-preview-performance.cjs --base https://mysql-tricks-shift-containing.trycloudflare.com --out .local/artifacts/hark2-p4-high --adb <adb绝对路径> --serial <设备序号> --cases control,7878f07 --setting high-120
-```
+- JS回退较同轮7878分别提升 **12.074686 / 9.184283个百分点**；较同轮d008仍低 **0.428551 / 0.084080个百分点**。应称“接近旧版基线”，**尚未严格达到或超过基线**；单轮不能推广所有设备，也非全部卡顿解决，高设置jsheader最差连续丢帧仍为9。
+- nohighlight较7878为−0.366656 / +0.029202个百分点，普通横滑没有明显收益。脚本没有触发“全部教室”跳转高亮，不能排除完整F8流程的开销。
+- jsheader仅停用该表头CSS滚动驱动动画并强制现有JS回退。nohighlight仅停用F8相关pointerdown处理和目标框动画；开关只在预览生效。
+
+## 提请Hark2确认的最小方案（未实施）
+
+1. 只在 `<900px` 教室页面恢复现有JS表头同步，采用 `web/classrooms.mjs` 的 `syncMobilePage` 已有 `track.style.transform = translateX(-scrollLeft)` 路径。
+2. 在 `web/style.css` 只停用手机教室表头对应的CSS `animation-timeline`，其他动画、材质、字号、颜色、时长和曲线不动。
+3. 保留F8中断程序跳转的pointerdown监听、360ms跳转及高亮；nohighlight是诊断开关，不作为正式修复。
+4. 批准后再改代码，按同档同脚本复测、核对表头对齐和桌面0差异；保留原“≥d008”目标，如实报告，不自行放宽门槛或重复取高值。
+
+两档AB结果支持把手机CSS滚动驱动表头路径列为本段回退的主要候选原因，足以提方案，仍须Hark2确认后实施。
+
+## 证据与边界
+
+- 全部计数、最差连续丢帧、GPU/raster任务、BeginFrame、实际时长、视口与完整提交号见 [metrics.json](metrics.json)。GPU为Chrome GPU/Viz **CPU侧RunTask墙钟耗时**，非GPU硬件时长、亦非项目独占。字段和来源沿用 [P1报告](../hark2-p/README.md)。
+- 原始trace仅在 `.local/artifacts/hark2-p4-current-20261103/`、`hark2-p4-high-20261103/`、`hark2-p5-current-20261103/`、`hark2-p5-high-20261103/`，不上传浏览器元数据。
+- control没有项目样式、玻璃、光晕或学校API。平移4次来回、8段，每段600ms线性动画+730ms等待；原生列表按P1的12步/600ms目标、停130ms、抬起后600ms、3上3下。项目使用同一P1脚本和trace类别，未改曲线/时长凑指标。
+- 20段只用虚构数据，工具源码固定e8e6434，UI固定7878f07或d008e2a。正式web树未改；复用工具准备时默认1280×900三页0像素差的有效证据，不重复跑无关业务测试。
+- 录制结束，手机回普通测试页，ADB9223转发移除；保留用户刚开启的Chrome高刷设置，没有关闭浏览器、清理登录或改全局显示设置。
+- 旧隧道过期，新预览为 `https://inventory-seriously-organizer-image.trycloudflare.com/`，真机用于全部录制；电脑requests的TLS请求失败，web工具亦无法独立访问，未冒称独立外网HTTP200。精确进程见被忽略的 `.local/artifacts/hark2-public-preview.json`；保留至用户通知复核完成。
