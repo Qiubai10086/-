@@ -126,3 +126,8 @@
 ## T 电脑矩阵复核（基于 9c03959）
 - 矩阵通过。须修：light 下新增 --distribution-idle rgba(28,25,23,.07)、--distribution-past rgba(28,25,23,.14)，因为浅色考试周格不可见。并 grep 其他白叠白的变量，只列出不改。
 - 真机测试范围不变，等用户腾出手机。
+
+## 浅色继承变量裁定（基于 853f1fa）
+- 浅色改为墨色 rgba(28,25,23,…)：hair .08、control-line .10、surface soft .05 / subtle .025 / hover .04 / strong .10、progress-track .10、spinner-track .18、handle .20、room-target-ring .55、course-secondary .62。
+- 浅色 selected-bg 改为 var(--solid)，选中文字用 --on-solid，须 ≥4.5:1。
+- 保留白色高光：glass-highlight、tile-shadow、edge-light-hot。删除未使用的 --glass-line。深色须 0 像素差。
