@@ -1,0 +1,80 @@
+{
+  "baseline": "853f1fac8bc1c4a19cdf6d94540465fcdbe39663",
+  "browser": "Edge/Playwright; Browser plugin unavailable",
+  "phoneUsed": false,
+  "light": [],
+  "dark": [
+    {
+      "width": 390,
+      "glass": "clear",
+      "view": "timetable",
+      "pixels": 0
+    },
+    {
+      "width": 390,
+      "glass": "clear",
+      "view": "classrooms",
+      "pixels": 0
+    },
+    {
+      "width": 390,
+      "glass": "clear",
+      "view": "exams",
+      "pixels": 0
+    },
+    {
+      "width": 390,
+      "glass": "frosted",
+      "view": "timetable",
+      "pixels": 0
+    },
+    {
+      "width": 390,
+      "glass": "frosted",
+      "view": "classrooms",
+      "pixels": 0
+    },
+    {
+      "width": 390,
+      "glass": "frosted",
+      "view": "exams",
+      "pixels": 0
+    },
+    {
+      "width": 1280,
+      "glass": "clear",
+      "view": "timetable",
+      "pixels": 0
+    },
+    {
+      "width": 1280,
+      "glass": "clear",
+      "view": "classrooms",
+      "pixels": 0
+    },
+    {
+      "width": 1280,
+      "glass": "clear",
+      "view": "exams",
+      "pixels": 0
+    },
+    {
+      "width": 1280,
+      "glass": "frosted",
+      "view": "timetable",
+      "pixels": 0
+    },
+    {
+      "width": 1280,
+      "glass": "frosted",
+      "view": "classrooms",
+      "pixels": 0
+    },
+    {
+      "width": 1280,
+      "glass": "frosted",
+      "view": "exams",
+      "pixels": 0
+    }
+  ]
+}
