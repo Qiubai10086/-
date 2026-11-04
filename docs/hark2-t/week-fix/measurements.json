@@ -1,0 +1,113 @@
+{
+  "baseline": "9c03959d5b3a2416cc33547dd9b0106829135656",
+  "browser": "Edge/Playwright; Browser plugin unavailable",
+  "phoneUsed": false,
+  "light": [
+    {
+      "glass": "clear",
+      "tag": "before",
+      "file": "exams-light-clear-390-before.png",
+      "idle": "rgba(255,255,255,.09)",
+      "past": "rgba(244,241,236,.24)",
+      "overflow": false
+    },
+    {
+      "glass": "clear",
+      "tag": "after",
+      "file": "exams-light-clear-390-after.png",
+      "idle": "rgba(28,25,23,.07)",
+      "past": "rgba(28,25,23,.14)",
+      "overflow": false
+    },
+    {
+      "glass": "frosted",
+      "tag": "before",
+      "file": "exams-light-frosted-390-before.png",
+      "idle": "rgba(255,255,255,.09)",
+      "past": "rgba(244,241,236,.24)",
+      "overflow": false
+    },
+    {
+      "glass": "frosted",
+      "tag": "after",
+      "file": "exams-light-frosted-390-after.png",
+      "idle": "rgba(28,25,23,.07)",
+      "past": "rgba(28,25,23,.14)",
+      "overflow": false
+    }
+  ],
+  "dark": [
+    {
+      "width": 390,
+      "glass": "clear",
+      "view": "timetable",
+      "pixels": 0
+    },
+    {
+      "width": 390,
+      "glass": "clear",
+      "view": "classrooms",
+      "pixels": 0
+    },
+    {
+      "width": 390,
+      "glass": "clear",
+      "view": "exams",
+      "pixels": 0
+    },
+    {
+      "width": 390,
+      "glass": "frosted",
+      "view": "timetable",
+      "pixels": 0
+    },
+    {
+      "width": 390,
+      "glass": "frosted",
+      "view": "classrooms",
+      "pixels": 0
+    },
+    {
+      "width": 390,
+      "glass": "frosted",
+      "view": "exams",
+      "pixels": 0
+    },
+    {
+      "width": 1280,
+      "glass": "clear",
+      "view": "timetable",
+      "pixels": 0
+    },
+    {
+      "width": 1280,
+      "glass": "clear",
+      "view": "classrooms",
+      "pixels": 0
+    },
+    {
+      "width": 1280,
+      "glass": "clear",
+      "view": "exams",
+      "pixels": 0
+    },
+    {
+      "width": 1280,
+      "glass": "frosted",
+      "view": "timetable",
+      "pixels": 0
+    },
+    {
+      "width": 1280,
+      "glass": "frosted",
+      "view": "classrooms",
+      "pixels": 0
+    },
+    {
+      "width": 1280,
+      "glass": "frosted",
+      "view": "exams",
+      "pixels": 0
+    }
+  ]
+}
