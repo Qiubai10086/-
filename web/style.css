@@ -1001,7 +1001,8 @@ button.primary,button.x-primary{box-shadow:var(--solid-btn-shadow)}
  --grid-rule:rgba(28,25,23,.07);
  --surface-2:rgba(28,25,23,.03);
  --surface-3:rgba(28,25,23,.05);
- --free-fill:var(--warn-bg);
+ --free-fg:#7A351E;
+ --free-fill:rgba(156,74,42,.10);
  --focus-ring:var(--t2);
  --course-0-bg:rgba(181,127,105,.18);--course-0-edge:rgba(181,127,105,.34);--course-0-fg:#623C2D;
  --course-1-bg:rgba(168,147,106,.18);--course-1-edge:rgba(168,147,106,.34);--course-1-fg:#52462D;
@@ -1013,6 +1014,11 @@ button.primary,button.x-primary{box-shadow:var(--solid-btn-shadow)}
  --course-7-bg:rgba(103,149,143,.18);--course-7-edge:rgba(103,149,143,.34);--course-7-fg:#314946;
 }
 :root[data-theme=light] .x-c :is(.r,.tt-full-room,.tt-full-teacher){color:var(--course-fg);opacity:.86}
+/* Hark2 6625211947: ink numerals, terracotta accents; dark rules stay intact. */
+:root[data-theme=light] :is(.exam-countdown b,.room-status-copy .odo,.room-bar-count .odo){color:var(--t1)}
+:root[data-theme=light] .room-bar-count+span{color:var(--free-fg)}
+:root[data-theme=light] .exam-countdown small{color:var(--free-fg)}
+:root[data-theme=light] .exam-row-card.is-next{border-color:rgba(156,74,42,.32)}
 /* Measured light-only exceptions, authorized by6604239706: retain effective .62 ink. */
 :root[data-theme=light] :is(.room-schedule,.mobile-room-head-page) [data-time-state=busy]{opacity:.62;--t2:var(--t1);--t3:var(--t1)}
 :root[data-theme=light] .exam-row.is-past{--t2:rgb(from var(--t1) r g b / calc(.62 / .75));--t3:var(--t2)}
