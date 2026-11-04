@@ -960,6 +960,8 @@ button.primary,button.x-primary{box-shadow:var(--solid-btn-shadow)}
  color-scheme:light;
  --glow-a:rgba(230,156,118,.42);--glow-b:rgba(220,188,146,.32);--glow-c:rgba(226,200,168,.24);
  --bg:#F6F3EE;
+ --distribution-idle:rgba(28,25,23,.07);
+ --distribution-past:rgba(28,25,23,.14);
  --glass-bg:rgba(255,255,255,.55);
  --glass-frosted-bg:rgba(255,255,255,.82);
  --glass-blur:blur(30px) saturate(180%);
