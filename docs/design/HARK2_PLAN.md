@@ -131,3 +131,8 @@
 - 浅色改为墨色 rgba(28,25,23,…)：hair .08、control-line .10、surface soft .05 / subtle .025 / hover .04 / strong .10、progress-track .10、spinner-track .18、handle .20、room-target-ring .55、course-secondary .62。
 - 浅色 selected-bg 改为 var(--solid)，选中文字用 --on-solid，须 ≥4.5:1。
 - 保留白色高光：glass-highlight、tile-shadow、edge-light-hot。删除未使用的 --glass-line。深色须 0 像素差。
+
+## 浅色墨色修正复核（基于 92a00c8）
+- 通过。选中态反转，最低 9.77:1；深色 0 像素差。
+- 用户确认浅色保持 A 柔桃、通透 .55，不改成整页高透明玻璃。
+- T 电脑部分完成，只剩真机测试（按 6606022132）。
