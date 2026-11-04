@@ -955,11 +955,10 @@ button.primary,button.x-primary{box-shadow:var(--solid-btn-shadow)}
  .tt-heading-page .x-dh{height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;background:transparent}
 }
 
-/* T2 approved initial values: Hark2 6580365308 / 6604239706.
-   Glow candidates are supplied separately by the parent; no glow is chosen here. */
+/* T2 approved palette: Hark2 6604239706; glow A finalized by 6606022132. */
 :root[data-theme=light]{
  color-scheme:light;
- --glow-a:transparent;--glow-b:transparent;--glow-c:transparent;
+ --glow-a:rgba(230,156,118,.42);--glow-b:rgba(220,188,146,.32);--glow-c:rgba(226,200,168,.24);
  --bg:#F6F3EE;
  --glass-bg:rgba(255,255,255,.55);
  --glass-frosted-bg:rgba(255,255,255,.82);
