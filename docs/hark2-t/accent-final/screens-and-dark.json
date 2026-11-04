@@ -1,0 +1,118 @@
+{
+  "browser": "Installed Edge / Playwright; Browser plugin not available",
+  "scope": "Fictional frontend only; no phone operations",
+  "instruction": 6625211947,
+  "matrix": [
+    {
+      "width": 390,
+      "tag": "before",
+      "view": "timetable",
+      "file": "timetable-390-before.png"
+    },
+    {
+      "width": 390,
+      "tag": "before",
+      "view": "classrooms",
+      "file": "classrooms-390-before.png"
+    },
+    {
+      "width": 390,
+      "tag": "before",
+      "view": "exams",
+      "file": "exams-390-before.png"
+    },
+    {
+      "width": 390,
+      "tag": "after",
+      "view": "timetable",
+      "file": "timetable-390-after.png"
+    },
+    {
+      "width": 390,
+      "tag": "after",
+      "view": "classrooms",
+      "file": "classrooms-390-after.png"
+    },
+    {
+      "width": 390,
+      "tag": "after",
+      "view": "exams",
+      "file": "exams-390-after.png"
+    },
+    {
+      "width": 1280,
+      "tag": "before",
+      "view": "timetable",
+      "file": "timetable-1280-before.png"
+    },
+    {
+      "width": 1280,
+      "tag": "before",
+      "view": "classrooms",
+      "file": "classrooms-1280-before.png"
+    },
+    {
+      "width": 1280,
+      "tag": "before",
+      "view": "exams",
+      "file": "exams-1280-before.png"
+    },
+    {
+      "width": 1280,
+      "tag": "after",
+      "view": "timetable",
+      "file": "timetable-1280-after.png"
+    },
+    {
+      "width": 1280,
+      "tag": "after",
+      "view": "classrooms",
+      "file": "classrooms-1280-after.png"
+    },
+    {
+      "width": 1280,
+      "tag": "after",
+      "view": "exams",
+      "file": "exams-1280-after.png"
+    }
+  ],
+  "defaultDark": [
+    {
+      "width": 900,
+      "height": 900,
+      "view": "timetable",
+      "pixels": 0
+    },
+    {
+      "width": 900,
+      "height": 900,
+      "view": "classrooms",
+      "pixels": 0
+    },
+    {
+      "width": 900,
+      "height": 900,
+      "view": "exams",
+      "pixels": 0
+    },
+    {
+      "width": 1280,
+      "height": 900,
+      "view": "timetable",
+      "pixels": 0
+    },
+    {
+      "width": 1280,
+      "height": 900,
+      "view": "classrooms",
+      "pixels": 0
+    },
+    {
+      "width": 1280,
+      "height": 900,
+      "view": "exams",
+      "pixels": 0
+    }
+  ],
+  "formal": null
+}
