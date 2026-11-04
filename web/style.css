@@ -11,7 +11,7 @@
  --solid:#F4F1EC;--on-solid:#14110F;--danger:#E8A39A;--warn-bg:rgba(211,165,94,.16);--warn-fg:#E6C590;
  --ez:cubic-bezier(.32,.72,0,1);--font:"PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;
  /* Existing room/exam layouts consume the same palette without being redesigned. */
- --ink:var(--t1);--muted:var(--t2);--faint:var(--t3);--paper:var(--glass-bg);--line:var(--hair);--glass-line:rgba(255,255,255,.10);--control-line:rgba(255,255,255,.10);
+ --ink:var(--t1);--muted:var(--t2);--faint:var(--t3);--paper:var(--glass-bg);--line:var(--hair);--control-line:rgba(255,255,255,.10);
  --surface-2:rgba(255,255,255,.04);--surface-3:rgba(255,255,255,.07);--accent:var(--t1);--accent-soft:rgba(255,255,255,.13);--success:#7A9A80;--success-soft:rgba(122,154,128,.20);--warning:var(--warn-fg);--warning-soft:var(--warn-bg);--danger-soft:rgba(232,163,154,.12);--grid-rule:rgba(255,255,255,.05);--r-sm:10px;--r-md:22px;--r-lg:24px;--r-full:999px;
  color-scheme:dark;font-family:var(--font);font-size:14px;font-weight:400;color:var(--t1);background:var(--bg);
  /* T1: preserve the accepted dark values; theme colors have one root source. */
@@ -962,6 +962,18 @@ button.primary,button.x-primary{box-shadow:var(--solid-btn-shadow)}
  --bg:#F6F3EE;
  --distribution-idle:rgba(28,25,23,.07);
  --distribution-past:rgba(28,25,23,.14);
+ --hair:rgba(28,25,23,.08);
+ --control-line:rgba(28,25,23,.10);
+ --surface-soft:rgba(28,25,23,.05);
+ --surface-subtle:rgba(28,25,23,.025);
+ --surface-hover:rgba(28,25,23,.04);
+ --surface-strong:rgba(28,25,23,.10);
+ --progress-track:rgba(28,25,23,.10);
+ --spinner-track:rgba(28,25,23,.18);
+ --handle:rgba(28,25,23,.20);
+ --room-target-ring:rgba(28,25,23,.55);
+ --course-secondary:rgba(28,25,23,.62);
+ --selected-bg:var(--solid);
  --glass-bg:rgba(255,255,255,.55);
  --glass-frosted-bg:rgba(255,255,255,.82);
  --glass-blur:blur(30px) saturate(180%);
@@ -977,7 +989,7 @@ button.primary,button.x-primary{box-shadow:var(--solid-btn-shadow)}
  --t3:var(--t2);
  --solid:#1C1917;
  --on-solid:#F6F3EE;
- --selected-fg:var(--t1);--selected-secondary:var(--t2);
+ --selected-fg:var(--on-solid);--selected-secondary:var(--on-solid);
  --switch-knob:var(--on-solid);
  --danger:#9E4034;
  --danger-soft:rgba(168,71,59,.12);
