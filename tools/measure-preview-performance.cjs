@@ -11,7 +11,12 @@ if(!/^[a-f0-9]{7}$/.test(switchRef))throw Error('Switch ref must be an explicit 
 if(variants.some(v=>['u4a','u4b','u4c'].includes(v))&&!option('switch-ref'))throw Error('U4 ablation requires --switch-ref pointing to the U4 snapshot');
 if(variants.some(v=>!allowed.has(v)&&!/^[a-f0-9]{7}$/.test(v)))throw Error('Unknown comparison case');
 const selected=new Set((option('sections')||'week,sheet,classrooms,exams,animation,scroll').split(','));
-if([...selected].some(name=>!['week','sheet','classrooms','exams','animation','scroll','f8','slider'].includes(name)))throw Error('Unknown measurement section');
+if([...selected].some(name=>!['week','sheet','classrooms','exams','animation','scroll','f8','slider','theme'].includes(name)))throw Error('Unknown measurement section');
+const appearance=option('appearance'),glass=option('glass')||'clear';
+if(appearance&&!['dark','light'].includes(appearance))throw Error('Unknown appearance');
+if(!['clear','frosted'].includes(glass))throw Error('Unknown glass');
+const beginFrameTarget=option('begin-frame-ms');
+if(beginFrameTarget&&!['8.3','16.7'].includes(beginFrameTarget))throw Error('Expected BeginFrame must be8.3 or16.7ms');
 if(require.main===module)fs.mkdirSync(out,{recursive:true});
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const categories='devtools.timeline,disabled-by-default-devtools.timeline,disabled-by-default-devtools.timeline.frame,blink.user_timing,cc,benchmark,viz,gpu';
@@ -71,18 +76,29 @@ try{
     const {stream}=await completed;let raw='';for(;;){const chunk=await c.send('IO.read',{handle:stream});raw+=chunk.base64Encoded?Buffer.from(chunk.data,'base64').toString():chunk.data;if(chunk.eof)break;}await c.send('IO.close',{handle:stream});
     // Raw browser metadata can contain unrelated URLs, so keep it local only.
     fs.writeFileSync(tracePath,raw);
-    const {result,evidence}=analyze(JSON.parse(raw).traceEvents);fs.writeFileSync(path.join(out,variant+'-'+name+'.frames.json'),JSON.stringify(evidence));console.log(JSON.stringify({variant,name,...result}));return result;
+    const {result,evidence}=analyze(JSON.parse(raw).traceEvents);fs.writeFileSync(path.join(out,variant+'-'+name+'.frames.json'),JSON.stringify(evidence));console.log(JSON.stringify({variant,name,...result}));
+    report.cases.at(-1).sections[name]=result;fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2));
+    if(beginFrameTarget){const gap=result.browserBeginFrameMedianIntervalMs,range=beginFrameTarget==='8.3'?[7.8,9]:[15,18];if(!(gap>=range[0]&&gap<=range[1]))throw Error(`BeginFrame ${gap}ms is outside the required ${beginFrameTarget}ms cohort; stop without changing display settings`);}
+    return result;
   }
   for(const variant of variants){
-    const control=variant==='control',mode=control||variant.length===7?null:variant,snapshot=control?null:mode?switchRef:variant,url=control?`${base}/perf/control`:`${base}/perf/${snapshot}/app${mode?'?perf='+mode:''}`;
+    const control=variant==='control',mode=control||variant.length===7?null:variant,snapshot=control?null:mode?switchRef:variant;
+    const targetUrl=new URL(control?`${base}/perf/control`:`${base}/perf/${snapshot}/app${mode?'?perf='+mode:''}`);
+    if(!control&&appearance){targetUrl.searchParams.set('theme',appearance);targetUrl.searchParams.set('glass',glass);}
+    const url=targetUrl.href;
     await c.send('Page.navigate',{url});await wait(700);
     let loaded=false;for(let n=0;n<60;n++){loaded=await c.evaluate(({url,control})=>location.href===url&&document.readyState==='complete'&&(control?!!globalThis.runControlAnimation:!!document.querySelector('.tt-pager-current [data-course]')),{url,control});if(loaded)break;await wait(200);}if(!loaded)throw Error('Snapshot did not initialize '+variant);await wait(1200);
     const row={variant,snapshot,displayBefore:display(),viewport:await c.evaluate(()=>({width:innerWidth,height:innerHeight,dpr:devicePixelRatio})),sections:{}};
+    if(!control){
+      row.appearance=await c.evaluate(()=>({theme:document.documentElement.dataset.theme||'legacy-dark',glass:document.documentElement.dataset.glass||'legacy-clear'}));
+      if(appearance&&variant===switchRef&&(row.appearance.theme!==appearance||row.appearance.glass!==glass))throw Error('Requested appearance did not initialize');
+    }
     row.screenWakeLock=await c.evaluate(async()=>{
       try{globalThis.__perfScreenLock=await navigator.wakeLock.request('screen');return {held:!__perfScreenLock.released};}
       catch(error){return {held:false,error:error.name};}
     });
     if(!row.screenWakeLock.held)throw Error('Screen wake lock unavailable; cannot record while the phone may sleep');
+    report.cases.push(row);
     if(control){
       if(selected.has('animation'))row.sections.animation=await record(variant,'animation',()=>c.evaluate(()=>globalThis.runControlAnimation()));
       if(selected.has('scroll')){
@@ -90,6 +106,13 @@ try{
         row.sections.scroll=await record(variant,'scroll',async()=>{for(let i=0;i<3;i++)await drag(x,Math.min(r.y+r.height-30,height-40),0,-280);for(let i=0;i<3;i++)await drag(x,r.y+30,0,280);});
       }
     }else{
+      // Standalone segments use the same warmed data as the original multi-segment run.
+      if(option('warm-caches')==='true'){
+        if(selected.has('classrooms'))await tab('classrooms');
+        if(selected.has('exams')||selected.has('slider'))await tab('exams');
+        if(selected.has('slider'))await tab('classrooms');
+        row.warmCaches=true;
+      }
       if(selected.has('week')){
         await tab('classrooms');row.sections.week=await record(variant,'week',async()=>{await tab('timetable');for(let i=0;i<4;i++){await drag(290,340,-210,0);await drag(70,340,210,0);}});
         if(!/8/.test(await c.evaluate(()=>document.querySelector('#week-picker').textContent)))throw Error('Week round trips did not return to 8');
@@ -123,10 +146,23 @@ try{
         // tap after each sweep, so every version actually changes content.
         row.sections.slider=await record(variant,'slider',async()=>{for(let i=0;i<2;i++){await tab('timetable');await drag(r.x+r.width/2,r.y+r.height/2,r.width,0);await tab('exams');await tab('timetable');await drag(r.x+r.width/2,r.y+r.height/2,-r.width,0);await tab('classrooms');}});
       }
+      if(selected.has('theme')){
+        await tab('timetable');await c.evaluate(()=>document.querySelector('#reconnect').scrollIntoView({block:'center'}));await wait(300);await tap('#reconnect');
+        const next=row.appearance.theme==='light'?'dark':'light',selector=`[data-appearance="${next}"]`;
+        await c.evaluate(s=>document.querySelector(s).scrollIntoView({block:'center'}),selector);await wait(300);
+        await c.evaluate(()=>{globalThis.__themeTrace=[];const native=document.startViewTransition;if(!native)throw Error('View Transition API unavailable');document.startViewTransition=function(update){performance.mark('h2-vt-call');const vt=native.call(this,update);globalThis.__themeFinished=vt.finished;__themeTrace.push({called:true});vt.ready.then(()=>performance.mark('h2-vt-start'));vt.finished.then(()=>performance.mark('h2-vt-end'));return vt;};});
+        row.sections.theme=await record(variant,'theme',async()=>{await tap(selector,0);await c.evaluate(()=>__themeFinished);await wait(100);});
+        row.themeTransition=await c.evaluate(()=>({calls:__themeTrace.length,theme:document.documentElement.dataset.theme}));
+        if(row.themeTransition.calls!==1||row.themeTransition.theme!==next)throw Error('Theme transition did not execute once');
+        const vtEvents=JSON.parse(fs.readFileSync(path.join(out,variant+'-theme.trace.json'),'utf8')).traceEvents.filter(e=>!['h2-p-start','h2-p-end'].includes(e.name)).map(e=>e.name==='h2-vt-start'?{...e,name:'h2-p-start'}:e.name==='h2-vt-end'?{...e,name:'h2-p-end'}:e);
+        row.themeTransition.animationWindow=analyze(vtEvents).result;
+        const fullVtEvents=JSON.parse(fs.readFileSync(path.join(out,variant+'-theme.trace.json'),'utf8')).traceEvents.filter(e=>!['h2-p-start','h2-p-end'].includes(e.name)).map(e=>e.name==='h2-vt-call'?{...e,name:'h2-p-start'}:e.name==='h2-vt-end'?{...e,name:'h2-p-end'}:e);
+        row.themeTransition.completeWindow=analyze(fullVtEvents).result;
+      }
     }
     row.screenWakeLock.releasedAtEnd=await c.evaluate(()=>__perfScreenLock.released||document.visibilityState!=='visible');
     if(row.screenWakeLock.releasedAtEnd)throw Error('Device screen lock or foreground changed during measurement');
-    row.displayAfter=display();report.cases.push(row);fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2));
+    row.displayAfter=display();row.complete=true;fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2));
   }
 }finally{try{await c.evaluate(async()=>{await globalThis.__perfScreenLock?.release();delete globalThis.__perfScreenLock;});}finally{c.close();}}}
 module.exports={analyze};
