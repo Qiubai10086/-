@@ -12411,7 +12411,7 @@
   ],
   "withinBudget": true,
   "provisionalOnly": true,
-  "required120Followup": "Dark/light clear week and sheet each3 after BeginFrame<=9ms; flags investigation deferred, not done this round.",
+  "required120Followup": "After renewed user phone authorization: verify BeginFrame median<=9ms; dark/light clear week and sheet each3 plus dark-clear classrooms3, baseline d564365 and R delta>=-3pp. May inspect Chrome flags first. No phone operations or flags changes in this documentation update.",
   "rawTracePolicy": "All raw traces/frames stay under .local; no private Chrome URLs, credentials or school data uploaded.",
   "cleanup": {
     "restoredHigh": {
@@ -12425,5 +12425,24 @@
     "wirelessAdbStopped": true,
     "wirelessPortClosed": true,
     "completedUtc": "2026-11-05T14:30:56.834Z"
+  },
+  "review": {
+    "issueComment": 6660633947,
+    "result": "60Hz provisional accepted; T full acceptance pending 120Hz followup",
+    "observations": [
+      {
+        "section": "dark-clear-classrooms",
+        "baselineWorst": 4,
+        "currentWorst": 5,
+        "baselineP95": 4,
+        "currentP95": 5,
+        "blocking": false
+      },
+      {
+        "section": "light-clear-slider",
+        "currentRRange": 4.3407,
+        "blocking": false
+      }
+    ]
   }
 }
