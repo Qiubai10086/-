@@ -1,0 +1,215 @@
+{
+  "instruction": 6660765399,
+  "openingComment": 6660810899,
+  "uiCommit": "485d4a587137ff1addce0f748eb92019b7407fbe",
+  "baselineCommit": "d5643657cbfb260f3a1bb5da65331c6dca69b78c",
+  "reports": [
+    {
+      "browser": "Chrome/149.0.7827.159",
+      "systemDisplay": {
+        "activeModeId": 1,
+        "renderHz": 120.00001
+      },
+      "setting": "120Hz USB cold-start control1 after user Chrome Relaunch; throttle-main-thread-to-60hz temporarily Disabled",
+      "categories": "devtools.timeline,disabled-by-default-devtools.timeline,disabled-by-default-devtools.timeline.frame,blink.user_timing,cc,benchmark,viz,gpu",
+      "cases": [
+        {
+          "variant": "control",
+          "snapshot": null,
+          "displayBefore": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          },
+          "viewport": {
+            "width": 360,
+            "height": 690,
+            "dpr": 3.5
+          },
+          "sections": {
+            "animation": {
+              "durationMs": 10912.621,
+              "expectedFrames": 616,
+              "presentedFrames": 307,
+              "partialFrames": 0,
+              "presentedPercent": 49.83766233766234,
+              "worstConsecutiveDropped": 1,
+              "gpuLongest": {
+                "ms": 9.434,
+                "cpuMs": 3.476,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 1.244,
+                "cpuMs": 1.236,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 1,
+              "rawDroppedFrameEvents": 308,
+              "noUpdateFrames": 14,
+              "droppedAffectingSmoothness": 308,
+              "droppedNotAffectingSmoothness": 1,
+              "browserBeginFrameMedianIntervalMs": 16.647,
+              "p95ConsecutiveDropped": 1,
+              "droppedRunCount": 309
+            }
+          },
+          "screenWakeLock": {
+            "held": true,
+            "releasedAtEnd": false
+          },
+          "conditions": {
+            "animation": {
+              "before": {
+                "utc": "2026-11-05T14:45:04.457Z",
+                "batteryTemperatureC": 33.1,
+                "batteryLevel": 49,
+                "batteryStatus": 2,
+                "usbPowered": true,
+                "acPowered": false,
+                "wirelessPowered": false,
+                "thermalStatus": 0
+              },
+              "after": {
+                "utc": "2026-11-05T14:45:16.980Z",
+                "batteryTemperatureC": 33.3,
+                "batteryLevel": 49,
+                "batteryStatus": 2,
+                "usbPowered": true,
+                "acPowered": false,
+                "wirelessPowered": false,
+                "thermalStatus": 0
+              }
+            }
+          },
+          "displayAfter": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          },
+          "complete": true
+        }
+      ]
+    },
+    {
+      "browser": "Chrome/149.0.7827.159",
+      "systemDisplay": {
+        "activeModeId": 1,
+        "renderHz": 120.00001
+      },
+      "setting": "120Hz USB cold-start control2 after user Chrome Relaunch; throttle-main-thread-to-60hz temporarily Disabled",
+      "categories": "devtools.timeline,disabled-by-default-devtools.timeline,disabled-by-default-devtools.timeline.frame,blink.user_timing,cc,benchmark,viz,gpu",
+      "cases": [
+        {
+          "variant": "control",
+          "snapshot": null,
+          "displayBefore": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          },
+          "viewport": {
+            "width": 360,
+            "height": 690,
+            "dpr": 3.5
+          },
+          "sections": {
+            "animation": {
+              "durationMs": 10932.303,
+              "expectedFrames": 615,
+              "presentedFrames": 308,
+              "partialFrames": 0,
+              "presentedPercent": 50.081300813008134,
+              "worstConsecutiveDropped": 1,
+              "gpuLongest": {
+                "ms": 9.462,
+                "cpuMs": 2.6,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 0.274,
+                "cpuMs": 0.27,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 1,
+              "rawDroppedFrameEvents": 307,
+              "noUpdateFrames": 14,
+              "droppedAffectingSmoothness": 307,
+              "droppedNotAffectingSmoothness": 0,
+              "browserBeginFrameMedianIntervalMs": 16.645,
+              "p95ConsecutiveDropped": 1,
+              "droppedRunCount": 307
+            }
+          },
+          "screenWakeLock": {
+            "held": true,
+            "releasedAtEnd": false
+          },
+          "conditions": {
+            "animation": {
+              "before": {
+                "utc": "2026-11-05T14:45:57.686Z",
+                "batteryTemperatureC": 33.3,
+                "batteryLevel": 49,
+                "batteryStatus": 2,
+                "usbPowered": true,
+                "acPowered": false,
+                "wirelessPowered": false,
+                "thermalStatus": 0
+              },
+              "after": {
+                "utc": "2026-11-05T14:46:10.160Z",
+                "batteryTemperatureC": 33.3,
+                "batteryLevel": 49,
+                "batteryStatus": 2,
+                "usbPowered": true,
+                "acPowered": false,
+                "wirelessPowered": false,
+                "thermalStatus": 0
+              }
+            }
+          },
+          "displayAfter": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          },
+          "complete": true
+        }
+      ]
+    }
+  ],
+  "flagDuringTests": {
+    "id": "throttle-main-thread-to-60hz",
+    "value": "Disabled",
+    "utc": "2026-11-05T14:46:33.793Z"
+  },
+  "flagRestored": {
+    "id": "throttle-main-thread-to-60hz",
+    "original": "Default",
+    "temporary": "Disabled",
+    "restored": "Default",
+    "relaunchConfirmedByUser": true,
+    "verifiedUtc": "2026-11-05T14:47:54.476Z"
+  },
+  "highSetting": {
+    "Mode": "high",
+    "Verified": true,
+    "Utc": "2026-11-05T14:47:00.8762619+00:00"
+  },
+  "result": "120Hz startup gate not met; no formal application recordings started",
+  "formalItemsRecorded": 0,
+  "R": null,
+  "range": null,
+  "reasonForNoR": "Only two startup controls; no control/baseline/current triples, therefore no application R or three-run range.",
+  "cleanup": {
+    "temporaryForward9224Removed": true,
+    "temporaryReverse3040Removed": true,
+    "userConfirmedUsbUnplugged": true,
+    "wirelessAdbUsed": false,
+    "recordedUtc": "2026-11-05T14:49:24.650119+00:00"
+  },
+  "uiChanged": false,
+  "noMergeNoPublish": true,
+  "rawTraceLocalOnly": true
+}

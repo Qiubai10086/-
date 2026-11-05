@@ -21,6 +21,17 @@ if(require.main===module)fs.mkdirSync(out,{recursive:true});
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const categories='devtools.timeline,disabled-by-default-devtools.timeline,disabled-by-default-devtools.timeline.frame,blink.user_timing,cc,benchmark,viz,gpu';
 function display(){const text=execFileSync(adb,['-s',serial,'shell','dumpsys','display'],{encoding:'utf8'});return {activeModeId:Number(text.match(/mActiveModeId=(\d+)/)?.[1]),renderHz:Number(text.match(/renderFrameRate\s+([\d.]+)/)?.[1])};}
+function usbConditions(){
+  const battery=execFileSync(adb,['-s',serial,'shell','dumpsys','battery'],{encoding:'utf8'});
+  const thermal=execFileSync(adb,['-s',serial,'shell','dumpsys','thermalservice'],{encoding:'utf8'});
+  const number=name=>Number(battery.match(new RegExp('(?:^|\\n)\\s*'+name+':\\s*(\\d+)'))?.[1]);
+  return {utc:new Date().toISOString(),batteryTemperatureC:number('temperature')/10,batteryLevel:number('level'),batteryStatus:number('status'),usbPowered:/USB powered:\s*true/.test(battery),acPowered:/AC powered:\s*true/.test(battery),wirelessPowered:/Wireless powered:\s*true/.test(battery),thermalStatus:Number(thermal.match(/Thermal Status:\s*(\d+)/)?.[1])};
+}
+function assertUsbConditions(value){
+  if(!value.usbPowered||value.acPowered||value.wirelessPowered)throw Error('USB supply changed; invalidate and repeat the whole item');
+  if(!Number.isFinite(value.batteryTemperatureC)||value.batteryTemperatureC>38)throw Error('Battery temperature invalid or above38C; pause until<=36C before another item');
+  if(!Number.isFinite(value.thermalStatus)||value.thermalStatus>0)throw Error('Thermal warning; retain evidence and invalidate the whole item');
+}
 
 async function connect(){
   const ver=await(await fetch(endpoint+'/json/version')).json(),ws=new WebSocket(ver.webSocketDebuggerUrl),pending=new Map(),events=new EventEmitter();let id=0,session;
@@ -68,6 +79,8 @@ try{
   const rect=selector=>c.evaluate(s=>{const r=document.querySelector(s).getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height};},selector);
   async function tab(id){await tap('#tab-'+id,1000);await c.evaluate(()=>scrollTo(0,0));}
   async function record(variant,name,action){
+    const condition=option('usb-conditions')==='true'?{before:usbConditions()}:null;
+    if(condition){report.cases.at(-1).conditions??={};report.cases.at(-1).conditions[name]=condition;fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2));assertUsbConditions(condition.before);}
     const tracePath=path.join(out,variant+'-'+name+'.trace.json');
     const completed=new Promise(r=>c.events.once('Tracing.tracingComplete',r));
     await c.send('Tracing.start',{categories,options:'record-as-much-as-possible',transferMode:'ReturnAsStream'});
@@ -76,8 +89,10 @@ try{
     const {stream}=await completed;let raw='';for(;;){const chunk=await c.send('IO.read',{handle:stream});raw+=chunk.base64Encoded?Buffer.from(chunk.data,'base64').toString():chunk.data;if(chunk.eof)break;}await c.send('IO.close',{handle:stream});
     // Raw browser metadata can contain unrelated URLs, so keep it local only.
     fs.writeFileSync(tracePath,raw);
+    if(condition)condition.after=usbConditions();
     const {result,evidence}=analyze(JSON.parse(raw).traceEvents);fs.writeFileSync(path.join(out,variant+'-'+name+'.frames.json'),JSON.stringify(evidence));console.log(JSON.stringify({variant,name,...result}));
     report.cases.at(-1).sections[name]=result;fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2));
+    if(condition)assertUsbConditions(condition.after);
     if(beginFrameTarget){const gap=result.browserBeginFrameMedianIntervalMs,range=beginFrameTarget==='8.3'?[7.8,9]:[15,18];if(!(gap>=range[0]&&gap<=range[1]))throw Error(`BeginFrame ${gap}ms is outside the required ${beginFrameTarget}ms cohort; stop without changing display settings`);}
     return result;
   }
