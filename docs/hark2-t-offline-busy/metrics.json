@@ -16062,5 +16062,39 @@
       },
       "result": "unmeasurable"
     }
-  ]
+  ],
+  "historicalEvaluationScope": "allItemsPassed and item gates retain the superseded 6661340363 absolute-7ms/raster rules. They are not the current acceptance decision; see acceptance.",
+  "acceptance": {
+    "issueComment": 6680238462,
+    "reviewedEvidenceCommit": "066323d9a1b9ddb5f9f4be55ebf718294e5b0649",
+    "status": "T accepted",
+    "basis": "Accepted 60Hz paired R plus offline relative busy comparison",
+    "absolute7msRule": "withdrawn by Hark2; unsuitable calibration",
+    "relativeExceptions": [
+      {
+        "item": "dark-clear-week",
+        "thread": "CrGpuMain",
+        "increaseMs": 0.65,
+        "baselineP95RangeMs": 3.395,
+        "currentP95RangeMs": 1.406,
+        "decision": "noise accepted by Hark2"
+      },
+      {
+        "item": "light-frosted-week",
+        "thread": "CrGpuMain",
+        "increaseMs": 0.846,
+        "baselineP95RangeMs": 1.104,
+        "currentP95RangeMs": 1.059,
+        "decision": "noise accepted by Hark2"
+      }
+    ],
+    "raster": "excluded from acceptance; missing measurements remain null",
+    "nonBlockingFollowups": [
+      "120Hz retest after Chrome/system update and BeginFrame naturally<=9ms, per6660765399, with renewed phone-use agreement",
+      "Include dark-clear classrooms worst/p95 observation in that retest",
+      "Per-gesture/animation marks only when a future tool change is requested"
+    ],
+    "phoneUsedInThisUpdate": false,
+    "mergeOrPublishAuthorized": false
+  }
 }
