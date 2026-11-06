@@ -1025,6 +1025,26 @@ button.primary,button.x-primary{box-shadow:var(--solid-btn-shadow)}
 /* T3 keeps the existing blur whitelist and opaque mobile sheets. Q2 is already absent. */
 :root[data-glass=frosted]{--glass-bg:var(--glass-frosted-bg)}
 :root[data-glass=frosted] .x-ind::after{display:none}
+
+/* B0, Hark2 6681541267. --t1 is the existing primary text token (--fg in the brief). */
+body.login-screen main{display:block;max-width:460px;margin:0 auto;padding:calc(env(safe-area-inset-top) + clamp(48px,12vh,96px)) 20px calc(24px + env(safe-area-inset-bottom))}
+body.login-screen #desktop-sidebar,body.login-screen .x-foot,body.login-screen #status{display:none}
+body.login-screen .x-panes{padding:0;margin:0;max-width:none;width:100%}
+.login-screen .x-login{max-width:420px;margin:0 auto;padding:0}
+.login-screen .x-lhead{flex-direction:column;align-items:flex-start;text-align:left;gap:16px;margin-bottom:32px}
+.login-screen .x-tile{width:56px;height:56px;border-radius:16px}
+.login-screen .x-tile svg{width:28px;height:28px}
+.login-screen .x-h{font-size:28px;font-weight:600;line-height:1.2;letter-spacing:-.01em;color:var(--t1)}
+.login-screen .x-sub{font-size:14px;font-weight:400;line-height:1.6;margin-top:6px}
+.login-screen .x-hr{display:none}
+.login-screen .x-chips{flex-wrap:wrap;margin:0 0 16px}
+.login-screen .x-swg{margin-bottom:0}
+.login-privacy-note{display:flex;align-items:center;flex-wrap:wrap;gap:0 8px;margin:8px 0 24px;font-size:12px;font-weight:400;color:var(--t2)}
+.login-privacy-note button{padding:0;border:0;background:none;font-size:inherit;font-weight:inherit;color:inherit}
+.login-account{gap:8px;min-height:44px}
+.login-account-avatar{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--solid);color:var(--on-solid)}
+.login-diagnostics{margin-top:24px;margin-bottom:0}
+@media(max-height:639px){body.login-screen main{padding-top:32px}.login-screen .x-h{font-size:24px}}
 /* T4: whole-screen opacity only, with the prescribed timing. */
 ::view-transition-group(root){animation:none}
 ::view-transition-old(root){animation:appearance-out 280ms var(--ez) both}

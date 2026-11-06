@@ -803,6 +803,10 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
     begin('week',`<section class="tt-panel-sheet tt-week-sheet x-glass"><div class="tt-sheet-handle" aria-hidden="true"></div><div class="tt-week-heading"><h2 id="tt-week-title">选择教学周</h2><button type="button" class="tt-sheet-close" data-close-panel aria-label="关闭选周面板">×</button></div><p class="tt-week-sub">共 ${total} 周 · 点选查看对应课程</p><div class="tt-week-grid">${chips}</div></section>`,newTrigger);
     host.querySelector(`[data-pick-week="${week}"]`)?.focus({preventScroll:true});
   }
+  function openInfo({title,text,trigger:newTrigger}){
+    begin('week',`<section class="tt-panel-sheet tt-week-sheet x-glass"><div class="tt-sheet-handle" aria-hidden="true"></div><div class="tt-week-heading"><h2 id="tt-week-title">${esc(title)}</h2><button type="button" class="tt-sheet-close" data-close-panel aria-label="关闭说明">×</button></div><p class="tt-week-sub">${esc(text)}</p></section>`,newTrigger);
+    host.querySelector('button[data-close-panel]').focus({preventScroll:true});
+  }
   function openCourse({course,data,config,week,trigger:newTrigger}){
     const time=courseTime(course),palette=coursePalette(data.courses),color=palette.get(String(course.name||''))||0;
     const same=data.courses.filter(item=>item.name===course.name&&Array.isArray(item.weeks)&&item.weeks.includes(week)).sort((a,b)=>(a.weekday||8)-(b.weekday||8)||(a.periods?.[0]||13)-(b.periods?.[0]||13));
@@ -915,5 +919,5 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
   motion.addEventListener('change',()=>{if(motion.matches)for(const animation of animations)animation.finish();});
   desktop.addEventListener('change',()=>closeAll({immediate:true}));
   polishDesktop.addEventListener('change',()=>closeAll({immediate:true}));
-  return {openWeeks,openCourse,openRoom,openExam,openRoomList,openDatePicker,closeAll};
+  return {openWeeks,openInfo,openCourse,openRoom,openExam,openRoomList,openDatePicker,closeAll};
 }

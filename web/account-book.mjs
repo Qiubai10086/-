@@ -49,6 +49,8 @@ export function createAccountBook() {
     return operation('readwrite',(store,done)=>{const r=store.get('key');r.onsuccess=()=>{if(r.result)done(r.result);else{store.put(generated,'key');done(generated);}};});
   }
   return {
+    async preferred(){return await read('preferred')||null;},
+    async setPreferred(account){await operation('readwrite',store=>{if(account)store.put(account,'preferred');else store.delete('preferred');});},
     async list(){return operation('readonly',(store,done)=>{const r=store.getAllKeys();r.onsuccess=()=>done(r.result.filter(k=>typeof k==='string'&&k.startsWith(prefix)).map(k=>k.slice(prefix.length)).sort());});},
     async save(value){
       if(!value.account||!value.vpnPassword||!value.jwPassword)throw new Error('账号与两套密码不能为空');
@@ -60,7 +62,7 @@ export function createAccountBook() {
       if(!record||!savedKey)throw new Error('已保存的账号不可用，请重新填写');
       try{return await decryptCredentials(record,savedKey);}catch{throw new Error('此账号无法解密，请删除后重新保存');}
     },
-    async forget(account){await operation('readwrite',store=>store.delete(prefix+account));},
+    async forget(account){await operation('readwrite',store=>{store.delete(prefix+account);const r=store.get('preferred');r.onsuccess=()=>{if(r.result===account)store.delete('preferred');};});},
     async clear(){await operation('readwrite',store=>store.clear());}
   };
 }

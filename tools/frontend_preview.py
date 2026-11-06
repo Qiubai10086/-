@@ -28,10 +28,12 @@ def add_preview_appearance(html):
     return html
 html=add_preview_appearance(html)
 FILES['/app']=html.encode()
+for route in ('/login','/classrooms','/timetable','/exams'):
+    FILES[route]=FILES['/app']
 FILES['/preview-appearance.js']=(ROOT/'tools/preview-appearance.js').read_bytes()
 if args.worktree or subprocess.run(['git','cat-file','-e',f'{COMMIT}:web/theme.js'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:
     FILES['/theme.js']=read_source('web/theme.js')
-FILES['/account-book.mjs']=b"export function createAccountBook(){return {list:async()=>[],get:async()=>null,save:async()=>{},remove:async()=>{},clear:async()=>{}};}"
+FILES['/account-book.mjs']=b"const accounts=['2026000171','2026000272'];export function createAccountBook(){return {list:async()=>accounts.slice(),preferred:async()=>null,setPreferred:async()=>{},load:async account=>({account,vpnPassword:'fictional-preview',jwPassword:'fictional-preview'}),save:async()=>{},forget:async account=>{const i=accounts.indexOf(account);if(i>=0)accounts.splice(i,1);},clear:async()=>{accounts.length=0;}};}"
 FILES['/preview-motion.mjs']=read_source('tools/preview-motion.mjs')
 fixture=json.loads(read_source('tests/fixtures/timetable-motion.json'))
 exam_fixture=json.loads(read_source('tests/fixtures/exams-motion.json'))
@@ -47,6 +49,8 @@ data={
  '/api/day':dict(complete=True,periods={str(p):dict(complete=True,rooms=[r for i,r in enumerate(rooms) if p in windows[i+1]],checkedAt=stamp) for p in range(1,13)},completedAt=stamp),
  '/api/stop':dict(stopped=True)}
 boot='''const samples=DATA;
+const previewQuery=new URLSearchParams(location.search);
+let previewConnected=location.pathname!=='/login'&&!previewQuery.has('login'),previewStage='连接 VPN…';
 // Freeze a public, fictional Monday at period 3; never expose local real data.
 const NativeDate=Date,lessonCase=new URLSearchParams(location.search).get('lesson');const sampleNow=({next:'2026-10-25T23:40:00Z',current:'2026-10-26T00:20:00Z',done:'2026-10-26T14:00:00Z',weekend:'2026-10-31T14:00:00Z'})[lessonCase]||'2026-10-26T02:22:30Z';globalThis.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:[sampleNow]));}static now(){return new NativeDate(sampleNow).getTime();}};
 localStorage.setItem('cev-favorite-rooms-v1',JSON.stringify(['example-1','example-2','example-3','example-4','example-7']));
@@ -56,13 +60,17 @@ if(examScenario==='empty')samples['/api/exams'].exams=[];
 if(['today','tomorrow'].includes(examScenario))samples['/api/exams'].exams[3].time=`2026-10-${examScenario==='today'?'26':'27'} 19:00–20:30`;
 if(examScenario==='pending')samples['/api/exams'].exams=[{name:'待安排课程（示例）',time:'',location:'',kind:'待公布 · 虚构样例',seat:'',note:'时间地点尚未公布的虚构样例'}];
 let examFetches=0;
-window.fetch=async(input)=>{const path=new URL(typeof input==='string'?input:input.url,location.href).pathname;await new Promise(r=>setTimeout(r,300));if(path==='/api/exams'&&++examFetches>1&&samples[path].exams.length)samples[path].exams.find(e=>e.name==='轨道交通基础（示例）')&&(samples[path].exams.find(e=>e.name==='轨道交通基础（示例）').location='示例楼 B202 · 示例校区（变动样例）');return new Response(JSON.stringify(samples[path]??{error:'这是纯前端预览，不提供登录或学校连接'}),{status:samples[path]?200:403,headers:{'Content-Type':'application/json'}});};
-document.querySelector('#remember-account').disabled=true;
-document.querySelector('#login-form').addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();},true);
-for(const el of document.querySelectorAll('#login-form input'))el.disabled=true;
-document.addEventListener('click',e=>{if(e.target.closest('#disconnect,a[href="#"]')){e.preventDefault();e.stopImmediatePropagation();}},true);
+window.fetch=async(input)=>{const path=new URL(typeof input==='string'?input:input.url,location.href).pathname;await new Promise(r=>setTimeout(r,300));
+if(path==='/api/config')return Response.json(previewConnected?samples[path]:{connected:false});
+if(path==='/api/disconnect'){previewConnected=false;return Response.json({ok:true});}
+if(path==='/api/login-progress')return Response.json({step:previewStage});
+if(path==='/api/connect'){previewStage='登录教务…';await new Promise(r=>setTimeout(r,700));previewStage='正在查询…';await new Promise(r=>setTimeout(r,500));previewConnected=true;return Response.json(samples['/api/config']);}
+if(path==='/api/exams'&&++examFetches>1&&samples[path].exams.length)samples[path].exams.find(e=>e.name==='轨道交通基础（示例）')&&(samples[path].exams.find(e=>e.name==='轨道交通基础（示例）').location='示例楼 B202 · 示例校区（变动样例）');return new Response(JSON.stringify(samples[path]??{error:'这是纯前端预览，不提供登录或学校连接'}),{status:samples[path]?200:403,headers:{'Content-Type':'application/json'}});};
+// Every request is intercepted; the CSP independently blocks network connections.
+document.querySelector('#account').value='2026000171';for(const id of ['vpn-password','jw-password'])document.getElementById(id).value='fictional-preview';
+document.addEventListener('click',e=>{if(e.target.closest('a[href="#"]')){e.preventDefault();e.stopImmediatePropagation();}},true);
 if(['noglow','noblur','nocontain','noodo','jsheader','nohighlight','u4a','u4b','u4c'].includes(new URLSearchParams(location.search).get('perf')))await import('/preview-perf.mjs');
-await import('/app.mjs');document.querySelector(new URLSearchParams(location.search).has('exams')?'#tab-exams':'#tab-timetable').click();if(new URLSearchParams(location.search).has('motion'))await import('/preview-motion.mjs');
+await import('/app.mjs');if(previewConnected){await new Promise(resolve=>{const ready=()=>{if(document.querySelector('#tab-timetable')){resolve();return true;}};if(ready())return;const observer=new MutationObserver(()=>{if(ready())observer.disconnect();});observer.observe(document.body,{childList:true,subtree:true});});document.querySelector(previewQuery.has('exams')?'#tab-exams':'#tab-timetable').click();}if(previewQuery.has('motion'))await import('/preview-motion.mjs');
 '''.replace('DATA',json.dumps(data,ensure_ascii=False))
 FILES['/preview-boot.mjs']=boot.encode()
 FILES['/preview-perf.mjs']=(ROOT/'tools/preview-perf.mjs').read_bytes()
@@ -112,7 +120,7 @@ class Handler(BaseHTTPRequestHandler):
         route=self.path.split('?',1)[0]
         payload=FILES.get(route)
         self.send_response(200 if payload else 404)
-        self.send_header('Content-Type','text/html; charset=utf-8' if route in ['/','/app','/perf/control'] or route.endswith('/app') else ('text/javascript' if route.endswith(('.mjs','.js')) else mimetypes.guess_type(route)[0] or 'text/plain'))
+        self.send_header('Content-Type','text/html; charset=utf-8' if route in ['/','/app','/login','/classrooms','/timetable','/exams','/perf/control'] or route.endswith('/app') else ('text/javascript' if route.endswith(('.mjs','.js')) else mimetypes.guess_type(route)[0] or 'text/plain'))
         self.send_header('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; frame-src 'self'; frame-ancestors 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'")
         self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff')
         self.end_headers();self.wfile.write(payload or b'Not found')

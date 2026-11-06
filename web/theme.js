@@ -44,10 +44,11 @@
     apply(true);
   }
   apply();
+  document.addEventListener('appearance-controls-mounted',syncControls);
   color.addEventListener('change',()=>{if(preference.appearance==='auto')apply(true);});
   transparency.addEventListener('change',()=>apply(true));
   reducedMotion.addEventListener('change',()=>{if(reducedMotion.matches)transition?.skipTransition();});
   document.addEventListener('DOMContentLoaded',()=>{
-    painted=true;document.getElementById('appearance-settings')?.addEventListener('click',choose);syncControls();
+    painted=true;document.addEventListener('click',event=>{if(event.target.closest('#appearance-settings'))choose(event);});syncControls();
   },{once:true});
 })();

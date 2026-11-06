@@ -14,7 +14,7 @@ from datetime import date, datetime, timedelta, timezone
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urlparse, parse_qs
 import requests
 from cryptography.fernet import Fernet, InvalidToken
 
@@ -149,6 +149,8 @@ def make_server(address):
     day_slot = threading.BoundedSemaphore(1)
     day_lock = threading.Lock()
     latest_day = {}
+    login_lock = threading.Lock()
+    login_steps = {}
     static = {'/': ('index.html', 'text/html'), '/app.mjs': ('app.mjs', 'text/javascript'),
               '/theme.js': ('theme.js', 'text/javascript'),
               '/core.mjs': ('core.mjs', 'text/javascript'), '/style.css': ('style.css', 'text/css'),
@@ -162,6 +164,8 @@ def make_server(address):
               '/diagnostics': ('diagnostics.html', 'text/html'),
               '/manifest.webmanifest': ('manifest.webmanifest', 'application/manifest+json'),
               '/icon.svg': ('icon.svg', 'image/svg+xml')}
+    for route in ('/login', '/classrooms', '/timetable', '/exams'):
+        static[route] = ('index.html', 'text/html')
 
     class Handler(BaseHTTPRequestHandler):
         def setup(self):
@@ -232,6 +236,12 @@ def make_server(address):
                 if probe.state()['state'] == 'idle':
                     probe.start()
                 return self.send(200, probe.state())
+            if path == '/api/login-progress':
+                code = self.browser_key(optional=True)
+                request_id = parse_qs(urlparse(self.path).query).get('request', [''])[0]
+                with login_lock:
+                    step = login_steps.get((code, request_id)) if code else None
+                return self.send(200, {'step': step})
             if path == '/api/config':
                 session = None
                 code = self.browser_key(optional=True) or secrets.token_urlsafe(32)
@@ -258,6 +268,7 @@ def make_server(address):
             day_acquired = False
             day_event = None
             browser_id = None
+            login_key = None
             try:
                 size = int(self.headers.get('Content-Length', '0'))
                 if not 0 < size <= 16000:
@@ -302,8 +313,19 @@ def make_server(address):
                     values = [body.get(k) for k in ('account', 'vpnPassword', 'jwPassword')]
                     if any(not isinstance(v, str) or not v or len(v) > 200 for v in values):
                         raise ValueError('请填写学校账号和两套密码')
+                    login_id = body.get('loginId')
+                    if login_id is not None and (not isinstance(login_id, str) or not re.fullmatch(r'[a-zA-Z0-9-]{1,80}', login_id)):
+                        raise ValueError('登录进度编号无效')
+                    if login_id:
+                        login_key = (code, login_id)
+                    def progress(message):
+                        # Only the three public stage labels enter this short-lived map.
+                        step = '连接 VPN…' if message == '正在连接 VPN' else '登录教务…' if message == 'VPN 已连接，正在连接教务系统' else '正在查询…'
+                        if login_key:
+                            with login_lock:
+                                login_steps[login_key] = step
                     try:
-                        session, config = authenticate(*values)
+                        session, config = authenticate(*values, progress=progress)
                         config = {**config, 'account':values[0]}
                     finally:
                         values.clear()
@@ -334,6 +356,9 @@ def make_server(address):
             except Exception:
                 return self.send(500, {'error': '服务未能完成请求，请稍后重试'})
             finally:
+                if login_key:
+                    with login_lock:
+                        login_steps.pop(login_key, None)
                 if isinstance(body, dict):
                     body.clear()
                 if session:
