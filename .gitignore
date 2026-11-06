@@ -56,6 +56,7 @@ Thumbs.db
 !/docs/stage-2/*.jpg
 !/docs/stage-3/*.jpg
 !/docs/hark2-b0/*.png
+!/docs/hark2-b1/*.png
 
 # Original local maintenance records; publish only portable stage documentation
 /docs/HARK_DESIGN_HANDOFF.md

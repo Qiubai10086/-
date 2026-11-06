@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = 'https://yqj4mzcwa94s.meoo.info'
-ALLOWED = {'.dockerignore', 'README.md', 'account-book.mjs', 'app.mjs',
+ALLOWED = {'.dockerignore', 'README.md', 'account-book.mjs', 'account-sidebar.mjs', 'app.mjs',
            'classrooms-data.mjs', 'classrooms.mjs', 'connectivity.py', 'core.mjs',
            'diagnostics.html', 'exams.mjs', 'icon.svg', 'index.html',
            'manifest.webmanifest', 'mise.lock', 'mise.toml', 'odometer.mjs',

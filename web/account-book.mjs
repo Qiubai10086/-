@@ -49,13 +49,17 @@ export function createAccountBook() {
     return operation('readwrite',(store,done)=>{const r=store.get('key');r.onsuccess=()=>{if(r.result)done(r.result);else{store.put(generated,'key');done(generated);}};});
   }
   return {
+    async profile(account){return (await read(prefix+account))?.profile||{};},
+    async updateProfile(account,value){
+      await operation('readwrite',store=>{const r=store.get(prefix+account);r.onsuccess=()=>{if(r.result)store.put({...r.result,profile:{...r.result.profile,...value}},prefix+account);};});
+    },
     async preferred(){return await read('preferred')||null;},
     async setPreferred(account){await operation('readwrite',store=>{if(account)store.put(account,'preferred');else store.delete('preferred');});},
     async list(){return operation('readonly',(store,done)=>{const r=store.getAllKeys();r.onsuccess=()=>done(r.result.filter(k=>typeof k==='string'&&k.startsWith(prefix)).map(k=>k.slice(prefix.length)).sort());});},
     async save(value){
       if(!value.account||!value.vpnPassword||!value.jwPassword)throw new Error('账号与两套密码不能为空');
       const record=await encryptCredentials(value,await key());
-      await operation('readwrite',store=>store.put(record,prefix+value.account));
+      await operation('readwrite',store=>{const r=store.get(prefix+value.account);r.onsuccess=()=>store.put({...record,profile:{...r.result?.profile,...(value.name?{name:value.name}:{}),...(value.accountRoute?{accountRoute:value.accountRoute}:{})}},prefix+value.account);});
     },
     async load(account){
       const record=await read(prefix+account);const savedKey=await read('key');

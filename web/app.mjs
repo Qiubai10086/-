@@ -2,6 +2,7 @@ import {createClassroomsView} from './classrooms.mjs';
 import {createScheduleAxis} from './schedule-axis.mjs';
 import {roomRows,roomLabel,QueryError,readJson} from './core.mjs';
 import {createAccountBook} from './account-book.mjs';
+import {createAccountSidebar,avatarHtml} from './account-sidebar.mjs';
 import {createTimetable,createTimetablePanels,sidebarTextHtml} from './timetable.mjs';
 import {createExams} from './exams.mjs';
 
@@ -11,6 +12,8 @@ const authFragments=['authenticated-navigation','authenticated-actions'].map(id=
 const authElements=new Map(authFragments.flatMap(fragment=>[...fragment.querySelectorAll('[id]')].map(el=>[el.id,el])));
 const $=id=>document.getElementById(id)||authElements.get(id),storageKey='cev-complete-v1';
 let addingAccount=false,loginBusy=false;
+let apiBase='';
+const accountSidebar=createAccountSidebar({dialog:$('account-dialog'),trigger:$('account-toggle')});
 const pageViews=['classrooms','timetable','exams'];
 const requestedView=location.pathname.slice(1);
 function route(path){if(location.pathname+location.search!==path)history.replaceState(null,'',path);}
@@ -19,11 +22,11 @@ function mountAuthShell(connected){
   document.body.classList.toggle('login-screen',!connected);
   if(connected){
     $('desktop-sidebar').prepend($('app-navigation'));
-    document.querySelector('.x-panes').insertBefore($('account-actions'),document.querySelector('.x-foot'));
+    document.body.append($('account-dialog'));
     document.dispatchEvent(new Event('appearance-controls-mounted'));
   }else{
     authFragments[0].append($('app-navigation'));
-    authFragments[1].append($('account-actions'));
+    accountSidebar.close();authFragments[1].append($('account-dialog'));
   }
 }
 let config,periods={},minimum=1,generation=0,controller,cacheMode=false,lastComplete=null;
@@ -66,13 +69,10 @@ function syncDesktopLayout(){
   if(next&&activeView==='timetable'){
     $('desktop-timetable-tools').append($('timetable-tools'));
     $('desktop-arrangements').append($('timetable-arrangements'));
-    $('desktop-account-actions').append($('account-actions'));
   }else{
     $('timetable-card').insertBefore($('timetable-tools'),$('timetable-results'));
     $('timetable-panel').append($('timetable-arrangements'));
-    if(config?.connected&&$('login-section').hidden)document.querySelector('.x-panes').insertBefore($('account-actions'),document.querySelector('.x-foot'));
   }
-  if(next)$('desktop-account-actions').append($('account-actions'));
   syncMobileLayout();
   if(focus?.isConnected&&document.activeElement!==focus)focus.focus({preventScroll:true});
 }
@@ -199,8 +199,7 @@ const privacyCopy=$('privacy-copy').content.textContent;
 const privacyDetails=document.createElement('details');privacyDetails.className='privacy-details';
 const privacySummary=document.createElement('summary');privacySummary.textContent='账号和密码怎么保存';
 const privacyText=document.createElement('p');privacyText.className='x-help';privacyText.textContent=privacyCopy;
-privacyDetails.append(privacySummary,privacyText);$('account-management').append(privacyDetails);
-$('account-management').append($('appearance-settings'));
+privacyDetails.append(privacySummary,privacyText,$('clear-accounts'));$('account-management').append(privacyDetails);
 $('login-privacy-more').addEventListener('click',event=>{
   privacyPanels??=createTimetablePanels({focusFallback:()=>$('login-privacy-more')});
   privacyPanels.openInfo({title:'账号和密码怎么保存',text:privacyCopy,trigger:event.currentTarget});
@@ -211,10 +210,15 @@ function setUpdatedCopy(value){if(desktopPreference?.matches)$('updated').innerH
 const key=()=>`${$('date').value}|${$('building').value}`;
 const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-async function api(path,body,signal,timeout=45000){
+async function api(path,body,signal,timeout=45000,base=apiBase){
+  const account=config?.account;
   const timer=AbortSignal.timeout(timeout);
   const combined=signal?AbortSignal.any([signal,timer]):timer;
-  try{return await readJson(await fetch(path,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'same-origin',cache:'no-store',signal:combined}));}
+  try{
+    const value=await readJson(await fetch((base||'/api')+path.slice(4),{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'same-origin',cache:'no-store',signal:combined}));
+    if(value.profile?.name&&config?.connected&&account===config.account&&base===apiBase){config.name=value.profile.name;updateProfileHeader(config);accountBook.updateProfile(account,{name:value.profile.name}).catch(()=>{});}
+    return value;
+  }
   catch(error){if(timer.aborted)throw new QueryError('请求超时，请检查连接后重试','TIMEOUT');if(error instanceof TypeError)throw new QueryError('无法连接网站，请检查网络','NETWORK');throw error;}
 }
 function error(message){const inLogin=!$('login-section').hidden;for(const id of ['error','login-error']){$(id).textContent=message;$(id).hidden=!message||(id==='login-error'?!inLogin:inLogin);}$('login-verify').hidden=!inLogin||!message?.includes('验证码');}
@@ -301,26 +305,32 @@ function syncAccountChips(){document.querySelectorAll('[data-account]').forEach(
 function resetPasswordVisibility(){document.querySelectorAll('[data-password]').forEach(button=>{const input=$(button.dataset.password);input.type='password';button.setAttribute('aria-pressed','false');button.setAttribute('aria-label',`显示${input.id==='vpn-password'?' VPN 密码':'教务密码'}`);});}
 function clearLoginFields(){bookGeneration++;resetPasswordVisibility();for(const id of ['account','vpn-password','jw-password'])$(id).value='';$('remember-account').checked=!$('remember-account').disabled;$('saved-account').value='';syncAccountChips();$('forget-account').disabled=true;}
 const maskedAccount=account=>account.length>6?account.slice(0,4)+'****'+account.slice(-2):'*'.repeat(Math.max(0,account.length-2))+account.slice(-2);
+function updateProfileHeader(value){
+  for(const host of [$('app-navigation'),$('account-actions')])for(const avatar of host.querySelectorAll('[data-avatar]'))avatar.innerHTML=avatarHtml(value.name);
+  $('account-name').textContent=value.name||'学校账号';$('account-number').textContent=maskedAccount(value.account||'');
+}
 async function showAccounts(selected=''){
   try{
     const accounts=await accountBook.list();
+    const profiles=await Promise.all(accounts.map(account=>accountBook.profile(account)));
     $('saved-accounts').hidden=accounts.length===0;
     $('saved-account').replaceChildren(new Option('请选择学号',''),...accounts.map(account=>new Option(account,account)));
     $('saved-account').value=accounts.includes(selected)?selected:'';
     $('saved-account-chips').innerHTML=accounts.map(account=>`<button type="button" class="x-chip login-account" data-account="${esc(account)}" aria-pressed="${account===$('saved-account').value}"><span class="login-account-avatar" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span>${esc(maskedAccount(account))}</button>`).join('');
-    $('account-delete-list').innerHTML=accounts.map(account=>`<div class="x-row"><span>尾号 ${esc(account.slice(-4))}</span><button class="x-tbtn x-dgr" type="button" data-forget="${esc(account)}" aria-label="删除尾号 ${esc(account.slice(-4))} 的账号">删除</button></div>`).join('');
+    $('account-delete-list').innerHTML=accounts.map((account,i)=>`<div class="account-entry"><button type="button" data-switch-account="${esc(account)}" aria-current="${account===config?.account}"><span class="account-avatar" aria-hidden="true">${avatarHtml(profiles[i].name)}</span><span class="account-entry-copy">${profiles[i].name?`<span>${esc(profiles[i].name)}</span>`:''}<small>${esc(maskedAccount(account))}</small></span>${account===config?.account?'<span class="account-check" aria-label="当前账号">✓</span>':''}</button><button class="x-tbtn x-dgr" type="button" data-forget="${esc(account)}" aria-label="删除账号 ${esc(maskedAccount(account))}">删除</button></div>`).join('');
     $('forget-account').disabled=!$('saved-account').value;
     $('book-note').textContent=accounts.length?'选择已保存的学号，即可填入两套密码。':'首次填写后，可勾选记住；登录成功才会保存。';
   }catch(e){$('book-note').textContent=e.message;$('book-note').className='x-help';$('remember-account').checked=false;$('remember-account').disabled=true;}
 }
-function readCache(){try{return JSON.parse(localStorage.getItem(storageKey)||'{}');}catch{return {};}}
+const cacheStorageKey=account=>account?`${storageKey}:${encodeURIComponent(account)}`:storageKey;
+function readCache(){try{return JSON.parse(localStorage.getItem(cacheStorageKey(config?.account))||'{}');}catch{return {};}}
 function validSnapshot(value){return value&&Object.keys(value.periods||{}).length===12&&Array.from({length:12},(_,i)=>value.periods[i+1]).every(p=>p?.complete===true&&Array.isArray(p.rooms));}
 function showCache(){
   const value=readCache()[key()];lastComplete=null;periods={};cacheMode=false;
   if(validSnapshot(value)){periods=value.periods;lastComplete=value;cacheMode=true;setUpdatedCopy(`上次完整缓存 ${stamp(value.completedAt)} · 不是本次实时结果`);}else setUpdatedCopy('当前条件还没有完整成功记录');
   render();
 }
-function saveCache(value){try{const cache=readCache();cache[key()]=value;const entries=Object.entries(cache).sort((a,b)=>b[1].completedAt.localeCompare(a[1].completedAt)).slice(0,8);localStorage.setItem(storageKey,JSON.stringify(Object.fromEntries(entries)));}catch{/* Query remains valid if storage is unavailable. */}}
+function saveCache(value){try{const cache=readCache();cache[key()]=value;const entries=Object.entries(cache).sort((a,b)=>b[1].completedAt.localeCompare(a[1].completedAt)).slice(0,8);localStorage.setItem(cacheStorageKey(config?.account),JSON.stringify(Object.fromEntries(entries)));}catch{/* Query remains valid if storage is unavailable. */}}
 function render(){
   classrooms.render({periods,minimum,date:$('date').value,building:$('building').selectedOptions[0]?.textContent||'',cacheMode});
   const rows=roomRows(periods,minimum),done=Object.keys(periods).length;
@@ -338,10 +348,14 @@ function setConfig(value,selectedDate){
   clearViewMotion();
   $('status').setAttribute('aria-busy','false');
   config=value;$('login-section').hidden=Boolean(value.connected);$('workspace').hidden=!value.connected;
+  if(value.connected){
+    apiBase=value.accountRoute||'';updateProfileHeader(value);showAccounts();
+    accountBook.updateProfile(value.account,{...(value.accountRoute?{accountRoute:value.accountRoute}:{}),...(value.name?{name:value.name}:{})}).catch(()=>{});
+    accountBook.profile(value.account).then(profile=>{if(config===value&&!value.name&&profile.name){value.name=profile.name;updateProfileHeader(value);}}).catch(()=>{});
+  }
   mountAuthShell(Boolean(value.connected));route(value.connected?'/'+activeView:'/login');
   syncDesktopLayout();
   for(const view of views)$(`${view}-panel`).hidden=view!==activeView||!value.connected;
-  $('account-actions').hidden=!value.connected;
   if(!value.connected){addingAccount=false;$('login-back').hidden=true;stopRooms();timetable.reset();exams.reset();$('status').textContent=value.message||'请先登录';return;}
   $('status').textContent='';error('');timetable.configure(value);exams.configure(value);
   for(const id of ['date','building','refresh'])$(id).disabled=false;
@@ -353,11 +367,16 @@ function setConfig(value,selectedDate){
 async function init(selectedDate){
   $('status').setAttribute('aria-busy','true');
   cancelInit();const id=configGeneration,request=new AbortController();configController=request;
-  try{const value=await api('/api/config',undefined,request.signal);if(id===configGeneration)setConfig(value,selectedDate);}
+  try{
+    let value=await api('/api/config',undefined,request.signal,45000,'');
+    if(value.accountRoute&&!value.connected)value=await api('/api/config',undefined,request.signal,45000,value.accountRoute);
+    if(id===configGeneration)setConfig(value,selectedDate);
+  }
   catch(e){if(id===configGeneration&&!request.signal.aborted){setConfig({connected:false});error(e.message);$('status').textContent='连接网站失败，请重新打开页面';}}
   finally{if(id===configGeneration){configController=null;$('status').setAttribute('aria-busy','false');}}
 }
 async function refresh(){
+  const requestBase=apiBase;
   controller?.abort();const taskController=new AbortController();controller=taskController;const signal=taskController.signal,id=++generation;
   const selected={date:$('date').value,building:$('building').value,queryId:crypto.randomUUID()};const requestKey=key();
   roomError('');$('refresh').disabled=true;$('refresh').textContent='正在查全分页…';$('cancel').hidden=false;
@@ -394,7 +413,7 @@ async function refresh(){
     }
   }finally{
     clearInterval(ticker);clearTimeout(deadline);
-    if(signal.aborted)fetch('/api/stop',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({queryId:selected.queryId}),credentials:'same-origin',keepalive:true}).catch(()=>{});
+    if(signal.aborted)fetch((requestBase||'/api')+'/stop',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({queryId:selected.queryId}),credentials:'same-origin',keepalive:true}).catch(()=>{});
     if(id===generation){$('refresh').disabled=config.connected===false;$('refresh').textContent='刷新空教室';$('cancel').hidden=true;render();}
   }
 }
@@ -429,7 +448,7 @@ async function connectAccount(credentials,remember){
   let progressTimer;
   const setProgress=text=>{$('login-button').textContent=text;$('status').textContent=text;};
   async function poll(){
-    try{const value=await api('/api/login-progress?request='+loginId,undefined,progressController.signal);if(value.step&&!progressController.signal.aborted)setProgress(value.step);}catch{/* The login request owns errors; progress never retries authentication. */}
+    try{const value=await api('/api/login-progress?request='+loginId,undefined,progressController.signal,45000,'');if(value.step&&!progressController.signal.aborted)setProgress(value.step);}catch{/* The login request owns errors; progress never retries authentication. */}
     if(!progressController.signal.aborted)progressTimer=setTimeout(poll,500);
   }
   for(const id of ['date','building','reconnect','disconnect','login-back','login-button','account','vpn-password','jw-password'])$(id).disabled=true;
@@ -439,10 +458,10 @@ async function connectAccount(credentials,remember){
   progressTimer=setTimeout(poll,500);
   $('vpn-password').value='';$('jw-password').value='';
   try{
-    const value=await api('/api/connect',{...credentials,loginId},undefined,150000);
+    const value=await api('/api/connect',{...credentials,loginId},undefined,150000,'');
     progressController.abort();clearTimeout(progressTimer);setProgress('正在查询…');
     if(remember){
-      try{await accountBook.save(credentials);await accountBook.setPreferred(credentials.account);await showAccounts();accountNotice('');}
+      try{await accountBook.save({...credentials,accountRoute:value.accountRoute,name:value.name});await accountBook.setPreferred(credentials.account);await showAccounts();accountNotice('');}
       catch{accountNotice('学校已连接，但本浏览器未能保存账号；下次需要重新填写。');}
     }else{await accountBook.setPreferred(null).catch(()=>{});accountNotice('');}
     const transition=loginTransition();
@@ -470,7 +489,7 @@ $('login-back').addEventListener('click',()=>{
   if(!addingAccount||loginBusy)return;addingAccount=false;clearLoginFields();error('');
   $('login-section').hidden=true;mountAuthShell(true);
   for(const view of views)$(`${view}-panel`).hidden=view!==activeView;
-  syncDesktopLayout();route('/'+activeView);$('reconnect').focus({preventScroll:true});
+  syncDesktopLayout();route('/'+activeView);$('account-toggle').focus({preventScroll:true});
   if(activeView==='timetable')timetable.load();else if(activeView==='exams')exams.load();else if(!lastComplete)refresh();
 });
 $('saved-account').addEventListener('change',async()=>{
@@ -494,9 +513,6 @@ $('saved-account-chips').addEventListener('click',event=>{
   const button=event.target.closest('[data-account]');if(!button)return;
   $('saved-account').value=button.dataset.account;$('saved-account').dispatchEvent(new Event('change',{bubbles:true}));
 });
-$('manage-accounts').addEventListener('click',()=>{
-  const open=$('account-management').hidden;$('account-management').hidden=!open;$('manage-accounts').setAttribute('aria-expanded',String(open));
-});
 document.querySelectorAll('[data-password]').forEach(button=>button.addEventListener('click',()=>{
   const input=$(button.dataset.password),visible=input.type==='password';
   input.type=visible?'text':'password';button.setAttribute('aria-pressed',String(visible));
@@ -509,28 +525,79 @@ $('account').addEventListener('input',()=>{
 });
 async function forgetAccount(account){
   if(!account)return;bookGeneration++;
-  try{await accountBook.forget(account);clearLoginFields();await showAccounts();$('book-note').textContent='已从此浏览器删除该账号及两套密码。';accountNotice('');}catch(e){$('book-note').textContent=e.message;$('book-note').className='x-help';}
+  if(account===config?.account)return logout(true);
+  try{
+    const profile=await accountBook.profile(account);
+    if(profile.accountRoute)await api('/api/disconnect',{},undefined,45000,profile.accountRoute);
+    await accountBook.forget(account);try{localStorage.removeItem(cacheStorageKey(account));}catch{}
+    clearLoginFields();await showAccounts();sidebarFeedback('已删除该账号及两套密码');
+  }catch(e){sidebarFeedback(e.message);}
 }
 $('forget-account').addEventListener('click',()=>forgetAccount($('saved-account').value));
 $('account-delete-list').addEventListener('click',event=>{const button=event.target.closest('[data-forget]');if(button)forgetAccount(button.dataset.forget);});
 $('clear-accounts').addEventListener('click',async()=>{
+  if(!confirm('清空这台设备保存的所有账号和两套密码？'))return;
   bookGeneration++;
-  try{await accountBook.clear();clearLoginFields();await showAccounts();$('book-note').textContent='已清空此浏览器的账号本。';accountNotice('');}catch(e){$('book-note').textContent=e.message;$('book-note').className='x-help';}
+  try{
+    for(const account of await accountBook.list())if(account!==config?.account){const profile=await accountBook.profile(account);if(profile.accountRoute)await api('/api/disconnect',{},undefined,45000,profile.accountRoute);try{localStorage.removeItem(cacheStorageKey(account));}catch{}}
+    await accountBook.clear();clearLoginFields();await showAccounts();sidebarFeedback('已清空本机账号本，当前连接仍保留');
+  }catch(e){sidebarFeedback(e.message);}
 });
 $('filters').addEventListener('submit',e=>{e.preventDefault();refresh();});
 $('cancel').addEventListener('click',()=>controller?.abort());
 for(const id of ['date','building'])$(id).addEventListener('change',()=>{controller?.abort();generation++;if(id==='building')localStorage.setItem('cev-building',$('building').value);showCache();refresh();});
 document.querySelectorAll('[data-min]').forEach(button=>button.addEventListener('click',()=>{minimum=Number(button.dataset.min);document.querySelectorAll('[data-min]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));render();}));
-$('reconnect').addEventListener('click',showLogin);
-$('disconnect').addEventListener('click',async()=>{
-  clearViewMotion();classrooms.cancel();cancelInit();const previous=config;config={...config,connected:false};syncDesktopLayout();stopRooms();timetable.reset();exams.reset();
+$('reconnect').addEventListener('click',async()=>{await accountSidebar.close();showLogin();});
+function sidebarFeedback(message){$('account-feedback').textContent=message;$('account-feedback').hidden=!message;}
+let switchingAccount=false;
+async function switchAccount(account){
+  if(switchingAccount||loginBusy||account===config?.account)return;
+  switchingAccount=true;sidebarFeedback('正在切换账号…');
+  cancelInit();stopRooms();timetable.cancel();exams.cancel();
+  try{
+    const profile=await accountBook.profile(account);let value;
+    if(profile.accountRoute){
+      try{value=await api('/api/select',{},undefined,45000,profile.accountRoute);}catch(e){if(!['AUTH_REQUIRED','AUTH_EXPIRED'].includes(e.code))throw e;}
+    }
+    if(value?.connected){
+      if(value.account!==account)throw new QueryError('学校返回的账号与所选账号不一致，请重新登录','AUTH_REQUIRED');
+      classrooms.cancel();timetable.reset();exams.reset();periods={};lastComplete=null;viewScrollPositions.clear();
+      setConfig(value);
+      try{await accountBook.setPreferred(account);sidebarFeedback('');await accountSidebar.close();}
+      catch{sidebarFeedback('账号已切换，但下次自动登录的设置未能保存');}
+    }else{
+      const credentials=await accountBook.load(account);await accountSidebar.close();showLogin();
+      $('account').value=account;await connectAccount(credentials,true);
+    }
+  }catch(e){sidebarFeedback(e.message);}
+  finally{switchingAccount=false;}
+}
+$('account-delete-list').addEventListener('click',event=>{const button=event.target.closest('[data-switch-account]');if(button)switchAccount(button.dataset.switchAccount);});
+$('account-toggle').addEventListener('click',()=>{sidebarFeedback('');showAccounts();});
+async function logout(removeSaved){
+  if(loginBusy||switchingAccount)return;
+  clearViewMotion();classrooms.cancel();cancelInit();const previous=config;stopRooms();timetable.cancel();exams.cancel();
+  let disconnected=false;
   for(const id of ['date','building','login-button','reconnect','disconnect'])$(id).disabled=true;
-  try{await api('/api/disconnect',{});await accountBook.setPreferred(null).catch(()=>{});localStorage.removeItem(storageKey);periods={};lastComplete=null;clearLoginFields();await init();}
+  try{
+    await api('/api/disconnect',{});disconnected=true;
+    try{localStorage.removeItem(cacheStorageKey(previous.account));localStorage.removeItem(storageKey);}catch{}
+    periods={};lastComplete=null;
+    await accountBook.setPreferred(null);
+    if(removeSaved)await accountBook.forget(previous.account);
+    await accountSidebar.close();apiBase='';periods={};lastComplete=null;clearLoginFields();setConfig({connected:false});await showAccounts();
+  }
   catch(e){
+    if(disconnected){await accountSidebar.close();apiBase='';clearLoginFields();setConfig({connected:false});error('学校已退出，但本机账号设置未能更新：'+e.message);return;}
     config=previous;if(config?.connected){timetable.configure(config);exams.configure(config);}syncDesktopLayout();
     for(const id of ['date','building','refresh'])$(id).disabled=!config?.connected;
-    error(e.message);
+    error(e.message);sidebarFeedback(e.message);
   }finally{for(const id of ['login-button','reconnect','disconnect'])$(id).disabled=false;}
+}
+$('disconnect').addEventListener('click',async()=>{
+  const saved=(await accountBook.list()).includes(config?.account);
+  const remove=saved&&confirm('退出时是否同时删除这个账号和两套密码？\n确定：删除并退出\n取消：保留账号并退出');
+  return logout(remove);
 });
 for(const view of views){
   const tab=$(`tab-${view}`);

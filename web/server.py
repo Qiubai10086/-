@@ -36,6 +36,12 @@ def school_today():
     return datetime.now(timezone(timedelta(hours=8))).date().isoformat()
 
 
+def account_route(account, code, epoch=None):
+    identity = hashlib.sha256((code + '\0' + account).encode()).hexdigest()[:32]
+    generation = hashlib.sha256(epoch.encode()).hexdigest()[:32] if epoch else ''
+    return '/api/accounts/' + identity + ('/' + generation if generation else '')
+
+
 def cipher(code):
     key = hashlib.sha256(b'classroom-easyview-school-session-v1\0' + code.encode()).digest()
     return Fernet(base64.urlsafe_b64encode(key))
@@ -155,6 +161,7 @@ def make_server(address):
               '/theme.js': ('theme.js', 'text/javascript'),
               '/core.mjs': ('core.mjs', 'text/javascript'), '/style.css': ('style.css', 'text/css'),
               '/account-book.mjs': ('account-book.mjs', 'text/javascript'),
+              '/account-sidebar.mjs': ('account-sidebar.mjs', 'text/javascript'),
               '/timetable.mjs': ('timetable.mjs', 'text/javascript'),
               '/schedule-axis.mjs': ('schedule-axis.mjs', 'text/javascript'),
               '/classrooms-data.mjs': ('classrooms-data.mjs', 'text/javascript'),
@@ -178,10 +185,12 @@ def make_server(address):
         def send(self, status, value, mime='application/json', cookies=()):
             raw = json.dumps(value, ensure_ascii=False).encode() if mime == 'application/json' else value
             self.send_response(status)
-            for name, val in cookies:
+            for cookie in cookies:
+                name, val = cookie[:2]
+                path = cookie[2] if len(cookie) == 3 else '/'
                 secure = '' if self.server.server_address[0] == '127.0.0.1' else '; Secure'
                 age = MAX_AGE if val else 0
-                self.send_header('Set-Cookie', f'{name}={val}; Path=/; HttpOnly; SameSite=Strict; Max-Age={age}{secure}')
+                self.send_header('Set-Cookie', f'{name}={val}; Path={path}; HttpOnly; SameSite=Strict; Max-Age={age}{secure}')
             self.send_header('Content-Type', mime + '; charset=utf-8')
             self.send_header('Content-Length', str(len(raw)))
             self.send_header('Cache-Control', 'no-store')
@@ -215,18 +224,56 @@ def make_server(address):
                 raise QueryError('浏览器登录信息已清除，请重新打开页面后连接学校', 'AUTH_REQUIRED')
             return code
 
+        def api_path(self):
+            path = urlparse(self.path).path
+            match = re.fullmatch(r'(/api/accounts/[0-9a-f]{32}/[0-9a-f]{32})/(config|connect|disconnect|select|stop|day|period|timetable|exams|login-progress)', path)
+            self.account_scope = match[1] if match else None
+            return '/api/' + match[2] if match else path
+
+        def session_cookie(self, session, config, code):
+            token = seal(session, config, code)
+            return ('cev_account', token, self.account_scope) if self.account_scope else ('cev_school', token)
+
+        def config_value(self, config):
+            public = {key: value for key, value in config.items() if key != '_loginEpoch'}
+            return {**public, 'accountRoute': self.account_scope} if self.account_scope else public
+
+        def active_scope(self):
+            value = self.cookie_values().get('cev_active', '')
+            return '/api/accounts/' + value.replace('.', '/') if re.fullmatch(r'[0-9a-f]{32}\.[0-9a-f]{32}', value) else None
+
+        def selection_cookie(self):
+            return ('cev_active', self.account_scope.removeprefix('/api/accounts/').replace('/', '.'))
+
+        def redirect_account(self, scope, path):
+            # Preserve the existing root API for already-open v15 clients. A 307
+            # retains POST/body and lets the browser attach only this path's cookie.
+            self.send_response(307)
+            self.send_header('Location', scope + path.removeprefix('/api'))
+            self.send_header('Content-Length', '0')
+            self.send_header('Cache-Control', 'no-store')
+            self.end_headers()
+
         def school(self, code):
-            session, config = restore(self.cookie_values().get('cev_school', ''), code)
+            if not self.account_scope and self.cookie_values().get('cev_scoped') == '1':
+                raise QueryError('请使用当前账号的学校会话', 'AUTH_REQUIRED')
+            session, config = restore(self.cookie_values().get('cev_account' if self.account_scope else 'cev_school', ''), code)
             try:
+                if self.account_scope and (not isinstance(config.get('account'), str) or account_route(config['account'], code, config.get('_loginEpoch')) != self.account_scope):
+                    raise QueryError('学校会话与所选账号不一致，请重新连接', 'AUTH_REQUIRED')
+                if self.account_scope and (not config.get('_loginEpoch') or config['_loginEpoch'] != self.cookie_values().get('cev_epoch')):
+                    raise QueryError('这个账号已退出，请重新连接', 'AUTH_REQUIRED')
                 if config['schoolDate'] != school_today():
-                    config = {**read_configuration(session), 'account':config.get('account', '')}
+                    config = {**read_configuration(session), 'account':config.get('account', ''),
+                              **({'name': config['name']} if config.get('name') else {}),
+                              **({'_loginEpoch': config['_loginEpoch']} if config.get('_loginEpoch') else {})}
                 return session, config
             except Exception:
                 session.close()
                 raise QueryError('学校连接已过期，请重新连接', 'AUTH_REQUIRED') from None
 
         def do_GET(self):
-            path = urlparse(self.path).path
+            path = self.api_path()
             if path in static:
                 file, mime = static[path]
                 return self.send(200, (ROOT / file).read_bytes(), mime)
@@ -248,20 +295,32 @@ def make_server(address):
                 cookies = [('cev_client', code)]
                 if 'cev_owner' in self.cookie_values():
                     cookies.append(('cev_owner', ''))
+                active = self.active_scope()
+                if not self.account_scope and active:
+                    return self.redirect_account(active, path)
                 try:
                     session, config = self.school(code)
-                    return self.send(200, config, cookies=[*cookies, ('cev_school', seal(session, config, code))])
+                    if not self.account_scope and isinstance(config.get('account'), str) and config['account']:
+                        config = {**config, '_loginEpoch': secrets.token_urlsafe(16)}
+                        self.account_scope = account_route(config['account'], code, config['_loginEpoch'])
+                        cookies.extend([('cev_school', ''), self.selection_cookie(),
+                            ('cev_scoped', '1'), ('cev_epoch', config['_loginEpoch'], self.account_scope.rsplit('/', 1)[0])])
+                    return self.send(200, self.config_value(config), cookies=[*cookies, self.session_cookie(session, config, code)])
                 except QueryError:
-                    return self.send(200, {'connected': False, 'message':'请连接学校；已保存的账号可直接选择填入'}, cookies=cookies)
+                    return self.send(200, self.config_value({'connected': False, 'message':'请连接学校；已保存的账号可直接选择填入'}), cookies=cookies)
                 finally:
                     if session:
                         session.close()
             return self.send(404, {'error': '页面不存在'})
 
         def do_POST(self):
+            path = self.api_path()
             allowed = {PUBLIC_ORIGIN, f'http://127.0.0.1:{self.server.server_port}', f'http://localhost:{self.server.server_port}'}
             if self.headers.get('Origin') not in allowed or self.headers.get('Content-Type', '').split(';')[0] != 'application/json':
                 return self.send(403, {'error': '请求来源无效'})
+            active = self.active_scope()
+            if not self.account_scope and active and path in ('/api/period', '/api/day', '/api/timetable', '/api/exams', '/api/stop'):
+                return self.redirect_account(active, path)
             session = None
             body = {}
             acquired = False
@@ -277,18 +336,23 @@ def make_server(address):
                 if not isinstance(body, dict):
                     raise ValueError('请求格式无效')
                 code = self.browser_key()
-                browser_id = hashlib.sha256(code.encode()).hexdigest()
-                if self.path == '/api/disconnect':
-                    return self.send(200, {'ok': True}, cookies=[('cev_school', '')])
-                if self.path == '/api/stop':
+                browser_id = hashlib.sha256((code + '|' + (self.account_scope or 'legacy')).encode()).hexdigest()
+                if path == '/api/disconnect':
+                    active = self.active_scope()
+                    scope = self.account_scope or active
+                    cookies = [('cev_account', '', scope), ('cev_epoch', '', scope.rsplit('/', 1)[0])] if scope else [('cev_school', '')]
+                    if not self.account_scope or (active and self.account_scope.rsplit('/', 1)[0] == active.rsplit('/', 1)[0]):
+                        cookies.append(('cev_active', ''))
+                    return self.send(200, {'ok': True}, cookies=cookies)
+                if path == '/api/stop':
                     with day_lock:
                         previous = latest_day.get(browser_id)
                         if previous and previous[0] == body.get('queryId'):
                             previous[1].set()
                     return self.send(200, {'stopped': True})
-                if self.path not in ('/api/connect', '/api/period', '/api/day', '/api/timetable', '/api/exams'):
+                if path not in ('/api/connect', '/api/select', '/api/period', '/api/day', '/api/timetable', '/api/exams'):
                     return self.send(404, {'error': '接口不存在'})
-                if self.path == '/api/day':
+                if path == '/api/day':
                     session, config = self.school(code)
                     conditions_for({**body, 'period': 1}, config)
                     query_id = body.get('queryId')
@@ -309,7 +373,13 @@ def make_server(address):
                 acquired = slots.acquire(blocking=False)
                 if not acquired:
                     return self.send(429, {'error': '已有两个学校请求，请稍后重试', 'code': 'BUSY'})
-                if self.path == '/api/connect':
+                if path == '/api/select':
+                    if not self.account_scope:
+                        return self.send(404, {'error': '接口不存在'})
+                    session, config = self.school(code)
+                    return self.send(200, self.config_value(config), cookies=[self.session_cookie(session, config, code),
+                        self.selection_cookie()])
+                if path == '/api/connect':
                     values = [body.get(k) for k in ('account', 'vpnPassword', 'jwPassword')]
                     if any(not isinstance(v, str) or not v or len(v) > 200 for v in values):
                         raise ValueError('请填写学校账号和两套密码')
@@ -330,12 +400,23 @@ def make_server(address):
                     finally:
                         values.clear()
                         body.clear()
-                    return self.send(200, config, cookies=[('cev_school', seal(session, config, code))])
+                    config = {**config, '_loginEpoch': secrets.token_urlsafe(16)}
+                    self.account_scope = account_route(config['account'], code, config['_loginEpoch'])
+                    return self.send(200, self.config_value(config), cookies=[self.session_cookie(session, config, code),
+                        self.selection_cookie(), ('cev_school', ''),
+                        ('cev_scoped', '1'), ('cev_epoch', config['_loginEpoch'], self.account_scope.rsplit('/', 1)[0])])
                 session, config = self.school(code)
-                if self.path == '/api/timetable':
-                    return self.send(200, fetch_timetable(session, config), cookies=[('cev_school', seal(session, config, code))])
-                if self.path == '/api/exams':
-                    return self.send(200, fetch_exams(session, config), cookies=[('cev_school', seal(session, config, code))])
+                if path == '/api/timetable':
+                    profile = {}
+                    def on_profile(value):
+                        name = value.get('name') if isinstance(value, dict) else None
+                        if isinstance(name, str) and name.strip():
+                            profile['name'] = name.strip()
+                            config['name'] = profile['name']
+                    result = fetch_timetable(session, config, on_profile=on_profile)
+                    return self.send(200, {**result, **({'profile': profile} if profile else {})}, cookies=[self.session_cookie(session, config, code)])
+                if path == '/api/exams':
+                    return self.send(200, fetch_exams(session, config), cookies=[self.session_cookie(session, config, code)])
                 conditions = conditions_for(body, config)
                 started = time.monotonic()
                 def deadline():

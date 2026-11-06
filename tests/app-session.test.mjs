@@ -25,18 +25,55 @@ async function app(){
   class QueryError extends Error{constructor(message,code){super(message);this.code=code;}}
   const day={complete:true,periods:Object.fromEntries(Array.from({length:12},(_,i)=>[i+1,{complete:true,rooms:[],checkedAt:new Date().toISOString()}])),completedAt:new Date().toISOString()};
   const harness={response:async path=>path==='/api/config'?{connected:false}:path==='/api/day'?day:{}};
+  const book={list:async()=>[],profile:async()=>({}),updateProfile:async()=>{},preferred:async()=>null,setPreferred:async()=>{}};
   const context=vm.createContext({
     document:{hidden:false,getElementById:element,createElement:()=>element('created-'+elements.size),querySelectorAll:()=>[],addEventListener:(name,cb)=>events[name]=cb},
     localStorage:{getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)},
-    createClassroomsView:()=>({render(){},cancel(){},refreshTime(){}}),createScheduleAxis:()=>({show(){}}),createAccountBook:()=>({list:async()=>[],preferred:async()=>null,setPreferred:async()=>{}}),createTimetable:()=>timetable,createExams:()=>exams,
+    createAccountSidebar:()=>({close:async()=>{},open(){}}),avatarHtml:()=>'',
+    createClassroomsView:()=>({render(){},cancel(){},refreshTime(){}}),createScheduleAxis:()=>({show(){}}),createAccountBook:()=>book,createTimetable:()=>timetable,createExams:()=>exams,
     QueryError,roomRows:()=>[],roomLabel:value=>value,readJson:async response=>response.json(),matchMedia:()=>media,
     fetch:async(path,options)=>{calls.push({path,options});return {json:async()=>harness.response(path,options)};},
     location:{pathname:'/',search:''},history:{replaceState(_state,_title,path){context.location.pathname=path;context.location.search='';}},addEventListener(){},
     Option:function(text,value){this.text=text;this.value=value;},AbortController,AbortSignal,crypto,performance,setInterval,clearInterval,setTimeout,clearTimeout,console,
   });
   await vm.runInContext(source,context);
-  return {...harness,element,timetable,exams,context,calls,events,media,setResponse:callback=>harness.response=callback,day};
+  return {...harness,element,timetable,exams,context,calls,events,media,setResponse:callback=>harness.response=callback,day,book,storage};
 }
+
+test('B1 a failed local preferred-account write cannot undo a successful school-session switch',async()=>{
+  const state=await app(),target={...configuration('account-B'),accountRoute:'/api/accounts/'+ 'b'.repeat(32)};
+  state.book.profile=async()=>({accountRoute:target.accountRoute});
+  state.book.setPreferred=async()=>{throw Error('synthetic local write failure');};
+  state.setResponse(async path=>path.endsWith('/select')?target:state.day);
+  await vm.runInContext('switchAccount("account-B")',state.context);
+  assert.equal(state.timetable.current.account,'account-B');
+  assert.equal(vm.runInContext('apiBase',state.context),target.accountRoute);
+  assert.match(state.element('account-feedback').textContent,/账号已切换/);
+});
+
+test('B1 logout clears only this account cache even if its account-book write fails',async()=>{
+  const state=await app();
+  state.setResponse(async path=>path==='/api/config'?configuration('account-A'):state.day);
+  await vm.runInContext('init()',state.context);
+  state.storage.set('cev-complete-v1:account-A','A');state.storage.set('cev-complete-v1:account-B','B');
+  state.book.setPreferred=async()=>{throw Error('synthetic local write failure');};
+  await vm.runInContext('logout(false)',state.context);
+  assert.equal(state.storage.has('cev-complete-v1:account-A'),false);
+  assert.equal(state.storage.get('cev-complete-v1:account-B'),'B');
+  assert.equal(state.element('login-section').hidden,false);
+  assert.equal(vm.runInContext('lastComplete',state.context),null);
+});
+
+test('B1 a late profile response cannot change the newly selected accounts avatar or saved profile',async()=>{
+  const state=await app(),a={...configuration('account-A'),accountRoute:'/api/accounts/a'},b={...configuration('account-B'),accountRoute:'/api/accounts/b',name:'示例乙'};
+  state.setResponse(async path=>path==='/api/config'?a:state.day);await vm.runInContext('init()',state.context);
+  let complete,entered;const started=new Promise(resolve=>entered=resolve),writes=[];state.book.updateProfile=async(account,value)=>writes.push({account,value});
+  state.setResponse(async path=>path.endsWith('/timetable')?new Promise(resolve=>{complete=resolve;entered();}):state.day);
+  const old=vm.runInContext('api("/api/timetable",{})',state.context);await started;
+  vm.runInContext(`setConfig(${JSON.stringify(b)})`,state.context);complete({profile:{name:'示例甲'}});await old;
+  assert.equal(state.element('account-name').textContent,'示例乙');
+  assert.equal(writes.some(w=>w.value.name==='示例甲'),false);
+});
 
 test('Q3 a slow release selects the nearest label while a flick crosses at most one from its origin',async()=>{
   const {context}=await app();

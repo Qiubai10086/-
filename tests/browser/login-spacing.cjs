@@ -1,0 +1,13 @@
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
+const url=process.env.B1_BASE_URL||'http://127.0.0.1:3043';
+(async()=>{const browser=await chromium.launch({channel:'msedge',headless:true});try{const results=[];for(const theme of ['dark','light']){
+const p=await browser.newPage({viewport:{width:390,height:844},colorScheme:theme,reducedMotion:'reduce'});await p.goto(url+'/login');await p.waitForFunction(()=>document.querySelector('#status').getAttribute('aria-busy')==='false');
+const values=await p.evaluate(()=>{
+function ink(selector){const element=document.querySelector(selector),rect=element.getBoundingClientRect(),style=getComputedStyle(element),canvas=document.createElement('canvas'),context=canvas.getContext('2d');context.font=`${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;const metrics=context.measureText(element.textContent),probe=document.createElement('i');probe.style.cssText='display:inline-block;width:0;height:0;vertical-align:baseline;margin:0;padding:0;border:0';element.append(probe);const baseline=probe.getBoundingClientRect().top;probe.remove();return{left:rect.left,top:baseline-metrics.actualBoundingBoxAscent,bottom:baseline+metrics.actualBoundingBoxDescent,color:style.color,weight:style.fontWeight};}
+const rect=selector=>{const r=document.querySelector(selector).getBoundingClientRect();return{top:r.top,bottom:r.bottom,left:r.left,height:r.height,width:r.width};};
+const copy=ink('.login-privacy-copy'),link=ink('.login-diagnostics span'),more=ink('#login-privacy-more span'),sw=rect('.x-swg'),button=rect('#login-button');return{theme:document.documentElement.dataset.theme,copy,link,more,gaps:{switchToCopy:copy.top-sw.bottom,copyToButton:button.top-copy.bottom,buttonToLink:link.top-button.bottom},hintLeft:rect('.login-password-note').left,moreHit:rect('#login-privacy-more'),linkHit:rect('.login-diagnostics'),primary:getComputedStyle(document.documentElement).getPropertyValue('--t1').trim()};
+});
+assert.deepEqual(values.gaps,{switchToCopy:8,copyToButton:24,buttonToLink:24});assert.equal(values.hintLeft,20);assert.equal(values.copy.left,20);assert.equal(values.more.weight,'500');assert.ok(values.moreHit.height>=44);assert.ok(values.linkHit.height>=44);
+assert.equal(await p.locator('.login-password-note').innerText(),'VPN 密码和教务密码通常不同');
+results.push(values);await p.close();}
+fs.mkdirSync('.local/artifacts/b1',{recursive:true});fs.writeFileSync('.local/artifacts/b1/visible-geometry.json',JSON.stringify(results,null,2));console.log(JSON.stringify(results));}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
