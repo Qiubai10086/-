@@ -1,0 +1,79 @@
+{
+  "transitions": {
+    "animations": [
+      {
+        "name": "appearance-in",
+        "duration": 280,
+        "frames": [
+          {
+            "offset": 0,
+            "easing": "cubic-bezier(0.32, 0.72, 0, 1)",
+            "composite": "auto",
+            "opacity": "0",
+            "computedOffset": 0
+          },
+          {
+            "offset": 1,
+            "easing": "cubic-bezier(0.32, 0.72, 0, 1)",
+            "composite": "auto",
+            "opacity": "1",
+            "computedOffset": 1
+          }
+        ]
+      },
+      {
+        "name": "appearance-out",
+        "duration": 280,
+        "frames": [
+          {
+            "offset": 0,
+            "easing": "cubic-bezier(0.32, 0.72, 0, 1)",
+            "composite": "auto",
+            "opacity": "1",
+            "computedOffset": 0
+          },
+          {
+            "offset": 1,
+            "easing": "cubic-bezier(0.32, 0.72, 0, 1)",
+            "composite": "auto",
+            "opacity": "0",
+            "computedOffset": 1
+          }
+        ]
+      }
+    ],
+    "lightFrosted": {
+      "bg": "rgba(255,255,255,.82)",
+      "blur": "blur(30px) saturate(1.8)",
+      "highlight": "none"
+    }
+  },
+  "reducedMotion": {
+    "directSwitch": true,
+    "calls": 0
+  },
+  "forcedFrosted": {
+    "darkBg": "rgba(28,24,22,.82)",
+    "clearDisabled": true
+  },
+  "coldBoot": {
+    "mutations": [
+      {
+        "t": 35.900000005960464,
+        "theme": "light"
+      }
+    ],
+    "paints": [
+      {
+        "name": "first-paint",
+        "t": 216
+      },
+      {
+        "name": "first-contentful-paint",
+        "t": 216
+      }
+    ],
+    "theme": "light",
+    "meta": "#F6F3EE"
+  }
+}

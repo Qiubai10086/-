@@ -1,0 +1,2923 @@
+{
+  "tag": "accent",
+  "results": [
+    {
+      "label": "course title",
+      "selector": ".tt-pager-current .x-c:first-of-type .mobile-course-fields .n",
+      "glass": "clear",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "group": 0,
+      "diagnostic": "Same real grid card temporarily displays each prescribed palette group; source fixture identity unchanged.",
+      "color": "rgb(98, 60, 45)",
+      "opacity": 1,
+      "point": {
+        "x": 67,
+        "y": 304
+      },
+      "background": [
+        238,
+        226,
+        221
+      ],
+      "foreground": [
+        98,
+        60,
+        45
+      ],
+      "ratio": 7.514199143604905,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course secondary",
+      "selector": ".tt-pager-current .x-c:first-of-type .mobile-course-fields .r",
+      "glass": "clear",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "group": 0,
+      "color": "rgb(98, 60, 45)",
+      "opacity": 0.86,
+      "point": {
+        "x": 67,
+        "y": 336
+      },
+      "background": [
+        239,
+        227,
+        221
+      ],
+      "foreground": [
+        119,
+        83,
+        71
+      ],
+      "ratio": 5.365757970921647,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course title",
+      "selector": ".tt-pager-current .x-c:first-of-type .mobile-course-fields .n",
+      "glass": "clear",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "group": 1,
+      "diagnostic": "Same real grid card temporarily displays each prescribed palette group; source fixture identity unchanged.",
+      "color": "rgb(82, 70, 45)",
+      "opacity": 1,
+      "point": {
+        "x": 67,
+        "y": 304
+      },
+      "background": [
+        235,
+        230,
+        221
+      ],
+      "foreground": [
+        82,
+        70,
+        45
+      ],
+      "ratio": 7.4339226024852705,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course secondary",
+      "selector": ".tt-pager-current .x-c:first-of-type .mobile-course-fields .r",
+      "glass": "clear",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "group": 1,
+      "color": "rgb(82, 70, 45)",
+      "opacity": 0.86,
+      "point": {
+        "x": 67,
+        "y": 336
+      },
+      "background": [
+        236,
+        231,
+        221
+      ],
+      "foreground": [
+        104,
+        93,
+        71
+      ],
+      "ratio": 5.2509262671051475,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course title",
+      "selector": ".tt-pager-current .x-c:first-of-type .mobile-course-fields .n",
+      "glass": "clear",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "group": 2,
+      "diagnostic": "Same real grid card temporarily displays each prescribed palette group; source fixture identity unchanged.",
+      "color": "rgb(52, 72, 91)",
+      "opacity": 1,
+      "point": {
+        "x": 67,
+        "y": 304
+      },
+      "background": [
+        225,
+        228,
+        232
+      ],
+      "foreground": [
+        52,
+        72,
+        91
+      ],
+      "ratio": 7.402844150959053,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course secondary",
+      "selector": ".tt-pager-current .x-c:first-of-type .mobile-course-fields .r",
+      "glass": "clear",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "group": 2,
+      "color": "rgb(52, 72, 91)",
+      "opacity": 0.86,
+      "point": {
+        "x": 67,
+        "y": 336
+      },
+      "background": [
+        226,
+        229,
+        232
+      ],
+      "foreground": [
+        78,
+        95,
+        111
+      ],
+      "ratio": 5.205273629343991,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course title",
+      "selector": ".tt-pager-current .x-c:first-of-type .mobile-course-fields .n",
+      "glass": "clear",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "group": 3,
+      "diagnostic": "Same real grid card temporarily displays each prescribed palette group; source fixture identity unchanged.",
+      "color": "rgb(56, 76, 60)",
+      "opacity": 1,
+      "point": {
+        "x": 67,
+        "y": 304
+      },
+      "background": [
+        227,
+        231,
+        225
+      ],
+      "foreground": [
+        56,
+        76,
+        60
+      ],
+      "ratio": 7.402950908225611,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course secondary",
+      "selector": ".tt-pager-current .x-c:first-of-type .mobile-course-fields .r",
+      "glass": "clear",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "group": 3,
+      "color": "rgb(56, 76, 60)",
+      "opacity": 0.86,
+      "point": {
+        "x": 67,
+        "y": 336
+      },
+      "background": [
+        228,
+        232,
+        225
+      ],
+      "foreground": [
+        81,
+        98,
+        83
+      ],
+      "ratio": 5.254345215397291,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course title",
+      "selector": ".tt-pager-current .x-c:first-of-type .mobile-course-fields .n",
+      "glass": "clear",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "group": 4,
+      "diagnostic": "Same real grid card temporarily displays each prescribed palette group; source fixture identity unchanged.",
+      "color": "rgb(80, 66, 92)",
+      "opacity": 1,
+      "point": {
+        "x": 67,
+        "y": 304
+      },
+      "background": [
+        232,
+        227,
+        231
+      ],
+      "foreground": [
+        80,
+        66,
+        92
+      ],
+      "ratio": 7.284953072036807,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course secondary",
+      "selector": ".tt-pager-current .x-c:first-of-type .mobile-course-fields .r",
+      "glass": "clear",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "group": 4,
+      "color": "rgb(80, 66, 92)",
+      "opacity": 0.86,
+      "point": {
+        "x": 67,
+        "y": 336
+      },
+      "background": [
+        233,
+        228,
+        231
+      ],
+      "foreground": [
+        103,
+        89,
+        112
+      ],
+      "ratio": 5.159838779836363,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course title",
+      "selector": ".tt-pager-current .x-c:first-of-type .mobile-course-fields .n",
+      "glass": "clear",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "group": 5,
+      "diagnostic": "Same real grid card temporarily displays each prescribed palette group; source fixture identity unchanged.",
+      "color": "rgb(64, 72, 79)",
+      "opacity": 1,
+      "point": {
+        "x": 67,
+        "y": 304
+      },
+      "background": [
+        229,
+        229,
+        230
+      ],
+      "foreground": [
+        64,
+        72,
+        79
+      ],
+      "ratio": 7.38843980610368,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course secondary",
+      "selector": ".tt-pager-current .x-c:first-of-type .mobile-course-fields .r",
+      "glass": "clear",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "group": 5,
+      "color": "rgb(64, 72, 79)",
+      "opacity": 0.86,
+      "point": {
+        "x": 67,
+        "y": 336
+      },
+      "background": [
+        230,
+        230,
+        230
+      ],
+      "foreground": [
+        88,
+        95,
+        101
+      ],
+      "ratio": 5.193610632286787,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course title",
+      "selector": ".tt-pager-current .x-c:first-of-type .mobile-course-fields .n",
+      "glass": "clear",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "group": 6,
+      "diagnostic": "Same real grid card temporarily displays each prescribed palette group; source fixture identity unchanged.",
+      "color": "rgb(88, 68, 39)",
+      "opacity": 1,
+      "point": {
+        "x": 67,
+        "y": 304
+      },
+      "background": [
+        237,
+        228,
+        218
+      ],
+      "foreground": [
+        88,
+        68,
+        39
+      ],
+      "ratio": 7.357999683897175,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course secondary",
+      "selector": ".tt-pager-current .x-c:first-of-type .mobile-course-fields .r",
+      "glass": "clear",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "group": 6,
+      "color": "rgb(88, 68, 39)",
+      "opacity": 0.86,
+      "point": {
+        "x": 67,
+        "y": 336
+      },
+      "background": [
+        238,
+        229,
+        218
+      ],
+      "foreground": [
+        111,
+        91,
+        64
+      ],
+      "ratio": 5.192122501576151,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course title",
+      "selector": ".tt-pager-current .x-c:first-of-type .mobile-course-fields .n",
+      "glass": "clear",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "group": 7,
+      "diagnostic": "Same real grid card temporarily displays each prescribed palette group; source fixture identity unchanged.",
+      "color": "rgb(49, 73, 70)",
+      "opacity": 1,
+      "point": {
+        "x": 67,
+        "y": 304
+      },
+      "background": [
+        224,
+        230,
+        228
+      ],
+      "foreground": [
+        49,
+        73,
+        70
+      ],
+      "ratio": 7.646448973263871,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course secondary",
+      "selector": ".tt-pager-current .x-c:first-of-type .mobile-course-fields .r",
+      "glass": "clear",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "group": 7,
+      "color": "rgb(49, 73, 70)",
+      "opacity": 0.86,
+      "point": {
+        "x": 67,
+        "y": 336
+      },
+      "background": [
+        225,
+        231,
+        228
+      ],
+      "foreground": [
+        75,
+        96,
+        93
+      ],
+      "ratio": 5.351475223987617,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "general text",
+      "selector": ".x-brand",
+      "glass": "clear",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "color": "rgb(28, 25, 23)",
+      "opacity": 1,
+      "point": {
+        "x": 58,
+        "y": 19
+      },
+      "background": [
+        244,
+        232,
+        224
+      ],
+      "foreground": [
+        28,
+        25,
+        23
+      ],
+      "ratio": 14.544994227489232,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "general text",
+      "selector": "#week-range",
+      "glass": "clear",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "color": "rgba(28, 25, 23, 0.62)",
+      "opacity": 1,
+      "point": {
+        "x": 110,
+        "y": 195
+      },
+      "background": [
+        250,
+        242,
+        237
+      ],
+      "foreground": [
+        112,
+        107,
+        104
+      ],
+      "ratio": 4.756740006217932,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "general text",
+      "selector": ".tt-heading-current .x-dh small",
+      "glass": "clear",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "color": "rgb(28, 25, 23)",
+      "opacity": 1,
+      "point": {
+        "x": 80,
+        "y": 253
+      },
+      "background": [
+        254,
+        250,
+        248
+      ],
+      "foreground": [
+        28,
+        25,
+        23
+      ],
+      "ratio": 16.858654474165455,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "status soft foreground",
+      "selector": "[data-contrast-state=\"danger\"]",
+      "glass": "clear",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "state": "danger",
+      "color": "rgb(158, 64, 52)",
+      "opacity": 1,
+      "point": {
+        "x": 39,
+        "y": 405
+      },
+      "background": [
+        240,
+        228,
+        224
+      ],
+      "foreground": [
+        158,
+        64,
+        52
+      ],
+      "ratio": 5.214705703610634,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "status soft foreground",
+      "selector": "[data-contrast-state=\"success\"]",
+      "glass": "clear",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "state": "success",
+      "color": "rgb(70, 104, 77)",
+      "opacity": 1,
+      "point": {
+        "x": 39,
+        "y": 463
+      },
+      "background": [
+        224,
+        227,
+        222
+      ],
+      "foreground": [
+        70,
+        104,
+        77
+      ],
+      "ratio": 4.842679201055119,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "status soft foreground",
+      "selector": "[data-contrast-state=\"warn\"]",
+      "glass": "clear",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "state": "warn",
+      "color": "rgb(130, 90, 28)",
+      "opacity": 1,
+      "point": {
+        "x": 39,
+        "y": 521
+      },
+      "background": [
+        239,
+        230,
+        216
+      ],
+      "foreground": [
+        130,
+        90,
+        28
+      ],
+      "ratio": 4.952878376493652,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "busy room title",
+      "selector": "#contrast-busy b",
+      "glass": "clear",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "color": "rgb(28, 25, 23)",
+      "opacity": 0.62,
+      "point": {
+        "x": 86,
+        "y": 284
+      },
+      "background": [
+        253,
+        250,
+        249
+      ],
+      "foreground": [
+        113,
+        110,
+        109
+      ],
+      "ratio": 4.868054340150307,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "busy room secondary",
+      "selector": "#contrast-busy .room-time-status",
+      "glass": "clear",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "color": "rgb(28, 25, 23)",
+      "opacity": 0.62,
+      "point": {
+        "x": 88,
+        "y": 310
+      },
+      "background": [
+        253,
+        251,
+        250
+      ],
+      "foreground": [
+        113,
+        111,
+        109
+      ],
+      "ratio": 4.8503865477844785,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "exam secondary",
+      "selector": ".exam-next-copy>span:not(.exam-next-label)",
+      "glass": "clear",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "color": "rgba(28, 25, 23, 0.62)",
+      "opacity": 1,
+      "point": {
+        "x": 47,
+        "y": 193
+      },
+      "background": [
+        251,
+        249,
+        247
+      ],
+      "foreground": [
+        112,
+        110,
+        108
+      ],
+      "ratio": 4.83458925272094,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "past exam title",
+      "selector": ".exam-row.is-past .exam-row-title strong",
+      "glass": "clear",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "color": "color(srgb 0.109804 0.0980392 0.0901961 / 0.826667)",
+      "opacity": 0.75,
+      "point": {
+        "x": 103,
+        "y": 467
+      },
+      "background": [
+        250,
+        248,
+        244
+      ],
+      "foreground": [
+        111,
+        109,
+        105
+      ],
+      "ratio": 4.867575261748419,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "past exam secondary",
+      "selector": ".exam-row.is-past .exam-row-copy>small",
+      "glass": "clear",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "color": "color(srgb 0.109804 0.0980392 0.0901961 / 0.826667)",
+      "opacity": 0.75,
+      "point": {
+        "x": 103,
+        "y": 488
+      },
+      "background": [
+        250,
+        247,
+        244
+      ],
+      "foreground": [
+        111,
+        109,
+        105
+      ],
+      "ratio": 4.837419213517113,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course title",
+      "selector": ".tt-pager-current .x-c:first-of-type .tt-full-name",
+      "glass": "clear",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "group": 0,
+      "diagnostic": "Same real grid card temporarily displays each prescribed palette group; source fixture identity unchanged.",
+      "color": "rgb(28, 25, 23)",
+      "opacity": 1,
+      "point": {
+        "x": 460,
+        "y": 190
+      },
+      "background": [
+        242,
+        212,
+        194
+      ],
+      "foreground": [
+        28,
+        25,
+        23
+      ],
+      "ratio": 12.468230936058148,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course secondary",
+      "selector": ".tt-pager-current .x-c:first-of-type .tt-full-room",
+      "glass": "clear",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "group": 0,
+      "color": "rgb(98, 60, 45)",
+      "opacity": 0.86,
+      "point": {
+        "x": 460,
+        "y": 207
+      },
+      "background": [
+        242,
+        212,
+        193
+      ],
+      "foreground": [
+        119,
+        81,
+        67
+      ],
+      "ratio": 4.918107105475632,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course title",
+      "selector": ".tt-pager-current .x-c:first-of-type .tt-full-name",
+      "glass": "clear",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "group": 1,
+      "diagnostic": "Same real grid card temporarily displays each prescribed palette group; source fixture identity unchanged.",
+      "color": "rgb(28, 25, 23)",
+      "opacity": 1,
+      "point": {
+        "x": 460,
+        "y": 190
+      },
+      "background": [
+        239,
+        216,
+        194
+      ],
+      "foreground": [
+        28,
+        25,
+        23
+      ],
+      "ratio": 12.717771837074004,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course secondary",
+      "selector": ".tt-pager-current .x-c:first-of-type .tt-full-room",
+      "glass": "clear",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "group": 1,
+      "color": "rgb(82, 70, 45)",
+      "opacity": 0.86,
+      "point": {
+        "x": 460,
+        "y": 207
+      },
+      "background": [
+        239,
+        216,
+        193
+      ],
+      "foreground": [
+        104,
+        91,
+        67
+      ],
+      "ratio": 4.820620519627715,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course title",
+      "selector": ".tt-pager-current .x-c:first-of-type .tt-full-name",
+      "glass": "clear",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "group": 2,
+      "diagnostic": "Same real grid card temporarily displays each prescribed palette group; source fixture identity unchanged.",
+      "color": "rgb(28, 25, 23)",
+      "opacity": 1,
+      "point": {
+        "x": 460,
+        "y": 190
+      },
+      "background": [
+        229,
+        214,
+        205
+      ],
+      "foreground": [
+        28,
+        25,
+        23
+      ],
+      "ratio": 12.351587312911954,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course secondary",
+      "selector": ".tt-pager-current .x-c:first-of-type .tt-full-room",
+      "glass": "clear",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "group": 2,
+      "color": "rgb(52, 72, 91)",
+      "opacity": 0.86,
+      "point": {
+        "x": 460,
+        "y": 207
+      },
+      "background": [
+        229,
+        214,
+        204
+      ],
+      "foreground": [
+        78,
+        93,
+        107
+      ],
+      "ratio": 4.778276588526486,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course title",
+      "selector": ".tt-pager-current .x-c:first-of-type .tt-full-name",
+      "glass": "clear",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "group": 3,
+      "diagnostic": "Same real grid card temporarily displays each prescribed palette group; source fixture identity unchanged.",
+      "color": "rgb(28, 25, 23)",
+      "opacity": 1,
+      "point": {
+        "x": 460,
+        "y": 190
+      },
+      "background": [
+        231,
+        217,
+        198
+      ],
+      "foreground": [
+        28,
+        25,
+        23
+      ],
+      "ratio": 12.60690438162027,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course secondary",
+      "selector": ".tt-pager-current .x-c:first-of-type .tt-full-room",
+      "glass": "clear",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "group": 3,
+      "color": "rgb(56, 76, 60)",
+      "opacity": 0.86,
+      "point": {
+        "x": 460,
+        "y": 207
+      },
+      "background": [
+        231,
+        217,
+        197
+      ],
+      "foreground": [
+        81,
+        96,
+        79
+      ],
+      "ratio": 4.824480164991234,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course title",
+      "selector": ".tt-pager-current .x-c:first-of-type .tt-full-name",
+      "glass": "clear",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "group": 4,
+      "diagnostic": "Same real grid card temporarily displays each prescribed palette group; source fixture identity unchanged.",
+      "color": "rgb(28, 25, 23)",
+      "opacity": 1,
+      "point": {
+        "x": 460,
+        "y": 190
+      },
+      "background": [
+        236,
+        213,
+        204
+      ],
+      "foreground": [
+        28,
+        25,
+        23
+      ],
+      "ratio": 12.455197227901113,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course secondary",
+      "selector": ".tt-pager-current .x-c:first-of-type .tt-full-room",
+      "glass": "clear",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "group": 4,
+      "color": "rgb(80, 66, 92)",
+      "opacity": 0.86,
+      "point": {
+        "x": 460,
+        "y": 207
+      },
+      "background": [
+        236,
+        213,
+        203
+      ],
+      "foreground": [
+        103,
+        87,
+        108
+      ],
+      "ratio": 4.735142440357993,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course title",
+      "selector": ".tt-pager-current .x-c:first-of-type .tt-full-name",
+      "glass": "clear",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "group": 5,
+      "diagnostic": "Same real grid card temporarily displays each prescribed palette group; source fixture identity unchanged.",
+      "color": "rgb(28, 25, 23)",
+      "opacity": 1,
+      "point": {
+        "x": 460,
+        "y": 190
+      },
+      "background": [
+        233,
+        215,
+        203
+      ],
+      "foreground": [
+        28,
+        25,
+        23
+      ],
+      "ratio": 12.531032094953536,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course secondary",
+      "selector": ".tt-pager-current .x-c:first-of-type .tt-full-room",
+      "glass": "clear",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "group": 5,
+      "color": "rgb(64, 72, 79)",
+      "opacity": 0.86,
+      "point": {
+        "x": 460,
+        "y": 207
+      },
+      "background": [
+        233,
+        215,
+        202
+      ],
+      "foreground": [
+        88,
+        93,
+        97
+      ],
+      "ratio": 4.768902293716607,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course title",
+      "selector": ".tt-pager-current .x-c:first-of-type .tt-full-name",
+      "glass": "clear",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "group": 6,
+      "diagnostic": "Same real grid card temporarily displays each prescribed palette group; source fixture identity unchanged.",
+      "color": "rgb(28, 25, 23)",
+      "opacity": 1,
+      "point": {
+        "x": 460,
+        "y": 190
+      },
+      "background": [
+        241,
+        214,
+        191
+      ],
+      "foreground": [
+        28,
+        25,
+        23
+      ],
+      "ratio": 12.584193709624012,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course secondary",
+      "selector": ".tt-pager-current .x-c:first-of-type .tt-full-room",
+      "glass": "clear",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "group": 6,
+      "color": "rgb(88, 68, 39)",
+      "opacity": 0.86,
+      "point": {
+        "x": 460,
+        "y": 207
+      },
+      "background": [
+        241,
+        214,
+        190
+      ],
+      "foreground": [
+        111,
+        89,
+        60
+      ],
+      "ratio": 4.763986650032467,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course title",
+      "selector": ".tt-pager-current .x-c:first-of-type .tt-full-name",
+      "glass": "clear",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "group": 7,
+      "diagnostic": "Same real grid card temporarily displays each prescribed palette group; source fixture identity unchanged.",
+      "color": "rgb(28, 25, 23)",
+      "opacity": 1,
+      "point": {
+        "x": 460,
+        "y": 190
+      },
+      "background": [
+        228,
+        216,
+        201
+      ],
+      "foreground": [
+        28,
+        25,
+        23
+      ],
+      "ratio": 12.46215261381614,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course secondary",
+      "selector": ".tt-pager-current .x-c:first-of-type .tt-full-room",
+      "glass": "clear",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "group": 7,
+      "color": "rgb(49, 73, 70)",
+      "opacity": 0.86,
+      "point": {
+        "x": 460,
+        "y": 207
+      },
+      "background": [
+        228,
+        216,
+        200
+      ],
+      "foreground": [
+        75,
+        94,
+        89
+      ],
+      "ratio": 4.912181902646197,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "general text",
+      "selector": ".x-brand",
+      "glass": "clear",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "color": "rgb(28, 25, 23)",
+      "opacity": 1,
+      "point": {
+        "x": 100,
+        "y": 45
+      },
+      "background": [
+        246,
+        243,
+        238
+      ],
+      "foreground": [
+        28,
+        25,
+        23
+      ],
+      "ratio": 15.800643968265675,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "general text",
+      "selector": "#week-range",
+      "glass": "clear",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "color": "rgba(28, 25, 23, 0.62)",
+      "opacity": 1,
+      "point": {
+        "x": 174,
+        "y": 187
+      },
+      "background": [
+        252,
+        244,
+        236
+      ],
+      "foreground": [
+        113,
+        108,
+        104
+      ],
+      "ratio": 4.766565904980881,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "general text",
+      "selector": ".tt-pager-current .x-dh small",
+      "glass": "clear",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "color": "rgb(28, 25, 23)",
+      "opacity": 1,
+      "point": {
+        "x": 514,
+        "y": 135
+      },
+      "background": [
+        255,
+        231,
+        214
+      ],
+      "foreground": [
+        28,
+        25,
+        23
+      ],
+      "ratio": 14.70134450062274,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "status soft foreground",
+      "selector": "[data-contrast-state=\"danger\"]",
+      "glass": "clear",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "state": "danger",
+      "color": "rgb(158, 64, 52)",
+      "opacity": 1,
+      "point": {
+        "x": 79,
+        "y": 462
+      },
+      "background": [
+        241,
+        225,
+        216
+      ],
+      "foreground": [
+        158,
+        64,
+        52
+      ],
+      "ratio": 5.098242453588198,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "status soft foreground",
+      "selector": "[data-contrast-state=\"success\"]",
+      "glass": "clear",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "state": "success",
+      "color": "rgb(70, 104, 77)",
+      "opacity": 1,
+      "point": {
+        "x": 79,
+        "y": 520
+      },
+      "background": [
+        224,
+        224,
+        215
+      ],
+      "foreground": [
+        70,
+        104,
+        77
+      ],
+      "ratio": 4.723523609390383,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "status soft foreground",
+      "selector": "[data-contrast-state=\"warn\"]",
+      "glass": "clear",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "state": "warn",
+      "color": "rgb(130, 90, 28)",
+      "opacity": 1,
+      "point": {
+        "x": 79,
+        "y": 578
+      },
+      "background": [
+        239,
+        228,
+        209
+      ],
+      "foreground": [
+        130,
+        90,
+        28
+      ],
+      "ratio": 4.867634965874255,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "busy room title",
+      "selector": "#contrast-busy b",
+      "glass": "clear",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "color": "rgb(28, 25, 23)",
+      "opacity": 0.62,
+      "point": {
+        "x": 828,
+        "y": 109
+      },
+      "background": [
+        251,
+        245,
+        236
+      ],
+      "foreground": [
+        113,
+        108,
+        104
+      ],
+      "ratio": 4.7871848686622895,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "busy room secondary",
+      "selector": "#contrast-busy .room-time-status",
+      "glass": "clear",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "color": "rgb(28, 25, 23)",
+      "opacity": 0.62,
+      "point": {
+        "x": 854,
+        "y": 135
+      },
+      "background": [
+        251,
+        245,
+        236
+      ],
+      "foreground": [
+        113,
+        108,
+        104
+      ],
+      "ratio": 4.7871848686622895,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "exam secondary",
+      "selector": ".exam-next-copy>span:not(.exam-next-label)",
+      "glass": "clear",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "color": "rgba(28, 25, 23, 0.62)",
+      "opacity": 1,
+      "point": {
+        "x": 411,
+        "y": 251
+      },
+      "background": [
+        251,
+        244,
+        235
+      ],
+      "foreground": [
+        113,
+        108,
+        103
+      ],
+      "ratio": 4.759250301462184,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "past exam title",
+      "selector": ".exam-row.is-past .exam-row-title strong",
+      "glass": "clear",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "color": "color(srgb 0.109804 0.0980392 0.0901961 / 0.826667)",
+      "opacity": 0.75,
+      "point": {
+        "x": 467,
+        "y": 394
+      },
+      "background": [
+        247,
+        241,
+        233
+      ],
+      "foreground": [
+        110,
+        106,
+        100
+      ],
+      "ratio": 4.787757938461773,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "past exam secondary",
+      "selector": ".exam-row.is-past .exam-row-copy>small",
+      "glass": "clear",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "color": "color(srgb 0.109804 0.0980392 0.0901961 / 0.826667)",
+      "opacity": 0.75,
+      "point": {
+        "x": 467,
+        "y": 415
+      },
+      "background": [
+        247,
+        241,
+        233
+      ],
+      "foreground": [
+        110,
+        106,
+        100
+      ],
+      "ratio": 4.787757938461773,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course title",
+      "selector": ".tt-pager-current .x-c:first-of-type .mobile-course-fields .n",
+      "glass": "frosted",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "group": 0,
+      "diagnostic": "Same real grid card temporarily displays each prescribed palette group; source fixture identity unchanged.",
+      "color": "rgb(98, 60, 45)",
+      "opacity": 1,
+      "point": {
+        "x": 67,
+        "y": 304
+      },
+      "background": [
+        240,
+        230,
+        225
+      ],
+      "foreground": [
+        98,
+        60,
+        45
+      ],
+      "ratio": 7.765139498059415,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course secondary",
+      "selector": ".tt-pager-current .x-c:first-of-type .mobile-course-fields .r",
+      "glass": "frosted",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "group": 0,
+      "color": "rgb(98, 60, 45)",
+      "opacity": 0.86,
+      "point": {
+        "x": 67,
+        "y": 336
+      },
+      "background": [
+        240,
+        230,
+        226
+      ],
+      "foreground": [
+        119,
+        84,
+        72
+      ],
+      "ratio": 5.442297977247682,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course title",
+      "selector": ".tt-pager-current .x-c:first-of-type .mobile-course-fields .n",
+      "glass": "frosted",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "group": 1,
+      "diagnostic": "Same real grid card temporarily displays each prescribed palette group; source fixture identity unchanged.",
+      "color": "rgb(82, 70, 45)",
+      "opacity": 1,
+      "point": {
+        "x": 67,
+        "y": 304
+      },
+      "background": [
+        237,
+        234,
+        225
+      ],
+      "foreground": [
+        82,
+        70,
+        45
+      ],
+      "ratio": 7.681216258203007,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course secondary",
+      "selector": ".tt-pager-current .x-c:first-of-type .mobile-course-fields .r",
+      "glass": "frosted",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "group": 1,
+      "color": "rgb(82, 70, 45)",
+      "opacity": 0.86,
+      "point": {
+        "x": 67,
+        "y": 336
+      },
+      "background": [
+        237,
+        234,
+        226
+      ],
+      "foreground": [
+        104,
+        94,
+        72
+      ],
+      "ratio": 5.320377942447286,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course title",
+      "selector": ".tt-pager-current .x-c:first-of-type .mobile-course-fields .n",
+      "glass": "frosted",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "group": 2,
+      "diagnostic": "Same real grid card temporarily displays each prescribed palette group; source fixture identity unchanged.",
+      "color": "rgb(52, 72, 91)",
+      "opacity": 1,
+      "point": {
+        "x": 67,
+        "y": 304
+      },
+      "background": [
+        227,
+        232,
+        236
+      ],
+      "foreground": [
+        52,
+        72,
+        91
+      ],
+      "ratio": 7.652813989896833,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course secondary",
+      "selector": ".tt-pager-current .x-c:first-of-type .mobile-course-fields .r",
+      "glass": "frosted",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "group": 2,
+      "color": "rgb(52, 72, 91)",
+      "opacity": 0.86,
+      "point": {
+        "x": 67,
+        "y": 336
+      },
+      "background": [
+        227,
+        232,
+        237
+      ],
+      "foreground": [
+        78,
+        96,
+        112
+      ],
+      "ratio": 5.271246434255879,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course title",
+      "selector": ".tt-pager-current .x-c:first-of-type .mobile-course-fields .n",
+      "glass": "frosted",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "group": 3,
+      "diagnostic": "Same real grid card temporarily displays each prescribed palette group; source fixture identity unchanged.",
+      "color": "rgb(56, 76, 60)",
+      "opacity": 1,
+      "point": {
+        "x": 67,
+        "y": 304
+      },
+      "background": [
+        229,
+        235,
+        229
+      ],
+      "foreground": [
+        56,
+        76,
+        60
+      ],
+      "ratio": 7.651088136372195,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course secondary",
+      "selector": ".tt-pager-current .x-c:first-of-type .mobile-course-fields .r",
+      "glass": "frosted",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "group": 3,
+      "color": "rgb(56, 76, 60)",
+      "opacity": 0.86,
+      "point": {
+        "x": 67,
+        "y": 336
+      },
+      "background": [
+        229,
+        235,
+        230
+      ],
+      "foreground": [
+        81,
+        99,
+        84
+      ],
+      "ratio": 5.320130721058527,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course title",
+      "selector": ".tt-pager-current .x-c:first-of-type .mobile-course-fields .n",
+      "glass": "frosted",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "group": 4,
+      "diagnostic": "Same real grid card temporarily displays each prescribed palette group; source fixture identity unchanged.",
+      "color": "rgb(80, 66, 92)",
+      "opacity": 1,
+      "point": {
+        "x": 67,
+        "y": 304
+      },
+      "background": [
+        234,
+        231,
+        235
+      ],
+      "foreground": [
+        80,
+        66,
+        92
+      ],
+      "ratio": 7.5292616472531195,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course secondary",
+      "selector": ".tt-pager-current .x-c:first-of-type .mobile-course-fields .r",
+      "glass": "frosted",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "group": 4,
+      "color": "rgb(80, 66, 92)",
+      "opacity": 0.86,
+      "point": {
+        "x": 67,
+        "y": 336
+      },
+      "background": [
+        234,
+        231,
+        236
+      ],
+      "foreground": [
+        103,
+        90,
+        113
+      ],
+      "ratio": 5.229412314288909,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course title",
+      "selector": ".tt-pager-current .x-c:first-of-type .mobile-course-fields .n",
+      "glass": "frosted",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "group": 5,
+      "diagnostic": "Same real grid card temporarily displays each prescribed palette group; source fixture identity unchanged.",
+      "color": "rgb(64, 72, 79)",
+      "opacity": 1,
+      "point": {
+        "x": 67,
+        "y": 304
+      },
+      "background": [
+        231,
+        233,
+        234
+      ],
+      "foreground": [
+        64,
+        72,
+        79
+      ],
+      "ratio": 7.636238495832492,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course secondary",
+      "selector": ".tt-pager-current .x-c:first-of-type .mobile-course-fields .r",
+      "glass": "frosted",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "group": 5,
+      "color": "rgb(64, 72, 79)",
+      "opacity": 0.86,
+      "point": {
+        "x": 67,
+        "y": 336
+      },
+      "background": [
+        231,
+        233,
+        235
+      ],
+      "foreground": [
+        88,
+        96,
+        102
+      ],
+      "ratio": 5.260132939232084,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course title",
+      "selector": ".tt-pager-current .x-c:first-of-type .mobile-course-fields .n",
+      "glass": "frosted",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "group": 6,
+      "diagnostic": "Same real grid card temporarily displays each prescribed palette group; source fixture identity unchanged.",
+      "color": "rgb(88, 68, 39)",
+      "opacity": 1,
+      "point": {
+        "x": 67,
+        "y": 304
+      },
+      "background": [
+        239,
+        232,
+        222
+      ],
+      "foreground": [
+        88,
+        68,
+        39
+      ],
+      "ratio": 7.603220479497761,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course secondary",
+      "selector": ".tt-pager-current .x-c:first-of-type .mobile-course-fields .r",
+      "glass": "frosted",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "group": 6,
+      "color": "rgb(88, 68, 39)",
+      "opacity": 0.86,
+      "point": {
+        "x": 67,
+        "y": 336
+      },
+      "background": [
+        239,
+        232,
+        223
+      ],
+      "foreground": [
+        111,
+        92,
+        65
+      ],
+      "ratio": 5.262825100459419,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course title",
+      "selector": ".tt-pager-current .x-c:first-of-type .mobile-course-fields .n",
+      "glass": "frosted",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "group": 7,
+      "diagnostic": "Same real grid card temporarily displays each prescribed palette group; source fixture identity unchanged.",
+      "color": "rgb(49, 73, 70)",
+      "opacity": 1,
+      "point": {
+        "x": 67,
+        "y": 304
+      },
+      "background": [
+        226,
+        234,
+        232
+      ],
+      "foreground": [
+        49,
+        73,
+        70
+      ],
+      "ratio": 7.904106434655951,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course secondary",
+      "selector": ".tt-pager-current .x-c:first-of-type .mobile-course-fields .r",
+      "glass": "frosted",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "group": 7,
+      "color": "rgb(49, 73, 70)",
+      "opacity": 0.86,
+      "point": {
+        "x": 67,
+        "y": 336
+      },
+      "background": [
+        226,
+        234,
+        233
+      ],
+      "foreground": [
+        75,
+        97,
+        94
+      ],
+      "ratio": 5.418244750424979,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "general text",
+      "selector": ".x-brand",
+      "glass": "frosted",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "color": "rgb(28, 25, 23)",
+      "opacity": 1,
+      "point": {
+        "x": 58,
+        "y": 19
+      },
+      "background": [
+        244,
+        232,
+        224
+      ],
+      "foreground": [
+        28,
+        25,
+        23
+      ],
+      "ratio": 14.544994227489232,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "general text",
+      "selector": "#week-range",
+      "glass": "frosted",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "color": "rgba(28, 25, 23, 0.62)",
+      "opacity": 1,
+      "point": {
+        "x": 110,
+        "y": 195
+      },
+      "background": [
+        253,
+        250,
+        248
+      ],
+      "foreground": [
+        113,
+        110,
+        108
+      ],
+      "ratio": 4.870079742529962,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "general text",
+      "selector": ".tt-heading-current .x-dh small",
+      "glass": "frosted",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "color": "rgb(28, 25, 23)",
+      "opacity": 1,
+      "point": {
+        "x": 80,
+        "y": 253
+      },
+      "background": [
+        255,
+        254,
+        254
+      ],
+      "foreground": [
+        28,
+        25,
+        23
+      ],
+      "ratio": 17.37164973258049,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "status soft foreground",
+      "selector": "[data-contrast-state=\"danger\"]",
+      "glass": "frosted",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "state": "danger",
+      "color": "rgb(158, 64, 52)",
+      "opacity": 1,
+      "point": {
+        "x": 39,
+        "y": 405
+      },
+      "background": [
+        243,
+        231,
+        228
+      ],
+      "foreground": [
+        158,
+        64,
+        52
+      ],
+      "ratio": 5.36387082248976,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "status soft foreground",
+      "selector": "[data-contrast-state=\"success\"]",
+      "glass": "frosted",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "state": "success",
+      "color": "rgb(70, 104, 77)",
+      "opacity": 1,
+      "point": {
+        "x": 39,
+        "y": 463
+      },
+      "background": [
+        226,
+        230,
+        225
+      ],
+      "foreground": [
+        70,
+        104,
+        77
+      ],
+      "ratio": 4.970481990222668,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "status soft foreground",
+      "selector": "[data-contrast-state=\"warn\"]",
+      "glass": "frosted",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "state": "warn",
+      "color": "rgb(130, 90, 28)",
+      "opacity": 1,
+      "point": {
+        "x": 39,
+        "y": 521
+      },
+      "background": [
+        241,
+        233,
+        219
+      ],
+      "foreground": [
+        130,
+        90,
+        28
+      ],
+      "ratio": 5.080684565854567,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "busy room title",
+      "selector": "#contrast-busy b",
+      "glass": "frosted",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "color": "rgb(28, 25, 23)",
+      "opacity": 0.62,
+      "point": {
+        "x": 86,
+        "y": 284
+      },
+      "background": [
+        255,
+        254,
+        254
+      ],
+      "foreground": [
+        114,
+        112,
+        111
+      ],
+      "ratio": 4.893595384444534,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "busy room secondary",
+      "selector": "#contrast-busy .room-time-status",
+      "glass": "frosted",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "color": "rgb(28, 25, 23)",
+      "opacity": 0.62,
+      "point": {
+        "x": 88,
+        "y": 310
+      },
+      "background": [
+        255,
+        254,
+        254
+      ],
+      "foreground": [
+        114,
+        112,
+        111
+      ],
+      "ratio": 4.893595384444534,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "exam secondary",
+      "selector": ".exam-next-copy>span:not(.exam-next-label)",
+      "glass": "frosted",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "color": "rgba(28, 25, 23, 0.62)",
+      "opacity": 1,
+      "point": {
+        "x": 47,
+        "y": 193
+      },
+      "background": [
+        253,
+        253,
+        252
+      ],
+      "foreground": [
+        113,
+        111,
+        110
+      ],
+      "ratio": 4.91119364112829,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "past exam title",
+      "selector": ".exam-row.is-past .exam-row-title strong",
+      "glass": "frosted",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "color": "color(srgb 0.109804 0.0980392 0.0901961 / 0.826667)",
+      "opacity": 0.75,
+      "point": {
+        "x": 103,
+        "y": 467
+      },
+      "background": [
+        252,
+        250,
+        248
+      ],
+      "foreground": [
+        112,
+        110,
+        106
+      ],
+      "ratio": 4.886511234889023,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "past exam secondary",
+      "selector": ".exam-row.is-past .exam-row-copy>small",
+      "glass": "frosted",
+      "width": 390,
+      "browser": "Edge; not vivo",
+      "color": "color(srgb 0.109804 0.0980392 0.0901961 / 0.826667)",
+      "opacity": 0.75,
+      "point": {
+        "x": 103,
+        "y": 488
+      },
+      "background": [
+        252,
+        250,
+        248
+      ],
+      "foreground": [
+        112,
+        109,
+        106
+      ],
+      "ratio": 4.937854218829683,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course title",
+      "selector": ".tt-pager-current .x-c:first-of-type .tt-full-name",
+      "glass": "frosted",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "group": 0,
+      "diagnostic": "Same real grid card temporarily displays each prescribed palette group; source fixture identity unchanged.",
+      "color": "rgb(28, 25, 23)",
+      "opacity": 1,
+      "point": {
+        "x": 460,
+        "y": 190
+      },
+      "background": [
+        242,
+        224,
+        214
+      ],
+      "foreground": [
+        28,
+        25,
+        23
+      ],
+      "ratio": 13.664823244726659,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course secondary",
+      "selector": ".tt-pager-current .x-c:first-of-type .tt-full-room",
+      "glass": "frosted",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "group": 0,
+      "color": "rgb(98, 60, 45)",
+      "opacity": 0.86,
+      "point": {
+        "x": 460,
+        "y": 207
+      },
+      "background": [
+        242,
+        224,
+        214
+      ],
+      "foreground": [
+        119,
+        83,
+        70
+      ],
+      "ratio": 5.275895542423748,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course title",
+      "selector": ".tt-pager-current .x-c:first-of-type .tt-full-name",
+      "glass": "frosted",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "group": 1,
+      "diagnostic": "Same real grid card temporarily displays each prescribed palette group; source fixture identity unchanged.",
+      "color": "rgb(28, 25, 23)",
+      "opacity": 1,
+      "point": {
+        "x": 460,
+        "y": 190
+      },
+      "background": [
+        239,
+        228,
+        214
+      ],
+      "foreground": [
+        28,
+        25,
+        23
+      ],
+      "ratio": 13.93946897296868,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course secondary",
+      "selector": ".tt-pager-current .x-c:first-of-type .tt-full-room",
+      "glass": "frosted",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "group": 1,
+      "color": "rgb(82, 70, 45)",
+      "opacity": 0.86,
+      "point": {
+        "x": 460,
+        "y": 207
+      },
+      "background": [
+        239,
+        228,
+        214
+      ],
+      "foreground": [
+        104,
+        93,
+        70
+      ],
+      "ratio": 5.161761650651232,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course title",
+      "selector": ".tt-pager-current .x-c:first-of-type .tt-full-name",
+      "glass": "frosted",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "group": 2,
+      "diagnostic": "Same real grid card temporarily displays each prescribed palette group; source fixture identity unchanged.",
+      "color": "rgb(28, 25, 23)",
+      "opacity": 1,
+      "point": {
+        "x": 460,
+        "y": 190
+      },
+      "background": [
+        229,
+        226,
+        225
+      ],
+      "foreground": [
+        28,
+        25,
+        23
+      ],
+      "ratio": 13.57211415916684,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course secondary",
+      "selector": ".tt-pager-current .x-c:first-of-type .tt-full-room",
+      "glass": "frosted",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "group": 2,
+      "color": "rgb(52, 72, 91)",
+      "opacity": 0.86,
+      "point": {
+        "x": 460,
+        "y": 207
+      },
+      "background": [
+        229,
+        226,
+        225
+      ],
+      "foreground": [
+        78,
+        95,
+        110
+      ],
+      "ratio": 5.115344528717897,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course title",
+      "selector": ".tt-pager-current .x-c:first-of-type .tt-full-name",
+      "glass": "frosted",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "group": 3,
+      "diagnostic": "Same real grid card temporarily displays each prescribed palette group; source fixture identity unchanged.",
+      "color": "rgb(28, 25, 23)",
+      "opacity": 1,
+      "point": {
+        "x": 460,
+        "y": 190
+      },
+      "background": [
+        231,
+        229,
+        218
+      ],
+      "foreground": [
+        28,
+        25,
+        23
+      ],
+      "ratio": 13.839025215579897,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course secondary",
+      "selector": ".tt-pager-current .x-c:first-of-type .tt-full-room",
+      "glass": "frosted",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "group": 3,
+      "color": "rgb(56, 76, 60)",
+      "opacity": 0.86,
+      "point": {
+        "x": 460,
+        "y": 207
+      },
+      "background": [
+        231,
+        229,
+        218
+      ],
+      "foreground": [
+        81,
+        98,
+        82
+      ],
+      "ratio": 5.16279746580662,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course title",
+      "selector": ".tt-pager-current .x-c:first-of-type .tt-full-name",
+      "glass": "frosted",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "group": 4,
+      "diagnostic": "Same real grid card temporarily displays each prescribed palette group; source fixture identity unchanged.",
+      "color": "rgb(28, 25, 23)",
+      "opacity": 1,
+      "point": {
+        "x": 460,
+        "y": 190
+      },
+      "background": [
+        236,
+        225,
+        224
+      ],
+      "foreground": [
+        28,
+        25,
+        23
+      ],
+      "ratio": 13.668407285664665,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course secondary",
+      "selector": ".tt-pager-current .x-c:first-of-type .tt-full-room",
+      "glass": "frosted",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "group": 4,
+      "color": "rgb(80, 66, 92)",
+      "opacity": 0.86,
+      "point": {
+        "x": 460,
+        "y": 207
+      },
+      "background": [
+        236,
+        225,
+        224
+      ],
+      "foreground": [
+        103,
+        89,
+        111
+      ],
+      "ratio": 5.073257729681315,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course title",
+      "selector": ".tt-pager-current .x-c:first-of-type .tt-full-name",
+      "glass": "frosted",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "group": 5,
+      "diagnostic": "Same real grid card temporarily displays each prescribed palette group; source fixture identity unchanged.",
+      "color": "rgb(28, 25, 23)",
+      "opacity": 1,
+      "point": {
+        "x": 460,
+        "y": 190
+      },
+      "background": [
+        233,
+        227,
+        223
+      ],
+      "foreground": [
+        28,
+        25,
+        23
+      ],
+      "ratio": 13.755750495355285,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course secondary",
+      "selector": ".tt-pager-current .x-c:first-of-type .tt-full-room",
+      "glass": "frosted",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "group": 5,
+      "color": "rgb(64, 72, 79)",
+      "opacity": 0.86,
+      "point": {
+        "x": 460,
+        "y": 207
+      },
+      "background": [
+        233,
+        227,
+        223
+      ],
+      "foreground": [
+        88,
+        95,
+        100
+      ],
+      "ratio": 5.104664863953912,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course title",
+      "selector": ".tt-pager-current .x-c:first-of-type .tt-full-name",
+      "glass": "frosted",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "group": 6,
+      "diagnostic": "Same real grid card temporarily displays each prescribed palette group; source fixture identity unchanged.",
+      "color": "rgb(28, 25, 23)",
+      "opacity": 1,
+      "point": {
+        "x": 460,
+        "y": 190
+      },
+      "background": [
+        241,
+        226,
+        211
+      ],
+      "foreground": [
+        28,
+        25,
+        23
+      ],
+      "ratio": 13.790246184602442,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course secondary",
+      "selector": ".tt-pager-current .x-c:first-of-type .tt-full-room",
+      "glass": "frosted",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "group": 6,
+      "color": "rgb(88, 68, 39)",
+      "opacity": 0.86,
+      "point": {
+        "x": 460,
+        "y": 207
+      },
+      "background": [
+        241,
+        226,
+        211
+      ],
+      "foreground": [
+        111,
+        91,
+        63
+      ],
+      "ratio": 5.104425183564878,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course title",
+      "selector": ".tt-pager-current .x-c:first-of-type .tt-full-name",
+      "glass": "frosted",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "group": 7,
+      "diagnostic": "Same real grid card temporarily displays each prescribed palette group; source fixture identity unchanged.",
+      "color": "rgb(28, 25, 23)",
+      "opacity": 1,
+      "point": {
+        "x": 460,
+        "y": 190
+      },
+      "background": [
+        228,
+        228,
+        221
+      ],
+      "foreground": [
+        28,
+        25,
+        23
+      ],
+      "ratio": 13.691080624713766,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "course secondary",
+      "selector": ".tt-pager-current .x-c:first-of-type .tt-full-room",
+      "glass": "frosted",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "group": 7,
+      "color": "rgb(49, 73, 70)",
+      "opacity": 0.86,
+      "point": {
+        "x": 460,
+        "y": 207
+      },
+      "background": [
+        228,
+        228,
+        221
+      ],
+      "foreground": [
+        75,
+        96,
+        92
+      ],
+      "ratio": 5.2577486220145,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "general text",
+      "selector": ".x-brand",
+      "glass": "frosted",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "color": "rgb(28, 25, 23)",
+      "opacity": 1,
+      "point": {
+        "x": 100,
+        "y": 45
+      },
+      "background": [
+        246,
+        243,
+        238
+      ],
+      "foreground": [
+        28,
+        25,
+        23
+      ],
+      "ratio": 15.800643968265675,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "general text",
+      "selector": "#week-range",
+      "glass": "frosted",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "color": "rgba(28, 25, 23, 0.62)",
+      "opacity": 1,
+      "point": {
+        "x": 174,
+        "y": 187
+      },
+      "background": [
+        254,
+        250,
+        247
+      ],
+      "foreground": [
+        114,
+        110,
+        108
+      ],
+      "ratio": 4.860539738530964,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "general text",
+      "selector": ".tt-pager-current .x-dh small",
+      "glass": "frosted",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "color": "rgb(28, 25, 23)",
+      "opacity": 1,
+      "point": {
+        "x": 514,
+        "y": 135
+      },
+      "background": [
+        255,
+        245,
+        239
+      ],
+      "foreground": [
+        28,
+        25,
+        23
+      ],
+      "ratio": 16.288610286351272,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "status soft foreground",
+      "selector": "[data-contrast-state=\"danger\"]",
+      "glass": "frosted",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "state": "danger",
+      "color": "rgb(158, 64, 52)",
+      "opacity": 1,
+      "point": {
+        "x": 79,
+        "y": 462
+      },
+      "background": [
+        243,
+        230,
+        225
+      ],
+      "foreground": [
+        158,
+        64,
+        52
+      ],
+      "ratio": 5.3191723220932445,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "status soft foreground",
+      "selector": "[data-contrast-state=\"success\"]",
+      "glass": "frosted",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "state": "success",
+      "color": "rgb(70, 104, 77)",
+      "opacity": 1,
+      "point": {
+        "x": 79,
+        "y": 520
+      },
+      "background": [
+        226,
+        229,
+        223
+      ],
+      "foreground": [
+        70,
+        104,
+        77
+      ],
+      "ratio": 4.930840814238829,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "status soft foreground",
+      "selector": "[data-contrast-state=\"warn\"]",
+      "glass": "frosted",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "state": "warn",
+      "color": "rgb(130, 90, 28)",
+      "opacity": 1,
+      "point": {
+        "x": 79,
+        "y": 578
+      },
+      "background": [
+        241,
+        232,
+        217
+      ],
+      "foreground": [
+        130,
+        90,
+        28
+      ],
+      "ratio": 5.041638913941777,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "busy room title",
+      "selector": "#contrast-busy b",
+      "glass": "frosted",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "color": "rgb(28, 25, 23)",
+      "opacity": 0.62,
+      "point": {
+        "x": 828,
+        "y": 109
+      },
+      "background": [
+        254,
+        251,
+        247
+      ],
+      "foreground": [
+        113,
+        110,
+        108
+      ],
+      "ratio": 4.906204563110545,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "busy room secondary",
+      "selector": "#contrast-busy .room-time-status",
+      "glass": "frosted",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "color": "rgb(28, 25, 23)",
+      "opacity": 0.62,
+      "point": {
+        "x": 854,
+        "y": 135
+      },
+      "background": [
+        254,
+        251,
+        247
+      ],
+      "foreground": [
+        113,
+        110,
+        108
+      ],
+      "ratio": 4.906204563110545,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "exam secondary",
+      "selector": ".exam-next-copy>span:not(.exam-next-label)",
+      "glass": "frosted",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "color": "rgba(28, 25, 23, 0.62)",
+      "opacity": 1,
+      "point": {
+        "x": 411,
+        "y": 251
+      },
+      "background": [
+        254,
+        251,
+        247
+      ],
+      "foreground": [
+        113,
+        110,
+        108
+      ],
+      "ratio": 4.906204563110545,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "past exam title",
+      "selector": ".exam-row.is-past .exam-row-title strong",
+      "glass": "frosted",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "color": "color(srgb 0.109804 0.0980392 0.0901961 / 0.826667)",
+      "opacity": 0.75,
+      "point": {
+        "x": 467,
+        "y": 394
+      },
+      "background": [
+        250,
+        246,
+        241
+      ],
+      "foreground": [
+        110,
+        106,
+        101
+      ],
+      "ratio": 4.988403947295485,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "past exam secondary",
+      "selector": ".exam-row.is-past .exam-row-copy>small",
+      "glass": "frosted",
+      "width": 1280,
+      "browser": "Edge; not vivo",
+      "color": "color(srgb 0.109804 0.0980392 0.0901961 / 0.826667)",
+      "opacity": 0.75,
+      "point": {
+        "x": 467,
+        "y": 415
+      },
+      "background": [
+        250,
+        246,
+        241
+      ],
+      "foreground": [
+        110,
+        106,
+        101
+      ],
+      "ratio": 4.988403947295485,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    }
+  ],
+  "failed": [],
+  "minimum": 4.723523609390383
+}

@@ -1,0 +1,69 @@
+{
+  "browser": "Installed Edge; Browser plugin not available; no phone operation",
+  "baseline": "d564365",
+  "pixels": [
+    {
+      "width": 900,
+      "height": 900,
+      "view": "timetable",
+      "pixels": 0
+    },
+    {
+      "width": 900,
+      "height": 900,
+      "view": "classrooms",
+      "pixels": 0
+    },
+    {
+      "width": 900,
+      "height": 900,
+      "view": "exams",
+      "pixels": 0
+    },
+    {
+      "width": 1280,
+      "height": 900,
+      "view": "timetable",
+      "pixels": 0
+    },
+    {
+      "width": 1280,
+      "height": 900,
+      "view": "classrooms",
+      "pixels": 0
+    },
+    {
+      "width": 1280,
+      "height": 900,
+      "view": "exams",
+      "pixels": 0
+    }
+  ],
+  "expanded": [
+    {
+      "width": 390,
+      "tag": "before",
+      "settingsVisible": false
+    },
+    {
+      "width": 390,
+      "tag": "after",
+      "settingsVisible": true
+    },
+    {
+      "width": 1280,
+      "tag": "before",
+      "settingsVisible": false
+    },
+    {
+      "width": 1280,
+      "tag": "after",
+      "settingsVisible": true
+    }
+  ],
+  "controls": {
+    "immediate": true,
+    "persistedAfterReload": true,
+    "entryOnlyExpanded": true
+  }
+}

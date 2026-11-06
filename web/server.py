@@ -150,10 +150,15 @@ def make_server(address):
     day_lock = threading.Lock()
     latest_day = {}
     static = {'/': ('index.html', 'text/html'), '/app.mjs': ('app.mjs', 'text/javascript'),
+              '/theme.js': ('theme.js', 'text/javascript'),
               '/core.mjs': ('core.mjs', 'text/javascript'), '/style.css': ('style.css', 'text/css'),
               '/account-book.mjs': ('account-book.mjs', 'text/javascript'),
               '/timetable.mjs': ('timetable.mjs', 'text/javascript'),
+              '/schedule-axis.mjs': ('schedule-axis.mjs', 'text/javascript'),
+              '/classrooms-data.mjs': ('classrooms-data.mjs', 'text/javascript'),
+              '/classrooms.mjs': ('classrooms.mjs', 'text/javascript'),
               '/exams.mjs': ('exams.mjs', 'text/javascript'),
+              '/odometer.mjs': ('odometer.mjs', 'text/javascript'),
               '/diagnostics': ('diagnostics.html', 'text/html'),
               '/manifest.webmanifest': ('manifest.webmanifest', 'application/manifest+json'),
               '/icon.svg': ('icon.svg', 'image/svg+xml')}

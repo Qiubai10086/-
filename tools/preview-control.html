@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>浏览器帧率对照</title><link rel="stylesheet" href="/perf/control.css"></head>
+<body>
+<h1>浏览器帧率对照</h1>
+<p>纯 translateX 动画与原生列表，无项目样式、玻璃、光晕或接口。</p>
+<button id="run-animation" type="button">播放四次来回</button>
+<div id="animation-track"><div id="animation-box" aria-label="平移方块"></div></div>
+<p>原生纵向滚动列表</p>
+<ol id="native-list" aria-label="原生滚动对照"></ol>
+<script type="module" src="/perf/control.mjs"></script>
+</body>
+</html>

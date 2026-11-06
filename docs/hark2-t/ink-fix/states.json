@@ -1,0 +1,234 @@
+{
+  "source": "ab0afb493aab2aeae1c50e46f95dd07ec5f8b931",
+  "baseline": "853f1fa",
+  "shots": [
+    {
+      "width": 390,
+      "tag": "before",
+      "name": "timetable",
+      "file": "timetable-390-before.png"
+    },
+    {
+      "width": 390,
+      "tag": "before",
+      "name": "weeks",
+      "file": "weeks-390-before.png"
+    },
+    {
+      "width": 390,
+      "tag": "before",
+      "name": "details",
+      "file": "details-390-before.png"
+    },
+    {
+      "width": 390,
+      "tag": "before",
+      "name": "empty",
+      "file": "empty-390-before.png"
+    },
+    {
+      "width": 390,
+      "tag": "before",
+      "name": "target",
+      "file": "target-390-before.png"
+    },
+    {
+      "width": 390,
+      "tag": "before",
+      "name": "busy",
+      "file": "busy-390-before.png"
+    },
+    {
+      "width": 390,
+      "tag": "after",
+      "name": "timetable",
+      "file": "timetable-390-after.png"
+    },
+    {
+      "width": 390,
+      "tag": "after",
+      "name": "weeks",
+      "file": "weeks-390-after.png"
+    },
+    {
+      "width": 390,
+      "tag": "after",
+      "name": "details",
+      "file": "details-390-after.png"
+    },
+    {
+      "width": 390,
+      "tag": "after",
+      "name": "empty",
+      "file": "empty-390-after.png"
+    },
+    {
+      "width": 390,
+      "tag": "after",
+      "name": "target",
+      "file": "target-390-after.png"
+    },
+    {
+      "width": 390,
+      "tag": "after",
+      "name": "busy",
+      "file": "busy-390-after.png"
+    },
+    {
+      "width": 1280,
+      "tag": "before",
+      "name": "timetable",
+      "file": "timetable-1280-before.png"
+    },
+    {
+      "width": 1280,
+      "tag": "before",
+      "name": "weeks",
+      "file": "weeks-1280-before.png"
+    },
+    {
+      "width": 1280,
+      "tag": "after",
+      "name": "timetable",
+      "file": "timetable-1280-after.png"
+    },
+    {
+      "width": 1280,
+      "tag": "after",
+      "name": "weeks",
+      "file": "weeks-1280-after.png"
+    }
+  ],
+  "contrast": [
+    {
+      "label": "Selected week number",
+      "selector": ".tt-week-chip[aria-pressed=true] b",
+      "width": 390,
+      "tag": "after",
+      "color": "rgb(246, 243, 238)",
+      "opacity": 1,
+      "point": {
+        "x": 195,
+        "y": 657
+      },
+      "background": [
+        69,
+        60,
+        48
+      ],
+      "foreground": [
+        246,
+        243,
+        238
+      ],
+      "ratio": 9.769708569148031,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "Selected week date",
+      "selector": ".tt-week-chip[aria-pressed=true] small",
+      "width": 390,
+      "tag": "after",
+      "color": "rgb(246, 243, 238)",
+      "opacity": 1,
+      "point": {
+        "x": 185,
+        "y": 678
+      },
+      "background": [
+        28,
+        25,
+        23
+      ],
+      "foreground": [
+        246,
+        243,
+        238
+      ],
+      "ratio": 15.800643968265675,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "Current course tag",
+      "selector": ".tt-course-slot .tt-course-tag",
+      "width": 390,
+      "tag": "after",
+      "color": "rgb(246, 243, 238)",
+      "opacity": 1,
+      "point": {
+        "x": 326,
+        "y": 472
+      },
+      "background": [
+        28,
+        25,
+        23
+      ],
+      "foreground": [
+        246,
+        243,
+        238
+      ],
+      "ratio": 15.800643968265675,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "Selected week number",
+      "selector": ".tt-week-chip[aria-pressed=true] b",
+      "width": 1280,
+      "tag": "after",
+      "color": "rgb(246, 243, 238)",
+      "opacity": 1,
+      "point": {
+        "x": 633,
+        "y": 428
+      },
+      "background": [
+        28,
+        25,
+        23
+      ],
+      "foreground": [
+        246,
+        243,
+        238
+      ],
+      "ratio": 15.800643968265675,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "Selected week date",
+      "selector": ".tt-week-chip[aria-pressed=true] small",
+      "width": 1280,
+      "tag": "after",
+      "color": "rgb(246, 243, 238)",
+      "opacity": 1,
+      "point": {
+        "x": 622,
+        "y": 449
+      },
+      "background": [
+        28,
+        25,
+        23
+      ],
+      "foreground": [
+        246,
+        243,
+        238
+      ],
+      "ratio": 15.800643968265675,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    }
+  ],
+  "minimum": 9.769708569148031,
+  "busy": "Preview-only DOM state: real status element aria-busy=true and connecting text, spinner paused at300ms; no real school login.",
+  "target": "Real all-rooms jump; resulting highlight animation paused at300ms for repeatable capture.",
+  "phoneUsed": false,
+  "empty": "Selected week20 then scrolled actual empty state into view; screenshot bounding box348x280 at(21,282)."
+}

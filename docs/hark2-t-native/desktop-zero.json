@@ -1,0 +1,47 @@
+{
+  "browser": "Installed Edge / Playwright; Browser plugin not available",
+  "scope": "Fictional frontend only; no phone operations",
+  "instruction": 6627984292,
+  "matrix": [],
+  "defaultDark": [
+    {
+      "width": 900,
+      "height": 900,
+      "view": "timetable",
+      "pixels": 0
+    },
+    {
+      "width": 900,
+      "height": 900,
+      "view": "classrooms",
+      "pixels": 0
+    },
+    {
+      "width": 900,
+      "height": 900,
+      "view": "exams",
+      "pixels": 0
+    },
+    {
+      "width": 1280,
+      "height": 900,
+      "view": "timetable",
+      "pixels": 0
+    },
+    {
+      "width": 1280,
+      "height": 900,
+      "view": "classrooms",
+      "pixels": 0
+    },
+    {
+      "width": 1280,
+      "height": 900,
+      "view": "exams",
+      "pixels": 0
+    }
+  ],
+  "formal": null,
+  "testedCommit": "485d4a587137ff1addce0f748eb92019b7407fbe",
+  "baseline": "d5643657cbfb260f3a1bb5da65331c6dca69b78c"
+}

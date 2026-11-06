@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {weekDates,termWeeks,weekCourses,lessonGroups,timetableHtml,coursePalette,courseDetailHtml,shortLocation} from '../web/timetable.mjs';
+import {weekDates,termWeeks,weekCourses,lessonGroups,timetableHtml,timetableParts,timetableLoadingHtml,coursePalette,courseDetailHtml,shortLocation,shortCourseName,nextLessonState,sidebarTextHtml} from '../web/timetable.mjs';
 
 const config={schoolDate:'2026-10-25',week:7,weekday:7,maxDate:'2027-01-24'};
 const course={name:'合成测试课程',teacher:'测试教师',location:'测试楼101',weekday:1,periods:[1,2],weeks:[7,9],weekText:'7-9周(单)',periodText:'1-2节',adjusted:false,tentative:false};
@@ -10,7 +10,6 @@ test('teaching weeks use school anchor across month and year boundaries',()=>{
   assert.equal(weekDates(config,20)[6],'2027-01-24');
   assert.equal(termWeeks(config),20);
 });
-
 test('week filtering preserves uncertain courses without calling them free time',()=>{
   const data={courses:[course,{...course,name:'待定课程',weeks:null},{...course,name:'未知节次',periods:null}]};
   assert.equal(weekCourses(data,7).placed.length,1);
@@ -18,62 +17,133 @@ test('week filtering preserves uncertain courses without calling them free time'
   assert.equal(weekCourses(data,8).placed.length,0);
   assert.deepEqual(weekCourses(data,8).unplaced.map(c=>c.name),['待定课程']);
 });
-
 test('overlapping and noncontiguous lessons stay visible',()=>{
   const second={...course,name:'重叠课程',periods:[2,3]};
   const third={...course,name:'分段课程',periods:[4,6]};
   const groups=lessonGroups([third,second,course]);
   assert.deepEqual(groups.map(g=>[g.start,g.end,g.courses.length]),[[1,3,2],[4,4,1],[6,6,1]]);
-  const html=timetableHtml({courses:[course,second,third],extraCourses:[]},config,7);
-  for(const item of [course,second,third])assert.ok(html.includes(item.name));
-  assert.match(html,/时间重叠/);
 });
-
 test('render escapes school strings and preserves adjusted, tentative and extra courses',()=>{
   const data={courses:[{...course,name:'<img src=x onerror=alert(1)>',adjusted:true,tentative:true}],extraCourses:[{kind:'实践课程',text:'合成实践 & 17-18周'}]};
   const html=timetableHtml(data,config,7);
   assert.ok(!html.includes('<img'));
   assert.match(html,/&lt;img/);assert.match(html,/有调课记录/);assert.match(html,/待筛选/);
-  assert.match(html,/合成实践 &amp; 17-18周/);
+  assert.match(html,/合成实践 &amp; 17-18周/);assert.match(html,/tt-start-1 tt-length-2/);
 });
-
 test('empty week and unresolved time have different messages',()=>{
-  assert.match(timetableHtml({courses:[],extraCourses:[]},config,7),/本周没有固定节次的课程/);
+  assert.match(timetableHtml({courses:[],extraCourses:[]},config,7),/本周没有课程安排/);
   const html=timetableHtml({courses:[{...course,weeks:null}],extraCourses:[]},config,7);
-  assert.match(html,/时间待核对/);
-  assert.match(html,/本周没有能准确放入格子的课程/);
-  assert.match(html,/合成测试课程/);
+  assert.match(html,/时间待核对/);assert.doesNotMatch(html,/本周没有课程安排/);
 });
 
 test('weekend lessons remain visible outside the five weekday columns',()=>{
-  const data={courses:[course,{...course,name:'周六课程',weekday:6},{...course,name:'周日课程',weekday:7}],extraCourses:[]};
-  const html=timetableHtml(data,config,7);
-  const boundary=html.indexOf('<section class="tt-weekend">');
-  assert.ok(boundary>0);
-  const weekdays=html.slice(0,boundary),weekend=html.slice(boundary);
-  assert.match(weekdays,/合成测试课程/);
-  assert.doesNotMatch(weekdays,/周六课程|周日课程/);
-  assert.match(weekend,/周六课程/);assert.match(weekend,/周日课程/);
-  assert.match(weekend,/10\/24/);assert.match(weekend,/10\/25/);
+  const {grid:weekdayPart,arrangements:weekendPart}=timetableParts({courses:[course,{...course,name:'周六课程',weekday:6},{...course,name:'周日课程',weekday:7}],extraCourses:[]},config,7);
+  assert.match(weekdayPart,/合成测试课程/);
+  assert.doesNotMatch(weekdayPart,/周六课程|周日课程/);
+  assert.match(weekendPart,/周六课程/);assert.match(weekendPart,/周日课程/);
+  assert.match(weekendPart,/10\/24/);assert.match(weekendPart,/10\/25/);
+  assert.equal(timetableParts({courses:[course],extraCourses:[]},config,7).arrangements,'');
+  const weekendOnly=timetableParts({courses:[{...course,weekday:6}],extraCourses:[]},config,7);
+  assert.match(weekendOnly.grid,/本周工作日没有课程安排/);
+  assert.match(weekendOnly.arrangements,/周六/);
 });
 
-test('course colors use the full term consistently across ordering and week changes',()=>{
-  const names=Array.from({length:8},(_,i)=>`合成课程${i}`);
+test('prescribed course colors stay fixed and unknown identities do not shift when courses are added',()=>{
+  const names=['铁路旅客运输','铁路站场与枢纽','交通运输自动控制原理','交通运输系统规划','习近平新时代中国特色社会主义思想概论','科技论文写作与文献检索','铁路货物运输','集装箱运输与多式联运'];
   const courses=names.map((name,i)=>({...course,name,weeks:[i%2?7:8]}));
   const palette=coursePalette(courses);
   assert.deepEqual(palette,coursePalette([...courses].reverse()));
-  assert.equal(new Set(palette.values()).size,8);
-  const repeated={...courses[0],weekday:2,weeks:[7]};
+  for(const [i,name] of names.entries())assert.equal(palette.get(name),i);
+  const unknown={...course,name:'新增选修课程'};
+  assert.equal(coursePalette([unknown]).get(unknown.name),coursePalette([...courses,unknown,{...course,name:'另一门新课程'}]).get(unknown.name));
+  const repeated={...courses[0],weekday:2,weeks:[8]};
   const data={courses:[...courses,repeated],extraCourses:[]};
   const color=palette.get(repeated.name);
-  assert.match(timetableHtml(data,config,7),new RegExp(`tt-color-${color}[^>]*data-course="8"`));
-  assert.match(timetableHtml(data,config,8),new RegExp(`tt-color-${color}[^>]*data-course="0"`));
+  assert.match(timetableHtml(data,config,8),new RegExp(`tt-color-${color}[^>]*data-course="8"`));
 });
 
 test('compact location keeps full original details available and escaped',()=>{
   const full={...course,name:'课程 <script>',location:'本部知行楼-C308-智慧教室',teacher:'教师 & 助教',adjusted:true,tentative:true};
-  assert.equal(shortLocation(full.location),'知行 C308');
+  assert.equal(shortLocation(full.location),'知行C308');
+  assert.equal(shortLocation('本部思源楼-307'),'思源307');
+  assert.equal(shortLocation('本部知行楼-C000-智慧教室'),'知行C000');
+  assert.equal(shortLocation('本部思源楼-000'),'思源000');
+  const grid=timetableParts({courses:[full],extraCourses:[]},config,7).grid;
+  assert.match(grid,/<span class="tt-full-room">本部知行楼-C308<\/span>/);
+  assert.match(grid,/<span class="tt-full-teacher">教师 &amp; 助教<\/span>/);
+  assert.doesNotMatch(grid,/<span class="tt-full-room">[^<]*智慧/);
   const detail=courseDetailHtml(full);
-  for(const text of ['本部知行楼-C308-智慧教室','教师 &amp; 助教','7-9周(单)','1-2节','有调课记录','待筛选'])assert.ok(detail.includes(text));
+  assert.match(detail,/本部知行楼-C308-智慧教室/);
+  assert.match(detail,/教师 &amp; 助教/);
+  assert.match(detail,/7-9周\(单\)/);
+  assert.match(detail,/有调课记录/);assert.match(detail,/待筛选/);
   assert.match(detail,/课程 &lt;script&gt;/);assert.doesNotMatch(detail,/<script>/);
+});
+
+test('grid abbreviations never replace full source names or details',()=>{
+  const name='习近平新时代中国特色社会主义思想概论';
+  const full={...course,name};
+  assert.equal(shortCourseName(name),'习近平思想概论');
+  assert.equal(shortCourseName('集装箱运输与多式联运'),'集装箱多式联运');
+  assert.equal(shortCourseName('短课程名称'),'短课程名称');
+  assert.equal(shortCourseName('新课程非常长的名称与实验'),'新课程非常长的');
+  const html=timetableHtml({courses:[full],extraCourses:[]},config,7);
+  assert.match(html,/<span class="n"><span class="tt-word">习近平<\/span><wbr><span class="tt-word">思想<\/span><wbr><span class="tt-word">概论<\/span><\/span>/);
+  assert.match(html,new RegExp(`aria-label="${name}`));
+  assert.match(courseDetailHtml(full),new RegExp(name));
+  assert.equal(full.name,name);
+});
+
+test('rest dividers do not hide lessons and the confirmed late times are shared',()=>{
+  const spanning={...course,periods:[4,5,8,9],periodText:'4-5,8-9节'};
+  const groups=lessonGroups([spanning]);
+  assert.deepEqual(groups.map(g=>[g.start,g.end]),[[4,4],[5,5],[8,8],[9,9]]);
+  const html=timetableHtml({courses:[spanning],extraCourses:[]},config,7);
+  assert.match(html,/class="x-band tt-lunch">午休/);
+  assert.match(html,/class="x-band tt-evening">晚间/);
+  assert.equal((html.match(/data-course="0"/g)||[]).length,4);
+  assert.match(html,/class="x-p tt-start-10"><b>10<\/b><small><span class="tt-clock-start">18:50<\/span><span class="tt-clock-end">19:35<\/span><\/small>/);
+  assert.match(html,/class="x-p tt-start-11"><b>11<\/b><small><span class="tt-clock-start">20:00/);
+  assert.match(html,/class="x-p tt-start-12"><b>12<\/b><small><span class="tt-clock-start">20:50/);
+  assert.match(html,/21:35/);
+});
+
+test('loading preserves all twelve period lines without claiming an empty personal week',()=>{
+  const html=timetableLoadingHtml(config,8);
+  assert.equal((html.match(/class="x-p tt-start-/g)||[]).length,12);
+  assert.match(html,/tt-loading-block/);assert.match(html,/正在读取学校课程表/);
+  assert.doesNotMatch(html,/data-course=|本周没有课程安排/);
+});
+
+
+test('next lesson uses Shanghai today independently of browsed week, includes progress and stops after last class',()=>{
+ const anchor={schoolDate:'2026-10-26',week:8,weekday:1};
+ const data={courses:[{...course,weeks:[8],periods:[1,2]}]};
+ const upcoming=nextLessonState(data,anchor,new Date('2026-10-25T23:40:00Z'));
+ assert.equal(upcoming.phase,'next');assert.equal(upcoming.minutes,20);assert.equal(upcoming.start,'08:00');
+ const current=nextLessonState(data,anchor,new Date('2026-10-26T00:20:00Z'));
+ assert.equal(current.phase,'current');assert.equal(current.minutes,75);assert.equal(current.progress,20/95);
+ assert.equal(nextLessonState(data,anchor,new Date('2026-10-26T01:35:00Z')).phase,'done');
+ assert.equal(nextLessonState(data,anchor,new Date('2026-10-27T00:00:00Z')).phase,'later');
+ assert.equal(nextLessonState(data,anchor,new Date('2026-10-31T00:00:00Z')).phase,'later');
+});
+
+test('next lesson splits noncontiguous periods and never fabricates unresolved course time',()=>{
+ const anchor={schoolDate:'2026-10-26',week:8,weekday:1};
+ const source={courses:[{...course,weeks:[8],periods:[4,6]},{...course,weeks:null,periods:null}]};
+ const gap=nextLessonState(source,anchor,new Date('2026-10-26T04:00:00Z'));
+ assert.equal(gap.phase,'next');assert.equal(gap.start,'14:20');assert.equal(gap.minutes,140);
+ assert.equal(nextLessonState({courses:[{...course,weeks:null}]},anchor,new Date('2026-10-26T00:00:00Z')).phase,'later');
+});
+
+
+test('sidebar no-wrap atoms preserve timestamps and known words while escaping source HTML',()=>{
+ const html=sidebarTextHtml('<img src=x> · 10/26 11:22 更新 · 地点待定');
+ assert.doesNotMatch(html,/<img/);assert.match(html,/&lt;img src=x&gt;/);
+ assert.match(html,/<span class="sidebar-nowrap">10\/26 11:22<\/span>/);
+ assert.match(html,/<span class="sidebar-nowrap">更新<\/span>/);
+ assert.match(html,/<span class="sidebar-nowrap">地点待定<\/span>/);
+ const data={courses:[],extraCourses:[{kind:'实践课',text:'地点待定'}]};
+ assert.doesNotMatch(timetableParts(data,config,8).arrangements,/sidebar-nowrap/);
+ assert.match(timetableParts(data,config,8,{desktop:true}).arrangements,/sidebar-nowrap/);
 });

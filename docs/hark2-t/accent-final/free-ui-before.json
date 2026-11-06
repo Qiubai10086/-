@@ -1,0 +1,3525 @@
+{
+  "inventory": [
+    {
+      "view": "timetable",
+      "state": "normal",
+      "width": 390,
+      "glass": "clear",
+      "nodes": [
+        {
+          "id": "0",
+          "tag": "SPAN",
+          "classes": "odo",
+          "text": "3\n0\n8",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "22px"
+        },
+        {
+          "id": "1",
+          "tag": "SPAN",
+          "classes": "",
+          "text": "分钟后",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        }
+      ]
+    },
+    {
+      "view": "classrooms",
+      "state": "normal",
+      "width": 390,
+      "glass": "clear",
+      "nodes": [
+        {
+          "id": "0",
+          "tag": "SPAN",
+          "classes": "",
+          "text": "间",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "1",
+          "tag": "SMALL",
+          "classes": "room-time-status",
+          "text": "至17:05",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "2",
+          "tag": "SMALL",
+          "classes": "room-time-status",
+          "text": "至15:05",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "3",
+          "tag": "SMALL",
+          "classes": "room-time-status",
+          "text": "至14:15",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "4",
+          "tag": "SMALL",
+          "classes": "room-time-status",
+          "text": "至16:15",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "5",
+          "tag": "SPAN",
+          "classes": "n",
+          "text": "3–8节",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "6",
+          "tag": "SPAN",
+          "classes": "n",
+          "text": "1–6节",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "7",
+          "tag": "SPAN",
+          "classes": "n",
+          "text": "3–5节",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "8",
+          "tag": "SPAN",
+          "classes": "n",
+          "text": "3–7节",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "9",
+          "tag": "SPAN",
+          "classes": "tt-course-tag",
+          "text": "现在 10:22",
+          "color": "rgb(246, 243, 238)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "10",
+          "tag": "SPAN",
+          "classes": "",
+          "text": "↕",
+          "color": "rgb(246, 243, 238)",
+          "fontSize": "12px"
+        }
+      ]
+    },
+    {
+      "view": "exams",
+      "state": "normal",
+      "width": 390,
+      "glass": "clear",
+      "nodes": [
+        {
+          "id": "0",
+          "tag": "SPAN",
+          "classes": "exam-next-label",
+          "text": "下一场",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "1",
+          "tag": "SMALL",
+          "classes": "",
+          "text": "天后",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "2",
+          "tag": "SPAN",
+          "classes": "odo",
+          "text": "1\n3",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "14px"
+        },
+        {
+          "id": "3",
+          "tag": "SPAN",
+          "classes": "",
+          "text": "天后",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "14px"
+        }
+      ]
+    },
+    {
+      "view": "exams",
+      "state": "updated",
+      "width": 390,
+      "glass": "clear",
+      "nodes": []
+    },
+    {
+      "view": "timetable",
+      "state": "normal",
+      "width": 390,
+      "glass": "frosted",
+      "nodes": [
+        {
+          "id": "0",
+          "tag": "SPAN",
+          "classes": "odo",
+          "text": "3\n0\n8",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "22px"
+        },
+        {
+          "id": "1",
+          "tag": "SPAN",
+          "classes": "",
+          "text": "分钟后",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        }
+      ]
+    },
+    {
+      "view": "classrooms",
+      "state": "normal",
+      "width": 390,
+      "glass": "frosted",
+      "nodes": [
+        {
+          "id": "0",
+          "tag": "SPAN",
+          "classes": "",
+          "text": "间",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "1",
+          "tag": "SMALL",
+          "classes": "room-time-status",
+          "text": "至17:05",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "2",
+          "tag": "SMALL",
+          "classes": "room-time-status",
+          "text": "至15:05",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "3",
+          "tag": "SMALL",
+          "classes": "room-time-status",
+          "text": "至14:15",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "4",
+          "tag": "SMALL",
+          "classes": "room-time-status",
+          "text": "至16:15",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "5",
+          "tag": "SPAN",
+          "classes": "n",
+          "text": "3–8节",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "6",
+          "tag": "SPAN",
+          "classes": "n",
+          "text": "1–6节",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "7",
+          "tag": "SPAN",
+          "classes": "n",
+          "text": "3–5节",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "8",
+          "tag": "SPAN",
+          "classes": "n",
+          "text": "3–7节",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "9",
+          "tag": "SPAN",
+          "classes": "tt-course-tag",
+          "text": "现在 10:22",
+          "color": "rgb(246, 243, 238)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "10",
+          "tag": "SPAN",
+          "classes": "",
+          "text": "↕",
+          "color": "rgb(246, 243, 238)",
+          "fontSize": "12px"
+        }
+      ]
+    },
+    {
+      "view": "exams",
+      "state": "normal",
+      "width": 390,
+      "glass": "frosted",
+      "nodes": [
+        {
+          "id": "0",
+          "tag": "SPAN",
+          "classes": "exam-next-label",
+          "text": "下一场",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "1",
+          "tag": "SMALL",
+          "classes": "",
+          "text": "天后",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "2",
+          "tag": "SPAN",
+          "classes": "odo",
+          "text": "1\n3",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "14px"
+        },
+        {
+          "id": "3",
+          "tag": "SPAN",
+          "classes": "",
+          "text": "天后",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "14px"
+        }
+      ]
+    },
+    {
+      "view": "exams",
+      "state": "updated",
+      "width": 390,
+      "glass": "frosted",
+      "nodes": []
+    },
+    {
+      "view": "timetable",
+      "state": "normal",
+      "width": 1280,
+      "glass": "clear",
+      "nodes": [
+        {
+          "id": "0",
+          "tag": "SPAN",
+          "classes": "odo",
+          "text": "3\n0\n8",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "22px"
+        },
+        {
+          "id": "1",
+          "tag": "SPAN",
+          "classes": "",
+          "text": "分钟后",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "14px"
+        }
+      ]
+    },
+    {
+      "view": "classrooms",
+      "state": "normal",
+      "width": 1280,
+      "glass": "clear",
+      "nodes": [
+        {
+          "id": "0",
+          "tag": "SPAN",
+          "classes": "",
+          "text": "间",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "14px"
+        },
+        {
+          "id": "1",
+          "tag": "SMALL",
+          "classes": "room-time-status",
+          "text": "至17:05",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "2",
+          "tag": "SMALL",
+          "classes": "room-time-status",
+          "text": "至15:05",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "3",
+          "tag": "SMALL",
+          "classes": "room-time-status",
+          "text": "至14:15",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "4",
+          "tag": "SMALL",
+          "classes": "room-time-status",
+          "text": "至16:15",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "5",
+          "tag": "SMALL",
+          "classes": "room-time-status",
+          "text": "至11:35",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "6",
+          "tag": "SPAN",
+          "classes": "n",
+          "text": "3–8节",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "7",
+          "tag": "SPAN",
+          "classes": "n",
+          "text": "1–6节",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "8",
+          "tag": "SPAN",
+          "classes": "n",
+          "text": "3–5节",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "9",
+          "tag": "SPAN",
+          "classes": "n",
+          "text": "3–7节",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "10",
+          "tag": "SPAN",
+          "classes": "n",
+          "text": "3–4节",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "11",
+          "tag": "SPAN",
+          "classes": "n",
+          "text": "4–5节",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "12",
+          "tag": "SPAN",
+          "classes": "n",
+          "text": "5–8节",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "13",
+          "tag": "SPAN",
+          "classes": "n",
+          "text": "8–10节",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "14",
+          "tag": "SPAN",
+          "classes": "n",
+          "text": "9–10节",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "15",
+          "tag": "SPAN",
+          "classes": "n",
+          "text": "11–12节",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "16",
+          "tag": "SPAN",
+          "classes": "tt-course-tag",
+          "text": "现在 10:22",
+          "color": "rgb(246, 243, 238)",
+          "fontSize": "12px"
+        }
+      ]
+    },
+    {
+      "view": "exams",
+      "state": "normal",
+      "width": 1280,
+      "glass": "clear",
+      "nodes": [
+        {
+          "id": "0",
+          "tag": "SPAN",
+          "classes": "exam-next-label",
+          "text": "下一场",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "1",
+          "tag": "SMALL",
+          "classes": "",
+          "text": "天后",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "2",
+          "tag": "SPAN",
+          "classes": "odo",
+          "text": "1\n3",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "14px"
+        },
+        {
+          "id": "3",
+          "tag": "SPAN",
+          "classes": "",
+          "text": "天后",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "14px"
+        }
+      ]
+    },
+    {
+      "view": "exams",
+      "state": "updated",
+      "width": 1280,
+      "glass": "clear",
+      "nodes": [
+        {
+          "id": "0",
+          "tag": "SPAN",
+          "classes": "exam-next-label",
+          "text": "下一场\n有更新",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "1",
+          "tag": "SPAN",
+          "classes": "tt-course-tag exam-change",
+          "text": "有更新",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "2",
+          "tag": "SMALL",
+          "classes": "",
+          "text": "天后",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "3",
+          "tag": "SPAN",
+          "classes": "tt-course-tag exam-change",
+          "text": "有更新",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "4",
+          "tag": "SPAN",
+          "classes": "odo",
+          "text": "1\n3",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "14px"
+        },
+        {
+          "id": "5",
+          "tag": "SPAN",
+          "classes": "",
+          "text": "天后",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "14px"
+        }
+      ]
+    },
+    {
+      "view": "timetable",
+      "state": "normal",
+      "width": 1280,
+      "glass": "frosted",
+      "nodes": [
+        {
+          "id": "0",
+          "tag": "SPAN",
+          "classes": "odo",
+          "text": "3\n0\n8",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "22px"
+        },
+        {
+          "id": "1",
+          "tag": "SPAN",
+          "classes": "",
+          "text": "分钟后",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "14px"
+        }
+      ]
+    },
+    {
+      "view": "classrooms",
+      "state": "normal",
+      "width": 1280,
+      "glass": "frosted",
+      "nodes": [
+        {
+          "id": "0",
+          "tag": "SPAN",
+          "classes": "",
+          "text": "间",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "14px"
+        },
+        {
+          "id": "1",
+          "tag": "SMALL",
+          "classes": "room-time-status",
+          "text": "至17:05",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "2",
+          "tag": "SMALL",
+          "classes": "room-time-status",
+          "text": "至15:05",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "3",
+          "tag": "SMALL",
+          "classes": "room-time-status",
+          "text": "至14:15",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "4",
+          "tag": "SMALL",
+          "classes": "room-time-status",
+          "text": "至16:15",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "5",
+          "tag": "SMALL",
+          "classes": "room-time-status",
+          "text": "至11:35",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "6",
+          "tag": "SPAN",
+          "classes": "n",
+          "text": "3–8节",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "7",
+          "tag": "SPAN",
+          "classes": "n",
+          "text": "1–6节",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "8",
+          "tag": "SPAN",
+          "classes": "n",
+          "text": "3–5节",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "9",
+          "tag": "SPAN",
+          "classes": "n",
+          "text": "3–7节",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "10",
+          "tag": "SPAN",
+          "classes": "n",
+          "text": "3–4节",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "11",
+          "tag": "SPAN",
+          "classes": "n",
+          "text": "4–5节",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "12",
+          "tag": "SPAN",
+          "classes": "n",
+          "text": "5–8节",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "13",
+          "tag": "SPAN",
+          "classes": "n",
+          "text": "8–10节",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "14",
+          "tag": "SPAN",
+          "classes": "n",
+          "text": "9–10节",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "15",
+          "tag": "SPAN",
+          "classes": "n",
+          "text": "11–12节",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "16",
+          "tag": "SPAN",
+          "classes": "tt-course-tag",
+          "text": "现在 10:22",
+          "color": "rgb(246, 243, 238)",
+          "fontSize": "12px"
+        }
+      ]
+    },
+    {
+      "view": "exams",
+      "state": "normal",
+      "width": 1280,
+      "glass": "frosted",
+      "nodes": [
+        {
+          "id": "0",
+          "tag": "SPAN",
+          "classes": "exam-next-label",
+          "text": "下一场",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "1",
+          "tag": "SMALL",
+          "classes": "",
+          "text": "天后",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "2",
+          "tag": "SPAN",
+          "classes": "odo",
+          "text": "1\n3",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "14px"
+        },
+        {
+          "id": "3",
+          "tag": "SPAN",
+          "classes": "",
+          "text": "天后",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "14px"
+        }
+      ]
+    },
+    {
+      "view": "exams",
+      "state": "updated",
+      "width": 1280,
+      "glass": "frosted",
+      "nodes": [
+        {
+          "id": "0",
+          "tag": "SPAN",
+          "classes": "exam-next-label",
+          "text": "下一场\n有更新",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "1",
+          "tag": "SPAN",
+          "classes": "tt-course-tag exam-change",
+          "text": "有更新",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "2",
+          "tag": "SMALL",
+          "classes": "",
+          "text": "天后",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "3",
+          "tag": "SPAN",
+          "classes": "tt-course-tag exam-change",
+          "text": "有更新",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "12px"
+        },
+        {
+          "id": "4",
+          "tag": "SPAN",
+          "classes": "odo",
+          "text": "1\n3",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "14px"
+        },
+        {
+          "id": "5",
+          "tag": "SPAN",
+          "classes": "",
+          "text": "天后",
+          "color": "rgb(140, 62, 34)",
+          "fontSize": "14px"
+        }
+      ]
+    }
+  ],
+  "bigNumbers": [],
+  "glow": [],
+  "results": [
+    {
+      "label": "timetable normal odo",
+      "selector": "[data-free-audit=\"0\"]",
+      "width": 390,
+      "glass": "clear",
+      "text": "3\n0\n8",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 288,
+        "y": 122
+      },
+      "background": [
+        248,
+        239,
+        234
+      ],
+      "foreground": [
+        139,
+        62,
+        34
+      ],
+      "ratio": 6.593017118606239,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "timetable normal ",
+      "selector": "[data-free-audit=\"1\"]",
+      "width": 390,
+      "glass": "clear",
+      "text": "分钟后",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 327,
+        "y": 132
+      },
+      "background": [
+        250,
+        243,
+        238
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 6.76265789654631,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal ",
+      "selector": "[data-free-audit=\"0\"]",
+      "width": 390,
+      "glass": "clear",
+      "text": "间",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 173,
+        "y": 240
+      },
+      "background": [
+        250,
+        245,
+        241
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 6.8603828416476915,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal room-time-status",
+      "selector": "[data-free-audit=\"1\"]",
+      "width": 390,
+      "glass": "clear",
+      "text": "至17:05",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 71,
+        "y": 310
+      },
+      "background": [
+        253,
+        251,
+        250
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 7.199898058930668,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal room-time-status",
+      "selector": "[data-free-audit=\"2\"]",
+      "width": 390,
+      "glass": "clear",
+      "text": "至15:05",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 151,
+        "y": 310
+      },
+      "background": [
+        253,
+        251,
+        250
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 7.199898058930668,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal room-time-status",
+      "selector": "[data-free-audit=\"3\"]",
+      "width": 390,
+      "glass": "clear",
+      "text": "至14:15",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 230,
+        "y": 310
+      },
+      "background": [
+        253,
+        252,
+        250
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 7.244213158809851,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal room-time-status",
+      "selector": "[data-free-audit=\"4\"]",
+      "width": 390,
+      "glass": "clear",
+      "text": "至16:15",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 310,
+        "y": 310
+      },
+      "background": [
+        252,
+        251,
+        249
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 7.18222892585653,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal n",
+      "selector": "[data-free-audit=\"5\"]",
+      "width": 390,
+      "glass": "clear",
+      "text": "3–8节",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 63,
+        "y": 478
+      },
+      "background": [
+        241,
+        232,
+        226
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 6.1476945254974265,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal n",
+      "selector": "[data-free-audit=\"6\"]",
+      "width": 390,
+      "glass": "clear",
+      "text": "1–6节",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 142,
+        "y": 478
+      },
+      "background": [
+        241,
+        231,
+        225
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 6.104108402431943,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal n",
+      "selector": "[data-free-audit=\"7\"]",
+      "width": 390,
+      "glass": "clear",
+      "text": "3–5节",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 222,
+        "y": 478
+      },
+      "background": [
+        241,
+        230,
+        222
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 6.053138845817005,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal n",
+      "selector": "[data-free-audit=\"8\"]",
+      "width": 390,
+      "glass": "clear",
+      "text": "3–7节",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 301,
+        "y": 478
+      },
+      "background": [
+        239,
+        228,
+        219
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 5.938799216340951,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal tt-course-tag",
+      "selector": "[data-free-audit=\"9\"]",
+      "width": 390,
+      "glass": "clear",
+      "text": "现在 10:22",
+      "color": "rgb(246, 243, 238)",
+      "opacity": 1,
+      "point": {
+        "x": 304,
+        "y": 464
+      },
+      "background": [
+        140,
+        62,
+        34
+      ],
+      "foreground": [
+        246,
+        243,
+        238
+      ],
+      "ratio": 6.710935107770875,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal ",
+      "selector": "[data-free-audit=\"10\"]",
+      "width": 390,
+      "glass": "clear",
+      "text": "↕",
+      "color": "rgb(246, 243, 238)",
+      "opacity": 1,
+      "point": {
+        "x": 60,
+        "y": 463
+      },
+      "background": [
+        140,
+        62,
+        34
+      ],
+      "foreground": [
+        246,
+        243,
+        238
+      ],
+      "ratio": 6.710935107770875,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "exams normal exam-next-label",
+      "selector": "[data-free-audit=\"0\"]",
+      "width": 390,
+      "glass": "clear",
+      "text": "下一场",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 47,
+        "y": 135
+      },
+      "background": [
+        250,
+        249,
+        246
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 7.054883270439286,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "exams normal ",
+      "selector": "[data-free-audit=\"1\"]",
+      "width": 390,
+      "glass": "clear",
+      "text": "天后",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 331,
+        "y": 213
+      },
+      "background": [
+        249,
+        241,
+        236
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 6.657129851271094,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "exams normal odo",
+      "selector": "[data-free-audit=\"2\"]",
+      "width": 390,
+      "glass": "clear",
+      "text": "1\n3",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 319,
+        "y": 476
+      },
+      "background": [
+        232,
+        216,
+        202
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 5.34315121491708,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "exams normal ",
+      "selector": "[data-free-audit=\"3\"]",
+      "width": 390,
+      "glass": "clear",
+      "text": "天后",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 335,
+        "y": 476
+      },
+      "background": [
+        232,
+        216,
+        202
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 5.34315121491708,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "timetable normal odo",
+      "selector": "[data-free-audit=\"0\"]",
+      "width": 390,
+      "glass": "frosted",
+      "text": "3\n0\n8",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 288,
+        "y": 122
+      },
+      "background": [
+        252,
+        248,
+        246
+      ],
+      "foreground": [
+        139,
+        62,
+        34
+      ],
+      "ratio": 7.080863184482252,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "timetable normal ",
+      "selector": "[data-free-audit=\"1\"]",
+      "width": 390,
+      "glass": "frosted",
+      "text": "分钟后",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 327,
+        "y": 132
+      },
+      "background": [
+        253,
+        250,
+        248
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 7.146986855943054,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal ",
+      "selector": "[data-free-audit=\"0\"]",
+      "width": 390,
+      "glass": "frosted",
+      "text": "间",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 173,
+        "y": 240
+      },
+      "background": [
+        253,
+        251,
+        249
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 7.195471518933721,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal room-time-status",
+      "selector": "[data-free-audit=\"1\"]",
+      "width": 390,
+      "glass": "frosted",
+      "text": "至17:05",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 71,
+        "y": 310
+      },
+      "background": [
+        255,
+        254,
+        254
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 7.378181187071524,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal room-time-status",
+      "selector": "[data-free-audit=\"2\"]",
+      "width": 390,
+      "glass": "frosted",
+      "text": "至15:05",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 151,
+        "y": 310
+      },
+      "background": [
+        255,
+        254,
+        254
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 7.378181187071524,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal room-time-status",
+      "selector": "[data-free-audit=\"3\"]",
+      "width": 390,
+      "glass": "frosted",
+      "text": "至14:15",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 230,
+        "y": 310
+      },
+      "background": [
+        255,
+        254,
+        254
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 7.378181187071524,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal room-time-status",
+      "selector": "[data-free-audit=\"4\"]",
+      "width": 390,
+      "glass": "frosted",
+      "text": "至16:15",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 310,
+        "y": 310
+      },
+      "background": [
+        255,
+        254,
+        254
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 7.378181187071524,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal n",
+      "selector": "[data-free-audit=\"5\"]",
+      "width": 390,
+      "glass": "frosted",
+      "text": "3–8节",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 63,
+        "y": 478
+      },
+      "background": [
+        244,
+        235,
+        230
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 6.32157055183657,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal n",
+      "selector": "[data-free-audit=\"6\"]",
+      "width": 390,
+      "glass": "frosted",
+      "text": "1–6节",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 142,
+        "y": 478
+      },
+      "background": [
+        243,
+        235,
+        230
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 6.308949746576158,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal n",
+      "selector": "[data-free-audit=\"7\"]",
+      "width": 390,
+      "glass": "frosted",
+      "text": "3–5节",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 222,
+        "y": 478
+      },
+      "background": [
+        243,
+        234,
+        229
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 6.264591778926049,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal n",
+      "selector": "[data-free-audit=\"8\"]",
+      "width": 390,
+      "glass": "frosted",
+      "text": "3–7节",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 301,
+        "y": 478
+      },
+      "background": [
+        243,
+        233,
+        228
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 6.220483946462152,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal tt-course-tag",
+      "selector": "[data-free-audit=\"9\"]",
+      "width": 390,
+      "glass": "frosted",
+      "text": "现在 10:22",
+      "color": "rgb(246, 243, 238)",
+      "opacity": 1,
+      "point": {
+        "x": 304,
+        "y": 464
+      },
+      "background": [
+        140,
+        62,
+        34
+      ],
+      "foreground": [
+        246,
+        243,
+        238
+      ],
+      "ratio": 6.710935107770875,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal ",
+      "selector": "[data-free-audit=\"10\"]",
+      "width": 390,
+      "glass": "frosted",
+      "text": "↕",
+      "color": "rgb(246, 243, 238)",
+      "opacity": 1,
+      "point": {
+        "x": 60,
+        "y": 463
+      },
+      "background": [
+        140,
+        62,
+        34
+      ],
+      "foreground": [
+        246,
+        243,
+        238
+      ],
+      "ratio": 6.710935107770875,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "exams normal exam-next-label",
+      "selector": "[data-free-audit=\"0\"]",
+      "width": 390,
+      "glass": "frosted",
+      "text": "下一场",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 47,
+        "y": 135
+      },
+      "background": [
+        253,
+        252,
+        251
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 7.248663233016968,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "exams normal ",
+      "selector": "[data-free-audit=\"1\"]",
+      "width": 390,
+      "glass": "frosted",
+      "text": "天后",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 331,
+        "y": 213
+      },
+      "background": [
+        253,
+        249,
+        247
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 7.098758781274021,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "exams normal odo",
+      "selector": "[data-free-audit=\"2\"]",
+      "width": 390,
+      "glass": "frosted",
+      "text": "1\n3",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 319,
+        "y": 476
+      },
+      "background": [
+        232,
+        216,
+        202
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 5.34315121491708,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "exams normal ",
+      "selector": "[data-free-audit=\"3\"]",
+      "width": 390,
+      "glass": "frosted",
+      "text": "天后",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 335,
+        "y": 476
+      },
+      "background": [
+        232,
+        216,
+        202
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 5.34315121491708,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "timetable normal odo",
+      "selector": "[data-free-audit=\"0\"]",
+      "width": 1280,
+      "glass": "clear",
+      "text": "3\n0\n8",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 1116,
+        "y": 44
+      },
+      "background": [
+        252,
+        249,
+        244
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 7.0725178693958135,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "timetable normal ",
+      "selector": "[data-free-audit=\"1\"]",
+      "width": 1280,
+      "glass": "clear",
+      "text": "分钟后",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 1155,
+        "y": 53
+      },
+      "background": [
+        252,
+        249,
+        245
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 7.076827275407253,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal ",
+      "selector": "[data-free-audit=\"0\"]",
+      "width": 1280,
+      "glass": "clear",
+      "text": "间",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 569,
+        "y": 53
+      },
+      "background": [
+        253,
+        241,
+        230
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 6.685422620598963,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal room-time-status",
+      "selector": "[data-free-audit=\"1\"]",
+      "width": 1280,
+      "glass": "clear",
+      "text": "至17:05",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 462,
+        "y": 135
+      },
+      "background": [
+        255,
+        232,
+        216
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 6.291022304662407,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal room-time-status",
+      "selector": "[data-free-audit=\"2\"]",
+      "width": 1280,
+      "glass": "clear",
+      "text": "至15:05",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 537,
+        "y": 135
+      },
+      "background": [
+        254,
+        235,
+        220
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 6.412957966854544,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal room-time-status",
+      "selector": "[data-free-audit=\"3\"]",
+      "width": 1280,
+      "glass": "clear",
+      "text": "至14:15",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 613,
+        "y": 135
+      },
+      "background": [
+        253,
+        238,
+        226
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 6.545094388915757,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal room-time-status",
+      "selector": "[data-free-audit=\"4\"]",
+      "width": 1280,
+      "glass": "clear",
+      "text": "至16:15",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 688,
+        "y": 135
+      },
+      "background": [
+        252,
+        242,
+        231
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 6.718162583983667,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal room-time-status",
+      "selector": "[data-free-audit=\"5\"]",
+      "width": 1280,
+      "glass": "clear",
+      "text": "至11:35",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 763,
+        "y": 135
+      },
+      "background": [
+        251,
+        244,
+        234
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 6.80176925914809,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal n",
+      "selector": "[data-free-audit=\"6\"]",
+      "width": 1280,
+      "glass": "clear",
+      "text": "3–8节",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 453,
+        "y": 305
+      },
+      "background": [
+        245,
+        215,
+        195
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 5.443721360926176,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal n",
+      "selector": "[data-free-audit=\"7\"]",
+      "width": 1280,
+      "glass": "clear",
+      "text": "1–6节",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 528,
+        "y": 305
+      },
+      "background": [
+        245,
+        216,
+        196
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 5.483070561970435,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal n",
+      "selector": "[data-free-audit=\"8\"]",
+      "width": 1280,
+      "glass": "clear",
+      "text": "3–5节",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 604,
+        "y": 305
+      },
+      "background": [
+        245,
+        218,
+        200
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 5.5690684251339935,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal n",
+      "selector": "[data-free-audit=\"9\"]",
+      "width": 1280,
+      "glass": "clear",
+      "text": "3–7节",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 679,
+        "y": 305
+      },
+      "background": [
+        244,
+        222,
+        206
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 5.725154646521745,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal n",
+      "selector": "[data-free-audit=\"10\"]",
+      "width": 1280,
+      "glass": "clear",
+      "text": "3–4节",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 755,
+        "y": 305
+      },
+      "background": [
+        243,
+        225,
+        211
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 5.843742631719461,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal n",
+      "selector": "[data-free-audit=\"11\"]",
+      "width": 1280,
+      "glass": "clear",
+      "text": "4–5节",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 850,
+        "y": 385
+      },
+      "background": [
+        236,
+        221,
+        206
+      ],
+      "foreground": [
+        138,
+        62,
+        34
+      ],
+      "ratio": 5.657541732347729,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal n",
+      "selector": "[data-free-audit=\"12\"]",
+      "width": 1280,
+      "glass": "clear",
+      "text": "5–8节",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 926,
+        "y": 507
+      },
+      "background": [
+        241,
+        222,
+        204
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 5.6806644157351265,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal n",
+      "selector": "[data-free-audit=\"13\"]",
+      "width": 1280,
+      "glass": "clear",
+      "text": "8–10节",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 998,
+        "y": 657
+      },
+      "background": [
+        241,
+        222,
+        203
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 5.677280443754377,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal n",
+      "selector": "[data-free-audit=\"14\"]",
+      "width": 1280,
+      "glass": "clear",
+      "text": "9–10节",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 1073,
+        "y": 695
+      },
+      "background": [
+        242,
+        222,
+        205
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 5.6965539832761865,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal n",
+      "selector": "[data-free-audit=\"15\"]",
+      "width": 1280,
+      "glass": "clear",
+      "text": "11–12节",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 1145,
+        "y": 807
+      },
+      "background": [
+        242,
+        224,
+        208
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 5.782506799764768,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal tt-course-tag",
+      "selector": "[data-free-audit=\"16\"]",
+      "width": 1280,
+      "glass": "clear",
+      "text": "现在 10:22",
+      "color": "rgb(246, 243, 238)",
+      "opacity": 1,
+      "point": {
+        "x": 1132,
+        "y": 291
+      },
+      "background": [
+        140,
+        62,
+        34
+      ],
+      "foreground": [
+        246,
+        243,
+        238
+      ],
+      "ratio": 6.710935107770875,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "exams normal exam-next-label",
+      "selector": "[data-free-audit=\"0\"]",
+      "width": 1280,
+      "glass": "clear",
+      "text": "下一场",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 411,
+        "y": 193
+      },
+      "background": [
+        251,
+        245,
+        235
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 6.848535304072464,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "exams normal ",
+      "selector": "[data-free-audit=\"1\"]",
+      "width": 1280,
+      "glass": "clear",
+      "text": "天后",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 1165,
+        "y": 274
+      },
+      "background": [
+        255,
+        230,
+        214
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 6.204547445130832,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "exams normal odo",
+      "selector": "[data-free-audit=\"2\"]",
+      "width": 1280,
+      "glass": "clear",
+      "text": "1\n3",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 1153,
+        "y": 403
+      },
+      "background": [
+        245,
+        185,
+        141
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 4.3175342032229835,
+      "passed": false,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "exams normal ",
+      "selector": "[data-free-audit=\"3\"]",
+      "width": 1280,
+      "glass": "clear",
+      "text": "天后",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 1169,
+        "y": 403
+      },
+      "background": [
+        245,
+        185,
+        141
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 4.3175342032229835,
+      "passed": false,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "exams updated exam-next-label",
+      "selector": "[data-free-audit=\"0\"]",
+      "width": 1280,
+      "glass": "clear",
+      "text": "下一场\n有更新",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 411,
+        "y": 193
+      },
+      "background": [
+        251,
+        245,
+        235
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 6.848535304072464,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "exams updated tt-course-tag exam-change",
+      "selector": "[data-free-audit=\"1\"]",
+      "width": 1280,
+      "glass": "clear",
+      "text": "有更新",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 455,
+        "y": 193
+      },
+      "background": [
+        242,
+        227,
+        215
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 5.922508521524227,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "exams updated ",
+      "selector": "[data-free-audit=\"2\"]",
+      "width": 1280,
+      "glass": "clear",
+      "text": "天后",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 1165,
+        "y": 274
+      },
+      "background": [
+        255,
+        230,
+        214
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 6.204547445130832,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "exams updated tt-course-tag exam-change",
+      "selector": "[data-free-audit=\"3\"]",
+      "width": 1280,
+      "glass": "clear",
+      "text": "有更新",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 625,
+        "y": 396
+      },
+      "background": [
+        234,
+        185,
+        150
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 4.201439899758624,
+      "passed": false,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "exams updated odo",
+      "selector": "[data-free-audit=\"4\"]",
+      "width": 1280,
+      "glass": "clear",
+      "text": "1\n3",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 1153,
+        "y": 403
+      },
+      "background": [
+        245,
+        185,
+        141
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 4.3175342032229835,
+      "passed": false,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "exams updated ",
+      "selector": "[data-free-audit=\"5\"]",
+      "width": 1280,
+      "glass": "clear",
+      "text": "天后",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 1169,
+        "y": 403
+      },
+      "background": [
+        245,
+        185,
+        141
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 4.3175342032229835,
+      "passed": false,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "timetable normal odo",
+      "selector": "[data-free-audit=\"0\"]",
+      "width": 1280,
+      "glass": "frosted",
+      "text": "3\n0\n8",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 1116,
+        "y": 44
+      },
+      "background": [
+        254,
+        252,
+        251
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 7.261975438788282,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "timetable normal ",
+      "selector": "[data-free-audit=\"1\"]",
+      "width": 1280,
+      "glass": "frosted",
+      "text": "分钟后",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 1155,
+        "y": 53
+      },
+      "background": [
+        254,
+        253,
+        251
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 7.306524369027261,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal ",
+      "selector": "[data-free-audit=\"0\"]",
+      "width": 1280,
+      "glass": "frosted",
+      "text": "间",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 569,
+        "y": 53
+      },
+      "background": [
+        254,
+        249,
+        245
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 7.103382074255758,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal room-time-status",
+      "selector": "[data-free-audit=\"1\"]",
+      "width": 1280,
+      "glass": "frosted",
+      "text": "至17:05",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 462,
+        "y": 135
+      },
+      "background": [
+        255,
+        246,
+        239
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 6.961106343584284,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal room-time-status",
+      "selector": "[data-free-audit=\"2\"]",
+      "width": 1280,
+      "glass": "frosted",
+      "text": "至15:05",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 537,
+        "y": 135
+      },
+      "background": [
+        255,
+        247,
+        241
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 7.012667110556186,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal room-time-status",
+      "selector": "[data-free-audit=\"3\"]",
+      "width": 1280,
+      "glass": "frosted",
+      "text": "至14:15",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 613,
+        "y": 135
+      },
+      "background": [
+        254,
+        248,
+        243
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 7.051170857107355,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal room-time-status",
+      "selector": "[data-free-audit=\"4\"]",
+      "width": 1280,
+      "glass": "frosted",
+      "text": "至16:15",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 688,
+        "y": 135
+      },
+      "background": [
+        254,
+        250,
+        245
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 7.147230570181178,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal room-time-status",
+      "selector": "[data-free-audit=\"5\"]",
+      "width": 1280,
+      "glass": "frosted",
+      "text": "至11:35",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 763,
+        "y": 135
+      },
+      "background": [
+        253,
+        251,
+        247
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 7.186688898708173,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal n",
+      "selector": "[data-free-audit=\"6\"]",
+      "width": 1280,
+      "glass": "frosted",
+      "text": "3–8节",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 453,
+        "y": 305
+      },
+      "background": [
+        245,
+        228,
+        218
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 6.010193094783887,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal n",
+      "selector": "[data-free-audit=\"7\"]",
+      "width": 1280,
+      "glass": "frosted",
+      "text": "1–6节",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 528,
+        "y": 305
+      },
+      "background": [
+        245,
+        228,
+        218
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 6.010193094783887,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal n",
+      "selector": "[data-free-audit=\"8\"]",
+      "width": 1280,
+      "glass": "frosted",
+      "text": "3–5节",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 604,
+        "y": 305
+      },
+      "background": [
+        245,
+        229,
+        220
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 6.056681516297092,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal n",
+      "selector": "[data-free-audit=\"9\"]",
+      "width": 1280,
+      "glass": "frosted",
+      "text": "3–7节",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 679,
+        "y": 305
+      },
+      "background": [
+        245,
+        231,
+        222
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 6.142972401530705,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal n",
+      "selector": "[data-free-audit=\"10\"]",
+      "width": 1280,
+      "glass": "frosted",
+      "text": "3–4节",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 755,
+        "y": 305
+      },
+      "background": [
+        244,
+        232,
+        224
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 6.177628747260243,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal n",
+      "selector": "[data-free-audit=\"11\"]",
+      "width": 1280,
+      "glass": "frosted",
+      "text": "4–5节",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 850,
+        "y": 385
+      },
+      "background": [
+        239,
+        228,
+        220
+      ],
+      "foreground": [
+        138,
+        62,
+        34
+      ],
+      "ratio": 6.0158078233288395,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal n",
+      "selector": "[data-free-audit=\"12\"]",
+      "width": 1280,
+      "glass": "frosted",
+      "text": "5–8节",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 926,
+        "y": 507
+      },
+      "background": [
+        243,
+        231,
+        222
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 6.117662126491456,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal n",
+      "selector": "[data-free-audit=\"13\"]",
+      "width": 1280,
+      "glass": "frosted",
+      "text": "8–10节",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 998,
+        "y": 657
+      },
+      "background": [
+        244,
+        231,
+        221
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 6.126500547069114,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal n",
+      "selector": "[data-free-audit=\"14\"]",
+      "width": 1280,
+      "glass": "frosted",
+      "text": "9–10节",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 1073,
+        "y": 695
+      },
+      "background": [
+        244,
+        231,
+        222
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 6.130282931751867,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal n",
+      "selector": "[data-free-audit=\"15\"]",
+      "width": 1280,
+      "glass": "frosted",
+      "text": "11–12节",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 1145,
+        "y": 807
+      },
+      "background": [
+        244,
+        232,
+        223
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 6.173801320111463,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "classrooms normal tt-course-tag",
+      "selector": "[data-free-audit=\"16\"]",
+      "width": 1280,
+      "glass": "frosted",
+      "text": "现在 10:22",
+      "color": "rgb(246, 243, 238)",
+      "opacity": 1,
+      "point": {
+        "x": 1132,
+        "y": 291
+      },
+      "background": [
+        140,
+        62,
+        34
+      ],
+      "foreground": [
+        246,
+        243,
+        238
+      ],
+      "ratio": 6.710935107770875,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "exams normal exam-next-label",
+      "selector": "[data-free-audit=\"0\"]",
+      "width": 1280,
+      "glass": "frosted",
+      "text": "下一场",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 411,
+        "y": 193
+      },
+      "background": [
+        254,
+        251,
+        247
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 7.200001104479487,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "exams normal ",
+      "selector": "[data-free-audit=\"1\"]",
+      "width": 1280,
+      "glass": "frosted",
+      "text": "天后",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 1165,
+        "y": 274
+      },
+      "background": [
+        255,
+        245,
+        238
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 6.914016768243655,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "exams normal odo",
+      "selector": "[data-free-audit=\"2\"]",
+      "width": 1280,
+      "glass": "frosted",
+      "text": "1\n3",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 1153,
+        "y": 403
+      },
+      "background": [
+        245,
+        185,
+        141
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 4.3175342032229835,
+      "passed": false,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "exams normal ",
+      "selector": "[data-free-audit=\"3\"]",
+      "width": 1280,
+      "glass": "frosted",
+      "text": "天后",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 1169,
+        "y": 403
+      },
+      "background": [
+        245,
+        185,
+        141
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 4.3175342032229835,
+      "passed": false,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "exams updated exam-next-label",
+      "selector": "[data-free-audit=\"0\"]",
+      "width": 1280,
+      "glass": "frosted",
+      "text": "下一场\n有更新",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 411,
+        "y": 193
+      },
+      "background": [
+        254,
+        251,
+        247
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 7.200001104479487,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "exams updated tt-course-tag exam-change",
+      "selector": "[data-free-audit=\"1\"]",
+      "width": 1280,
+      "glass": "frosted",
+      "text": "有更新",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 455,
+        "y": 193
+      },
+      "background": [
+        244,
+        233,
+        226
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 6.225291508973853,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "exams updated ",
+      "selector": "[data-free-audit=\"2\"]",
+      "width": 1280,
+      "glass": "frosted",
+      "text": "天后",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 1165,
+        "y": 274
+      },
+      "background": [
+        255,
+        245,
+        238
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 6.914016768243655,
+      "passed": true,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "exams updated tt-course-tag exam-change",
+      "selector": "[data-free-audit=\"3\"]",
+      "width": 1280,
+      "glass": "frosted",
+      "text": "有更新",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 625,
+        "y": 396
+      },
+      "background": [
+        234,
+        185,
+        150
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 4.201439899758624,
+      "passed": false,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "exams updated odo",
+      "selector": "[data-free-audit=\"4\"]",
+      "width": 1280,
+      "glass": "frosted",
+      "text": "1\n3",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 1153,
+        "y": 403
+      },
+      "background": [
+        245,
+        185,
+        141
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 4.3175342032229835,
+      "passed": false,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "exams updated ",
+      "selector": "[data-free-audit=\"5\"]",
+      "width": 1280,
+      "glass": "frosted",
+      "text": "天后",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 1169,
+        "y": 403
+      },
+      "background": [
+        245,
+        185,
+        141
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 4.3175342032229835,
+      "passed": false,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    }
+  ],
+  "minimum": 4.201439899758624,
+  "failed": [
+    {
+      "label": "exams normal odo",
+      "selector": "[data-free-audit=\"2\"]",
+      "width": 1280,
+      "glass": "clear",
+      "text": "1\n3",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 1153,
+        "y": 403
+      },
+      "background": [
+        245,
+        185,
+        141
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 4.3175342032229835,
+      "passed": false,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "exams normal ",
+      "selector": "[data-free-audit=\"3\"]",
+      "width": 1280,
+      "glass": "clear",
+      "text": "天后",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 1169,
+        "y": 403
+      },
+      "background": [
+        245,
+        185,
+        141
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 4.3175342032229835,
+      "passed": false,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "exams updated tt-course-tag exam-change",
+      "selector": "[data-free-audit=\"3\"]",
+      "width": 1280,
+      "glass": "clear",
+      "text": "有更新",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 625,
+        "y": 396
+      },
+      "background": [
+        234,
+        185,
+        150
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 4.201439899758624,
+      "passed": false,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "exams updated odo",
+      "selector": "[data-free-audit=\"4\"]",
+      "width": 1280,
+      "glass": "clear",
+      "text": "1\n3",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 1153,
+        "y": 403
+      },
+      "background": [
+        245,
+        185,
+        141
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 4.3175342032229835,
+      "passed": false,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "exams updated ",
+      "selector": "[data-free-audit=\"5\"]",
+      "width": 1280,
+      "glass": "clear",
+      "text": "天后",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 1169,
+        "y": 403
+      },
+      "background": [
+        245,
+        185,
+        141
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 4.3175342032229835,
+      "passed": false,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "exams normal odo",
+      "selector": "[data-free-audit=\"2\"]",
+      "width": 1280,
+      "glass": "frosted",
+      "text": "1\n3",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 1153,
+        "y": 403
+      },
+      "background": [
+        245,
+        185,
+        141
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 4.3175342032229835,
+      "passed": false,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "exams normal ",
+      "selector": "[data-free-audit=\"3\"]",
+      "width": 1280,
+      "glass": "frosted",
+      "text": "天后",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 1169,
+        "y": 403
+      },
+      "background": [
+        245,
+        185,
+        141
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 4.3175342032229835,
+      "passed": false,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "exams updated tt-course-tag exam-change",
+      "selector": "[data-free-audit=\"3\"]",
+      "width": 1280,
+      "glass": "frosted",
+      "text": "有更新",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 625,
+        "y": 396
+      },
+      "background": [
+        234,
+        185,
+        150
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 4.201439899758624,
+      "passed": false,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "exams updated odo",
+      "selector": "[data-free-audit=\"4\"]",
+      "width": 1280,
+      "glass": "frosted",
+      "text": "1\n3",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 1153,
+        "y": 403
+      },
+      "background": [
+        245,
+        185,
+        141
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 4.3175342032229835,
+      "passed": false,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    },
+    {
+      "label": "exams updated ",
+      "selector": "[data-free-audit=\"5\"]",
+      "width": 1280,
+      "glass": "frosted",
+      "text": "天后",
+      "color": "rgb(140, 62, 34)",
+      "opacity": 1,
+      "point": {
+        "x": 1169,
+        "y": 403
+      },
+      "background": [
+        245,
+        185,
+        141
+      ],
+      "foreground": [
+        140,
+        62,
+        34
+      ],
+      "ratio": 4.3175342032229835,
+      "passed": false,
+      "method": "Actual opaque8px foreground probe using computed text color, inside same element/ancestors; preserves opacity and glass composition; compare with identical pixel without probe. Not antialiased glyph edges."
+    }
+  ]
+}

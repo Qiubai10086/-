@@ -1,0 +1,94 @@
+[
+  {
+    "viewport": {
+      "width": 360,
+      "height": 708
+    },
+    "width": 84,
+    "pairs": [
+      {
+        "old": "b",
+        "current": "#week-label",
+        "topDifference": 0,
+        "centerDifference": 0
+      },
+      {
+        "old": "small",
+        "current": "#week-range",
+        "topDifference": 0,
+        "centerDifference": 0
+      }
+    ],
+    "all20WeeksFixedWidth": true,
+    "all20WeeksNoTextOverflow": true
+  },
+  {
+    "viewport": {
+      "width": 375,
+      "height": 812
+    },
+    "width": 84,
+    "pairs": [
+      {
+        "old": "b",
+        "current": "#week-label",
+        "topDifference": 0,
+        "centerDifference": 0
+      },
+      {
+        "old": "small",
+        "current": "#week-range",
+        "topDifference": 0,
+        "centerDifference": 0
+      }
+    ],
+    "all20WeeksFixedWidth": true,
+    "all20WeeksNoTextOverflow": true
+  },
+  {
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "width": 84,
+    "pairs": [
+      {
+        "old": "b",
+        "current": "#week-label",
+        "topDifference": 0,
+        "centerDifference": 0
+      },
+      {
+        "old": "small",
+        "current": "#week-range",
+        "topDifference": 0,
+        "centerDifference": 0
+      }
+    ],
+    "all20WeeksFixedWidth": true,
+    "all20WeeksNoTextOverflow": true
+  },
+  {
+    "viewport": {
+      "width": 1280,
+      "height": 900
+    },
+    "width": 84,
+    "pairs": [
+      {
+        "old": "b",
+        "current": "#week-label",
+        "topDifference": 0,
+        "centerDifference": 0
+      },
+      {
+        "old": "small",
+        "current": "#week-range",
+        "topDifference": 0,
+        "centerDifference": 0
+      }
+    ],
+    "all20WeeksFixedWidth": true,
+    "all20WeeksNoTextOverflow": true
+  }
+]

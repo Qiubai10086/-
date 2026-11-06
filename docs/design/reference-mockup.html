@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>教室易视 · 重设计第三稿</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400&display=swap"
+    />
+    <link rel="stylesheet" href="hark.css" />
+    <link rel="stylesheet" href="hark-hero.css" />
+    <style>
+      .x-phones{display:flex;flex-wrap:wrap;gap:40px;justify-content:center;align-items:flex-start}
+      .x-phone{--t1:#EDEAE5;--t2:rgba(237,234,229,.7);--t3:rgba(237,234,229,.58);--hair:rgba(255,255,255,.08);--ez:cubic-bezier(.32,.72,0,1);
+        width:390px;max-width:100%;height:844px;border-radius:46px;background:#000;padding:6px;box-sizing:border-box;flex:0 0 auto;box-shadow:0 0 0 1px rgba(255,255,255,.08);
+        font-family:"PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;color:var(--t1)}
+      .x-phone *{box-sizing:border-box}
+      .x-screen{position:relative;height:100%;border-radius:40px;overflow:hidden;background:#0E0B09;isolation:isolate}
+      .x-bgl{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+      .x-bgl i{position:absolute;border-radius:50%;filter:blur(80px);aspect-ratio:1}
+      .x-bgl .a{width:70%;left:-12%;top:-4%;background:rgba(232,140,70,.38)}
+      .x-bgl .b{width:62%;right:-18%;top:36%;background:rgba(190,90,70,.22)}
+      .x-bgl .c{width:84%;left:8%;bottom:-14%;background:rgba(90,110,140,.18)}
+      .x-scroll{position:relative;z-index:1;height:100%;overflow-y:auto;overflow-x:hidden;padding-bottom:28px}
+      .x-glass{background:rgba(28,24,22,.55);-webkit-backdrop-filter:blur(30px) saturate(160%);backdrop-filter:blur(30px) saturate(160%);border:1px solid rgba(255,255,255,.10);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 10px 30px rgba(0,0,0,.35)}
+      .x-card{border-radius:22px}
+      .x-status{height:40px;display:flex;align-items:center;padding:0 30px;font-size:14px;font-weight:600}
+      .x-top{height:56px;display:flex;align-items:center;gap:10px;padding:0 12px 0 18px}
+      .x-mark{width:26px;height:26px;border-radius:9px;background:#F4F1EC;display:grid;place-items:center}
+      .x-brand{font-size:17px;font-weight:600;flex:1}
+      .x-tbtn{display:inline-flex;align-items:center;min-height:44px;min-width:44px;padding:0 12px;border:0;background:none;color:var(--t2);font:inherit;font-size:14px;cursor:pointer;border-radius:999px}
+      .x-press{transition:transform 160ms var(--ez)}
+      .x-press:active{transform:scale(.96)}
+      .x-tabs{position:relative;margin:0 16px 14px;height:52px;border-radius:999px;padding:4px;display:flex}
+      .x-ind{position:absolute;left:4px;top:4px;bottom:4px;width:calc((100% - 8px)/3);border-radius:999px;background:rgba(255,255,255,.13);box-shadow:inset 0 1px 0 rgba(255,255,255,.1);transform:translateX(100%);transition:transform 320ms var(--ez)}
+      .x-tab{position:relative;z-index:1;flex:1;border:0;background:none;font:inherit;font-size:14px;color:var(--t2);border-radius:999px;cursor:pointer;min-height:44px;transition:color 320ms var(--ez)}
+      .x-tab[aria-selected="true"]{color:var(--t1);font-weight:600}
+      .x-phone button:focus-visible,.x-phone input:focus-visible{outline:2px solid rgba(237,234,229,.7);outline-offset:2px}
+      .x-panes{padding:0 12px}
+      .x-ph{min-height:260px;display:grid;place-items:center;font-size:15px;color:var(--t2);padding:24px;text-align:center}
+      /* login */
+      .x-login{padding:18px 16px 18px}
+      .x-lhead{display:flex;align-items:center;gap:12px}
+      .x-tile{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;flex:0 0 auto;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.10);box-shadow:inset 0 1px 0 rgba(255,255,255,.1);color:#F4F1EC}
+      .x-h{font-size:20px;font-weight:600;margin:0;line-height:1.3}
+      .x-sub{font-size:13px;color:var(--t2);margin:2px 0 0}
+      .x-hr{height:1px;background:var(--hair);margin:16px -16px 14px}
+      .x-row{display:flex;align-items:center;justify-content:space-between}
+      .x-lab{font-size:13px;font-weight:500;color:var(--t2);display:flex;align-items:center;gap:6px}
+      .x-lab svg{flex:0 0 auto;opacity:.85}
+      .x-chips{display:flex;gap:8px;margin:2px 0 16px}
+      .x-chip{min-height:36px;padding:0 14px;display:inline-flex;align-items:center;border-radius:999px;font-size:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.10)}
+      .x-group{background:rgba(255,255,255,.04);border-radius:18px;border:1px solid rgba(255,255,255,.06)}
+      .x-fr{padding:10px 6px 2px 14px}
+      .x-fr+.x-fr{border-top:1px solid var(--hair)}
+      .x-inwrap{display:flex;align-items:center}
+      .x-in{flex:1;min-width:0;width:100%;height:44px;border:0;background:none;padding:0;font:inherit;font-size:16px;color:var(--t1);outline:none}
+      .x-in::placeholder{color:var(--t3)}
+      .x-fr:focus-within{background:rgba(255,255,255,.03)}
+      .x-fr:first-child{border-radius:18px 18px 0 0}.x-fr:last-child{border-radius:0 0 18px 18px}
+      .x-eye{width:44px;height:44px;border:0;background:none;color:var(--t3);display:grid;place-items:center;cursor:pointer;border-radius:999px;flex:0 0 auto}
+      .x-help{font-size:12px;color:var(--t3);margin:8px 4px 14px}
+      .x-swg{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:4px 12px 4px 14px;margin-bottom:18px;font-size:14px;color:var(--t1)}
+      .x-sw{width:46px;height:28px;border-radius:999px;background:#F4F1EC;position:relative;flex:0 0 auto}
+      .x-sw::after{content:"";position:absolute;right:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#1C1816}
+      .x-primary{display:flex;align-items:center;justify-content:center;width:100%;height:52px;border:0;border-radius:999px;background:#F4F1EC;color:#14110F;font:inherit;font-size:16px;font-weight:600;cursor:pointer}
+      .x-link{display:block;text-align:center;min-height:44px;line-height:44px;font-size:14px;color:var(--t2);margin-top:8px}
+      .x-foot{text-align:center;font-size:12px;color:var(--t3);margin:24px 0 0}
+      /* schedule */
+      .x-gcard{padding:8px 6px 10px}
+      .x-bar{display:flex;align-items:center;gap:2px}
+      .x-ico{width:44px;height:44px;border:0;background:none;border-radius:999px;display:grid;place-items:center;color:var(--t1);font-size:22px;cursor:pointer;flex:0 0 auto}
+      .x-ico:disabled{opacity:.3;cursor:default}
+      .x-wk{flex:1;min-width:0;min-height:44px;border:0;background:none;border-radius:14px;color:var(--t1);font:inherit;cursor:pointer;text-align:center;line-height:1.2;padding:3px 4px}
+      .x-wk:hover{background:rgba(255,255,255,.05)}
+      .x-wk b{font-size:16px;font-weight:600;display:block}
+      .x-wk small{font-size:12px;color:var(--t3)}
+      .x-now{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.10);background:rgba(255,255,255,.07);font:inherit;font-size:14px;color:var(--t1);cursor:pointer;margin:0 2px}
+      .x-prog{height:3px;margin:6px 14px 2px;border-radius:999px;background:rgba(237,234,229,.12);overflow:hidden}
+      .x-prog i{display:block;height:100%;width:40%;border-radius:999px;background:var(--t1);transition:width 360ms var(--ez)}
+      .x-meta{font-size:12px;color:var(--t3);padding:6px 8px 8px;margin:0;text-align:center}
+      .x-vp{overflow:hidden;touch-action:pan-y;-webkit-user-select:none;user-select:none;cursor:grab}
+      .x-track{display:flex;will-change:transform}
+      .x-page{flex:0 0 100%;min-width:0;padding:0 2px;display:flex;flex-direction:column}
+      .x-grid{display:grid;grid-template-columns:30px repeat(5,minmax(0,1fr));
+        grid-template-rows:auto repeat(4,58px) 20px repeat(4,58px) 20px repeat(4,58px)}
+      .x-dh{text-align:center;padding:2px 0 8px;border-bottom:1px solid var(--hair)}
+      .x-dh b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:999px;font-size:15px;font-weight:600}
+      .x-dh small{display:block;font-size:12px;color:var(--t3)}
+      .x-dh.today b{background:#F4F1EC;color:#14110F}
+      .x-dh.today small{color:var(--t1)}
+      .x-p{grid-column:1/-1;border-bottom:1px solid rgba(255,255,255,.05);display:flex;flex-direction:column;justify-content:center}
+      .x-p b{font-size:13px;font-weight:600;width:30px;text-align:center}
+      .x-p small{font-size:12px;letter-spacing:-.4px;font-variant-numeric:tabular-nums;color:var(--t3);width:30px;text-align:center;white-space:nowrap;transform:scale(.92)}
+      .x-band{grid-column:1/-1;font-size:12px;color:var(--t3);display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.03);border-radius:999px}
+      .x-c{margin:2px;border-radius:10px;text-align:left;cursor:pointer;padding:5px 4px 5px 6px;font:inherit;display:flex;flex-direction:column;gap:2px;z-index:1;min-width:0;overflow:hidden;background-image:none;box-shadow:none}
+      .x-c .n{font-size:12px;font-weight:600;line-height:1.3;word-break:break-all;color:#EDEAE5}
+      .x-c .r{font-size:12px;color:rgba(237,234,229,.65);line-height:1.25;word-break:break-all}
+      .x-empty{flex:1;min-height:280px;margin:12px 4px 4px;border-radius:16px;border:1px dashed rgba(255,255,255,.12);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:14px;color:var(--t2)}
+      .x-empty svg{opacity:.6}
+      .x-gap{height:24px}
+      .x-sec{padding:16px 16px 14px}
+      .x-sec h3{font-size:17px;font-weight:600;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+      .x-ex{font-size:12px;font-weight:400;color:var(--t2);padding:1px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.10);background:rgba(255,255,255,.05)}
+      .x-li{font-size:14px;line-height:1.5;padding:10px 0;border-top:1px solid var(--hair);color:var(--t1)}
+      .x-li:first-of-type{border-top:0;padding-top:2px}
+      .x-li small{display:block;font-size:12px;color:var(--t3)}
+      .x-fcard{padding:4px 6px;border-radius:22px;display:flex;flex-direction:column;align-items:flex-start}
+      .x-dgr{color:#E8A39A}
+      /* sheets */
+      .x-scrim{position:absolute;inset:0;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity 320ms var(--ez);z-index:5}
+      .x-sheet{position:absolute;left:0;right:0;bottom:0;border-bottom:0;border-radius:28px 28px 0 0;padding:10px 20px 30px;transform:translateY(105%);visibility:hidden;transition:transform 360ms var(--ez),visibility 0s 360ms;z-index:6}
+      .x-scrim.on{opacity:1;pointer-events:auto}
+      .x-sheet.on{transform:none;visibility:visible;transition:transform 360ms var(--ez)}
+      .x-handle{width:36px;height:5px;border-radius:999px;background:rgba(255,255,255,.22);margin:0 auto 4px}
+      .x-shead{display:flex;align-items:flex-start;gap:10px}
+      .x-shead h4{flex:1;font-size:19px;font-weight:600;margin:10px 0 10px;line-height:1.35}
+      .x-cdot{width:10px;height:10px;border-radius:50%;margin-top:18px;flex:0 0 auto}
+      .x-sheet dl{margin:0 0 14px;display:grid;grid-template-columns:44px 1fr;gap:10px 12px;font-size:14px}
+      .x-sheet dt{color:var(--t3)}
+      .x-sheet dd{margin:0;color:var(--t1)}
+      .x-warn{display:inline-block;background:rgba(211,165,94,.16);color:#E6C590;border-radius:999px;padding:6px 12px;font-size:13px;margin-bottom:14px}
+      .x-sec2{width:100%;height:50px;border-radius:999px;border:0;background:#F4F1EC;font:inherit;font-size:15px;font-weight:600;color:#14110F;cursor:pointer}
+      .x-wgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:4px 0 18px}
+      .x-wc{position:relative;min-height:56px;border:1px solid transparent;border-radius:999px;background:rgba(255,255,255,.04);color:var(--t1);font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;padding:4px 2px}
+      .x-wc b{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+      .x-wc small{font-size:12px;color:var(--t3);font-variant-numeric:tabular-nums}
+      .x-wc[aria-pressed="true"]{background:rgba(244,241,236,.9);color:#14110F}
+      .x-wc[aria-pressed="true"] small{color:rgba(20,17,15,.7)}
+      .x-wc .bz{position:absolute;top:-7px;left:50%;transform:translateX(-50%);font-size:12px;line-height:16px;padding:0 6px;border-radius:999px;background:#2A2420;color:#E6C590;border:1px solid rgba(230,197,144,.35);white-space:nowrap}
+      .x-wc.cur:not([aria-pressed="true"]){border-color:rgba(230,197,144,.35)}
+      .x-wsub{font-size:13px;color:var(--t3);margin:-6px 0 14px}
+      /* compact course sheet */
+      .x-scrim.lite{background:rgba(0,0,0,.25)}
+      .x-cs{position:absolute;left:8px;right:8px;bottom:8px;height:32%;display:flex;flex-direction:column;overflow:hidden;border-radius:24px;transform:translateY(calc(100% + 16px));visibility:hidden;touch-action:none;transition:transform 320ms cubic-bezier(.32,.72,0,1),height 320ms cubic-bezier(.32,.72,0,1),visibility 0s 320ms;z-index:6}
+      .x-cs.on{transform:none;visibility:visible;transition:transform 320ms cubic-bezier(.32,.72,0,1),height 320ms cubic-bezier(.32,.72,0,1)}
+      .x-cs.drag{transition:none}
+      .x-cs-grab{display:block;width:100%;height:44px;margin-bottom:-24px;border:0;background:none;padding:8px 0 0;cursor:grab;border-radius:999px;display:flex;justify-content:center;align-items:flex-start}
+      .x-cs-top .x-cs-head{position:relative;z-index:1}
+      .x-cs .x-handle{width:36px;height:5px;margin:0 auto}
+      .x-cs-top{flex:0 0 auto;padding:0 16px;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+      .x-cs-body{flex:1 1 auto;min-height:0;overflow:hidden;padding:0 16px 16px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:none}
+      .x-cs.full .x-cs-body{overflow-y:auto;touch-action:pan-y;scroll-behavior:smooth}
+      .x-cs-sep{height:1px;background:var(--hair);margin:16px 0 14px}
+      .x-cs-blk{margin-top:14px}
+      .x-cs-lab{font-size:12px;color:var(--t3);margin:0 0 6px}
+      .x-cs-val{font-size:14px;color:var(--t1);margin:0;line-height:1.4}
+      .x-cs-slot{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);margin-top:6px}
+      .x-cs-slot div{flex:1;min-width:0;font-size:14px;line-height:1.4;color:var(--t1)}
+      .x-cs-slot small{display:block;font-size:12px;color:var(--t3);font-variant-numeric:tabular-nums}
+      .x-cs-tag{flex:0 0 auto;font-size:12px;line-height:18px;padding:0 8px;border-radius:999px;background:rgba(244,241,236,.9);color:#14110F}
+      .x-wkd{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--hair);font:inherit;cursor:pointer;color:var(--t1);border-radius:0}
+      .x-wkd:first-of-type{border-top:0}
+      .x-cs-head{display:flex;align-items:center;gap:10px;min-height:44px}
+      .x-cs-head .x-cdot{margin:0;width:10px;height:10px}
+      .x-cs-head h4{flex:1;min-width:0;margin:0;font-size:17px;font-weight:600;line-height:1.35}
+      .x-cs-x{width:44px;height:44px;margin-right:-6px;border:0;background:none;padding:0;display:grid;place-items:center;cursor:pointer;flex:0 0 auto;border-radius:999px;color:var(--t1)}
+      .x-cs-x span{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.10);font-size:18px;line-height:1}
+      .x-cs-grid{margin:8px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+      .x-cs-grid div{min-width:0}
+      .x-cs-grid .w2{grid-column:1/-1}
+      .x-cs-grid dt{font-size:12px;color:var(--t3);margin:0 0 2px}
+      .x-cs-grid dd{margin:0;font-size:14px;color:var(--t1);line-height:1.4;word-break:break-all}
+      .x-cs .x-warn{margin:12px 0 0}
+      .x-cs-head .x-ex{margin-left:6px;vertical-align:2px}
+      @media (prefers-reduced-motion:reduce){.x-cs,.x-cs.on{transition:none;transform:none}}
+      @media (prefers-reduced-motion:reduce){.x-press,.x-ind,.x-tab,.x-prog i,.x-scrim,.x-sheet,.x-sheet.on{transition:none}.x-press:active{transform:none}}
+    </style>
+  </head>
+  <body>
+    <div class="page" id="top">
+      <main class="main">
+        <section class="section" id="mock" aria-label="手机界面">
+          <div class="prose"><p>第六稿：课程详情先露出一小块，往上拉可展开到半屏，里面还能继续滑动看更多。</p></div>
+          <div class="x-phones">
+            <!-- Phone A -->
+            <div class="x-phone" aria-label="登录页">
+              <div class="x-screen">
+                <div class="x-bgl" aria-hidden="true"><i class="a"></i><i class="b"></i><i class="c"></i></div>
+                <div class="x-scroll">
+                <div class="x-status">18:07</div>
+                <div class="x-top">
+                  <span class="x-mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="#14110F" aria-hidden="true"><path d="M12 3 3 8v2h18V8zM5 11h2v7H5zm4 0h2v7H9zm4 0h2v7h-2zm4 0h2v7h-2zM3 19h18v2H3z"/></svg></span>
+                  <span class="x-brand">教室易视</span>
+                  <span class="x-tbtn">连接检测</span>
+                </div>
+                <div class="x-tabs x-glass" role="tablist"><span class="x-ind"></span><button class="x-tab" type="button" role="tab" aria-selected="false">空教室</button><button class="x-tab" type="button" role="tab" aria-selected="true">课程表</button><button class="x-tab" type="button" role="tab" aria-selected="false">考试</button></div>
+                <div class="x-panes">
+                  <div data-pane hidden><div class="x-glass x-card x-ph">空教室页面 · 确认方向后设计</div></div>
+                  <div data-pane>
+                    <div class="x-glass x-card x-login">
+                      <div class="x-lhead">
+                        <span class="x-tile" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 12 4l9 5.5"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 20h18"/></svg></span>
+                        <div><h3 class="x-h">连接学校</h3><p class="x-sub">连接后可查课程表、考试和空教室。</p></div>
+                      </div>
+                      <div class="x-hr"></div>
+                      <div class="x-row"><span class="x-lab">已保存的账号</span><span class="x-tbtn">管理</span></div>
+                      <div class="x-chips"><span class="x-chip">尾号 0001</span><span class="x-chip">尾号 3542</span></div>
+                      <div class="x-group">
+                        <div class="x-fr"><label class="x-lab" for="sid"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>学号</label>
+                          <div class="x-inwrap"><input class="x-in" id="sid" placeholder="输入学号" inputmode="numeric" /></div></div>
+                        <div class="x-fr"><label class="x-lab" for="vpn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6z"/></svg>VPN 密码</label>
+                          <div class="x-inwrap"><input class="x-in" id="vpn" type="password" placeholder="输入 VPN 密码" /><button class="x-eye x-press" type="button" data-eye="vpn" aria-label="显示密码"></button></div></div>
+                        <div class="x-fr"><label class="x-lab" for="jw"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M18 5l2 2"/></svg>教务密码</label>
+                          <div class="x-inwrap"><input class="x-in" id="jw" type="password" placeholder="输入教务密码" /><button class="x-eye x-press" type="button" data-eye="jw" aria-label="显示密码"></button></div></div>
+                      </div>
+                      <p class="x-help">VPN 密码和教务密码通常不同。</p>
+                      <div class="x-group x-swg"><span>在此浏览器记住学号和两套密码</span><span class="x-sw" role="img" aria-label="已开启"></span></div>
+                      <button class="x-primary x-press" type="button">连接学校</button>
+                      <span class="x-link">账号和密码怎么保存 ›</span>
+                    </div>
+                    <p class="x-foot">沧州交通学院 · 个人工具</p>
+                  </div>
+                  <div data-pane hidden><div class="x-glass x-card x-ph">考试页面 · 确认方向后设计</div></div>
+                </div>
+              </div></div>
+            </div>
+            <!-- Phone B -->
+            <div class="x-phone" aria-label="课程表">
+              <div class="x-screen" id="screenB">
+                <div class="x-bgl" aria-hidden="true"><i class="a"></i><i class="b"></i><i class="c"></i></div>
+                <div class="x-scroll">
+                <div class="x-status">18:07</div>
+                <div class="x-top">
+                  <span class="x-mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="#14110F" aria-hidden="true"><path d="M12 3 3 8v2h18V8zM5 11h2v7H5zm4 0h2v7H9zm4 0h2v7h-2zm4 0h2v7h-2zM3 19h18v2H3z"/></svg></span>
+                  <span class="x-brand">教室易视</span>
+                  <span class="x-tbtn">连接检测</span>
+                </div>
+                <div class="x-tabs x-glass" role="tablist"><span class="x-ind"></span><button class="x-tab" type="button" role="tab" aria-selected="false">空教室</button><button class="x-tab" type="button" role="tab" aria-selected="true">课程表</button><button class="x-tab" type="button" role="tab" aria-selected="false">考试</button></div>
+                <div class="x-panes">
+                  <div data-pane hidden><div class="x-glass x-card x-ph">空教室页面 · 确认方向后设计</div></div>
+                  <div data-pane>
+                    <div class="x-glass x-card x-gcard">
+                      <div class="x-bar">
+                        <button class="x-ico x-press" type="button" id="prev" aria-label="上一周">‹</button>
+                        <button class="x-wk x-press" type="button" id="wkBtn" aria-haspopup="dialog"><b id="wkT">第 8 周 ▾</b><small id="wkS">10/26–11/1</small></button>
+                        <button class="x-ico x-press" type="button" id="next" aria-label="下一周">›</button>
+                        <button class="x-now x-press" type="button" id="now">本周</button>
+                        <span class="x-ico" role="img" aria-label="刷新"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg></span>
+                      </div>
+                      <div class="x-prog" role="progressbar" aria-label="教学周进度" aria-valuemin="1" aria-valuemax="20" aria-valuenow="8" id="prog"><i id="progI"></i></div>
+                      <p class="x-meta">2026-2027 第1学期 · 10/25 18:07 更新</p>
+                      <div class="x-vp" id="vp"><div class="x-track" id="track"></div></div>
+                    </div>
+                    <div class="x-gap"></div>
+                    <div class="x-glass x-card x-sec">
+                      <h3>周末安排 <span class="x-ex">示例</span></h3>
+                      <button type="button" class="x-li x-wkd" data-k="0" aria-haspopup="dialog">周末实验课 · 第3–4节 · 知行C308<small>周六 10/31</small></button>
+                      <button type="button" class="x-li x-wkd" data-k="1" aria-haspopup="dialog">周日补课 · 第5–6节 · 知行C308<small>周日 11/1</small></button>
+                    </div>
+                    <div class="x-gap"></div>
+                    <div class="x-glass x-card x-sec">
+                      <h3>学期其他安排 <span class="x-ex">示例</span></h3>
+                      <div class="x-li">合成实践课 · 17–18周 · 地点另行通知</div>
+                    </div>
+                    <div class="x-gap"></div>
+                    <div class="x-glass x-fcard">
+                      <span class="x-tbtn">打开学校原课表</span>
+                      <span class="x-tbtn">账号与登录</span>
+                      <span class="x-tbtn x-dgr">断开学校并清除查询结果</span>
+                    </div>
+                  </div>
+                  <div data-pane hidden><div class="x-glass x-card x-ph">考试页面 · 确认方向后设计</div></div>
+                </div>
+              </div>
+              <div class="x-scrim" id="scrim"></div>
+              <div class="x-cs x-glass" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sT">
+                <div class="x-cs-top" id="sTop">
+                  <button class="x-cs-grab" type="button" id="sGrab" aria-label="展开详情" aria-expanded="false"><span class="x-handle"></span></button>
+                  <div class="x-cs-head"><span class="x-cdot" id="sDot"></span><h4 id="sT"></h4><button class="x-cs-x x-press" type="button" data-close id="sClose" aria-label="关闭"><span aria-hidden="true">×</span></button></div>
+                </div>
+                <div class="x-cs-body" id="sBody">
+                  <dl class="x-cs-grid" id="sDl"></dl>
+                  <div id="sMore"></div>
+                </div>
+              </div>
+              <div class="x-sheet x-glass" id="wSheet" role="dialog" aria-modal="true" aria-labelledby="wT">
+                <div class="x-handle"></div>
+                <div class="x-shead"><h4 id="wT">选择教学周</h4><button class="x-ico x-press" type="button" data-close aria-label="关闭">×</button></div>
+                <p class="x-wsub">2026-2027 第1学期 · 共 20 周</p>
+                <div class="x-wgrid" id="wGrid"></div>
+              </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+    <script src="hark.js"></script>
+    <script>
+      (function(){
+        var EZ="cubic-bezier(.32,.72,0,1)";
+        var reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var $=function(id){return document.getElementById(id);};
+        // password eye
+        var EYE='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
+        document.querySelectorAll("[data-eye]").forEach(function(b){
+          var inp=$(b.dataset.eye);
+          var draw=function(){var show=inp.type==="text";b.innerHTML=EYE+(show?'<path d="M3 3l18 18"/>':'')+'</svg>';b.setAttribute("aria-label",show?"隐藏密码":"显示密码");};
+          draw();b.onclick=function(){inp.type=inp.type==="password"?"text":"password";draw();};
+        });
+        // tabs
+        document.querySelectorAll(".x-phone").forEach(function(ph){
+          var tabs=ph.querySelectorAll(".x-tab"),ind=ph.querySelector(".x-ind"),panes=ph.querySelectorAll("[data-pane]"),cur=1;
+          tabs.forEach(function(t,i){t.onclick=function(){
+            if(i===cur)return;var dir=i>cur?1:-1;
+            panes[cur].hidden=true;panes[i].hidden=false;
+            ind.style.transform="translateX("+(i*100)+"%)";
+            tabs.forEach(function(x,j){x.setAttribute("aria-selected",j===i?"true":"false");});
+            if(!reduce&&panes[i].animate)panes[i].animate([{transform:"translateX("+(dir*48)+"px)",opacity:0},{transform:"none",opacity:1}],{duration:320,easing:EZ});
+            cur=i;
+          };});
+        });
+        // schedule data
+        var ST=["","08:00","08:50","10:00","10:50","13:30","14:20","15:30","16:20","18:00","18:50","20:00","20:50"];
+        var EN=["","08:45","09:35","10:45","11:35","14:15","15:05","16:15","17:05","18:45","19:35"];
+        var HUE={"铁路旅客运输":"181,127,105","铁路站场与枢纽":"168,147,106","交通运输自动控制原理":"111,140,168","交通运输系统规划":"122,154,128","习近平新时代中国特色社会主义思想概论":"148,131,163","科技论文写作与文献检索":"132,144,154","铁路货物运输":"176,141,90","集装箱运输与多式联运":"103,149,143"};
+        var SHORT={"习近平新时代中国特色社会主义思想概论":"习近平思想概论","交通运输自动控制原理":"自动控制原理","科技论文写作与文献检索":"科技论文写作","集装箱运输与多式联运":"集装箱多式联运","交通运输系统规划":"运输系统规划"};
+        // [day, start, end, name, room, short room, smart, teacher, first week, last week, adjusted]
+        var C=[
+          [0,1,2,"铁路旅客运输","本部知行楼A103","知行A103",0,"示例教师A",1,8,0],
+          [0,7,8,"习近平新时代中国特色社会主义思想概论","本部知行楼-C208-智慧教室","知行C208",1,"示例教师B",1,12,1],
+          [1,1,2,"铁路站场与枢纽","本部知行楼C309","知行C309",0,"示例教师C",1,16,0],
+          [1,3,4,"铁路旅客运输","本部知行楼-C307-智慧教室","知行C307",1,"示例教师A",1,8,0],
+          [1,9,10,"交通运输自动控制原理","本部知行楼C309","知行C309",0,"示例教师D",7,16,0],
+          [2,3,4,"交通运输系统规划","本部知行楼-C308-智慧教室","知行C308",1,"示例教师E",1,12,0],
+          [2,5,6,"习近平新时代中国特色社会主义思想概论","本部知行楼-C208-智慧教室","知行C208",1,"示例教师B",1,12,1],
+          [2,9,10,"科技论文写作与文献检索","本部思源楼-307","思源307",0,"示例教师F",1,9,1],
+          [3,1,2,"铁路货物运输","本部知行楼C210","知行C210",0,"示例教师G",1,16,0],
+          [3,3,4,"铁路站场与枢纽","本部知行楼C311","知行C311",0,"示例教师C",1,16,0],
+          [3,5,6,"集装箱运输与多式联运","本部知行楼C309","知行C309",0,"示例教师H",1,16,0],
+          [3,9,10,"交通运输自动控制原理","本部知行楼C309","知行C309",0,"示例教师D",7,12,0],
+          [4,3,4,"交通运输系统规划","本部知行楼C211","知行C211",0,"示例教师E",1,12,0]
+        ];
+        // weekend examples (week 8), same shape plus a sample flag
+        var W=[[5,3,4,"周末实验课","知行C308","知行C308",0,"",8,8,0,1],[6,5,6,"周日补课","知行C308","知行C308",0,"",8,8,0,1]];
+        HUE["周末实验课"]="150,138,120";HUE["周日补课"]="128,136,150";
+        var ALL=C.concat(W);
+        var DAYS="一二三四五六日",N=20,CUR=8;
+        var row=function(p){return p<=4?p+1:p<=8?p+2:p+3;};
+        var md=function(w,d){var t=new Date(2026,8,7+(w-1)*7+d);return (t.getMonth()+1)+"/"+t.getDate();};
+        var EMPTY='<div class="x-empty"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>本周没有课程安排</div>';
+        function page(w){
+          var h='<div class="x-page" data-w="'+w+'"><div class="x-grid"'+'><div style="border-bottom:1px solid var(--hair)"></div>';
+          for(var d=0;d<5;d++){var td=w===CUR&&d===0;h+='<div class="x-dh'+(td?' today':'')+'"><b>'+DAYS[d]+'</b><small>'+(td?'今天':md(w,d))+'</small></div>';}
+          var list=C.filter(function(c){return w>=c[8]&&w<=c[9];});
+          if(!list.length)return h.replace('class="x-grid"','class="x-grid" style="grid-template-rows:auto"')+'</div>'+EMPTY+'</div>';
+          for(var p=1;p<=12;p++){h+='<div class="x-p" style="grid-row:'+row(p)+'"><b>'+p+'</b><small>'+ST[p]+'</small></div>';}
+          h+='<div class="x-band" style="grid-row:6">午休</div><div class="x-band" style="grid-row:11">晚间</div>';
+          list.forEach(function(c){
+            var hu=HUE[c[3]];
+            h+='<button type="button" class="x-c" data-i="'+C.indexOf(c)+'" aria-label="'+c[3]+' '+c[5]+'" style="grid-column:'+(c[0]+2)+';grid-row:'+row(c[1])+'/'+(row(c[2])+1)+';background:rgba('+hu+',.2);border:1px solid rgba('+hu+',.28);box-shadow:none"><span class="n">'+(SHORT[c[3]]||c[3])+'</span><span class="r">'+c[5]+'</span></button>';
+          });
+          return h+'</div></div>';
+        }
+        var vp=$("vp"),track=$("track"),html="";
+        for(var w=1;w<=N;w++)html+=page(w);
+        track.innerHTML=html;
+        var idx=CUR-1;
+        function label(){
+          var w=idx+1;
+          $("wkT").textContent="第 "+w+" 周 ▾";
+          $("wkS").textContent=md(w,0)+"–"+md(w,6);
+          $("wkBtn").setAttribute("aria-label","第 "+w+" 周，"+md(w,0)+"至"+md(w,6)+"，选择教学周");
+          $("prev").disabled=idx<=0;
+          $("next").disabled=idx>=N-1;
+          $("progI").style.width=(w/N*100)+"%";
+          $("prog").setAttribute("aria-valuenow",w);
+          wChips.forEach(function(b,i){b.setAttribute("aria-pressed",i===idx?"true":"false");});
+        }
+        function setX(px){track.style.transform="translateX(calc("+(-idx*100)+"% + "+px+"px))";}
+        function goTo(t){
+          var dist=Math.abs(t-idx);
+          idx=Math.max(0,Math.min(N-1,t));
+          track.style.transition=reduce?"none":"transform "+Math.min(620,360+dist*20)+"ms "+EZ;
+          setX(0);label();
+        }
+        // week picker sheet
+        var g="";
+        for(var k=1;k<=N;k++)g+='<button type="button" class="x-wc x-press'+(k===CUR?' cur':'')+'" data-w="'+k+'" aria-label="第'+k+'周 '+md(k,0)+'–'+md(k,6)+(k===CUR?' 本周':'')+'"><b>'+k+'</b><small>'+md(k,0)+'</small>'+(k===CUR?'<span class="bz">本周</span>':'')+'</button>';
+        $("wGrid").innerHTML=g;
+        var wChips=[].slice.call($("wGrid").children);
+        track.style.transition="none";setX(0);label();
+        $("prev").onclick=function(){goTo(idx-1);};
+        $("next").onclick=function(){goTo(idx+1);};
+        $("now").onclick=function(){goTo(CUR-1);};
+        // drag
+        var sx,sy,dx=0,lock=null,down=false,moved=false,lastX,lastT,vel=0;
+        vp.addEventListener("pointerdown",function(e){
+          if(e.pointerType==="mouse"&&e.button!==0)return;
+          down=true;moved=false;lock=null;dx=0;vel=0;sx=lastX=e.clientX;sy=e.clientY;lastT=e.timeStamp;
+        });
+        vp.addEventListener("pointermove",function(e){
+          if(!down)return;
+          var mx=e.clientX-sx,my=e.clientY-sy;
+          if(lock===null){
+            if(Math.abs(mx)>Math.abs(my)+8){lock="x";track.style.transition="none";try{vp.setPointerCapture(e.pointerId);}catch(_){}}
+            else if(Math.abs(my)>8+Math.abs(mx)){lock="y";down=false;return;}
+            else return;
+          }
+          moved=true;e.preventDefault();
+          dx=mx;
+          if((idx===0&&dx>0)||(idx===N-1&&dx<0)){var wd=vp.clientWidth,a=Math.abs(dx);dx=(dx<0?-1:1)*wd*0.35*(1-1/(a/wd*1.6+1));}
+          var dt=e.timeStamp-lastT;if(dt>0)vel=vel*0.4+0.6*((e.clientX-lastX)/dt);
+          lastX=e.clientX;lastT=e.timeStamp;
+          setX(dx);
+        });
+        function end(){
+          if(!down)return;down=false;
+          if(lock!=="x")return;
+          var wd=vp.clientWidth,t=idx;
+          if((dx<-wd*.25||vel<-.5)&&idx<N-1)t=idx+1;
+          else if((dx>wd*.25||vel>.5)&&idx>0)t=idx-1;
+          goTo(t);
+        }
+        vp.addEventListener("pointerup",end);
+        vp.addEventListener("pointercancel",end);
+        vp.addEventListener("click",function(e){if(moved){e.stopPropagation();e.preventDefault();moved=false;}},true);
+        // sheets
+        var scrim=$("scrim"),open=null,opener=null;
+        function show(sh,focusEl){open=sh;opener=document.activeElement;scrim.classList.add("on");sh.classList.add("on");setTimeout(function(){focusEl.focus();},reduce?0:60);}
+        function close(){if(!open)return;open.classList.remove("on","drag","full");open.style.transform="";open.style.opacity="";scrim.style.opacity="";scrim.classList.remove("on");open=null;if(opener&&opener.focus)opener.focus();}
+        // course sheet: lighter scrim, swipe down to close
+        var cs=$("sheet");
+        new MutationObserver(function(){scrim.classList.toggle("lite",cs.classList.contains("on"));}).observe(cs,{attributes:true,attributeFilter:["class"]});
+        // two detents: 32% (opens here) and 50% (never higher)
+        var body=$("sBody"),grab=$("sGrab"),scr=$("screenB"),h1=0,h2=0,det=1,justDragged=false;
+        function sizes(){var H=scr.clientHeight;h1=Math.round(H*.32);h2=Math.round(H*.5);}
+        function setDetent(n){
+          det=n;cs.style.transform="";cs.style.height=(n===2?h2:h1)+"px";
+          cs.classList.toggle("full",n===2);
+          grab.setAttribute("aria-expanded",n===2?"true":"false");
+          grab.setAttribute("aria-label",n===2?"收起详情":"展开详情");
+          if(n===1&&body.scrollTop>0)body.scrollTo({top:0,behavior:reduce?"auto":"smooth"});
+        }
+        function rub(x){var D=70;return (x*.55*D)/(D+.55*x);}
+        function render(h){
+          var hh=h,tr=0;
+          if(h>h2)hh=h2+rub(h-h2);
+          else if(h<h1){hh=h1;tr=h1-h;}
+          cs.style.height=hh+"px";
+          cs.style.transform=tr?"translateY("+tr+"px)":"";
+          scrim.style.opacity=tr?String(Math.max(0,1-tr/h1)):"";
+        }
+        var drag=null;
+        function dStart(y,t,target){
+          if(!cs.classList.contains("on"))return;
+          var b=target.closest("button");if(b&&b!==grab)return;
+          drag={y0:y,ly:y,lt:t,v:0,dy:0,mode:null,fromTop:!!target.closest("#sTop"),full:det===2,startH:det===2?h2:h1};
+        }
+        function dMove(y,t,ev,pid){
+          if(!drag)return;var d=y-drag.y0;
+          if(drag.mode===null){
+            if(drag.full&&!drag.fromTop){
+              if(d>0&&body.scrollTop<=0)drag.mode="sheet";
+              else if(d!==0){drag=null;return;}
+              else return;
+            }else{if(Math.abs(d)<6){if(ev.cancelable)ev.preventDefault();return;}drag.mode="sheet";}
+            cs.classList.add("drag");
+            if(pid!=null){try{cs.setPointerCapture(pid);}catch(_){}}
+          }
+          if(ev.cancelable)ev.preventDefault();
+          var dt=t-drag.lt;if(dt>0)drag.v=drag.v*.4+.6*((y-drag.ly)/dt);
+          drag.ly=y;drag.lt=t;drag.dy=d;
+          render(drag.startH-d);
+        }
+        function dEnd(t){
+          if(!drag)return;var g=drag;drag=null;
+          if(g.mode!=="sheet")return;
+          justDragged=true;setTimeout(function(){justDragged=false;},80);
+          cs.classList.remove("drag");scrim.style.opacity="";
+          var v=t-g.lt>100?0:g.v,h=g.startH-g.dy,proj=h-v*200;
+          if(!g.full&&(g.dy>60||(v>.5&&g.dy>0)))return close();
+          if(g.full&&h<h1-60)return close();
+          setDetent(proj>(h1+h2)/2?2:1);
+        }
+        cs.addEventListener("pointerdown",function(e){if(e.pointerType==="touch"||e.button!==0)return;dStart(e.clientY,e.timeStamp,e.target);});
+        cs.addEventListener("pointermove",function(e){if(e.pointerType!=="touch")dMove(e.clientY,e.timeStamp,e,e.pointerId);});
+        cs.addEventListener("pointerup",function(e){if(e.pointerType!=="touch")dEnd(e.timeStamp);});
+        cs.addEventListener("pointercancel",function(e){if(e.pointerType!=="touch")dEnd(e.timeStamp);});
+        cs.addEventListener("touchstart",function(e){dStart(e.touches[0].clientY,e.timeStamp,e.target);},{passive:true});
+        cs.addEventListener("touchmove",function(e){dMove(e.touches[0].clientY,e.timeStamp,e,null);},{passive:false});
+        cs.addEventListener("touchend",function(e){dEnd(e.timeStamp);});
+        cs.addEventListener("touchcancel",function(e){dEnd(e.timeStamp);});
+        // tap the handle or header to switch detents
+        $("sTop").addEventListener("click",function(e){
+          if(justDragged||e.target.closest("[data-close]"))return;
+          setDetent(det===2?1:2);
+        });
+        // wheel: expand from the compact detent; never scroll the page behind
+        cs.addEventListener("wheel",function(e){
+          if(det===1){e.preventDefault();if(e.deltaY>4)setDetent(2);}
+          else if(!body.contains(e.target))e.preventDefault();
+        },{passive:false});
+        ["wheel","touchmove"].forEach(function(ev){scrim.addEventListener(ev,function(e){e.preventDefault();},{passive:false});});
+        function slot(x){return '星期'+DAYS[x[0]]+' 第'+x[1]+'–'+x[2]+'节';}
+        function openCourse(c,w){
+          var hu=HUE[c[3]],same=ALL.filter(function(x){return x[3]===c[3];});
+          var inWk=same.filter(function(x){return w>=x[8]&&w<=x[9];}).sort(function(a,b){return a[0]-b[0]||a[1]-b[1];});
+          var last=Math.max.apply(null,same.map(function(x){return x[9];})),rem=Math.max(0,last-w);
+          $("sT").innerHTML=c[3]+(c[11]?'<span class="x-ex">示例</span>':'');
+          $("sDot").style.background="rgb("+hu+")";
+          $("sDl").innerHTML='<div><dt>时间</dt><dd>'+slot(c)+'<br>'+ST[c[1]]+'–'+EN[c[2]]+'</dd></div><div><dt>周次</dt><dd>'+(c[8]===c[9]?'第'+c[8]+'周':c[8]+'–'+c[9]+'周')+'</dd></div><div class="w2"><dt>地点</dt><dd>'+c[4]+'</dd></div>';
+          var m='<div class="x-cs-sep"></div>';
+          if(c[7])m+='<div><p class="x-cs-lab">老师</p><p class="x-cs-val">'+c[7]+'</p></div>';
+          if(c[10])m+='<span class="x-warn">本课程有调课，以学校通知为准</span>';
+          m+='<div class="x-cs-blk"><p class="x-cs-lab">'+(w===CUR?'本周这门课':'第 '+w+' 周这门课')+' · '+inWk.length+' 次</p>';
+          inWk.forEach(function(x){
+            var on=x===c;
+            m+='<div class="x-cs-slot"'+(on?' style="background:rgba('+hu+',.2);border-color:rgba('+hu+',.38)" aria-current="true"':'')+'><div>'+slot(x)+'<small>'+ST[x[1]]+'–'+EN[x[2]]+' · '+x[5]+'</small></div>'+(on?'<span class="x-cs-tag">当前</span>':'')+'</div>';
+          });
+          m+='</div><div class="x-cs-blk"><p class="x-cs-lab">剩余</p><p class="x-cs-val">还有 '+rem+' 周，第 '+last+' 周结课</p></div>';
+          $("sMore").innerHTML=m;
+          sizes();
+          cs.classList.add("drag");body.scrollTop=0;setDetent(1);void cs.offsetHeight;cs.classList.remove("drag");
+          show(cs,$("sClose"));
+        }
+        vp.addEventListener("click",function(e){
+          var b=e.target.closest(".x-c");if(!b)return;
+          var pg=b.closest(".x-page");
+          openCourse(C[+b.dataset.i],pg?+pg.dataset.w:idx+1);
+        });
+        document.querySelectorAll(".x-wkd").forEach(function(b){b.onclick=function(){openCourse(W[+b.dataset.k],CUR);};});
+        $("wkBtn").onclick=function(){show($("wSheet"),wChips[idx]);};
+        $("wGrid").addEventListener("click",function(e){
+          var b=e.target.closest(".x-wc");if(!b)return;
+          var t=+b.dataset.w-1;close();
+          setTimeout(function(){goTo(t);},reduce?0:180);
+        });
+        scrim.onclick=close;
+        document.querySelectorAll("[data-close]").forEach(function(b){b.onclick=close;});
+        document.addEventListener("keydown",function(e){if(e.key==="Escape")close();});
+      })();
+    </script>
+  </body>
+</html>

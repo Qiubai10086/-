@@ -1,0 +1,7 @@
+body{font-family:system-ui,sans-serif;margin:16px}
+h1{font-size:20px}
+button{min-height:44px}
+#animation-track{height:80px;margin-top:16px;overflow:hidden}
+#animation-box{width:64px;height:64px;background:black;will-change:transform}
+#native-list{height:360px;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;margin:0;padding-left:32px;border:1px solid black}
+#native-list li{height:44px;line-height:44px}

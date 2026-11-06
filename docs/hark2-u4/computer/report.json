@@ -1,0 +1,208 @@
+{
+  "browser": "Edge headless; Browser plugin not available; not vivo",
+  "screens": [
+    {
+      "width": 390,
+      "height": 844,
+      "tab": "timetable",
+      "changedPixels": 447,
+      "bounds": {
+        "left": 109,
+        "top": 172,
+        "right": 172,
+        "bottom": 203
+      },
+      "maxChannelDifference": 1
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "tab": "classrooms",
+      "changedPixels": 0,
+      "bounds": null,
+      "maxChannelDifference": 0
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "tab": "exams",
+      "changedPixels": 0,
+      "bounds": null,
+      "maxChannelDifference": 0
+    },
+    {
+      "width": 1280,
+      "height": 900,
+      "tab": "timetable",
+      "changedPixels": 1369,
+      "bounds": {
+        "left": 173,
+        "top": 165,
+        "right": 350,
+        "bottom": 247
+      },
+      "maxChannelDifference": 106
+    },
+    {
+      "width": 1280,
+      "height": 900,
+      "tab": "classrooms",
+      "changedPixels": 0,
+      "bounds": null,
+      "maxChannelDifference": 0
+    },
+    {
+      "width": 1280,
+      "height": 900,
+      "tab": "exams",
+      "changedPixels": 0,
+      "bounds": null,
+      "maxChannelDifference": 0
+    }
+  ],
+  "flows": [
+    {
+      "mode": "all",
+      "initial": {
+        "width": 84,
+        "contain": "layout paint",
+        "willChange": "opacity",
+        "flag": null
+      },
+      "first": {
+        "read": {
+          "style": 0,
+          "rect": 0
+        },
+        "animations": [
+          {
+            "id": "timetable-results",
+            "start": 1700.2510000020266,
+            "duration": 320
+          },
+          {
+            "id": "week-progress-fill",
+            "start": 1700.2510000020266,
+            "duration": 320
+          }
+        ],
+        "width": 84,
+        "gap": 11.21875
+      },
+      "syncDifferenceMs": 0,
+      "interpolationExpected": 0.5977404704929598,
+      "interpolationActual": 0.59774,
+      "rapidNextCommittedWeek": 11,
+      "outgoingRemoved": true,
+      "errors": []
+    },
+    {
+      "mode": "u4a",
+      "initial": {
+        "width": 84,
+        "contain": "layout paint",
+        "willChange": "opacity",
+        "flag": "u4a"
+      },
+      "first": {
+        "read": {
+          "style": 1,
+          "rect": 1
+        },
+        "animations": [
+          {
+            "id": "timetable-results",
+            "start": 1688.1329999887384,
+            "duration": 320
+          },
+          {
+            "id": "week-progress-fill",
+            "start": 1688.1329999887384,
+            "duration": 320
+          }
+        ],
+        "width": 84,
+        "gap": 11.21875
+      },
+      "syncDifferenceMs": 0,
+      "interpolationExpected": 0.5977404704929598,
+      "interpolationActual": 0.59774,
+      "rapidNextCommittedWeek": 11,
+      "outgoingRemoved": true,
+      "errors": []
+    },
+    {
+      "mode": "u4b",
+      "initial": {
+        "width": 158,
+        "contain": "none",
+        "willChange": "auto",
+        "flag": "u4b"
+      },
+      "first": {
+        "read": {
+          "style": 0,
+          "rect": 0
+        },
+        "animations": [
+          {
+            "id": "timetable-results",
+            "start": 1693.609000009019,
+            "duration": 320
+          },
+          {
+            "id": "week-progress-fill",
+            "start": 1693.609000009019,
+            "duration": 320
+          }
+        ],
+        "width": 158,
+        "gap": 11.21875
+      },
+      "syncDifferenceMs": 0,
+      "interpolationExpected": 0.5977404704929598,
+      "interpolationActual": 0.59774,
+      "rapidNextCommittedWeek": 11,
+      "outgoingRemoved": true,
+      "errors": []
+    },
+    {
+      "mode": "u4c",
+      "initial": {
+        "width": 84,
+        "contain": "layout paint",
+        "willChange": "opacity",
+        "flag": "u4c"
+      },
+      "first": {
+        "read": {
+          "style": 0,
+          "rect": 0
+        },
+        "animations": [
+          {
+            "id": "week-progress-fill",
+            "start": 2831.9460000202525,
+            "duration": 320
+          },
+          {
+            "id": "timetable-results",
+            "start": 2831.9460000202525,
+            "duration": 320
+          }
+        ],
+        "width": 84,
+        "gap": 11.21875
+      },
+      "syncDifferenceMs": 0,
+      "interpolationExpected": 0.5977404704929598,
+      "interpolationActual": 0.59774,
+      "rapidNextCommittedWeek": 11,
+      "outgoingRemoved": true,
+      "errors": []
+    }
+  ],
+  "reducedMotion": {
+    "passed": true
+  }
+}

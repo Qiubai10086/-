@@ -1,0 +1,114 @@
+[
+  {
+    "key": "pick-week-08",
+    "type": "main",
+    "color": "rgb(20, 17, 15)",
+    "pixel": [
+      70,
+      119
+    ],
+    "background": [
+      223,
+      219,
+      215
+    ],
+    "ratio": 13.65612652718074,
+    "passed": true
+  },
+  {
+    "key": "pick-week-08",
+    "type": "secondary",
+    "color": "rgba(20, 17, 15, 0.7)",
+    "pixel": [
+      70,
+      119
+    ],
+    "background": [
+      223,
+      219,
+      215
+    ],
+    "ratio": 6.030617269272533,
+    "passed": true
+  },
+  {
+    "key": "date-1",
+    "type": "main",
+    "color": "rgb(20, 17, 15)",
+    "pixel": [
+      70,
+      119
+    ],
+    "background": [
+      244,
+      241,
+      236
+    ],
+    "ratio": 16.690184357359723,
+    "passed": true
+  },
+  {
+    "key": "filter-1",
+    "type": "main",
+    "color": "rgb(237, 234, 229)",
+    "pixel": [
+      132,
+      168
+    ],
+    "background": [
+      63,
+      58,
+      56
+    ],
+    "ratio": 9.340690861948657,
+    "passed": true
+  },
+  {
+    "key": "primary-query",
+    "type": "main",
+    "color": "rgb(20, 17, 15)",
+    "pixel": [
+      70,
+      119
+    ],
+    "background": [
+      244,
+      241,
+      236
+    ],
+    "ratio": 16.690184357359723,
+    "passed": true
+  },
+  {
+    "key": "favorite-room",
+    "type": "main",
+    "color": "rgb(20, 17, 15)",
+    "pixel": [
+      70,
+      119
+    ],
+    "background": [
+      244,
+      241,
+      236
+    ],
+    "ratio": 16.690184357359723,
+    "passed": true
+  },
+  {
+    "key": "future-date",
+    "type": "main",
+    "color": "rgb(20, 17, 15)",
+    "pixel": [
+      69,
+      119
+    ],
+    "background": [
+      244,
+      241,
+      236
+    ],
+    "ratio": 16.690184357359723,
+    "passed": true
+  }
+]

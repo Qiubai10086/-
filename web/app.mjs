@@ -1,18 +1,177 @@
+import {createClassroomsView} from './classrooms.mjs';
+import {createScheduleAxis} from './schedule-axis.mjs';
 import {roomRows,roomLabel,QueryError,readJson} from './core.mjs';
 import {createAccountBook} from './account-book.mjs';
-import {createTimetable} from './timetable.mjs';
+import {createTimetable,sidebarTextHtml} from './timetable.mjs';
 import {createExams} from './exams.mjs';
 
 const $=id=>document.getElementById(id),storageKey='cev-complete-v1';
 let config,periods={},minimum=1,generation=0,controller,cacheMode=false,lastComplete=null;
 let activeView='classrooms';
 let configGeneration=0,configController;
-const timetable=createTimetable({api,onAuthRequired:requireConnection});
+const timetable=createTimetable({api,onAuthRequired:requireConnection,onReconnect:showLogin});
 const exams=createExams({api,onAuthRequired:requireConnection});
+const classrooms=createClassroomsView();
 const views=['classrooms','timetable','exams'];
+// Q2: vivo Chrome accepts the syntax but did not render displacement in QA.
+// Keep the approved blur fallback; do not equate CSS.supports with visibility.
+const glassIndicator=document.querySelector?.('.x-ind');
+const desktopPreference=globalThis.matchMedia?.('(min-width:900px)');
+let desktopLayout=false,desktopView='';
+const scheduleAxis=createScheduleAxis();
+function syncDesktopLayout(){
+  if(!document.body)return;
+  const next=Boolean(desktopPreference?.matches&&config?.connected&&$('login-section').hidden);
+  scheduleAxis.show(Boolean(config?.connected&&$('login-section').hidden&&activeView!=='exams'));
+  if(next===desktopLayout&&desktopView===activeView){syncMobileLayout();return;}
+  const focus=document.activeElement;
+  desktopLayout=next;desktopView=activeView;document.body.classList.toggle('desktop-timetable',next);
+  $('desktop-exams-tools').hidden=!(next&&activeView==='exams');
+  if(next&&activeView==='exams'){
+    $('desktop-exams-tools').append($('exams-tools'));
+    $('exam-refresh-slot').append($('exams-refresh'));
+    $('exam-query-slot').append($('exams-query-status'));
+    $('exam-source-slot').append($('exams-source'));
+  }else{
+    $('exams-panel').insertBefore($('exams-tools'),$('exam-desktop'));
+    $('exam-mobile-heading').append($('exams-refresh'));
+    $('exams-panel').insertBefore($('exams-query-status'),$('exams-results'));
+    $('exams-panel').append($('exams-source'));
+  }
+  if(next&&activeView==='classrooms')$('desktop-classroom-tools').append($('classroom-tools'));
+  else if(!$('mobile-room-query')?.contains($('classroom-tools')))$('workspace').insertBefore($('classroom-tools'),$('classroom-grid-card'));
+  $('desktop-classroom-tools').hidden=!(next&&activeView==='classrooms');
+  $('desktop-timetable-tools').hidden=!(next&&activeView==='timetable');
+  $('desktop-arrangements').hidden=!(next&&activeView==='timetable');
+  if(next&&activeView==='timetable'){
+    $('desktop-timetable-tools').append($('timetable-tools'));
+    $('desktop-arrangements').append($('timetable-arrangements'));
+    $('desktop-account-actions').append($('account-actions'));
+  }else{
+    $('timetable-card').insertBefore($('timetable-tools'),$('timetable-results'));
+    $('timetable-panel').append($('timetable-arrangements'));
+    document.querySelector('.x-panes').insertBefore($('account-actions'),document.querySelector('.x-foot'));
+  }
+  if(next)$('desktop-account-actions').append($('account-actions'));
+  syncMobileLayout();
+  if(focus?.isConnected&&document.activeElement!==focus)focus.focus({preventScroll:true});
+}
+
+let mobileHeightReady=false,mobileViewport='';
+function syncMobileLayout(){
+  if(!document.body||desktopPreference?.matches)return;
+  const connected=Boolean(config?.connected&&$('login-section').hidden);
+  document.body.classList.toggle('mobile-connected',connected);
+  if(!connected)return;
+  const workspace=$('workspace');let query=$('mobile-room-query');
+  if(!query){
+    query=document.createElement('details');query.id='mobile-room-query';
+    query.innerHTML='<summary>筛选与查询</summary>';
+    workspace.insertBefore(query,$('classroom-grid-card'));
+  }
+  if($('classroom-tools').parentElement!==query)query.append($('classroom-tools'));
+  let feedback=$('mobile-room-feedback');
+  if(!feedback){feedback=document.createElement('div');feedback.id='mobile-room-feedback';feedback.innerHTML='<p id="mobile-room-empty-status">尚未读取教室安排</p>';workspace.insertBefore(feedback,$('classroom-grid-card'));}
+  feedback.append($('room-status'),$('room-error'));
+  workspace.insertBefore(feedback,$('classroom-grid-card'));
+  const viewport=`${innerWidth}|${innerHeight}`;
+  if(viewport!==mobileViewport){mobileViewport=viewport;mobileHeightReady=false;}
+  if(!mobileHeightReady){
+    const measure=(id,selector)=>{
+      const panel=$(id),hidden=panel.hidden,style=panel.getAttribute('style');
+      if(hidden){panel.hidden=false;Object.assign(panel.style,{position:'absolute',top:'0',left:'0',width:'100%',visibility:'hidden',pointerEvents:'none'});}
+      const row=panel.querySelector(selector),grid=panel.querySelector('.x-grid');
+      const top=row?row.getBoundingClientRect().top+scrollY:grid?grid.getBoundingClientRect().top+scrollY+44:null;
+      if(hidden){panel.hidden=true;panel.style.cssText=style||'';}
+      return top;
+    };
+    const tt=measure('timetable-panel','.tt-pager-current .x-p.tt-start-1'),room=measure('classrooms-panel','.mobile-room-page .x-p.tt-start-1');
+    if(tt!==null&&room!==null){
+      const probe=document.createElement('div');probe.style.cssText='position:fixed;visibility:hidden;pointer-events:none;height:100dvh;padding-bottom:env(safe-area-inset-bottom);box-sizing:content-box';document.body.append(probe);
+      const computed=getComputedStyle(probe),height=CSS.supports('height','100dvh')?parseFloat(computed.height):globalThis.visualViewport?.height||innerHeight,safe=parseFloat(computed.paddingBottom)||0;probe.remove();
+      const forTop=top=>Math.max(48,Math.min(58,(height-safe-top-20)/8));
+      document.body.style.setProperty('--mobile-period-height',`${Math.min(forTop(tt),forTop(room))}px`);
+      document.body.dataset.mobileGridTops=JSON.stringify({timetable:tt,classrooms:room,viewport:height,safeBottom:safe});mobileHeightReady=true;
+    }
+  }
+  const host=$('shared-schedule-axis'),panel=$(`${activeView}-panel`);
+  const grid=panel?.querySelector('.tt-pager-current .x-grid,.mobile-room-page .x-grid');
+  if(grid&&!host.hidden){
+    const root=document.querySelector('.x-panes').getBoundingClientRect(),r=grid.getBoundingClientRect();
+    const heading=activeView==='classrooms'?44:0;
+    host.style.top=`${r.top-root.top-heading}px`;
+  }
+}
+function restoreMobileLayout(){
+  if(!document.body||!desktopPreference?.matches)return;
+  document.body?.classList.remove('mobile-connected');document.body?.style.removeProperty('--mobile-period-height');
+  const tools=$('classroom-tools');if($('room-status').parentElement!==tools){tools.prepend($('room-status'),$('room-error'));}
+  $('shared-schedule-axis').style.removeProperty('top');mobileHeightReady=false;
+}
+desktopPreference?.addEventListener('change',()=>{restoreMobileLayout();syncMobileLayout();});
+globalThis.addEventListener?.('resize',()=>{if(!desktopPreference?.matches){mobileHeightReady=false;syncMobileLayout();timetable.refreshLocal();exams.refreshLocal?.();classrooms.refreshTime();}});
+if(globalThis.ResizeObserver){const mobileObserver=new ResizeObserver(()=>syncMobileLayout());mobileObserver.observe($('timetable-results'));mobileObserver.observe($('classroom-grid'));}
+desktopPreference?.addEventListener('change',syncDesktopLayout);
+function showLogin(){
+  clearViewMotion();classrooms.cancel();timetable.cancel();exams.cancel();$('login-section').hidden=false;showAccounts();syncDesktopLayout();
+  $('login-section').scrollIntoView({block:'start',behavior:viewMotionPreference?.matches?'auto':'smooth'});
+}
+let viewMotion=[];
+let departingView;
+let viewSwitchTimer=null;
+const viewScrollPositions=new Map();
+const viewMotionPreference=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+viewMotionPreference?.addEventListener('change',event=>{if(event.matches)clearViewMotion();});
+function clearViewMotion(){
+  if(viewSwitchTimer!==null){clearTimeout(viewSwitchTimer);viewSwitchTimer=null;}
+  for(const view of views){
+    $(`${view}-panel`).style?.removeProperty('visibility');
+    $(`tab-${view}`).setAttribute('aria-selected',String(view===activeView));$(`tab-${view}`).tabIndex=view===activeView?0:-1;
+  }
+  for(const {animation} of viewMotion)animation.cancel();
+  viewMotion=[];
+  departingView?.remove();departingView=null;
+}
+function captureDepartingView(){
+  if(viewMotionPreference?.matches)return;
+  const source=$(`${activeView}-panel`);if(!source||source.hidden)return;
+  const rect=source.getBoundingClientRect();if(!rect.width||!rect.height)return;
+  const clone=source.cloneNode(true),originals=[source,...source.querySelectorAll('[id]')],copies=[clone,...clone.querySelectorAll('[id]')];
+  const descendants=[...source.querySelectorAll('*')],clonedDescendants=[...clone.querySelectorAll('*')];
+  const frozenProperties=['display','visibility','font','font-size','font-weight','line-height','color','background-color','padding','margin','gap','grid-template-columns','grid-template-rows','align-items','justify-content','flex-direction','overflow','white-space'];
+  descendants.forEach((element,i)=>{const style=getComputedStyle(element);for(const property of frozenProperties)clonedDescendants[i].style.setProperty(property,style.getPropertyValue(property));});
+  for(let i=0;i<copies.length;i++){
+    const style=getComputedStyle(originals[i]);
+    for(const property of style)copies[i].style.setProperty(property,style.getPropertyValue(property));
+    copies[i].removeAttribute('id');
+  }
+  clone.removeAttribute('role');clone.removeAttribute('aria-labelledby');clone.setAttribute('aria-hidden','true');clone.setAttribute('data-view-exit','');clone.inert=true;
+  Object.assign(clone.style,{position:'fixed',left:`${rect.left}px`,top:`${rect.top}px`,width:`${rect.width}px`,height:`${rect.height}px`,margin:'0',pointerEvents:'none',zIndex:'3',transform:'none',opacity:'1',filter:'none'});
+  document.body.append(clone);departingView=clone;
+  if(!desktopPreference?.matches){
+    clone.scrollLeft=source.scrollLeft;clone.scrollTop=source.scrollTop;
+    descendants.forEach((element,i)=>{clonedDescendants[i].scrollLeft=element.scrollLeft;clonedDescendants[i].scrollTop=element.scrollTop;});
+  }
+  const exit=clone.animate([{opacity:1,filter:'blur(0px)'},{opacity:0,filter:'blur(10px)'}],{duration:160,easing:'cubic-bezier(.32,.72,0,1)',fill:'forwards'});
+  viewMotion.push({animation:exit});exit.finished.then(()=>{clone.remove();if(departingView===clone)departingView=null;},()=>{});
+}
+function animateView(previous,view,direction){
+  const incoming=$(`${view}-panel`);
+  if(incoming.hidden||!incoming.animate||viewMotionPreference?.matches)return;
+  {
+    const options={duration:360,easing:'cubic-bezier(.32,.72,0,1)'};
+    const targets=[incoming,...incoming.querySelectorAll('.x-glass')].filter((element,i)=>i===0||!element.parentElement.closest('.x-glass')).slice(0,7);
+    targets.forEach((target,i)=>{
+      const animation=target.animate(i===0?[{opacity:0,filter:'blur(12px)'},{opacity:1,filter:'blur(0px)'}]:[{opacity:0},{opacity:1}],{...options,delay:i===0?0:(i-1)*40,fill:'backwards'});
+      viewMotion.push({animation,panel:incoming});animation.finished.then(()=>{animation.cancel();viewMotion=viewMotion.filter(item=>item.animation!==animation);},()=>{});
+    });
+    return;
+  }
+}
 const accountBook=createAccountBook();let bookGeneration=0;
 const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const stamp=iso=>new Date(iso).toLocaleString('zh-CN',{hour12:false});
+function setUpdatedCopy(value){if(desktopPreference?.matches)$('updated').innerHTML=sidebarTextHtml(value);else $('updated').textContent=value;}
 const key=()=>`${$('date').value}|${$('building').value}`;
 const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -22,7 +181,7 @@ async function api(path,body,signal,timeout=45000){
   try{return await readJson(await fetch(path,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'same-origin',cache:'no-store',signal:combined}));}
   catch(error){if(timer.aborted)throw new QueryError('请求超时，请检查连接后重试','TIMEOUT');if(error instanceof TypeError)throw new QueryError('无法连接网站，请检查网络','NETWORK');throw error;}
 }
-function error(message){$('error').textContent=message;$('error').hidden=!message;}
+function error(message){const inLogin=!$('login-section').hidden;for(const id of ['error','login-error']){$(id).textContent=message;$(id).hidden=!message||(id==='login-error'?!inLogin:inLogin);}}
 function roomError(message){$('room-error').textContent=message;$('room-error').hidden=!message;}
 function cancelInit(){configGeneration++;configController?.abort();configController=null;}
 function stopRooms(){
@@ -31,45 +190,99 @@ function stopRooms(){
   $('refresh').disabled=!config?.connected;$('refresh').textContent='刷新空教室';$('cancel').hidden=true;
 }
 function requireConnection(){
+  clearViewMotion();classrooms.cancel();
   cancelInit();
   config={...config,connected:false};stopRooms();timetable.setConnected(false);exams.setConnected(false);
-  $('login-section').hidden=false;$('status').textContent='学校登录已过期，请重新连接';
+  $('login-section').hidden=false;$('status').textContent='学校登录已失效，请重新连接';
+  error('学校登录已失效，请重新连接');syncDesktopLayout();
+  $('workspace').hidden=true;
+  for(const view of views)$(`${view}-panel`).hidden=true;
+  $('status').setAttribute('aria-busy','false');
   for(const name of ['date','building','refresh'])$(name).disabled=true;
 }
 function selectView(view){
-  if(activeView===view)return;
-  if(view!=='classrooms')stopRooms();
+  if(activeView===view){if(viewSwitchTimer!==null)clearViewMotion();return;}
+  if(!desktopPreference?.matches&&config?.connected&&document.body){
+    clearViewMotion();const previous=activeView;
+    viewScrollPositions.set(previous,scrollY);
+    captureDepartingView();
+    const old=$(`${previous}-panel`);old.style.visibility='hidden';
+    for(const name of views){$(`tab-${name}`).setAttribute('aria-selected',String(name===view));$(`tab-${name}`).tabIndex=name===view?0:-1;}
+    const commit=()=>{
+      viewSwitchTimer=null;
+      const root=document.documentElement,minimum=root.style.minHeight;
+      root.style.minHeight=`${Math.max(scrollY,viewScrollPositions.get(view)||0)+innerHeight}px`;
+      commitView(view,previous);old.style.removeProperty('visibility');
+      scrollTo({top:viewScrollPositions.get(view)||0,behavior:'instant'});
+      root.style.minHeight=minimum;
+      animateView(previous,view,0);
+    };
+    if(viewMotionPreference?.matches)commit();else viewSwitchTimer=setTimeout(commit,160);
+    return;
+  }
+  clearViewMotion();const previous=activeView,direction=views.indexOf(view)>views.indexOf(previous)?1:-1;
+  captureDepartingView();
+  commitView(view,previous);animateView(previous,view,direction);
+}
+function commitView(view,previous){
+  if(view!=='classrooms'){stopRooms();classrooms.cancel();}
   if(view!=='timetable')timetable.cancel();
   if(view!=='exams')exams.cancel();
   activeView=view;
   for(const name of views){
-    $(`${name}-panel`).hidden=name!==view;
+    $(`${name}-panel`).hidden=name!==view||!config?.connected;
     $(`tab-${name}`).setAttribute('aria-selected',String(name===view));
     $(`tab-${name}`).tabIndex=name===view?0:-1;
   }
   if(config?.connected){if(view==='timetable')timetable.load();else if(view==='exams')exams.load();else if(!lastComplete)refresh();}
+  syncDesktopLayout();
+  if(view==='timetable')timetable.refreshLocal(true);
+  if(view==='classrooms')classrooms.refreshTime(true);
+  if(view==='exams')exams.refreshLocal?.(true);
 }
+
+// P12 uses the existing border only; never a moving card or an outer glow.
+const edgePreference=globalThis.matchMedia?.('(min-width:900px) and (hover:hover) and (pointer:fine)');
+let edgeCard;
+function clearEdgeLight(){edgeCard?.classList.remove('has-edge-light');edgeCard=null;}
+document.addEventListener('pointermove',event=>{
+  if(!edgePreference?.matches||viewMotionPreference?.matches){clearEdgeLight();return;}
+  const card=event.target.closest('.x-glass');
+  if(card!==edgeCard){clearEdgeLight();edgeCard=card;}
+  if(!card)return;
+  if(getComputedStyle(card).position==='static')card.style.position='relative';
+  card.classList.add('has-edge-light');const rect=card.getBoundingClientRect();
+  card.style.setProperty('--edge-x',`${event.clientX-rect.left}px`);card.style.setProperty('--edge-y',`${event.clientY-rect.top}px`);
+});
+document.addEventListener('pointerout',event=>{if(!event.relatedTarget)clearEdgeLight();});
+edgePreference?.addEventListener('change',clearEdgeLight);
+viewMotionPreference?.addEventListener('change',clearEdgeLight);
 function accountNotice(message){$('account-notice').textContent=message;$('account-notice').hidden=!message;}
-function clearLoginFields(){bookGeneration++;for(const id of ['account','vpn-password','jw-password'])$(id).value='';$('remember-account').checked=false;$('saved-account').value='';$('forget-account').disabled=true;}
+function syncAccountChips(){document.querySelectorAll('[data-account]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.account===$('saved-account').value)));}
+function resetPasswordVisibility(){document.querySelectorAll('[data-password]').forEach(button=>{const input=$(button.dataset.password);input.type='password';button.setAttribute('aria-pressed','false');button.setAttribute('aria-label',`显示${input.id==='vpn-password'?' VPN 密码':'教务密码'}`);});}
+function clearLoginFields(){bookGeneration++;resetPasswordVisibility();for(const id of ['account','vpn-password','jw-password'])$(id).value='';$('remember-account').checked=false;$('saved-account').value='';syncAccountChips();$('forget-account').disabled=true;}
 async function showAccounts(selected=''){
   try{
     const accounts=await accountBook.list();
     $('saved-accounts').hidden=accounts.length===0;
     $('saved-account').replaceChildren(new Option('请选择学号',''),...accounts.map(account=>new Option(account,account)));
     $('saved-account').value=accounts.includes(selected)?selected:'';
+    $('saved-account-chips').innerHTML=accounts.map(account=>`<button type="button" class="x-chip" data-account="${esc(account)}" aria-pressed="${account===$('saved-account').value}">尾号 ${esc(account.slice(-4))}</button>`).join('');
+    $('account-delete-list').innerHTML=accounts.map(account=>`<div class="x-row"><span>尾号 ${esc(account.slice(-4))}</span><button class="x-tbtn x-dgr" type="button" data-forget="${esc(account)}" aria-label="删除尾号 ${esc(account.slice(-4))} 的账号">删除</button></div>`).join('');
     $('forget-account').disabled=!$('saved-account').value;
     $('book-note').textContent=accounts.length?'选择已保存的学号，即可填入两套密码。':'首次填写后，可勾选记住；登录成功才会保存。';
-  }catch(e){$('book-note').textContent=e.message;$('remember-account').checked=false;$('remember-account').disabled=true;}
+  }catch(e){$('book-note').textContent=e.message;$('book-note').className='x-help';$('remember-account').checked=false;$('remember-account').disabled=true;}
 }
 function readCache(){try{return JSON.parse(localStorage.getItem(storageKey)||'{}');}catch{return {};}}
 function validSnapshot(value){return value&&Object.keys(value.periods||{}).length===12&&Array.from({length:12},(_,i)=>value.periods[i+1]).every(p=>p?.complete===true&&Array.isArray(p.rooms));}
 function showCache(){
   const value=readCache()[key()];lastComplete=null;periods={};cacheMode=false;
-  if(validSnapshot(value)){periods=value.periods;lastComplete=value;cacheMode=true;$('updated').textContent=`上次完整缓存 ${stamp(value.completedAt)} · 不是本次实时结果`;}else $('updated').textContent='当前条件还没有完整成功记录';
+  if(validSnapshot(value)){periods=value.periods;lastComplete=value;cacheMode=true;setUpdatedCopy(`上次完整缓存 ${stamp(value.completedAt)} · 不是本次实时结果`);}else setUpdatedCopy('当前条件还没有完整成功记录');
   render();
 }
 function saveCache(value){try{const cache=readCache();cache[key()]=value;const entries=Object.entries(cache).sort((a,b)=>b[1].completedAt.localeCompare(a[1].completedAt)).slice(0,8);localStorage.setItem(storageKey,JSON.stringify(Object.fromEntries(entries)));}catch{/* Query remains valid if storage is unavailable. */}}
 function render(){
+  classrooms.render({periods,minimum,date:$('date').value,building:$('building').selectedOptions[0]?.textContent||'',cacheMode});
   const rows=roomRows(periods,minimum),done=Object.keys(periods).length;
   $('filter-summary').textContent=`${cacheMode?'上次完整缓存 · ':''}${rows.length} 间教室${minimum>1?`有至少连续 ${minimum} 节空闲`:''}；按节次编号连续，可跨午休。`;
   if(!rows.length){$('results').innerHTML=`<p class="empty">${!done?'尚无可确认的空闲结果':done<12?'正在查询，未查到的节次保持未知':'当前完整结果中没有符合条件的教室'}</p>`;return;}
@@ -82,7 +295,11 @@ function render(){
   $('results').innerHTML=`<div class="table-wrap"><table><colgroup><col class="room-col">${'<col>'.repeat(12)}</colgroup><thead><tr><th rowspan="2">教室</th><th colspan="4">上午</th><th colspan="4">下午</th><th colspan="4">晚上</th></tr><tr>${Array.from({length:12},(_,i)=>`<th>${i+1}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 function setConfig(value,selectedDate){
+  clearViewMotion();
+  $('status').setAttribute('aria-busy','false');
   config=value;$('login-section').hidden=Boolean(value.connected);$('workspace').hidden=!value.connected;
+  syncDesktopLayout();
+  for(const view of views)$(`${view}-panel`).hidden=view!==activeView||!value.connected;
   $('account-actions').hidden=!value.connected;
   if(!value.connected){stopRooms();timetable.reset();exams.reset();$('status').textContent=value.message||'请先连接学校';return;}
   $('status').textContent='';error('');timetable.configure(value);exams.configure(value);
@@ -93,20 +310,22 @@ function setConfig(value,selectedDate){
   showCache();if(activeView==='classrooms')refresh();else if(activeView==='timetable')timetable.load(true);else exams.load(true);
 }
 async function init(selectedDate){
+  $('status').setAttribute('aria-busy','true');
   cancelInit();const id=configGeneration,request=new AbortController();configController=request;
   try{const value=await api('/api/config',undefined,request.signal);if(id===configGeneration)setConfig(value,selectedDate);}
   catch(e){if(id===configGeneration&&!request.signal.aborted){error(e.message);$('status').textContent='连接网站失败，请重新打开页面';}}
-  finally{if(id===configGeneration)configController=null;}
+  finally{if(id===configGeneration){configController=null;$('status').setAttribute('aria-busy','false');}}
 }
 async function refresh(){
   controller?.abort();const taskController=new AbortController();controller=taskController;const signal=taskController.signal,id=++generation;
   const selected={date:$('date').value,building:$('building').value,queryId:crypto.randomUUID()};const requestKey=key();
   roomError('');$('refresh').disabled=true;$('refresh').textContent='正在查全分页…';$('cancel').hidden=false;
   const fresh={},started=performance.now();let failure,completedAt;
+  $('room-status').dataset.phase='loading';
   const report=()=>{if(id===generation)$('room-status').textContent=`正在获取全天 12 节 · 已等待 ${Math.round((performance.now()-started)/1000)} 秒`;};
   const ticker=setInterval(report,1000);
   const deadline=setTimeout(()=>{if(id===generation){failure=new QueryError('本次查询超过两分钟，尚未查全，请稍后重试','TIMEOUT');taskController.abort();}},120000);
-  if(validSnapshot(lastComplete)){periods=lastComplete.periods;cacheMode=true;$('updated').textContent=`上次完整缓存 ${stamp(lastComplete.completedAt)} · 正在更新，不是本次实时结果`;render();}
+  if(validSnapshot(lastComplete)){periods=lastComplete.periods;cacheMode=true;setUpdatedCopy(`上次完整缓存 ${stamp(lastComplete.completedAt)} · 正在更新，不是本次实时结果`);render();}
   report();if(!cacheMode){periods={};render();}
   try{
     const result=await api('/api/day',selected,signal,105000);
@@ -118,14 +337,16 @@ async function refresh(){
     if(!validSnapshot({periods:fresh}))throw new QueryError('未查全全部 12 节');
     periods=fresh;cacheMode=false;const value={periods:fresh,completedAt:completedAt||new Date().toISOString(),firstCheckedAt:Object.values(fresh).map(p=>p.checkedAt).sort()[0]};lastComplete=value;saveCache(value);
     $('room-status').textContent=`已查全 12/12 节 · ${Math.round((performance.now()-started)/1000)} 秒`;
-    $('updated').textContent=`本次完整更新 ${stamp(value.completedAt)} · 各节次为查询期间的学校返回结果`;
+    $('room-status').dataset.phase='complete';
+    setUpdatedCopy(`本次完整更新 ${stamp(value.completedAt)} · 各节次为查询期间的学校返回结果`);
   }catch(e){
     if(id!==generation)return;
     if(failure)e=failure;else if(signal.aborted)e=new QueryError('查询已停止，尚未获得本次完整结果','CANCELLED');
     const count=Object.keys(fresh).length;
     $('room-status').textContent=`${e.code==='CANCELLED'?'已停止':'本次查询未完成'} · ${count}/12 节`;
-    if(cacheMode)$('updated').textContent=`仍展示上次完整缓存 ${stamp(lastComplete.completedAt)} · 本次没有更新成功`;
-    else{$('updated').textContent='仅显示本次已完成节次，其余未知';periods=fresh;}
+    $('room-status').dataset.phase='failed';
+    if(cacheMode)setUpdatedCopy(`仍展示上次完整缓存 ${stamp(lastComplete.completedAt)} · 本次没有更新成功`);
+    else{setUpdatedCopy('仅显示本次已完成节次，其余未知');periods=fresh;}
     roomError(e.message);
     if(['AUTH_REQUIRED','AUTH_EXPIRED'].includes(e.code)){
       requireConnection();
@@ -137,10 +358,11 @@ async function refresh(){
   }
 }
 $('login-form').addEventListener('submit',async e=>{
-  e.preventDefault();cancelInit();config={...config,connected:false};stopRooms();timetable.reset();exams.reset();
+  e.preventDefault();clearViewMotion();classrooms.cancel();cancelInit();config={...config,connected:false};syncDesktopLayout();stopRooms();timetable.reset();exams.reset();
   for(const id of ['date','building','reconnect','disconnect'])$(id).disabled=true;
-  error('');$('login-button').disabled=true;$('status').textContent='正在连接学校，请稍候…';
+  error('');resetPasswordVisibility();$('login-button').disabled=true;$('login-button').textContent='正在连接…';$('status').setAttribute('aria-busy','true');$('status').textContent='正在连接学校，请稍候…';
   const credentials={account:$('account').value.trim(),vpnPassword:$('vpn-password').value,jwPassword:$('jw-password').value},remember=$('remember-account').checked;$('vpn-password').value='';$('jw-password').value='';$('saved-account').value='';$('forget-account').disabled=true;
+  syncAccountChips();
   try{
     const value=await api('/api/connect',credentials,undefined,150000);
     if(remember){
@@ -149,10 +371,12 @@ $('login-form').addEventListener('submit',async e=>{
     }else accountNotice('');
     setConfig(value);
   }catch(e){error(e.message);$('status').textContent='学校连接未完成';}
-  finally{credentials.account='';credentials.vpnPassword='';credentials.jwPassword='';$('login-button').disabled=false;$('reconnect').disabled=false;$('disconnect').disabled=false;}
+  finally{credentials.account='';credentials.vpnPassword='';credentials.jwPassword='';$('status').setAttribute('aria-busy','false');$('login-button').disabled=false;$('login-button').textContent='连接学校';$('reconnect').disabled=false;$('disconnect').disabled=false;}
 });
 $('saved-account').addEventListener('change',async()=>{
+  resetPasswordVisibility();
   const account=$('saved-account').value,id=++bookGeneration;
+  syncAccountChips();
   $('vpn-password').value='';$('jw-password').value='';$('forget-account').disabled=!account;
   if(!account){$('account').value='';$('remember-account').checked=false;return;}
   $('book-note').textContent='正在填入所选账号…';let value;
@@ -160,44 +384,125 @@ $('saved-account').addEventListener('change',async()=>{
     value=await accountBook.load(account);if(id!==bookGeneration)return;
     $('account').value=value.account;$('vpn-password').value=value.vpnPassword;$('jw-password').value=value.jwPassword;$('remember-account').checked=true;
     $('book-note').textContent='两套密码已填入，点击“连接学校”即可。';
-  }catch(e){if(id===bookGeneration)$('book-note').textContent=e.message;}
+  }catch(e){if(id===bookGeneration){$('book-note').textContent=e.message;$('book-note').className='x-help';}}
   finally{if(value){value.vpnPassword='';value.jwPassword='';}}
 });
+// Presentation controls reuse the existing account selector and login flow.
+$('saved-account-chips').addEventListener('click',event=>{
+  const button=event.target.closest('[data-account]');if(!button)return;
+  $('saved-account').value=button.dataset.account;$('saved-account').dispatchEvent(new Event('change',{bubbles:true}));
+});
+$('manage-accounts').addEventListener('click',()=>{
+  const open=$('account-management').hidden;$('account-management').hidden=!open;$('manage-accounts').setAttribute('aria-expanded',String(open));
+});
+document.querySelectorAll('[data-password]').forEach(button=>button.addEventListener('click',()=>{
+  const input=$(button.dataset.password),visible=input.type==='password';
+  input.type=visible?'text':'password';button.setAttribute('aria-pressed',String(visible));
+  button.setAttribute('aria-label',`${visible?'隐藏':'显示'}${input.id==='vpn-password'?' VPN 密码':'教务密码'}`);
+}));
+document.querySelectorAll('[data-dismiss]').forEach(button=>button.addEventListener('click',()=>$(button.dataset.dismiss).hidden=true));
 $('account').addEventListener('input',()=>{
   bookGeneration++;
-  if($('saved-account').value&&$('account').value!==$('saved-account').value){$('saved-account').value='';$('forget-account').disabled=true;$('vpn-password').value='';$('jw-password').value='';$('remember-account').checked=false;}
+  if($('saved-account').value&&$('account').value!==$('saved-account').value){$('saved-account').value='';syncAccountChips();$('forget-account').disabled=true;$('vpn-password').value='';$('jw-password').value='';$('remember-account').checked=false;}
 });
-$('forget-account').addEventListener('click',async()=>{
-  const account=$('saved-account').value;if(!account)return;bookGeneration++;
-  try{await accountBook.forget(account);clearLoginFields();await showAccounts();$('book-note').textContent='已从此浏览器删除该账号及两套密码。';accountNotice('');}catch(e){$('book-note').textContent=e.message;}
-});
+async function forgetAccount(account){
+  if(!account)return;bookGeneration++;
+  try{await accountBook.forget(account);clearLoginFields();await showAccounts();$('book-note').textContent='已从此浏览器删除该账号及两套密码。';accountNotice('');}catch(e){$('book-note').textContent=e.message;$('book-note').className='x-help';}
+}
+$('forget-account').addEventListener('click',()=>forgetAccount($('saved-account').value));
+$('account-delete-list').addEventListener('click',event=>{const button=event.target.closest('[data-forget]');if(button)forgetAccount(button.dataset.forget);});
 $('clear-accounts').addEventListener('click',async()=>{
   bookGeneration++;
-  try{await accountBook.clear();clearLoginFields();await showAccounts();$('book-note').textContent='已清空此浏览器的账号本。';accountNotice('');}catch(e){$('book-note').textContent=e.message;}
+  try{await accountBook.clear();clearLoginFields();await showAccounts();$('book-note').textContent='已清空此浏览器的账号本。';accountNotice('');}catch(e){$('book-note').textContent=e.message;$('book-note').className='x-help';}
 });
 $('filters').addEventListener('submit',e=>{e.preventDefault();refresh();});
 $('cancel').addEventListener('click',()=>controller?.abort());
 for(const id of ['date','building'])$(id).addEventListener('change',()=>{controller?.abort();generation++;if(id==='building')localStorage.setItem('cev-building',$('building').value);showCache();refresh();});
 document.querySelectorAll('[data-min]').forEach(button=>button.addEventListener('click',()=>{minimum=Number(button.dataset.min);document.querySelectorAll('[data-min]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));render();}));
-$('reconnect').addEventListener('click',()=>{$('login-section').hidden=false;showAccounts();$('login-section').scrollIntoView({block:'start',behavior:'smooth'});});
+$('reconnect').addEventListener('click',showLogin);
 $('disconnect').addEventListener('click',async()=>{
-  cancelInit();const previous=config;config={...config,connected:false};stopRooms();timetable.reset();exams.reset();
+  clearViewMotion();classrooms.cancel();cancelInit();const previous=config;config={...config,connected:false};syncDesktopLayout();stopRooms();timetable.reset();exams.reset();
   for(const id of ['date','building','login-button','reconnect','disconnect'])$(id).disabled=true;
   try{await api('/api/disconnect',{});localStorage.removeItem(storageKey);periods={};lastComplete=null;await init();}
   catch(e){
-    config=previous;if(config?.connected){timetable.configure(config);exams.configure(config);}
+    config=previous;if(config?.connected){timetable.configure(config);exams.configure(config);}syncDesktopLayout();
     for(const id of ['date','building','refresh'])$(id).disabled=!config?.connected;
     error(e.message);
   }finally{for(const id of ['login-button','reconnect','disconnect'])$(id).disabled=false;}
 });
 for(const view of views){
   const tab=$(`tab-${view}`);
+  tab.addEventListener('pointerdown',()=>tab.setAttribute('data-pointer-focus',''));
   tab.addEventListener('click',()=>selectView(view));
   tab.addEventListener('keydown',event=>{
+    tab.removeAttribute('data-pointer-focus');
     if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
     event.preventDefault();const next=event.key==='Home'?views[0]:event.key==='End'?views.at(-1):views[(views.indexOf(view)+(event.key==='ArrowRight'?1:-1)+views.length)%views.length];
     selectView(next);$(`tab-${next}`).focus();
   });
+}
+document.addEventListener('keydown',event=>{if(event.key==='Tab')for(const view of views)$(`tab-${view}`).removeAttribute('data-pointer-focus');});
+// Hark2 Q3, 6595652589: drag only the currently selected label.
+function tabSliderSnap(start,position,velocity){
+  return Math.max(0,Math.min(2,Math.abs(velocity)>.4?start+Math.sign(velocity):Math.round(position)));
+}
+function tabSliderVelocity(samples,now){
+  const recent=samples.filter(sample=>sample.t>=now-100),first=recent[0],last=recent.at(-1);
+  return first&&last.t>first.t?(last.x-first.x)/(last.t-first.t):0;
+}
+const sliderTabs=document.querySelector?.('#app-navigation .x-tabs');
+if(sliderTabs&&glassIndicator){
+  const reduce=globalThis.matchMedia('(prefers-reduced-motion: reduce)');
+  let gesture=null,frame=null,snap=null,blockClick=false;
+  function cancelFrame(){if(frame!==null)cancelAnimationFrame(frame);frame=null;}
+  function clearPreview(){for(const name of views)$(`tab-${name}`).classList.remove('is-slider-target');}
+  function draw(){
+    frame=null;if(!gesture)return;const g=gesture;
+    if(g.dragging){glassIndicator.style.transform=`translateX(${g.position}px)`;clearPreview();$(`tab-${views[Math.round(g.position/g.unit)]}`).classList.add('is-slider-target');}
+    glassIndicator.style.setProperty('--px',`${g.lastX-g.origin-g.position}px`);glassIndicator.style.setProperty('--py',`${g.lastY-g.top}px`);
+  }
+  function queueDraw(){if(frame===null)frame=requestAnimationFrame(draw);}
+  function stopSnap(){if(snap){const previous=snap;snap=null;previous.cancel();}}
+  function settle(g,target){
+    clearPreview();glassIndicator.classList.remove('is-slider-held');
+    glassIndicator.style.transform=`translateX(${target*g.unit}px)`;
+    if(reduce.matches){glassIndicator.style.removeProperty('transform');glassIndicator.style.removeProperty('transition');return;}
+    const animation=glassIndicator.animate([{transform:`translateX(${g.position}px)`},{transform:`translateX(${target*g.unit}px)`}],{duration:320,easing:getComputedStyle(document.documentElement).getPropertyValue('--ez').trim()});snap=animation;
+    animation.finished.then(()=>{if(snap!==animation)return;snap=null;glassIndicator.style.removeProperty('transform');glassIndicator.style.removeProperty('transition');},()=>{});
+  }
+  function finish(event,cancelled){
+    if(!gesture||event.pointerId!==gesture.id)return;const g=gesture;
+    cancelFrame();draw();gesture=null;clearPreview();glassIndicator.classList.remove('is-slider-held');
+    if(g.dragging){
+      blockClick=true;g.samples.push({x:event.clientX??g.lastX,t:event.timeStamp});
+      const target=cancelled?g.start:tabSliderSnap(g.start,g.position/g.unit,tabSliderVelocity(g.samples,event.timeStamp));
+      settle(g,target);
+      if(!cancelled&&target!==g.start){navigator.vibrate?.(8);selectView(views[target]);}
+    }else{glassIndicator.style.removeProperty('transition');glassIndicator.style.removeProperty('transform');}
+    if(sliderTabs.hasPointerCapture?.(g.id))sliderTabs.releasePointerCapture(g.id);
+  }
+  sliderTabs.addEventListener('pointerdown',event=>{
+    blockClick=false;if(event.isPrimary===false||event.button>0)return;
+    const tab=event.target.closest('[role=tab]');if(!tab)return;
+    if(tab.getAttribute('aria-selected')!=='true'){stopSnap();glassIndicator.style.removeProperty('transform');glassIndicator.style.removeProperty('transition');return;}
+    const rect=glassIndicator.getBoundingClientRect(),matrix=new DOMMatrixReadOnly(getComputedStyle(glassIndicator).transform),position=matrix.m41;
+    stopSnap();glassIndicator.style.transition='none';glassIndicator.style.transform=`translateX(${position}px)`;
+    gesture={id:event.pointerId,start:views.indexOf(tab.id.replace('tab-','')),x:event.clientX,y:event.clientY,lastX:event.clientX,lastY:event.clientY,position,initial:position,unit:rect.width,origin:rect.left-position,top:rect.top,samples:[{x:event.clientX,t:event.timeStamp}],dragging:false};
+    glassIndicator.classList.add('is-slider-held');queueDraw();
+  });
+  sliderTabs.addEventListener('pointermove',event=>{
+    const g=gesture;if(!g||g.id!==event.pointerId)return;
+    const dx=event.clientX-g.x,dy=event.clientY-g.y;
+    if(!g.dragging&&Math.abs(dy)>=8&&Math.abs(dy)>=Math.abs(dx)){finish(event,true);return;}
+    if(!g.dragging&&Math.abs(dx)>=8&&Math.abs(dx)>Math.abs(dy)){g.dragging=true;sliderTabs.setPointerCapture(event.pointerId);}
+    g.lastX=event.clientX;g.lastY=event.clientY;g.samples.push({x:event.clientX,t:event.timeStamp});g.samples=g.samples.filter(sample=>sample.t>=event.timeStamp-100);
+    if(g.dragging){event.preventDefault();g.position=Math.max(0,Math.min(g.unit*2,g.initial+dx));}queueDraw();
+  },{passive:false});
+  sliderTabs.addEventListener('pointerup',event=>finish(event,false));
+  sliderTabs.addEventListener('pointercancel',event=>finish(event,true));
+  sliderTabs.addEventListener('lostpointercapture',event=>{if(event.target===sliderTabs)finish(event,true);});
+  sliderTabs.addEventListener('click',event=>{if(blockClick){blockClick=false;event.preventDefault();event.stopImmediatePropagation();}},true);
+  sliderTabs.addEventListener('keydown',()=>{blockClick=false;if(gesture)finish({pointerId:gesture.id,timeStamp:performance.now()},true);stopSnap();glassIndicator.style.removeProperty('transform');glassIndicator.style.removeProperty('transition');});
 }
 // Via can reuse an existing tab for a home-screen shortcut. Refresh stale
 // results on return, without polling while the phone is in the background.
@@ -208,7 +513,7 @@ document.addEventListener('visibilitychange',async()=>{
   if(config.schoolDate===today()&&Date.now()-Date.parse(completedAt||'')<60000)return;
   const selectedDate=$('date').value===config.schoolDate?undefined:$('date').value;
   resuming=true;
-  if(activeView==='classrooms'&&validSnapshot(lastComplete)){cacheMode=true;$('updated').textContent=`上次完整缓存 ${stamp(lastComplete.completedAt)} · 正在重新连接，不是本次实时结果`;render();}
+  if(activeView==='classrooms'&&validSnapshot(lastComplete)){cacheMode=true;setUpdatedCopy(`上次完整缓存 ${stamp(lastComplete.completedAt)} · 正在重新连接，不是本次实时结果`);render();}
   $('status').textContent='正在更新学校信息…';
   try{await init(selectedDate);}finally{resuming=false;}
 });

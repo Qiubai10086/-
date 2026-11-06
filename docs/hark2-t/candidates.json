@@ -1,0 +1,44 @@
+[
+  {
+    "view": "timetable",
+    "glow": "a",
+    "theme": "light",
+    "overflow": false,
+    "glowColor": "rgba(230,156,118,.42)"
+  },
+  {
+    "view": "classrooms",
+    "glow": "a",
+    "theme": "light",
+    "overflow": false,
+    "glowColor": "rgba(230,156,118,.42)"
+  },
+  {
+    "view": "exams",
+    "glow": "a",
+    "theme": "light",
+    "overflow": false,
+    "glowColor": "rgba(230,156,118,.42)"
+  },
+  {
+    "view": "timetable",
+    "glow": "b",
+    "theme": "light",
+    "overflow": false,
+    "glowColor": "rgba(205,174,132,.40)"
+  },
+  {
+    "view": "classrooms",
+    "glow": "b",
+    "theme": "light",
+    "overflow": false,
+    "glowColor": "rgba(205,174,132,.40)"
+  },
+  {
+    "view": "exams",
+    "glow": "b",
+    "theme": "light",
+    "overflow": false,
+    "glowColor": "rgba(205,174,132,.40)"
+  }
+]

@@ -1,0 +1,17 @@
+{
+  "smallMove": true,
+  "vertical": true,
+  "slowRelease": true,
+  "cancel": true,
+  "flickOneOnly": true,
+  "haptics": [
+    {
+      "n": 8,
+      "result": true
+    },
+    {
+      "n": 8,
+      "result": true
+    }
+  ]
+}

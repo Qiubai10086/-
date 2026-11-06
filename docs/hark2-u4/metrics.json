@@ -1,0 +1,2712 @@
+{
+  "instructionComment": 6598912433,
+  "openingComment": 6599251775,
+  "computerReceipt": 6599682901,
+  "measurementToolCommit": "f3e8ac72905254685dc379c4aba85f40024d3c22",
+  "previewCommitAtMeasurement": "4b04ff6f5eb9be9641cc98a5a3927144e1a1a2b7",
+  "baselineCommit": "eca1ec6a887af196d826efd2b12f1e55a863a20d",
+  "uiCommit": "f3e8ac72905254685dc379c4aba85f40024d3c22",
+  "sameWebTree": true,
+  "formula": "Normalize each repetition by its own control raw percentage, then compare three-repetition R medians. Gate delta>=-3pp. raw median is reported separately, not used as R.",
+  "cadence": "Only this contemporaneous same-vivo8.3ms BeginFrame cohort is compared. Native sampled rAF can differ; both are reported without treating rAF as BeginFrame.",
+  "rounds": [
+    {
+      "browser": "Chrome/149.0.7827.159",
+      "systemDisplay": {
+        "activeModeId": 1,
+        "renderHz": 120.00001
+      },
+      "setting": "U4 round1 projects; paired with first round1 control; unchanged settings",
+      "categories": "devtools.timeline,disabled-by-default-devtools.timeline,disabled-by-default-devtools.timeline.frame,blink.user_timing,cc,benchmark,viz,gpu",
+      "cases": [
+        {
+          "variant": "control",
+          "snapshot": null,
+          "displayBefore": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          },
+          "viewport": {
+            "width": 360,
+            "height": 690,
+            "dpr": 3.5
+          },
+          "sections": {
+            "animation": {
+              "durationMs": 10833.128,
+              "expectedFrames": 596,
+              "presentedFrames": 595,
+              "partialFrames": 0,
+              "presentedPercent": 99.83221476510067,
+              "worstConsecutiveDropped": 1,
+              "gpuLongest": {
+                "ms": 10.283,
+                "cpuMs": 5.908,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 0.15,
+                "cpuMs": 0.144,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 1,
+              "rawDroppedFrameEvents": 0,
+              "noUpdateFrames": 24,
+              "droppedAffectingSmoothness": 0,
+              "droppedNotAffectingSmoothness": 1,
+              "browserBeginFrameMedianIntervalMs": 8.313,
+              "p95ConsecutiveDropped": 1,
+              "droppedRunCount": 1,
+              "controlRawPercent": 99.83221476510067,
+              "R": 100
+            }
+          },
+          "screenWakeLock": {
+            "held": true,
+            "releasedAtEnd": false
+          },
+          "displayAfter": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          }
+        },
+        {
+          "variant": "eca1ec6",
+          "snapshot": "eca1ec6",
+          "displayBefore": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          },
+          "viewport": {
+            "width": 360,
+            "height": 708,
+            "dpr": 3.5
+          },
+          "sections": {
+            "week": {
+              "durationMs": 12316.241,
+              "expectedFrames": 892,
+              "presentedFrames": 851,
+              "partialFrames": 7,
+              "presentedPercent": 95.4035874439462,
+              "worstConsecutiveDropped": 10,
+              "gpuLongest": {
+                "ms": 41.236,
+                "cpuMs": 38.323,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 2.945,
+                "cpuMs": 2.57,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 524,
+              "rawDroppedFrameEvents": 162,
+              "noUpdateFrames": 339,
+              "droppedAffectingSmoothness": 30,
+              "droppedNotAffectingSmoothness": 11,
+              "browserBeginFrameMedianIntervalMs": 8.34,
+              "p95ConsecutiveDropped": 5,
+              "droppedRunCount": 23,
+              "controlRawPercent": 99.83221476510067,
+              "R": 95.56392960771754
+            },
+            "sheet": {
+              "durationMs": 9621.106,
+              "expectedFrames": 529,
+              "presentedFrames": 500,
+              "partialFrames": 3,
+              "presentedPercent": 94.5179584120983,
+              "worstConsecutiveDropped": 6,
+              "gpuLongest": {
+                "ms": 28.808,
+                "cpuMs": 23.858,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 7.884,
+                "cpuMs": 7.485,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 415,
+              "rawDroppedFrameEvents": 59,
+              "noUpdateFrames": 189,
+              "droppedAffectingSmoothness": 23,
+              "droppedNotAffectingSmoothness": 6,
+              "browserBeginFrameMedianIntervalMs": 8.387,
+              "p95ConsecutiveDropped": 6,
+              "droppedRunCount": 15,
+              "controlRawPercent": 99.83221476510067,
+              "R": 94.67681212371527
+            },
+            "classrooms": {
+              "durationMs": 9554.977,
+              "expectedFrames": 489,
+              "presentedFrames": 398,
+              "partialFrames": 51,
+              "presentedPercent": 81.39059304703477,
+              "worstConsecutiveDropped": 11,
+              "gpuLongest": {
+                "ms": 23.759,
+                "cpuMs": 22.613,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 2.368,
+                "cpuMs": 2.085,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 307,
+              "rawDroppedFrameEvents": 246,
+              "noUpdateFrames": 330,
+              "droppedAffectingSmoothness": 80,
+              "droppedNotAffectingSmoothness": 11,
+              "browserBeginFrameMedianIntervalMs": 8.333,
+              "p95ConsecutiveDropped": 2,
+              "droppedRunCount": 60,
+              "controlRawPercent": 99.83221476510067,
+              "R": 81.52738395971886
+            },
+            "exams": {
+              "durationMs": 5771.936,
+              "expectedFrames": 451,
+              "presentedFrames": 405,
+              "partialFrames": 8,
+              "presentedPercent": 89.80044345898004,
+              "worstConsecutiveDropped": 14,
+              "gpuLongest": {
+                "ms": 18.444,
+                "cpuMs": 17.719,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 11.847,
+                "cpuMs": 11.237,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 630,
+              "rawDroppedFrameEvents": 57,
+              "noUpdateFrames": 40,
+              "droppedAffectingSmoothness": 23,
+              "droppedNotAffectingSmoothness": 23,
+              "browserBeginFrameMedianIntervalMs": 8.289,
+              "p95ConsecutiveDropped": 14,
+              "droppedRunCount": 16,
+              "controlRawPercent": 99.83221476510067,
+              "R": 89.95136857403715
+            },
+            "slider": {
+              "durationMs": 15252.547,
+              "expectedFrames": 1007,
+              "presentedFrames": 875,
+              "partialFrames": 22,
+              "presentedPercent": 86.89175769612712,
+              "worstConsecutiveDropped": 11,
+              "gpuLongest": {
+                "ms": 30.41,
+                "cpuMs": 28.786,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 10.288,
+                "cpuMs": 9.98,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 2086,
+              "rawDroppedFrameEvents": 379,
+              "noUpdateFrames": 226,
+              "droppedAffectingSmoothness": 120,
+              "droppedNotAffectingSmoothness": 12,
+              "browserBeginFrameMedianIntervalMs": 8.345,
+              "p95ConsecutiveDropped": 10,
+              "droppedRunCount": 31,
+              "controlRawPercent": 99.83221476510067,
+              "R": 87.03779426368364
+            }
+          },
+          "screenWakeLock": {
+            "held": true,
+            "releasedAtEnd": false
+          },
+          "displayAfter": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          }
+        },
+        {
+          "variant": "f3e8ac7",
+          "snapshot": "f3e8ac7",
+          "displayBefore": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          },
+          "viewport": {
+            "width": 360,
+            "height": 708,
+            "dpr": 3.5
+          },
+          "sections": {
+            "week": {
+              "durationMs": 12404.873,
+              "expectedFrames": 706,
+              "presentedFrames": 644,
+              "partialFrames": 13,
+              "presentedPercent": 91.21813031161473,
+              "worstConsecutiveDropped": 8,
+              "gpuLongest": {
+                "ms": 26.434,
+                "cpuMs": 17.699,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 2.103,
+                "cpuMs": 0.113,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 560,
+              "rawDroppedFrameEvents": 211,
+              "noUpdateFrames": 420,
+              "droppedAffectingSmoothness": 26,
+              "droppedNotAffectingSmoothness": 36,
+              "browserBeginFrameMedianIntervalMs": 8.353,
+              "p95ConsecutiveDropped": 2,
+              "droppedRunCount": 48,
+              "controlRawPercent": 99.83221476510067,
+              "R": 91.37143809365107
+            },
+            "sheet": {
+              "durationMs": 9566.676,
+              "expectedFrames": 515,
+              "presentedFrames": 486,
+              "partialFrames": 5,
+              "presentedPercent": 94.36893203883496,
+              "worstConsecutiveDropped": 7,
+              "gpuLongest": {
+                "ms": 32.159,
+                "cpuMs": 25.207,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 2.743,
+                "cpuMs": 2.332,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 417,
+              "rawDroppedFrameEvents": 66,
+              "noUpdateFrames": 195,
+              "droppedAffectingSmoothness": 26,
+              "droppedNotAffectingSmoothness": 3,
+              "browserBeginFrameMedianIntervalMs": 8.364,
+              "p95ConsecutiveDropped": 7,
+              "droppedRunCount": 14,
+              "controlRawPercent": 99.83221476510067,
+              "R": 94.52753528595905
+            },
+            "classrooms": {
+              "durationMs": 9619.681,
+              "expectedFrames": 482,
+              "presentedFrames": 395,
+              "partialFrames": 45,
+              "presentedPercent": 81.95020746887967,
+              "worstConsecutiveDropped": 11,
+              "gpuLongest": {
+                "ms": 23.414,
+                "cpuMs": 22.908,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 2.633,
+                "cpuMs": 2.63,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 308,
+              "rawDroppedFrameEvents": 243,
+              "noUpdateFrames": 348,
+              "droppedAffectingSmoothness": 76,
+              "droppedNotAffectingSmoothness": 11,
+              "browserBeginFrameMedianIntervalMs": 8.338,
+              "p95ConsecutiveDropped": 4,
+              "droppedRunCount": 57,
+              "controlRawPercent": 99.83221476510067,
+              "R": 82.08793891000383
+            },
+            "exams": {
+              "durationMs": 5726.292,
+              "expectedFrames": 384,
+              "presentedFrames": 334,
+              "partialFrames": 5,
+              "presentedPercent": 86.97916666666666,
+              "worstConsecutiveDropped": 16,
+              "gpuLongest": {
+                "ms": 21.654,
+                "cpuMs": 20.756,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 12.107,
+                "cpuMs": 11.798,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 619,
+              "rawDroppedFrameEvents": 65,
+              "noUpdateFrames": 48,
+              "droppedAffectingSmoothness": 32,
+              "droppedNotAffectingSmoothness": 18,
+              "browserBeginFrameMedianIntervalMs": 8.368,
+              "p95ConsecutiveDropped": 8,
+              "droppedRunCount": 21,
+              "controlRawPercent": 99.83221476510067,
+              "R": 87.12535014005601
+            },
+            "slider": {
+              "durationMs": 15267.293,
+              "expectedFrames": 1016,
+              "presentedFrames": 877,
+              "partialFrames": 23,
+              "presentedPercent": 86.31889763779527,
+              "worstConsecutiveDropped": 10,
+              "gpuLongest": {
+                "ms": 30.737,
+                "cpuMs": 27.934,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 11.382,
+                "cpuMs": 11.206,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 2103,
+              "rawDroppedFrameEvents": 405,
+              "noUpdateFrames": 223,
+              "droppedAffectingSmoothness": 125,
+              "droppedNotAffectingSmoothness": 14,
+              "browserBeginFrameMedianIntervalMs": 8.354,
+              "p95ConsecutiveDropped": 10,
+              "droppedRunCount": 40,
+              "controlRawPercent": 99.83221476510067,
+              "R": 86.46397141533778
+            }
+          },
+          "screenWakeLock": {
+            "held": true,
+            "releasedAtEnd": false
+          },
+          "displayAfter": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          }
+        }
+      ],
+      "sourceParts": [
+        "hark2-u4-full-1-control",
+        "hark2-u4-full-1-projects"
+      ]
+    },
+    {
+      "browser": "Chrome/149.0.7827.159",
+      "systemDisplay": {
+        "activeModeId": 1,
+        "renderHz": 120.00001
+      },
+      "setting": "U4 unchanged phone settings; same vivo; explicit source f3e8ac7",
+      "categories": "devtools.timeline,disabled-by-default-devtools.timeline,disabled-by-default-devtools.timeline.frame,blink.user_timing,cc,benchmark,viz,gpu",
+      "cases": [
+        {
+          "variant": "control",
+          "snapshot": null,
+          "displayBefore": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          },
+          "viewport": {
+            "width": 360,
+            "height": 690,
+            "dpr": 3.5
+          },
+          "sections": {
+            "animation": {
+              "durationMs": 10855.15,
+              "expectedFrames": 600,
+              "presentedFrames": 600,
+              "partialFrames": 0,
+              "presentedPercent": 100,
+              "worstConsecutiveDropped": 0,
+              "gpuLongest": {
+                "ms": 11.201,
+                "cpuMs": 6.353,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 0.919,
+                "cpuMs": 0.912,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 1,
+              "rawDroppedFrameEvents": 1,
+              "noUpdateFrames": 26,
+              "droppedAffectingSmoothness": 0,
+              "droppedNotAffectingSmoothness": 0,
+              "browserBeginFrameMedianIntervalMs": 8.328,
+              "p95ConsecutiveDropped": 0,
+              "droppedRunCount": 0,
+              "controlRawPercent": 100,
+              "R": 100
+            }
+          },
+          "screenWakeLock": {
+            "held": true,
+            "releasedAtEnd": false
+          },
+          "displayAfter": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          }
+        },
+        {
+          "variant": "eca1ec6",
+          "snapshot": "eca1ec6",
+          "displayBefore": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          },
+          "viewport": {
+            "width": 360,
+            "height": 708,
+            "dpr": 3.5
+          },
+          "sections": {
+            "week": {
+              "durationMs": 12330.627,
+              "expectedFrames": 958,
+              "presentedFrames": 908,
+              "partialFrames": 10,
+              "presentedPercent": 94.78079331941545,
+              "worstConsecutiveDropped": 9,
+              "gpuLongest": {
+                "ms": 39.612,
+                "cpuMs": 28.295,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 1.131,
+                "cpuMs": 0.726,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 524,
+              "rawDroppedFrameEvents": 181,
+              "noUpdateFrames": 281,
+              "droppedAffectingSmoothness": 30,
+              "droppedNotAffectingSmoothness": 20,
+              "browserBeginFrameMedianIntervalMs": 8.362,
+              "p95ConsecutiveDropped": 3,
+              "droppedRunCount": 37,
+              "controlRawPercent": 100,
+              "R": 94.78079331941545
+            },
+            "sheet": {
+              "durationMs": 9603.643,
+              "expectedFrames": 524,
+              "presentedFrames": 490,
+              "partialFrames": 4,
+              "presentedPercent": 93.51145038167938,
+              "worstConsecutiveDropped": 6,
+              "gpuLongest": {
+                "ms": 33.331,
+                "cpuMs": 24.58,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 4.391,
+                "cpuMs": 3.988,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 397,
+              "rawDroppedFrameEvents": 67,
+              "noUpdateFrames": 195,
+              "droppedAffectingSmoothness": 29,
+              "droppedNotAffectingSmoothness": 5,
+              "browserBeginFrameMedianIntervalMs": 8.357,
+              "p95ConsecutiveDropped": 6,
+              "droppedRunCount": 16,
+              "controlRawPercent": 100,
+              "R": 93.51145038167938
+            },
+            "classrooms": {
+              "durationMs": 9540.52,
+              "expectedFrames": 475,
+              "presentedFrames": 397,
+              "partialFrames": 43,
+              "presentedPercent": 83.57894736842105,
+              "worstConsecutiveDropped": 11,
+              "gpuLongest": {
+                "ms": 18.425,
+                "cpuMs": 17.239,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 3.692,
+                "cpuMs": 1.333,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 308,
+              "rawDroppedFrameEvents": 229,
+              "noUpdateFrames": 344,
+              "droppedAffectingSmoothness": 67,
+              "droppedNotAffectingSmoothness": 11,
+              "browserBeginFrameMedianIntervalMs": 8.314,
+              "p95ConsecutiveDropped": 2,
+              "droppedRunCount": 53,
+              "controlRawPercent": 100,
+              "R": 83.57894736842105
+            },
+            "exams": {
+              "durationMs": 5712.327,
+              "expectedFrames": 449,
+              "presentedFrames": 398,
+              "partialFrames": 6,
+              "presentedPercent": 88.64142538975501,
+              "worstConsecutiveDropped": 12,
+              "gpuLongest": {
+                "ms": 29.038,
+                "cpuMs": 18.956,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 10.67,
+                "cpuMs": 9.883,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 639,
+              "rawDroppedFrameEvents": 62,
+              "noUpdateFrames": 46,
+              "droppedAffectingSmoothness": 26,
+              "droppedNotAffectingSmoothness": 25,
+              "browserBeginFrameMedianIntervalMs": 8.339,
+              "p95ConsecutiveDropped": 12,
+              "droppedRunCount": 23,
+              "controlRawPercent": 100,
+              "R": 88.64142538975501
+            },
+            "slider": {
+              "durationMs": 15258.077,
+              "expectedFrames": 1007,
+              "presentedFrames": 884,
+              "partialFrames": 21,
+              "presentedPercent": 87.785501489573,
+              "worstConsecutiveDropped": 11,
+              "gpuLongest": {
+                "ms": 36.52,
+                "cpuMs": 24.61,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 13.194,
+                "cpuMs": 13.023,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 2090,
+              "rawDroppedFrameEvents": 377,
+              "noUpdateFrames": 231,
+              "droppedAffectingSmoothness": 109,
+              "droppedNotAffectingSmoothness": 14,
+              "browserBeginFrameMedianIntervalMs": 8.35,
+              "p95ConsecutiveDropped": 10,
+              "droppedRunCount": 29,
+              "controlRawPercent": 100,
+              "R": 87.785501489573
+            }
+          },
+          "screenWakeLock": {
+            "held": true,
+            "releasedAtEnd": false
+          },
+          "displayAfter": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          }
+        },
+        {
+          "variant": "f3e8ac7",
+          "snapshot": "f3e8ac7",
+          "displayBefore": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          },
+          "viewport": {
+            "width": 360,
+            "height": 708,
+            "dpr": 3.5
+          },
+          "sections": {
+            "week": {
+              "durationMs": 12328.259,
+              "expectedFrames": 692,
+              "presentedFrames": 639,
+              "partialFrames": 10,
+              "presentedPercent": 92.34104046242774,
+              "worstConsecutiveDropped": 9,
+              "gpuLongest": {
+                "ms": 30.067,
+                "cpuMs": 21.991,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 2.965,
+                "cpuMs": 2.709,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 558,
+              "rawDroppedFrameEvents": 216,
+              "noUpdateFrames": 411,
+              "droppedAffectingSmoothness": 29,
+              "droppedNotAffectingSmoothness": 24,
+              "browserBeginFrameMedianIntervalMs": 8.373,
+              "p95ConsecutiveDropped": 5,
+              "droppedRunCount": 38,
+              "controlRawPercent": 100,
+              "R": 92.34104046242774
+            },
+            "sheet": {
+              "durationMs": 9626.129,
+              "expectedFrames": 529,
+              "presentedFrames": 492,
+              "partialFrames": 5,
+              "presentedPercent": 93.00567107750473,
+              "worstConsecutiveDropped": 7,
+              "gpuLongest": {
+                "ms": 35.022,
+                "cpuMs": 26.339,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 2.06,
+                "cpuMs": 1.947,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 408,
+              "rawDroppedFrameEvents": 76,
+              "noUpdateFrames": 190,
+              "droppedAffectingSmoothness": 31,
+              "droppedNotAffectingSmoothness": 6,
+              "browserBeginFrameMedianIntervalMs": 8.316,
+              "p95ConsecutiveDropped": 7,
+              "droppedRunCount": 16,
+              "controlRawPercent": 100,
+              "R": 93.00567107750473
+            },
+            "classrooms": {
+              "durationMs": 9587.93,
+              "expectedFrames": 501,
+              "presentedFrames": 395,
+              "partialFrames": 46,
+              "presentedPercent": 78.84231536926147,
+              "worstConsecutiveDropped": 13,
+              "gpuLongest": {
+                "ms": 19.852,
+                "cpuMs": 18.809,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 3.192,
+                "cpuMs": 2.174,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 312,
+              "rawDroppedFrameEvents": 258,
+              "noUpdateFrames": 324,
+              "droppedAffectingSmoothness": 95,
+              "droppedNotAffectingSmoothness": 11,
+              "browserBeginFrameMedianIntervalMs": 8.322,
+              "p95ConsecutiveDropped": 2,
+              "droppedRunCount": 61,
+              "controlRawPercent": 100,
+              "R": 78.84231536926147
+            },
+            "exams": {
+              "durationMs": 5684.068,
+              "expectedFrames": 383,
+              "presentedFrames": 339,
+              "partialFrames": 8,
+              "presentedPercent": 88.51174934725849,
+              "worstConsecutiveDropped": 13,
+              "gpuLongest": {
+                "ms": 22.469,
+                "cpuMs": 16.937,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 8.88,
+                "cpuMs": 8.79,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 619,
+              "rawDroppedFrameEvents": 65,
+              "noUpdateFrames": 48,
+              "droppedAffectingSmoothness": 27,
+              "droppedNotAffectingSmoothness": 17,
+              "browserBeginFrameMedianIntervalMs": 8.34,
+              "p95ConsecutiveDropped": 8,
+              "droppedRunCount": 20,
+              "controlRawPercent": 100,
+              "R": 88.51174934725849
+            },
+            "slider": {
+              "durationMs": 15261.171,
+              "expectedFrames": 1005,
+              "presentedFrames": 877,
+              "partialFrames": 24,
+              "presentedPercent": 87.2636815920398,
+              "worstConsecutiveDropped": 11,
+              "gpuLongest": {
+                "ms": 36.423,
+                "cpuMs": 27.847,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 12.917,
+                "cpuMs": 12.598,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 2126,
+              "rawDroppedFrameEvents": 353,
+              "noUpdateFrames": 233,
+              "droppedAffectingSmoothness": 114,
+              "droppedNotAffectingSmoothness": 14,
+              "browserBeginFrameMedianIntervalMs": 8.331,
+              "p95ConsecutiveDropped": 10,
+              "droppedRunCount": 36,
+              "controlRawPercent": 100,
+              "R": 87.2636815920398
+            }
+          },
+          "screenWakeLock": {
+            "held": true,
+            "releasedAtEnd": false
+          },
+          "displayAfter": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          }
+        }
+      ]
+    },
+    {
+      "browser": "Chrome/149.0.7827.159",
+      "systemDisplay": {
+        "activeModeId": 1,
+        "renderHz": 120.00001
+      },
+      "setting": "U4 unchanged phone settings; same vivo; explicit source f3e8ac7",
+      "categories": "devtools.timeline,disabled-by-default-devtools.timeline,disabled-by-default-devtools.timeline.frame,blink.user_timing,cc,benchmark,viz,gpu",
+      "cases": [
+        {
+          "variant": "control",
+          "snapshot": null,
+          "displayBefore": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          },
+          "viewport": {
+            "width": 360,
+            "height": 690,
+            "dpr": 3.5
+          },
+          "sections": {
+            "animation": {
+              "durationMs": 10814.928,
+              "expectedFrames": 595,
+              "presentedFrames": 595,
+              "partialFrames": 0,
+              "presentedPercent": 100,
+              "worstConsecutiveDropped": 0,
+              "gpuLongest": {
+                "ms": 8.998,
+                "cpuMs": 5.915,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 0.278,
+                "cpuMs": 0.273,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 1,
+              "rawDroppedFrameEvents": 1,
+              "noUpdateFrames": 26,
+              "droppedAffectingSmoothness": 0,
+              "droppedNotAffectingSmoothness": 0,
+              "browserBeginFrameMedianIntervalMs": 8.318,
+              "p95ConsecutiveDropped": 0,
+              "droppedRunCount": 0,
+              "controlRawPercent": 100,
+              "R": 100
+            }
+          },
+          "screenWakeLock": {
+            "held": true,
+            "releasedAtEnd": false
+          },
+          "displayAfter": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          }
+        },
+        {
+          "variant": "eca1ec6",
+          "snapshot": "eca1ec6",
+          "displayBefore": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          },
+          "viewport": {
+            "width": 360,
+            "height": 708,
+            "dpr": 3.5
+          },
+          "sections": {
+            "week": {
+              "durationMs": 12343.197,
+              "expectedFrames": 973,
+              "presentedFrames": 927,
+              "partialFrames": 15,
+              "presentedPercent": 95.27235354573484,
+              "worstConsecutiveDropped": 8,
+              "gpuLongest": {
+                "ms": 34.281,
+                "cpuMs": 33.168,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 1.294,
+                "cpuMs": 0.933,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 524,
+              "rawDroppedFrameEvents": 210,
+              "noUpdateFrames": 265,
+              "droppedAffectingSmoothness": 32,
+              "droppedNotAffectingSmoothness": 14,
+              "browserBeginFrameMedianIntervalMs": 8.331,
+              "p95ConsecutiveDropped": 5,
+              "droppedRunCount": 33,
+              "controlRawPercent": 100,
+              "R": 95.27235354573484
+            },
+            "sheet": {
+              "durationMs": 9600.804,
+              "expectedFrames": 512,
+              "presentedFrames": 488,
+              "partialFrames": 5,
+              "presentedPercent": 95.3125,
+              "worstConsecutiveDropped": 6,
+              "gpuLongest": {
+                "ms": 28.638,
+                "cpuMs": 27.227,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 5.236,
+                "cpuMs": 4.451,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 410,
+              "rawDroppedFrameEvents": 58,
+              "noUpdateFrames": 214,
+              "droppedAffectingSmoothness": 20,
+              "droppedNotAffectingSmoothness": 4,
+              "browserBeginFrameMedianIntervalMs": 8.357,
+              "p95ConsecutiveDropped": 6,
+              "droppedRunCount": 12,
+              "controlRawPercent": 100,
+              "R": 95.3125
+            },
+            "classrooms": {
+              "durationMs": 9546.903,
+              "expectedFrames": 473,
+              "presentedFrames": 394,
+              "partialFrames": 48,
+              "presentedPercent": 83.29809725158562,
+              "worstConsecutiveDropped": 10,
+              "gpuLongest": {
+                "ms": 16.482,
+                "cpuMs": 15.929,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 7.385,
+                "cpuMs": 0.954,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 310,
+              "rawDroppedFrameEvents": 232,
+              "noUpdateFrames": 347,
+              "droppedAffectingSmoothness": 69,
+              "droppedNotAffectingSmoothness": 10,
+              "browserBeginFrameMedianIntervalMs": 8.339,
+              "p95ConsecutiveDropped": 2,
+              "droppedRunCount": 58,
+              "controlRawPercent": 100,
+              "R": 83.29809725158562
+            },
+            "exams": {
+              "durationMs": 5690.898,
+              "expectedFrames": 442,
+              "presentedFrames": 405,
+              "partialFrames": 6,
+              "presentedPercent": 91.6289592760181,
+              "worstConsecutiveDropped": 9,
+              "gpuLongest": {
+                "ms": 14.729,
+                "cpuMs": 12.074,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 12.483,
+                "cpuMs": 12.259,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 632,
+              "rawDroppedFrameEvents": 56,
+              "noUpdateFrames": 44,
+              "droppedAffectingSmoothness": 19,
+              "droppedNotAffectingSmoothness": 18,
+              "browserBeginFrameMedianIntervalMs": 8.316,
+              "p95ConsecutiveDropped": 9,
+              "droppedRunCount": 19,
+              "controlRawPercent": 100,
+              "R": 91.6289592760181
+            },
+            "slider": {
+              "durationMs": 15208.189,
+              "expectedFrames": 1010,
+              "presentedFrames": 885,
+              "partialFrames": 18,
+              "presentedPercent": 87.62376237623762,
+              "worstConsecutiveDropped": 10,
+              "gpuLongest": {
+                "ms": 33.354,
+                "cpuMs": 31.792,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 11.345,
+                "cpuMs": 10.819,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 2084,
+              "rawDroppedFrameEvents": 379,
+              "noUpdateFrames": 225,
+              "droppedAffectingSmoothness": 114,
+              "droppedNotAffectingSmoothness": 11,
+              "browserBeginFrameMedianIntervalMs": 8.348,
+              "p95ConsecutiveDropped": 10,
+              "droppedRunCount": 35,
+              "controlRawPercent": 100,
+              "R": 87.62376237623762
+            }
+          },
+          "screenWakeLock": {
+            "held": true,
+            "releasedAtEnd": false
+          },
+          "displayAfter": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          }
+        },
+        {
+          "variant": "f3e8ac7",
+          "snapshot": "f3e8ac7",
+          "displayBefore": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          },
+          "viewport": {
+            "width": 360,
+            "height": 708,
+            "dpr": 3.5
+          },
+          "sections": {
+            "week": {
+              "durationMs": 12348.263,
+              "expectedFrames": 686,
+              "presentedFrames": 643,
+              "partialFrames": 8,
+              "presentedPercent": 93.73177842565597,
+              "worstConsecutiveDropped": 8,
+              "gpuLongest": {
+                "ms": 29.428,
+                "cpuMs": 27.504,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 3.208,
+                "cpuMs": 2.655,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 561,
+              "rawDroppedFrameEvents": 209,
+              "noUpdateFrames": 423,
+              "droppedAffectingSmoothness": 20,
+              "droppedNotAffectingSmoothness": 23,
+              "browserBeginFrameMedianIntervalMs": 8.347,
+              "p95ConsecutiveDropped": 5,
+              "droppedRunCount": 31,
+              "controlRawPercent": 100,
+              "R": 93.73177842565597
+            },
+            "sheet": {
+              "durationMs": 9624.279,
+              "expectedFrames": 514,
+              "presentedFrames": 481,
+              "partialFrames": 4,
+              "presentedPercent": 93.57976653696498,
+              "worstConsecutiveDropped": 6,
+              "gpuLongest": {
+                "ms": 30.749,
+                "cpuMs": 25.483,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 1.7,
+                "cpuMs": 1.376,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 423,
+              "rawDroppedFrameEvents": 58,
+              "noUpdateFrames": 202,
+              "droppedAffectingSmoothness": 28,
+              "droppedNotAffectingSmoothness": 5,
+              "browserBeginFrameMedianIntervalMs": 8.347,
+              "p95ConsecutiveDropped": 6,
+              "droppedRunCount": 17,
+              "controlRawPercent": 100,
+              "R": 93.57976653696498
+            },
+            "classrooms": {
+              "durationMs": 9540.514,
+              "expectedFrames": 460,
+              "presentedFrames": 388,
+              "partialFrames": 39,
+              "presentedPercent": 84.34782608695653,
+              "worstConsecutiveDropped": 12,
+              "gpuLongest": {
+                "ms": 28.493,
+                "cpuMs": 26.996,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 3.077,
+                "cpuMs": 2.208,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 310,
+              "rawDroppedFrameEvents": 219,
+              "noUpdateFrames": 358,
+              "droppedAffectingSmoothness": 60,
+              "droppedNotAffectingSmoothness": 12,
+              "browserBeginFrameMedianIntervalMs": 8.317,
+              "p95ConsecutiveDropped": 2,
+              "droppedRunCount": 45,
+              "controlRawPercent": 100,
+              "R": 84.34782608695653
+            },
+            "exams": {
+              "durationMs": 5748.049,
+              "expectedFrames": 383,
+              "presentedFrames": 338,
+              "partialFrames": 7,
+              "presentedPercent": 88.25065274151436,
+              "worstConsecutiveDropped": 13,
+              "gpuLongest": {
+                "ms": 24.253,
+                "cpuMs": 22.956,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 6.272,
+                "cpuMs": 5.862,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 617,
+              "rawDroppedFrameEvents": 61,
+              "noUpdateFrames": 47,
+              "droppedAffectingSmoothness": 26,
+              "droppedNotAffectingSmoothness": 19,
+              "browserBeginFrameMedianIntervalMs": 8.347,
+              "p95ConsecutiveDropped": 13,
+              "droppedRunCount": 18,
+              "controlRawPercent": 100,
+              "R": 88.25065274151436
+            },
+            "slider": {
+              "durationMs": 15302.993,
+              "expectedFrames": 1021,
+              "presentedFrames": 885,
+              "partialFrames": 23,
+              "presentedPercent": 86.67972575905975,
+              "worstConsecutiveDropped": 11,
+              "gpuLongest": {
+                "ms": 31.246,
+                "cpuMs": 24.4,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 6.949,
+                "cpuMs": 6.481,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 2126,
+              "rawDroppedFrameEvents": 393,
+              "noUpdateFrames": 222,
+              "droppedAffectingSmoothness": 123,
+              "droppedNotAffectingSmoothness": 13,
+              "browserBeginFrameMedianIntervalMs": 8.324,
+              "p95ConsecutiveDropped": 11,
+              "droppedRunCount": 35,
+              "controlRawPercent": 100,
+              "R": 86.67972575905975
+            }
+          },
+          "screenWakeLock": {
+            "held": true,
+            "releasedAtEnd": false
+          },
+          "displayAfter": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          }
+        }
+      ]
+    }
+  ],
+  "ablations": [
+    {
+      "browser": "Chrome/149.0.7827.159",
+      "systemDisplay": {
+        "activeModeId": 1,
+        "renderHz": 120.00001
+      },
+      "setting": "U4 unchanged phone settings; same vivo; explicit source f3e8ac7",
+      "categories": "devtools.timeline,disabled-by-default-devtools.timeline,disabled-by-default-devtools.timeline.frame,blink.user_timing,cc,benchmark,viz,gpu",
+      "cases": [
+        {
+          "variant": "control",
+          "snapshot": null,
+          "displayBefore": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          },
+          "viewport": {
+            "width": 360,
+            "height": 690,
+            "dpr": 3.5
+          },
+          "sections": {
+            "animation": {
+              "durationMs": 10801.75,
+              "expectedFrames": 594,
+              "presentedFrames": 594,
+              "partialFrames": 0,
+              "presentedPercent": 100,
+              "worstConsecutiveDropped": 0,
+              "gpuLongest": {
+                "ms": 9.202,
+                "cpuMs": 6.11,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 0.18,
+                "cpuMs": 0.173,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 1,
+              "rawDroppedFrameEvents": 1,
+              "noUpdateFrames": 24,
+              "droppedAffectingSmoothness": 0,
+              "droppedNotAffectingSmoothness": 0,
+              "browserBeginFrameMedianIntervalMs": 8.305,
+              "p95ConsecutiveDropped": 0,
+              "droppedRunCount": 0,
+              "controlRawPercent": 100,
+              "R": 100
+            }
+          },
+          "screenWakeLock": {
+            "held": true,
+            "releasedAtEnd": false
+          },
+          "displayAfter": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          }
+        },
+        {
+          "variant": "u4a",
+          "snapshot": "f3e8ac7",
+          "displayBefore": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          },
+          "viewport": {
+            "width": 360,
+            "height": 708,
+            "dpr": 3.5
+          },
+          "sections": {
+            "week": {
+              "durationMs": 12377.253,
+              "expectedFrames": 706,
+              "presentedFrames": 642,
+              "partialFrames": 8,
+              "presentedPercent": 90.93484419263456,
+              "worstConsecutiveDropped": 8,
+              "gpuLongest": {
+                "ms": 28.354,
+                "cpuMs": 24.852,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 3.099,
+                "cpuMs": 2.988,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 574,
+              "rawDroppedFrameEvents": 217,
+              "noUpdateFrames": 424,
+              "droppedAffectingSmoothness": 27,
+              "droppedNotAffectingSmoothness": 37,
+              "browserBeginFrameMedianIntervalMs": 8.354,
+              "p95ConsecutiveDropped": 2,
+              "droppedRunCount": 48,
+              "controlRawPercent": 100,
+              "R": 90.93484419263456
+            }
+          },
+          "screenWakeLock": {
+            "held": true,
+            "releasedAtEnd": false
+          },
+          "displayAfter": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          }
+        },
+        {
+          "variant": "u4b",
+          "snapshot": "f3e8ac7",
+          "displayBefore": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          },
+          "viewport": {
+            "width": 360,
+            "height": 708,
+            "dpr": 3.5
+          },
+          "sections": {
+            "week": {
+              "durationMs": 12284.412,
+              "expectedFrames": 677,
+              "presentedFrames": 641,
+              "partialFrames": 6,
+              "presentedPercent": 94.6824224519941,
+              "worstConsecutiveDropped": 8,
+              "gpuLongest": {
+                "ms": 25.815,
+                "cpuMs": 23.467,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 1.232,
+                "cpuMs": 0.386,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 663,
+              "rawDroppedFrameEvents": 185,
+              "noUpdateFrames": 417,
+              "droppedAffectingSmoothness": 17,
+              "droppedNotAffectingSmoothness": 19,
+              "browserBeginFrameMedianIntervalMs": 8.343,
+              "p95ConsecutiveDropped": 2,
+              "droppedRunCount": 27,
+              "controlRawPercent": 100,
+              "R": 94.6824224519941
+            }
+          },
+          "screenWakeLock": {
+            "held": true,
+            "releasedAtEnd": false
+          },
+          "displayAfter": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          }
+        },
+        {
+          "variant": "u4c",
+          "snapshot": "f3e8ac7",
+          "displayBefore": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          },
+          "viewport": {
+            "width": 360,
+            "height": 708,
+            "dpr": 3.5
+          },
+          "sections": {
+            "week": {
+              "durationMs": 12422.538,
+              "expectedFrames": 697,
+              "presentedFrames": 639,
+              "partialFrames": 6,
+              "presentedPercent": 91.67862266857962,
+              "worstConsecutiveDropped": 8,
+              "gpuLongest": {
+                "ms": 29.123,
+                "cpuMs": 26.146,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 1.856,
+                "cpuMs": 0.846,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 561,
+              "rawDroppedFrameEvents": 215,
+              "noUpdateFrames": 415,
+              "droppedAffectingSmoothness": 26,
+              "droppedNotAffectingSmoothness": 32,
+              "browserBeginFrameMedianIntervalMs": 8.369,
+              "p95ConsecutiveDropped": 2,
+              "droppedRunCount": 43,
+              "controlRawPercent": 100,
+              "R": 91.67862266857962
+            }
+          },
+          "screenWakeLock": {
+            "held": true,
+            "releasedAtEnd": false
+          },
+          "displayAfter": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          }
+        }
+      ]
+    },
+    {
+      "browser": "Chrome/149.0.7827.159",
+      "systemDisplay": {
+        "activeModeId": 1,
+        "renderHz": 120.00001
+      },
+      "setting": "U4 unchanged phone settings; same vivo; explicit source f3e8ac7",
+      "categories": "devtools.timeline,disabled-by-default-devtools.timeline,disabled-by-default-devtools.timeline.frame,blink.user_timing,cc,benchmark,viz,gpu",
+      "cases": [
+        {
+          "variant": "control",
+          "snapshot": null,
+          "displayBefore": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          },
+          "viewport": {
+            "width": 360,
+            "height": 690,
+            "dpr": 3.5
+          },
+          "sections": {
+            "animation": {
+              "durationMs": 10832.032,
+              "expectedFrames": 597,
+              "presentedFrames": 597,
+              "partialFrames": 0,
+              "presentedPercent": 100,
+              "worstConsecutiveDropped": 0,
+              "gpuLongest": {
+                "ms": 11.428,
+                "cpuMs": 7.989,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 0.788,
+                "cpuMs": 0.782,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 1,
+              "rawDroppedFrameEvents": 0,
+              "noUpdateFrames": 25,
+              "droppedAffectingSmoothness": 0,
+              "droppedNotAffectingSmoothness": 0,
+              "browserBeginFrameMedianIntervalMs": 8.328,
+              "p95ConsecutiveDropped": 0,
+              "droppedRunCount": 0,
+              "controlRawPercent": 100,
+              "R": 100
+            }
+          },
+          "screenWakeLock": {
+            "held": true,
+            "releasedAtEnd": false
+          },
+          "displayAfter": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          }
+        },
+        {
+          "variant": "u4a",
+          "snapshot": "f3e8ac7",
+          "displayBefore": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          },
+          "viewport": {
+            "width": 360,
+            "height": 708,
+            "dpr": 3.5
+          },
+          "sections": {
+            "week": {
+              "durationMs": 12416.806,
+              "expectedFrames": 703,
+              "presentedFrames": 638,
+              "partialFrames": 11,
+              "presentedPercent": 90.75391180654339,
+              "worstConsecutiveDropped": 8,
+              "gpuLongest": {
+                "ms": 24.379,
+                "cpuMs": 22.057,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 2.905,
+                "cpuMs": 2.797,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 568,
+              "rawDroppedFrameEvents": 215,
+              "noUpdateFrames": 432,
+              "droppedAffectingSmoothness": 29,
+              "droppedNotAffectingSmoothness": 36,
+              "browserBeginFrameMedianIntervalMs": 8.37,
+              "p95ConsecutiveDropped": 3,
+              "droppedRunCount": 47,
+              "controlRawPercent": 100,
+              "R": 90.75391180654339
+            }
+          },
+          "screenWakeLock": {
+            "held": true,
+            "releasedAtEnd": false
+          },
+          "displayAfter": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          }
+        },
+        {
+          "variant": "u4b",
+          "snapshot": "f3e8ac7",
+          "displayBefore": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          },
+          "viewport": {
+            "width": 360,
+            "height": 708,
+            "dpr": 3.5
+          },
+          "sections": {
+            "week": {
+              "durationMs": 12359.596,
+              "expectedFrames": 703,
+              "presentedFrames": 642,
+              "partialFrames": 13,
+              "presentedPercent": 91.32290184921764,
+              "worstConsecutiveDropped": 10,
+              "gpuLongest": {
+                "ms": 23.425,
+                "cpuMs": 22.317,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 2.453,
+                "cpuMs": 2.448,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 664,
+              "rawDroppedFrameEvents": 220,
+              "noUpdateFrames": 412,
+              "droppedAffectingSmoothness": 29,
+              "droppedNotAffectingSmoothness": 32,
+              "browserBeginFrameMedianIntervalMs": 8.389,
+              "p95ConsecutiveDropped": 2,
+              "droppedRunCount": 47,
+              "controlRawPercent": 100,
+              "R": 91.32290184921764
+            }
+          },
+          "screenWakeLock": {
+            "held": true,
+            "releasedAtEnd": false
+          },
+          "displayAfter": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          }
+        },
+        {
+          "variant": "u4c",
+          "snapshot": "f3e8ac7",
+          "displayBefore": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          },
+          "viewport": {
+            "width": 360,
+            "height": 708,
+            "dpr": 3.5
+          },
+          "sections": {
+            "week": {
+              "durationMs": 12409.299,
+              "expectedFrames": 691,
+              "presentedFrames": 642,
+              "partialFrames": 8,
+              "presentedPercent": 92.90882778581766,
+              "worstConsecutiveDropped": 9,
+              "gpuLongest": {
+                "ms": 34.85,
+                "cpuMs": 32.759,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 1.645,
+                "cpuMs": 1.083,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 557,
+              "rawDroppedFrameEvents": 208,
+              "noUpdateFrames": 406,
+              "droppedAffectingSmoothness": 24,
+              "droppedNotAffectingSmoothness": 25,
+              "browserBeginFrameMedianIntervalMs": 8.375,
+              "p95ConsecutiveDropped": 3,
+              "droppedRunCount": 35,
+              "controlRawPercent": 100,
+              "R": 92.90882778581766
+            }
+          },
+          "screenWakeLock": {
+            "held": true,
+            "releasedAtEnd": false
+          },
+          "displayAfter": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          }
+        }
+      ],
+      "sourceParts": [
+        "hark2-u4-ablation-2",
+        "hark2-u4-ablation-2-switches"
+      ]
+    },
+    {
+      "browser": "Chrome/149.0.7827.159",
+      "systemDisplay": {
+        "activeModeId": 1,
+        "renderHz": 120.00001
+      },
+      "setting": "U4 unchanged phone settings; same vivo; explicit source f3e8ac7",
+      "categories": "devtools.timeline,disabled-by-default-devtools.timeline,disabled-by-default-devtools.timeline.frame,blink.user_timing,cc,benchmark,viz,gpu",
+      "cases": [
+        {
+          "variant": "control",
+          "snapshot": null,
+          "displayBefore": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          },
+          "viewport": {
+            "width": 360,
+            "height": 690,
+            "dpr": 3.5
+          },
+          "sections": {
+            "animation": {
+              "durationMs": 10825.805,
+              "expectedFrames": 595,
+              "presentedFrames": 595,
+              "partialFrames": 0,
+              "presentedPercent": 100,
+              "worstConsecutiveDropped": 0,
+              "gpuLongest": {
+                "ms": 28.232,
+                "cpuMs": 27.399,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 0.712,
+                "cpuMs": 0.585,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 1,
+              "rawDroppedFrameEvents": 0,
+              "noUpdateFrames": 26,
+              "droppedAffectingSmoothness": 0,
+              "droppedNotAffectingSmoothness": 0,
+              "browserBeginFrameMedianIntervalMs": 8.318,
+              "p95ConsecutiveDropped": 0,
+              "droppedRunCount": 0,
+              "controlRawPercent": 100,
+              "R": 100
+            }
+          },
+          "screenWakeLock": {
+            "held": true,
+            "releasedAtEnd": false
+          },
+          "displayAfter": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          }
+        },
+        {
+          "variant": "u4a",
+          "snapshot": "f3e8ac7",
+          "displayBefore": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          },
+          "viewport": {
+            "width": 360,
+            "height": 708,
+            "dpr": 3.5
+          },
+          "sections": {
+            "week": {
+              "durationMs": 12381.99,
+              "expectedFrames": 694,
+              "presentedFrames": 644,
+              "partialFrames": 8,
+              "presentedPercent": 92.79538904899135,
+              "worstConsecutiveDropped": 8,
+              "gpuLongest": {
+                "ms": 35.32,
+                "cpuMs": 29.504,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 0.983,
+                "cpuMs": 0.979,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 577,
+              "rawDroppedFrameEvents": 187,
+              "noUpdateFrames": 409,
+              "droppedAffectingSmoothness": 20,
+              "droppedNotAffectingSmoothness": 30,
+              "browserBeginFrameMedianIntervalMs": 8.35,
+              "p95ConsecutiveDropped": 4,
+              "droppedRunCount": 38,
+              "controlRawPercent": 100,
+              "R": 92.79538904899135
+            }
+          },
+          "screenWakeLock": {
+            "held": true,
+            "releasedAtEnd": false
+          },
+          "displayAfter": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          }
+        },
+        {
+          "variant": "u4b",
+          "snapshot": "f3e8ac7",
+          "displayBefore": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          },
+          "viewport": {
+            "width": 360,
+            "height": 708,
+            "dpr": 3.5
+          },
+          "sections": {
+            "week": {
+              "durationMs": 12340.25,
+              "expectedFrames": 688,
+              "presentedFrames": 638,
+              "partialFrames": 11,
+              "presentedPercent": 92.73255813953489,
+              "worstConsecutiveDropped": 9,
+              "gpuLongest": {
+                "ms": 23.578,
+                "cpuMs": 22.774,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 2.647,
+                "cpuMs": 1.628,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 664,
+              "rawDroppedFrameEvents": 208,
+              "noUpdateFrames": 421,
+              "droppedAffectingSmoothness": 27,
+              "droppedNotAffectingSmoothness": 23,
+              "browserBeginFrameMedianIntervalMs": 8.408,
+              "p95ConsecutiveDropped": 3,
+              "droppedRunCount": 38,
+              "controlRawPercent": 100,
+              "R": 92.73255813953489
+            }
+          },
+          "screenWakeLock": {
+            "held": true,
+            "releasedAtEnd": false
+          },
+          "displayAfter": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          }
+        },
+        {
+          "variant": "u4c",
+          "snapshot": "f3e8ac7",
+          "displayBefore": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          },
+          "viewport": {
+            "width": 360,
+            "height": 708,
+            "dpr": 3.5
+          },
+          "sections": {
+            "week": {
+              "durationMs": 12396.44,
+              "expectedFrames": 674,
+              "presentedFrames": 636,
+              "partialFrames": 7,
+              "presentedPercent": 94.3620178041543,
+              "worstConsecutiveDropped": 9,
+              "gpuLongest": {
+                "ms": 25.058,
+                "cpuMs": 22.779,
+                "thread": "CrGpuMain",
+                "name": "RunTask"
+              },
+              "rasterLongest": {
+                "ms": 1.282,
+                "cpuMs": 0.958,
+                "thread": "ThreadPoolForegroundWorker",
+                "name": "RasterTask"
+              },
+              "rasterTaskCount": 561,
+              "rawDroppedFrameEvents": 199,
+              "noUpdateFrames": 421,
+              "droppedAffectingSmoothness": 23,
+              "droppedNotAffectingSmoothness": 15,
+              "browserBeginFrameMedianIntervalMs": 8.345,
+              "p95ConsecutiveDropped": 6,
+              "droppedRunCount": 23,
+              "controlRawPercent": 100,
+              "R": 94.3620178041543
+            }
+          },
+          "screenWakeLock": {
+            "held": true,
+            "releasedAtEnd": false
+          },
+          "displayAfter": {
+            "activeModeId": 1,
+            "renderHz": 120.00001
+          }
+        }
+      ]
+    }
+  ],
+  "baseline": {
+    "week": {
+      "raw": [
+        95.4035874439462,
+        94.78079331941545,
+        95.27235354573484
+      ],
+      "R": [
+        95.56392960771754,
+        94.78079331941545,
+        95.27235354573484
+      ],
+      "rawMedian": 95.27235354573484,
+      "RMedian": 95.27235354573484,
+      "rawRange": 0.622794124530742,
+      "RRange": 0.7831362883020887,
+      "beginFrameMs": [
+        8.34,
+        8.362,
+        8.331
+      ],
+      "beginFrameMedianMs": 8.34,
+      "worst": [
+        10,
+        9,
+        8
+      ],
+      "p95": [
+        5,
+        3,
+        5
+      ],
+      "expected": [
+        892,
+        958,
+        973
+      ],
+      "presented": [
+        851,
+        908,
+        927
+      ]
+    },
+    "sheet": {
+      "raw": [
+        94.5179584120983,
+        93.51145038167938,
+        95.3125
+      ],
+      "R": [
+        94.67681212371527,
+        93.51145038167938,
+        95.3125
+      ],
+      "rawMedian": 94.5179584120983,
+      "RMedian": 94.67681212371527,
+      "rawRange": 1.8010496183206186,
+      "RRange": 1.8010496183206186,
+      "beginFrameMs": [
+        8.387,
+        8.357,
+        8.357
+      ],
+      "beginFrameMedianMs": 8.357,
+      "worst": [
+        6,
+        6,
+        6
+      ],
+      "p95": [
+        6,
+        6,
+        6
+      ],
+      "expected": [
+        529,
+        524,
+        512
+      ],
+      "presented": [
+        500,
+        490,
+        488
+      ]
+    },
+    "classrooms": {
+      "raw": [
+        81.39059304703477,
+        83.57894736842105,
+        83.29809725158562
+      ],
+      "R": [
+        81.52738395971886,
+        83.57894736842105,
+        83.29809725158562
+      ],
+      "rawMedian": 83.29809725158562,
+      "RMedian": 83.29809725158562,
+      "rawRange": 2.188354321386285,
+      "RRange": 2.0515634087021937,
+      "beginFrameMs": [
+        8.333,
+        8.314,
+        8.339
+      ],
+      "beginFrameMedianMs": 8.333,
+      "worst": [
+        11,
+        11,
+        10
+      ],
+      "p95": [
+        2,
+        2,
+        2
+      ],
+      "expected": [
+        489,
+        475,
+        473
+      ],
+      "presented": [
+        398,
+        397,
+        394
+      ]
+    },
+    "exams": {
+      "raw": [
+        89.80044345898004,
+        88.64142538975501,
+        91.6289592760181
+      ],
+      "R": [
+        89.95136857403715,
+        88.64142538975501,
+        91.6289592760181
+      ],
+      "rawMedian": 89.80044345898004,
+      "RMedian": 89.95136857403715,
+      "rawRange": 2.98753388626308,
+      "RRange": 2.98753388626308,
+      "beginFrameMs": [
+        8.289,
+        8.339,
+        8.316
+      ],
+      "beginFrameMedianMs": 8.316,
+      "worst": [
+        14,
+        12,
+        9
+      ],
+      "p95": [
+        14,
+        12,
+        9
+      ],
+      "expected": [
+        451,
+        449,
+        442
+      ],
+      "presented": [
+        405,
+        398,
+        405
+      ]
+    },
+    "slider": {
+      "raw": [
+        86.89175769612712,
+        87.785501489573,
+        87.62376237623762
+      ],
+      "R": [
+        87.03779426368364,
+        87.785501489573,
+        87.62376237623762
+      ],
+      "rawMedian": 87.62376237623762,
+      "RMedian": 87.62376237623762,
+      "rawRange": 0.8937437934458785,
+      "RRange": 0.7477072258893571,
+      "beginFrameMs": [
+        8.345,
+        8.35,
+        8.348
+      ],
+      "beginFrameMedianMs": 8.348,
+      "worst": [
+        11,
+        11,
+        10
+      ],
+      "p95": [
+        10,
+        10,
+        10
+      ],
+      "expected": [
+        1007,
+        1007,
+        1010
+      ],
+      "presented": [
+        875,
+        884,
+        885
+      ]
+    }
+  },
+  "candidate": {
+    "week": {
+      "raw": [
+        91.21813031161473,
+        92.34104046242774,
+        93.73177842565597
+      ],
+      "R": [
+        91.37143809365107,
+        92.34104046242774,
+        93.73177842565597
+      ],
+      "rawMedian": 92.34104046242774,
+      "RMedian": 92.34104046242774,
+      "rawRange": 2.5136481140412457,
+      "RRange": 2.3603403320049097,
+      "beginFrameMs": [
+        8.353,
+        8.373,
+        8.347
+      ],
+      "beginFrameMedianMs": 8.353,
+      "worst": [
+        8,
+        9,
+        8
+      ],
+      "p95": [
+        2,
+        5,
+        5
+      ],
+      "expected": [
+        706,
+        692,
+        686
+      ],
+      "presented": [
+        644,
+        639,
+        643
+      ]
+    },
+    "sheet": {
+      "raw": [
+        94.36893203883496,
+        93.00567107750473,
+        93.57976653696498
+      ],
+      "R": [
+        94.52753528595905,
+        93.00567107750473,
+        93.57976653696498
+      ],
+      "rawMedian": 93.57976653696498,
+      "RMedian": 93.57976653696498,
+      "rawRange": 1.3632609613302265,
+      "RRange": 1.5218642084543177,
+      "beginFrameMs": [
+        8.364,
+        8.316,
+        8.347
+      ],
+      "beginFrameMedianMs": 8.347,
+      "worst": [
+        7,
+        7,
+        6
+      ],
+      "p95": [
+        7,
+        7,
+        6
+      ],
+      "expected": [
+        515,
+        529,
+        514
+      ],
+      "presented": [
+        486,
+        492,
+        481
+      ]
+    },
+    "classrooms": {
+      "raw": [
+        81.95020746887967,
+        78.84231536926147,
+        84.34782608695653
+      ],
+      "R": [
+        82.08793891000383,
+        78.84231536926147,
+        84.34782608695653
+      ],
+      "rawMedian": 81.95020746887967,
+      "RMedian": 82.08793891000383,
+      "rawRange": 5.50551071769506,
+      "RRange": 5.50551071769506,
+      "beginFrameMs": [
+        8.338,
+        8.322,
+        8.317
+      ],
+      "beginFrameMedianMs": 8.322,
+      "worst": [
+        11,
+        13,
+        12
+      ],
+      "p95": [
+        4,
+        2,
+        2
+      ],
+      "expected": [
+        482,
+        501,
+        460
+      ],
+      "presented": [
+        395,
+        395,
+        388
+      ]
+    },
+    "exams": {
+      "raw": [
+        86.97916666666666,
+        88.51174934725849,
+        88.25065274151436
+      ],
+      "R": [
+        87.12535014005601,
+        88.51174934725849,
+        88.25065274151436
+      ],
+      "rawMedian": 88.25065274151436,
+      "RMedian": 88.25065274151436,
+      "rawRange": 1.5325826805918297,
+      "RRange": 1.386399207202473,
+      "beginFrameMs": [
+        8.368,
+        8.34,
+        8.347
+      ],
+      "beginFrameMedianMs": 8.347,
+      "worst": [
+        16,
+        13,
+        13
+      ],
+      "p95": [
+        8,
+        8,
+        13
+      ],
+      "expected": [
+        384,
+        383,
+        383
+      ],
+      "presented": [
+        334,
+        339,
+        338
+      ]
+    },
+    "slider": {
+      "raw": [
+        86.31889763779527,
+        87.2636815920398,
+        86.67972575905975
+      ],
+      "R": [
+        86.46397141533778,
+        87.2636815920398,
+        86.67972575905975
+      ],
+      "rawMedian": 86.67972575905975,
+      "RMedian": 86.67972575905975,
+      "rawRange": 0.944783954244528,
+      "RRange": 0.7997101767020212,
+      "beginFrameMs": [
+        8.354,
+        8.331,
+        8.324
+      ],
+      "beginFrameMedianMs": 8.331,
+      "worst": [
+        10,
+        11,
+        11
+      ],
+      "p95": [
+        10,
+        10,
+        11
+      ],
+      "expected": [
+        1016,
+        1005,
+        1021
+      ],
+      "presented": [
+        877,
+        877,
+        885
+      ]
+    }
+  },
+  "checks": {
+    "week": {
+      "deltaR": -2.931313083307103,
+      "passed": true
+    },
+    "sheet": {
+      "deltaR": -1.0970455867502835,
+      "passed": true
+    },
+    "classrooms": {
+      "deltaR": -1.2101583415817885,
+      "passed": true
+    },
+    "exams": {
+      "deltaR": -1.7007158325227891,
+      "passed": true
+    },
+    "slider": {
+      "deltaR": -0.944036617177872,
+      "passed": true
+    }
+  },
+  "switches": {
+    "u4a": {
+      "raw": [
+        90.93484419263456,
+        90.75391180654339,
+        92.79538904899135
+      ],
+      "R": [
+        90.93484419263456,
+        90.75391180654339,
+        92.79538904899135
+      ],
+      "rawMedian": 90.93484419263456,
+      "RMedian": 90.93484419263456,
+      "rawRange": 2.041477242447968,
+      "RRange": 2.041477242447968,
+      "beginFrameMs": [
+        8.354,
+        8.37,
+        8.35
+      ],
+      "beginFrameMedianMs": 8.354,
+      "worst": [
+        8,
+        8,
+        8
+      ],
+      "p95": [
+        2,
+        3,
+        4
+      ],
+      "expected": [
+        706,
+        703,
+        694
+      ],
+      "presented": [
+        642,
+        638,
+        644
+      ],
+      "deltaVersusFullR": -1.4061962697931847
+    },
+    "u4b": {
+      "raw": [
+        94.6824224519941,
+        91.32290184921764,
+        92.73255813953489
+      ],
+      "R": [
+        94.6824224519941,
+        91.32290184921764,
+        92.73255813953489
+      ],
+      "rawMedian": 92.73255813953489,
+      "RMedian": 92.73255813953489,
+      "rawRange": 3.359520602776456,
+      "RRange": 3.359520602776456,
+      "beginFrameMs": [
+        8.343,
+        8.389,
+        8.408
+      ],
+      "beginFrameMedianMs": 8.389,
+      "worst": [
+        8,
+        10,
+        9
+      ],
+      "p95": [
+        2,
+        2,
+        3
+      ],
+      "expected": [
+        677,
+        703,
+        688
+      ],
+      "presented": [
+        641,
+        642,
+        638
+      ],
+      "deltaVersusFullR": 0.3915176771071458
+    },
+    "u4c": {
+      "raw": [
+        91.67862266857962,
+        92.90882778581766,
+        94.3620178041543
+      ],
+      "R": [
+        91.67862266857962,
+        92.90882778581766,
+        94.3620178041543
+      ],
+      "rawMedian": 92.90882778581766,
+      "RMedian": 92.90882778581766,
+      "rawRange": 2.683395135574685,
+      "RRange": 2.683395135574685,
+      "beginFrameMs": [
+        8.369,
+        8.375,
+        8.345
+      ],
+      "beginFrameMedianMs": 8.369,
+      "worst": [
+        8,
+        9,
+        9
+      ],
+      "p95": [
+        2,
+        3,
+        6
+      ],
+      "expected": [
+        697,
+        691,
+        674
+      ],
+      "presented": [
+        639,
+        642,
+        636
+      ],
+      "deltaVersusFullR": 0.567787323389922
+    }
+  },
+  "allFivePassed": true,
+  "nativeSync": {
+    "ref": "f3e8ac7",
+    "browser": "Chrome/149.0.7827.159",
+    "animations": [
+      {
+        "id": "timetable-results",
+        "start": 9595.09399998933,
+        "duration": 320
+      },
+      {
+        "id": "week-progress-fill",
+        "start": 9595.09399998933,
+        "duration": 320
+      }
+    ],
+    "sampledStartDifferenceMs": 0,
+    "sampledEndDifferenceMs": 0,
+    "rAFMedianIntervalMs": 16.600000000000364,
+    "minimumGap": 11.205354690551758,
+    "samples": [
+      {
+        "t": 9528.4,
+        "dateTop": 189.2544708251953,
+        "gap": 11.205354690551758
+      },
+      {
+        "t": 9544.6,
+        "dateTop": 189.2544708251953,
+        "gap": 11.205354690551758
+      },
+      {
+        "t": 9561.4,
+        "dateTop": 189.2544708251953,
+        "gap": 11.205354690551758
+      },
+      {
+        "t": 9569.9,
+        "dateTop": 189.2544708251953,
+        "gap": 11.205354690551758
+      },
+      {
+        "t": 9586.7,
+        "dateTop": 189.2544708251953,
+        "gap": 11.205354690551758
+      },
+      {
+        "t": 9602.8,
+        "dateTop": 189.2544708251953,
+        "gap": 11.205354690551758
+      },
+      {
+        "t": 9619.6,
+        "dateTop": 189.2544708251953,
+        "gap": 11.205354690551758
+      },
+      {
+        "t": 9635.8,
+        "dateTop": 189.2544708251953,
+        "gap": 11.205354690551758
+      },
+      {
+        "t": 9652.4,
+        "dateTop": 189.2544708251953,
+        "gap": 11.205354690551758
+      },
+      {
+        "t": 9669.2,
+        "dateTop": 189.2544708251953,
+        "gap": 11.205354690551758
+      },
+      {
+        "t": 9685.8,
+        "dateTop": 189.2544708251953,
+        "gap": 11.205354690551758
+      },
+      {
+        "t": 9702.5,
+        "dateTop": 189.2544708251953,
+        "gap": 11.205354690551758
+      },
+      {
+        "t": 9719.1,
+        "dateTop": 189.2544708251953,
+        "gap": 11.205354690551758
+      },
+      {
+        "t": 9735.7,
+        "dateTop": 189.2544708251953,
+        "gap": 11.205354690551758
+      },
+      {
+        "t": 9752.4,
+        "dateTop": 189.2544708251953,
+        "gap": 11.205354690551758
+      },
+      {
+        "t": 9768.8,
+        "dateTop": 189.2544708251953,
+        "gap": 11.205354690551758
+      },
+      {
+        "t": 9785.5,
+        "dateTop": 189.2544708251953,
+        "gap": 11.205354690551758
+      },
+      {
+        "t": 9802.1,
+        "dateTop": 189.2544708251953,
+        "gap": 11.205354690551758
+      },
+      {
+        "t": 9818.7,
+        "dateTop": 189.2544708251953,
+        "gap": 11.205354690551758
+      },
+      {
+        "t": 9835.4,
+        "dateTop": 189.2544708251953,
+        "gap": 11.205354690551758
+      },
+      {
+        "t": 9852.1,
+        "dateTop": 189.2544708251953,
+        "gap": 11.205354690551758
+      },
+      {
+        "t": 9868.8,
+        "dateTop": 189.2544708251953,
+        "gap": 11.205354690551758
+      },
+      {
+        "t": 9885.4,
+        "dateTop": 189.2544708251953,
+        "gap": 11.205354690551758
+      },
+      {
+        "t": 9902,
+        "dateTop": 189.2544708251953,
+        "gap": 11.205354690551758
+      },
+      {
+        "t": 9918.7,
+        "dateTop": 189.2544708251953,
+        "gap": 11.205354690551758
+      },
+      {
+        "t": 9935.4,
+        "dateTop": 189.2544708251953,
+        "gap": 11.205354690551758
+      },
+      {
+        "t": 9952,
+        "dateTop": 189.2544708251953,
+        "gap": 11.205354690551758
+      },
+      {
+        "t": 9968.7,
+        "dateTop": 189.2544708251953,
+        "gap": 11.205354690551758
+      },
+      {
+        "t": 9985.3,
+        "dateTop": 189.2544708251953,
+        "gap": 11.205354690551758
+      },
+      {
+        "t": 10002,
+        "dateTop": 189.2544708251953,
+        "gap": 11.205354690551758
+      },
+      {
+        "t": 10018.6,
+        "dateTop": 189.2544708251953,
+        "gap": 11.205354690551758
+      },
+      {
+        "t": 10035.4,
+        "dateTop": 189.2544708251953,
+        "gap": 11.205354690551758
+      },
+      {
+        "t": 10052,
+        "dateTop": 189.2544708251953,
+        "gap": 11.205354690551758
+      },
+      {
+        "t": 10068.6,
+        "dateTop": 189.2544708251953,
+        "gap": 11.205354690551758
+      },
+      {
+        "t": 10085.4,
+        "dateTop": 189.2544708251953,
+        "gap": 11.205354690551758
+      },
+      {
+        "t": 10102,
+        "dateTop": 189.2544708251953,
+        "gap": 11.205354690551758
+      }
+    ],
+    "limitation": "Animation timestamps and sampled rAF proof; not exhaustive hardware presented frames. Performance BeginFrame cadence comes from the separate trace batch."
+  },
+  "notes": {
+    "round2Resume": "Ablation round2 control100 completed; u4a initialization timed out before any trace, page then observed visible/complete13courses. Only missing u4a/b/c recorded in ablation-2-switches with original round2 control100. No completed record repeated/discarded.",
+    "firstRound": "Control was recorded separately first to confirm8.3ms cadence before committing phone time to the full batch; that original99.83221476510067% control is used as round1 denominator, not discarded or repeated.",
+    "phone": "User explicitly said 手机可以开始了; no display/refresh/sleep setting changed. Existing temporary wake locks release in finally. Raw traces local only.",
+    "method": "Original PipelineReporter counting, fixed gestures, durations/easing unchanged; GPU/Viz tasks are CPU-thread wall times, not hardware GPU execution time.",
+    "switches": "Each of u4a/u4b/u4c disables exactly the named item on source f3e8ac7, explicitly pinned with --switch-ref and served snapshot. Full and ablation each use their own round controls; all cadence medians included.",
+    "limits": "Three samples with ranges are not a statistical significance claim. No broader attribution or new UI optimization authorized."
+  }
+}
