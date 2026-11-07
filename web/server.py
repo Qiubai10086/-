@@ -176,6 +176,8 @@ def make_server(address):
     login_steps = {}
     static = {'/': ('index.html', 'text/html'), '/app.mjs': ('app.mjs', 'text/javascript'),
               '/theme.js': ('theme.js', 'text/javascript'),
+              '/fonts/geist-latin-variable.woff2': ('fonts/geist-latin-variable.woff2', 'font/woff2'),
+              '/fonts/OFL.txt': ('fonts/OFL.txt', 'text/plain'),
               '/core.mjs': ('core.mjs', 'text/javascript'), '/style.css': ('style.css', 'text/css'),
               '/account-book.mjs': ('account-book.mjs', 'text/javascript'),
               '/account-sidebar.mjs': ('account-sidebar.mjs', 'text/javascript'),

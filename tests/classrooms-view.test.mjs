@@ -39,5 +39,5 @@ test('all-room mini strips preserve unknown periods and escape full source names
  assert.match(html,/data-select-room="&lt;code&gt;"/);assert.match(html,/&lt;script&gt;/);
  assert.equal((html.match(/class="mobile-room-mini-cell /g)||[]).length,12);
  assert.match(html,/is-unknown/);assert.match(html,/第2节未知/);assert.match(html,/mobile-room-mini-now/);
- assert.match(html,/--mini-now:0.20833333333333334/);
+ assert.match(html,/data-mini-now="0.20833333333333334"/);assert.doesNotMatch(html,/style=/);
 });

@@ -34,7 +34,7 @@ export function classroomMobilePagesHtml(rows,building){
 
 export function classroomRoomListHtml(rows,clock,building=''){
   const position=Math.max(0,Math.min(12,clock.position??(clock.phase==='after'?12:0)));
-  return rows.map(room=>`<button type="button" class="tt-course-slot mobile-room-list-row" data-select-room="${esc(room.code)}" aria-label="${esc(room.name)}，查看所在页"><span class="mobile-room-list-name">${room.favorite?'★ ':''}${esc(roomLabel(room.name,building))}</span><span class="mobile-room-mini" role="img" aria-label="${esc(room.cells.map((cell,i)=>`第${i+1}节${cell==='free'?'空闲':cell==='unknown'?'未知':'学校未返回空闲'}`).join('，'))}" style="--mini-now:${position/12}">${room.cells.map(cell=>`<span class="mobile-room-mini-cell is-${cell}" aria-hidden="true"></span>`).join('')}<i class="mobile-room-mini-now" aria-hidden="true"></i></span></button>`).join('');
+  return rows.map(room=>`<button type="button" class="tt-course-slot mobile-room-list-row" data-select-room="${esc(room.code)}" aria-label="${esc(room.name)}，查看所在页"><span class="mobile-room-list-name">${room.favorite?'★ ':''}${esc(roomLabel(room.name,building))}</span><span class="mobile-room-mini" role="img" aria-label="${esc(room.cells.map((cell,i)=>`第${i+1}节${cell==='free'?'空闲':cell==='unknown'?'未知':'学校未返回空闲'}`).join('，'))}" data-mini-now="${position/12}">${room.cells.map(cell=>`<span class="mobile-room-mini-cell is-${cell}" aria-hidden="true"></span>`).join('')}<i class="mobile-room-mini-now" aria-hidden="true"></i></span></button>`).join('');
 }
 
 export function createClassroomsView(){

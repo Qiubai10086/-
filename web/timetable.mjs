@@ -840,6 +840,7 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
   }
   function openRoomList({html,title,trigger:newTrigger,onSelect}){
     begin('course',`<section class="tt-panel-sheet tt-course-sheet room-list-sheet x-glass"><div class="tt-course-top"><div class="tt-course-heading"><h2 id="tt-course-title">${esc(title)}</h2><button type="button" class="tt-course-close" data-close-panel aria-label="关闭全部教室"><span>×</span></button></div></div><div class="tt-course-body" tabindex="0" role="region" aria-label="全部教室列表">${html}</div></section>`,newTrigger);
+    for(const mini of sheet.querySelectorAll('[data-mini-now]'))mini.style.setProperty('--mini-now',mini.dataset.miniNow);
     roomListSelect=onSelect;
     const query=document.getElementById('mobile-room-query');
     if(query&&!desktopCourse){roomQuery={element:query,home:query.parentElement};query.open=false;sheet.querySelector('.tt-course-body').prepend(query);}

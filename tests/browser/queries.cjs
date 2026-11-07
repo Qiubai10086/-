@@ -32,7 +32,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
    }else value={};
    await route.fulfill({status,contentType:'application/json',body:JSON.stringify(value)}).catch(()=>{});
   });
-  await p.goto(origin+'/login');assert.match(await p.title(),/教室易视/);await p.waitForSelector('#login-form');assert.equal(await p.locator('.x-tabs').count(),0);
+  await p.goto(origin+'/login');assert.match(await p.title(),/查之/);await p.waitForSelector('#login-form');assert.equal(await p.locator('.x-tabs').count(),0);
   await p.locator('#account').fill(config.account);await p.locator('#vpn-password').fill('synthetic-vpn');await p.locator('#jw-password').fill('synthetic-jw');await p.locator('#remember-account').uncheck();await p.locator('#login-button').click();
   await p.waitForFunction(()=>document.getElementById('exams-status').textContent.startsWith('已读取'));
   assert.notEqual(await p.locator('#room-status').getAttribute('data-phase'),'complete');

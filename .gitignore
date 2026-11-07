@@ -57,6 +57,8 @@ Thumbs.db
 !/docs/stage-3/*.jpg
 !/docs/hark2-b0/*.png
 !/docs/hark2-b1/*.png
+!/docs/hark2-g/mono-dark-390-long.png
+!/docs/hark2-g/mono-light-390-long.png
 
 # Original local maintenance records; publish only portable stage documentation
 /docs/HARK_DESIGN_HANDOFF.md

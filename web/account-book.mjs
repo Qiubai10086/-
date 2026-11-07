@@ -27,7 +27,7 @@ export function createAccountBook() {
       const request=indexedDB.open('cev-login-book-v1',1);
       request.onupgradeneeded=()=>request.result.createObjectStore('vault');
       request.onerror=()=>{opened=null;reject(new Error('无法打开本机账号本'));};
-      request.onblocked=()=>{opened=null;reject(new Error('请关闭其他教室易视页面后重试'));};
+      request.onblocked=()=>{opened=null;reject(new Error('请关闭其他查之页面后重试'));};
       request.onsuccess=()=>{const db=request.result;db.onversionchange=()=>{db.close();opened=null;};resolve(db);};
     });
     return opened;

@@ -1,0 +1,407 @@
+{
+  "checks": [
+    "dark: rename/login/3 pages/sidebars/popups, theme persistence, glass visibility, self-hosted Geist",
+    "light: rename/login/3 pages/sidebars/popups, theme persistence, glass visibility, self-hosted Geist"
+  ],
+  "errors": [],
+  "contrasts": [
+    {
+      "theme": "dark",
+      "state": "login",
+      "minText": 7.308646378979089,
+      "minControl": 7.308646378979089,
+      "count": 14,
+      "controls": 9,
+      "low": [],
+      "controlLow": []
+    },
+    {
+      "theme": "dark",
+      "state": "privacy",
+      "minText": 7.308646378979089,
+      "minControl": 16.12924943629902,
+      "count": 3,
+      "controls": 1,
+      "low": [],
+      "controlLow": []
+    },
+    {
+      "theme": "dark",
+      "state": "timetable",
+      "minText": 7.308646378979089,
+      "minControl": 7.308646378979089,
+      "count": 113,
+      "controls": 23,
+      "low": [],
+      "controlLow": []
+    },
+    {
+      "theme": "dark",
+      "state": "course-detail",
+      "minText": 7.308646378979089,
+      "minControl": 16.12924943629902,
+      "count": 19,
+      "controls": 2,
+      "low": [],
+      "controlLow": []
+    },
+    {
+      "theme": "dark",
+      "state": "week-picker",
+      "minText": 7.308646378979089,
+      "minControl": 16.12924943629902,
+      "count": 44,
+      "controls": 21,
+      "low": [],
+      "controlLow": []
+    },
+    {
+      "theme": "dark",
+      "state": "classrooms",
+      "minText": 7.308646378979089,
+      "minControl": 7.308646378979089,
+      "count": 91,
+      "controls": 62,
+      "low": [],
+      "controlLow": []
+    },
+    {
+      "theme": "dark",
+      "state": "calendar",
+      "minText": 16.12924943629902,
+      "minControl": 16.12924943629902,
+      "count": 4,
+      "controls": 4,
+      "low": [],
+      "controlLow": []
+    },
+    {
+      "theme": "dark",
+      "state": "all-rooms",
+      "minText": 7.308646378979089,
+      "minControl": 16.12924943629902,
+      "count": 23,
+      "controls": 20,
+      "low": [],
+      "controlLow": []
+    },
+    {
+      "theme": "dark",
+      "state": "room-detail",
+      "minText": 7.308646378979089,
+      "minControl": 16.12924943629902,
+      "count": 13,
+      "controls": 3,
+      "low": [],
+      "controlLow": []
+    },
+    {
+      "theme": "dark",
+      "state": "exams",
+      "minText": 7.308646378979089,
+      "minControl": 7.308646378979089,
+      "count": 47,
+      "controls": 13,
+      "low": [],
+      "controlLow": []
+    },
+    {
+      "theme": "dark",
+      "state": "exam-detail",
+      "minText": 7.308646378979089,
+      "minControl": 16.12924943629902,
+      "count": 17,
+      "controls": 2,
+      "low": [],
+      "controlLow": []
+    },
+    {
+      "theme": "dark",
+      "state": "sidebar",
+      "minText": 7.308646378979089,
+      "minControl": 7.308646378979089,
+      "count": 27,
+      "controls": 12,
+      "low": [],
+      "controlLow": []
+    },
+    {
+      "theme": "light",
+      "state": "login",
+      "minText": 5.501080475292871,
+      "minControl": 5.501080475292871,
+      "count": 14,
+      "controls": 9,
+      "low": [],
+      "controlLow": []
+    },
+    {
+      "theme": "light",
+      "state": "privacy",
+      "minText": 5.501080475292871,
+      "minControl": 17.176123405576867,
+      "count": 3,
+      "controls": 1,
+      "low": [],
+      "controlLow": []
+    },
+    {
+      "theme": "light",
+      "state": "timetable",
+      "minText": 5.501080475292871,
+      "minControl": 5.501080475292871,
+      "count": 113,
+      "controls": 23,
+      "low": [],
+      "controlLow": []
+    },
+    {
+      "theme": "light",
+      "state": "course-detail",
+      "minText": 5.501080475292871,
+      "minControl": 17.176123405576867,
+      "count": 19,
+      "controls": 2,
+      "low": [],
+      "controlLow": []
+    },
+    {
+      "theme": "light",
+      "state": "week-picker",
+      "minText": 5.501080475292871,
+      "minControl": 17.176123405576867,
+      "count": 44,
+      "controls": 21,
+      "low": [],
+      "controlLow": []
+    },
+    {
+      "theme": "light",
+      "state": "classrooms",
+      "minText": 5.501080475292871,
+      "minControl": 5.501080475292871,
+      "count": 91,
+      "controls": 62,
+      "low": [],
+      "controlLow": []
+    },
+    {
+      "theme": "light",
+      "state": "calendar",
+      "minText": 17.176123405576867,
+      "minControl": 17.176123405576867,
+      "count": 4,
+      "controls": 4,
+      "low": [],
+      "controlLow": []
+    },
+    {
+      "theme": "light",
+      "state": "all-rooms",
+      "minText": 5.501080475292871,
+      "minControl": 17.176123405576867,
+      "count": 23,
+      "controls": 20,
+      "low": [],
+      "controlLow": []
+    },
+    {
+      "theme": "light",
+      "state": "room-detail",
+      "minText": 5.501080475292871,
+      "minControl": 17.176123405576867,
+      "count": 13,
+      "controls": 3,
+      "low": [],
+      "controlLow": []
+    },
+    {
+      "theme": "light",
+      "state": "exams",
+      "minText": 5.501080475292871,
+      "minControl": 5.501080475292871,
+      "count": 47,
+      "controls": 13,
+      "low": [],
+      "controlLow": []
+    },
+    {
+      "theme": "light",
+      "state": "exam-detail",
+      "minText": 5.501080475292871,
+      "minControl": 17.176123405576867,
+      "count": 17,
+      "controls": 2,
+      "low": [],
+      "controlLow": []
+    },
+    {
+      "theme": "light",
+      "state": "sidebar",
+      "minText": 5.501080475292871,
+      "minControl": 5.501080475292871,
+      "count": 27,
+      "controls": 12,
+      "low": [],
+      "controlLow": []
+    }
+  ],
+  "effects": [
+    {
+      "theme": "dark",
+      "state": "login",
+      "colored": [],
+      "effects": []
+    },
+    {
+      "theme": "dark",
+      "state": "privacy",
+      "colored": [],
+      "effects": []
+    },
+    {
+      "theme": "dark",
+      "state": "timetable",
+      "colored": [],
+      "effects": []
+    },
+    {
+      "theme": "dark",
+      "state": "course-detail",
+      "colored": [],
+      "effects": []
+    },
+    {
+      "theme": "dark",
+      "state": "week-picker",
+      "colored": [],
+      "effects": []
+    },
+    {
+      "theme": "dark",
+      "state": "classrooms",
+      "colored": [],
+      "effects": []
+    },
+    {
+      "theme": "dark",
+      "state": "calendar",
+      "colored": [],
+      "effects": []
+    },
+    {
+      "theme": "dark",
+      "state": "all-rooms",
+      "colored": [],
+      "effects": []
+    },
+    {
+      "theme": "dark",
+      "state": "room-detail",
+      "colored": [],
+      "effects": []
+    },
+    {
+      "theme": "dark",
+      "state": "exams",
+      "colored": [],
+      "effects": []
+    },
+    {
+      "theme": "dark",
+      "state": "exam-detail",
+      "colored": [],
+      "effects": []
+    },
+    {
+      "theme": "dark",
+      "state": "sidebar",
+      "colored": [],
+      "effects": []
+    },
+    {
+      "theme": "light",
+      "state": "login",
+      "colored": [],
+      "effects": []
+    },
+    {
+      "theme": "light",
+      "state": "privacy",
+      "colored": [],
+      "effects": []
+    },
+    {
+      "theme": "light",
+      "state": "timetable",
+      "colored": [],
+      "effects": []
+    },
+    {
+      "theme": "light",
+      "state": "course-detail",
+      "colored": [],
+      "effects": []
+    },
+    {
+      "theme": "light",
+      "state": "week-picker",
+      "colored": [],
+      "effects": []
+    },
+    {
+      "theme": "light",
+      "state": "classrooms",
+      "colored": [],
+      "effects": []
+    },
+    {
+      "theme": "light",
+      "state": "calendar",
+      "colored": [],
+      "effects": []
+    },
+    {
+      "theme": "light",
+      "state": "all-rooms",
+      "colored": [],
+      "effects": []
+    },
+    {
+      "theme": "light",
+      "state": "room-detail",
+      "colored": [],
+      "effects": []
+    },
+    {
+      "theme": "light",
+      "state": "exams",
+      "colored": [],
+      "effects": []
+    },
+    {
+      "theme": "light",
+      "state": "exam-detail",
+      "colored": [],
+      "effects": []
+    },
+    {
+      "theme": "light",
+      "state": "sidebar",
+      "colored": [],
+      "effects": []
+    }
+  ],
+  "fonts": [
+    {
+      "theme": "dark",
+      "family": "\"Geist Sans\", \"PingFang SC\", \"Noto Sans SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+      "loaded": true
+    },
+    {
+      "theme": "light",
+      "family": "\"Geist Sans\", \"PingFang SC\", \"Noto Sans SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+      "loaded": true
+    }
+  ]
+}
