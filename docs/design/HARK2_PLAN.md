@@ -210,3 +210,4 @@
 - G2 ee91879 通过（回执 6705921741）。G 轮全部验收完成，codex/hark2-b 最新为 ee91879。A 等用户说开工。
 - A1 开工（用户 20:01 确认包名 io.github.qiubai10086.chazhi）。分支 codex/hark2-a，从 ee91879 开出。方案：Capacitor + 自定义 SchoolHttp（OkHttp，手动处理重定向，每个账号独立的 Cookie 罐，学校域名白名单）+ JS 移植，并与 Python 版对照测试，只出 debug apk。
 - A1 已交付 859460d（对照 57/57，debug apk 4.75 MB）。复核结论：通过，另需小修两处：非机密缓存要持久化；debug 包改用默认 debug 签名，保证能安装。还需说明 Python 测试从 56 降到 52 的原因。
+- A1 验收通过（db2248c，JS 188 / Python 56 / Kotlin 4，debug apk 4.75 MB）。下一步：经用户授权后做真机冒烟测试，再开 A2。
