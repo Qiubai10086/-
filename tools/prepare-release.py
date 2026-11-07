@@ -29,6 +29,9 @@ def main():
                                       args.ref + '^{commit}'], cwd=ROOT, text=True).strip()
     names = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only',
                                      commit, 'web'], cwd=ROOT, text=True).splitlines()
+    # Native school clients are bundled into the APK, never served/deployed by
+    # the website. Keep its explicit resource allowlist unchanged.
+    names = [name for name in names if not name.startswith('web/native/')]
     relative = [name.removeprefix('web/') for name in names]
     if not set(relative).issubset(ALLOWED) or 'server.py' not in relative:
         raise SystemExit('Unexpected web files; review before exporting')

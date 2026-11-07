@@ -1,0 +1,83 @@
+import {createSession,SchoolError,stamp} from './protocol.mjs';
+import {authenticate,readConfiguration} from './auth.mjs';
+import {fetchAll} from './classrooms.mjs';
+import {fetchTimetable} from './timetable.mjs';
+import {fetchExams} from './exams.mjs';
+
+export function conditionsFor(body,config){
+  const date=String(body.date||''),ms=Date.parse(date+'T00:00:00Z'),building=String(body.building||''),period=body.period;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(ms)||new Date(ms).toISOString().slice(0,10)!==date)throw new SchoolError('日期无效','INVALID_REQUEST');
+  if(!Number.isInteger(period)||period<1||period>12)throw new SchoolError('节次无效','INVALID_REQUEST');
+  if(date<config.minDate||date>config.maxDate)throw new SchoolError('日期超出学校允许范围','INVALID_REQUEST');
+  if(!config.buildings.some(b=>b.value===building))throw new SchoolError('教学楼无效','INVALID_REQUEST');
+  const anchor=(config.week-1)*7+config.weekday-1+(ms-Date.parse(config.schoolDate+'T00:00:00Z'))/86400000;
+  if(anchor<0||anchor>=140)throw new SchoolError('教学周无效','INVALID_REQUEST');
+  return {...config.defaults,lh:building,zcd:String(2**Math.floor(anchor/7)),xqj:String(anchor%7+1),jcd:String(2**(period-1))};
+}
+export function dayPeriods(body){const a=body.periods??Array.from({length:12},(_,i)=>i+1);if(!Array.isArray(a)||a.length<1||a.length>12||a.some(n=>!Number.isInteger(n)||n<1||n>12))throw new SchoolError('节次范围无效','INVALID_REQUEST');return [...new Set(a)].sort((a,b)=>a-b);}
+const elapsed=start=>Math.round((performance.now()-start)/10)/100;
+export function createNativeApi(plugin){
+  const sessions=new Map(),progress=new Map();let active='',connecting=false;
+  const ready=plugin.clearAll();
+  const configValue=state=>({...state.config,accountRoute:state.route,schoolToday:new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date())});
+  async function api(path,body,signal,base=''){
+    await ready;if(signal?.aborted)throw signal.reason;
+    const name=path.split('?')[0].split('/').at(-1);
+    if(name==='login-progress')return {step:progress.get(new URL('https://localhost'+path).searchParams.get('request'))||null};
+    if(name==='connect'){
+      if(connecting)throw new SchoolError('已有学校登录请求，请稍后重试','BUSY');
+      if(['account','vpnPassword','jwPassword'].some(k=>typeof body?.[k]!=='string'||!body[k]||body[k].length>200))throw new SchoolError('请填写学校账号和两套密码','INVALID_REQUEST');
+      connecting=true;const id=crypto.randomUUID(),session=createSession(plugin,id),account=body.account,route='/api/accounts/'+crypto.randomUUID().replaceAll('-','')+'/'+crypto.randomUUID().replaceAll('-','');
+      try{
+        const config=await authenticate(session,account,body.vpnPassword,body.jwPassword,message=>progress.set(body.loginId,message==='正在连接 VPN'?'连接 VPN…':message==='VPN 已连接，正在连接教务系统'?'登录教务…':'正在查询…'));
+        if(signal?.aborted){await session.close();throw signal.reason;}
+        for(const [key,state] of sessions)if(state.config.account===account){state.stopped=true;await state.session.close();sessions.delete(key);}
+        const state={session,config:{...config,account},route,stopped:false,day:null};sessions.set(route,state);active=route;return configValue(state);
+      }finally{connecting=false;progress.delete(body.loginId);}
+    }
+    if(name==='probe'){
+      const session=createSession(plugin,crypto.randomUUID());
+      try{const results=[];for(const [label,url] of [['学校 VPN','https://vpn.czjtu.edu.cn/users/sign_in'],['教务系统','https://jw.vpn.czjtu.edu.cn/xtgl/login_slogin.html']]){const start=performance.now();try{const r=await session.request('GET',url);results.push({name:label,reachable:r.status>=200&&r.status<400,message:r.status===200?'入口可以连接；尚未验证登录或查询':'学校入口返回非正常状态',status:r.status,elapsedSeconds:elapsed(start),redirectHost:new URL(r.url).hostname});}catch{results.push({name:label,reachable:false,message:'无法连接学校入口，请检查网络'});}}return {state:'complete',results,checkedAt:stamp()};}finally{await session.close();}
+    }
+    const state=sessions.get(base||active);
+    if(state&&!['disconnect','stop'].includes(name)){
+      const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date());
+      if(state.config.schoolDate!==today){
+        state.refresh??=(async()=>{const config=readConfiguration(await state.session.request('GET','https://jw.vpn.czjtu.edu.cn/cdjy/cdjy_cxKxcdlb.html?gnmkdm=N2155&layout=default'));state.config={...config,account:state.config.account,...(state.config.name?{name:state.config.name}:{})};})().finally(()=>{state.refresh=null;});
+        await state.refresh;
+      }
+    }
+    if(name==='config')return state?configValue(state):{connected:false,message:'请登录学校账号'};
+    if(!state)throw new SchoolError('学校登录已失效，请重新连接学校','AUTH_REQUIRED');
+    if(name==='disconnect'){state.stopped=true;if(state.day)state.day.stopped=true;await state.session.close();sessions.delete(state.route);if(active===state.route)active='';return {ok:true};}
+    if(name==='select'){active=state.route;return configValue(state);}
+    if(name==='stop'){if(state.day?.id===body.queryId)state.day.stopped=true;return {stopped:true};}
+    const cancelled=()=>state.stopped||signal?.aborted;
+    if(name==='timetable'){let profile;const value=await fetchTimetable(state.session,state.config,p=>{profile=p;state.config.name=p.name;});if(cancelled())throw new SchoolError('查询已取消','CANCELLED');return {...value,...(profile?{profile}:{})};}
+    if(name==='exams'){const value=await fetchExams(state.session,state.config);if(cancelled())throw new SchoolError('查询已取消','CANCELLED');return value;}
+    if(name==='period'||name==='day'){
+      conditionsFor({...body,period:name==='day'?1:body.period},state.config);
+      const start=performance.now(),day=name==='day'?{id:body.queryId,stopped:false}:null;
+      if(day){if(typeof day.id!=='string'||day.id.length<1||day.id.length>80)throw new SchoolError('查询编号无效','INVALID_REQUEST');if(state.day)state.day.stopped=true;state.day=day;}
+      const requested=day?dayPeriods(body):[body.period],values={},queue=[...requested];
+      const stopped=()=>{if(performance.now()-start>50000)throw new SchoolError(day?'教室查询超时，尚未查全所选节次':'本节次查询超过时间限制，尚未查全分页','UPSTREAM_TIMEOUT');return cancelled()||day?.stopped;};
+      try{
+        await Promise.all(Array.from({length:Math.min(4,queue.length)},async()=>{while(queue.length){const period=queue.shift(),tick=performance.now();const result=await fetchAll(state.session,conditionsFor({...body,period},state.config),{pageSize:100,cancelled:stopped});values[period]={...result,period,elapsedSeconds:elapsed(tick),checkedAt:stamp()};}}));
+        if(!day)return values[body.period];
+        return {periods:values,queriedPeriods:requested,fullDay:requested.length===12,complete:true,completedAt:stamp(),elapsedSeconds:elapsed(start)};
+      }catch(error){if(day)day.stopped=true;throw error;}finally{if(day&&state.day===day)state.day=null;}
+    }
+    throw new SchoolError('接口不存在','NOT_FOUND');
+  }
+  // Match fetch's prompt AbortSignal rejection. Existing in-flight native reads
+  // may finish, but cancelled day workers stop and their results cannot commit.
+  return (path,body,signal,base)=>{
+    if(!signal)return api(path,body,signal,base);
+    if(signal.aborted)return Promise.reject(signal.reason);
+    return new Promise((resolve,reject)=>{
+      const abort=()=>reject(signal.reason);
+      signal.addEventListener('abort',abort,{once:true});
+      api(path,body,signal,base).then(resolve,reject).finally(()=>signal.removeEventListener('abort',abort));
+    });
+  };
+}

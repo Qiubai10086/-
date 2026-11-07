@@ -20,6 +20,7 @@ export async function decryptCredentials(record, key) {
 }
 
 export function createAccountBook() {
+  if(globalThis.Capacitor?.isNativePlatform?.())return createMemoryAccountBook();
   let opened;
   function database(){
     if(!globalThis.indexedDB||!globalThis.crypto?.subtle)throw new Error('此浏览器不支持保存账号，仍可手动登录');
@@ -70,3 +71,19 @@ export function createAccountBook() {
     async clear(){await operation('readwrite',store=>store.clear());}
   };
 }
+
+// A1 deliberately has no device vault. A2 will provide Android Keystore storage.
+export function createMemoryAccountBook(){
+  const records=new Map();let preferred=null;
+  return {
+    async profile(account){return {...records.get(account)?.profile};},
+    async updateProfile(account,value){const r=records.get(account);if(r)Object.assign(r.profile,value);},
+    async preferred(){return preferred;},async setPreferred(account){preferred=account;},
+    async list(){return [...records.keys()].sort();},
+    async save(value){if(!value.account||!value.vpnPassword||!value.jwPassword)throw new Error('账号与两套密码不能为空');records.set(value.account,{credentials:{account:value.account,vpnPassword:value.vpnPassword,jwPassword:value.jwPassword},profile:{...records.get(value.account)?.profile,...(value.name?{name:value.name}:{}),...(value.accountRoute?{accountRoute:value.accountRoute}:{})}});},
+    async load(account){const r=records.get(account);if(!r)throw new Error('临时账号已清除，请重新填写');return {...r.credentials};},
+    async forget(account){records.delete(account);if(preferred===account)preferred=null;},
+    async clear(){records.clear();preferred=null;},
+  };
+}
+export function createMemoryStorage(){const values=new Map();return {get length(){return values.size;},key:i=>[...values.keys()][i]??null,getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,String(v)),removeItem:k=>values.delete(k)};}

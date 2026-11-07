@@ -1,12 +1,17 @@
 import {createClassroomsView} from './classrooms.mjs';
 import {createScheduleAxis} from './schedule-axis.mjs';
 import {roomRows,roomLabel,QueryError,readJson} from './core.mjs';
-import {createAccountBook} from './account-book.mjs';
+import {createAccountBook,createMemoryStorage} from './account-book.mjs';
 import {createAccountSidebar,avatarHtml} from './account-sidebar.mjs';
 import {createTimetable,createTimetablePanels,sidebarTextHtml} from './timetable.mjs';
 import {createExams} from './exams.mjs';
 import {createQueryCache,cacheCopy} from './query-cache.mjs';
 import {createQueryRefresh,remainingPeriods} from './query-refresh.mjs';
+
+// Only the APK loads the native adapter; websites retain the existing /api path.
+let nativeApiPromise;
+const nativeApi=globalThis.Capacitor?.isNativePlatform?.()?((...args)=>(nativeApiPromise??=import('./native/entry.mjs').then(module=>module.createNativeApi())).then(api=>api(...args))):null;
+const appStorage=nativeApi?createMemoryStorage():globalThis.localStorage;
 
 // Keep authenticated controls out of the document until a session is confirmed.
 // References live in inert templates while the standalone login page is active.
@@ -33,7 +38,7 @@ function mountAuthShell(connected){
 }
 let config,periods={},minimum=1,generation=0,controller,cacheMode=false,lastComplete=null;
 let sessionConfirmed=false,queryRefresh,roomBusy=false;
-const resultCache=createQueryCache();
+const resultCache=createQueryCache(appStorage);
 const querySuccess=view=>queryRefresh?.success(view);
 const queryFailure=error=>queryRefresh?.failure(error);
 const manualRefresh=()=>{error('');queryRefresh?.manual();};
@@ -231,7 +236,7 @@ async function api(path,body,signal,timeout=45000,base=apiBase){
   const combined=signal?AbortSignal.any([signal,timer]):timer;
   try{
     queryRefresh?.record(path.split('/').at(-1));
-    const value=await readJson(await fetch((base||'/api')+path.slice(4),{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'same-origin',cache:'no-store',signal:combined}));
+    const value=nativeApi?await nativeApi(path,body,combined,base):await readJson(await fetch((base||'/api')+path.slice(4),{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'same-origin',cache:'no-store',signal:combined}));
     if(value.profile?.name&&config?.connected&&account===config.account&&base===apiBase){config.name=value.profile.name;updateProfileHeader(config);accountBook.updateProfile(account,{name:value.profile.name}).catch(()=>{});}
     return value;
   }
@@ -339,7 +344,7 @@ async function showAccounts(selected=''){
   }catch(e){$('book-note').textContent=e.message;$('book-note').className='x-help';$('remember-account').checked=false;$('remember-account').disabled=true;}
 }
 const cacheStorageKey=account=>account?`${storageKey}:${encodeURIComponent(account)}`:storageKey;
-function readCache(){try{return JSON.parse(localStorage.getItem(cacheStorageKey(config?.account))||'{}');}catch{return {};}}
+function readCache(){try{return JSON.parse(appStorage.getItem(cacheStorageKey(config?.account))||'{}');}catch{return {};}}
 function validSnapshot(value){return value&&Object.keys(value.periods||{}).length===12&&Array.from({length:12},(_,i)=>value.periods[i+1]).every(p=>p?.complete===true&&Array.isArray(p.rooms));}
 function showCache(){
   const cache=readCache();
@@ -347,7 +352,7 @@ function showCache(){
   if(validSnapshot(value)){periods=value.periods;lastComplete=value;cacheMode=true;setUpdatedCopy(`${cacheCopy(value.completedAt,{refreshing:true,old:value.date!==today()})}${value.date!==today()?` · ${value.date||'往日'}空教室，非实时`:''}`);}else setUpdatedCopy('当前条件还没有完整成功记录');
   render();
 }
-function saveCache(value,cacheKey=key()){try{const cache=readCache();cache[cacheKey]=value;const entries=Object.entries(cache).sort((a,b)=>b[1].completedAt.localeCompare(a[1].completedAt)).slice(0,8);localStorage.setItem(cacheStorageKey(config?.account),JSON.stringify(Object.fromEntries(entries)));}catch{/* Query remains valid if storage is unavailable. */}}
+function saveCache(value,cacheKey=key()){try{const cache=readCache();cache[cacheKey]=value;const entries=Object.entries(cache).sort((a,b)=>b[1].completedAt.localeCompare(a[1].completedAt)).slice(0,8);appStorage.setItem(cacheStorageKey(config?.account),JSON.stringify(Object.fromEntries(entries)));}catch{/* Query remains valid if storage is unavailable. */}}
 function render(){
   classrooms.render({periods,minimum,date:cacheMode&&lastComplete?.date?lastComplete.date:$('date').value,building:$('building').selectedOptions[0]?.textContent||'',cacheMode});
   const rows=roomRows(periods,minimum),done=Object.keys(periods).length;
@@ -379,7 +384,7 @@ function setConfig(value,selectedDate,{cachedOnly=false}={}){
   for(const id of ['date','building','refresh'])$(id).disabled=cachedOnly;
   $('date').min=value.minDate;$('date').max=value.maxDate;$('date').value=selectedDate&&value.minDate<=selectedDate&&selectedDate<=value.maxDate?selectedDate:today();
   $('building').replaceChildren(...value.buildings.map(item=>{const option=document.createElement('option');option.value=item.value;option.textContent=item.text;return option;}));
-  const favorite=localStorage.getItem('cev-building');if(value.buildings.some(b=>b.value===favorite))$('building').value=favorite;else if(value.buildings.some(b=>b.value==='11'))$('building').value='11';
+  const favorite=appStorage.getItem('cev-building');if(value.buildings.some(b=>b.value===favorite))$('building').value=favorite;else if(value.buildings.some(b=>b.value==='11'))$('building').value='11';
   showCache();
   if(cachedOnly){$('status').textContent='正在确认学校连接 · 先显示本机缓存';return;}
   resultCache.activate(value);
@@ -505,7 +510,7 @@ async function connectAccount(credentials,remember){
     const transition=loginTransition();
     classrooms.cancel();stopRooms();timetable.reset();exams.reset();periods={};lastComplete=null;
     // Never render another account's classroom cache after a switch.
-    try{localStorage.removeItem(storageKey);}catch{/* Blocked storage cannot supply an old cache either. */}
+    try{appStorage.removeItem(storageKey);}catch{/* Blocked storage cannot supply an old cache either. */}
     viewScrollPositions.clear();addingAccount=false;
     setConfig(value);clearLoginFields();transition();
     if(moveFocus)$('tab-'+activeView).focus({preventScroll:true});
@@ -567,7 +572,7 @@ async function forgetAccount(account){
   try{
     const profile=await accountBook.profile(account);
     if(profile.accountRoute)await api('/api/disconnect',{},undefined,45000,profile.accountRoute);
-    await accountBook.forget(account);resultCache.remove(account);try{localStorage.removeItem(cacheStorageKey(account));}catch{}
+    await accountBook.forget(account);resultCache.remove(account);try{appStorage.removeItem(cacheStorageKey(account));}catch{}
     clearLoginFields();await showAccounts();sidebarFeedback('已删除该账号及两套密码');
   }catch(e){sidebarFeedback(e.message);}
 }
@@ -583,13 +588,13 @@ $('clear-accounts').addEventListener('click',async()=>{
   if(!confirm('清空这台设备保存的所有账号和两套密码？'))return;
   bookGeneration++;
   try{
-    for(const account of await accountBook.list())if(account!==config?.account){const profile=await accountBook.profile(account);if(profile.accountRoute)await api('/api/disconnect',{},undefined,45000,profile.accountRoute);resultCache.remove(account);try{localStorage.removeItem(cacheStorageKey(account));}catch{}}
+    for(const account of await accountBook.list())if(account!==config?.account){const profile=await accountBook.profile(account);if(profile.accountRoute)await api('/api/disconnect',{},undefined,45000,profile.accountRoute);resultCache.remove(account);try{appStorage.removeItem(cacheStorageKey(account));}catch{}}
     await accountBook.clear();clearLoginFields();await showAccounts();sidebarFeedback('已清空本机账号本，当前连接仍保留');
   }catch(e){sidebarFeedback(e.message);}
 });
 $('filters').addEventListener('submit',e=>{e.preventDefault();manualRefresh();refresh();});
 $('cancel').addEventListener('click',()=>controller?.abort());
-for(const id of ['date','building'])$(id).addEventListener('change',()=>{controller?.abort();generation++;roomBusy=false;manualRefresh();if(id==='building')localStorage.setItem('cev-building',$('building').value);showCache();refresh();});
+for(const id of ['date','building'])$(id).addEventListener('change',()=>{controller?.abort();generation++;roomBusy=false;manualRefresh();if(id==='building')appStorage.setItem('cev-building',$('building').value);showCache();refresh();});
 document.querySelectorAll('[data-min]').forEach(button=>button.addEventListener('click',()=>{minimum=Number(button.dataset.min);document.querySelectorAll('[data-min]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));render();}));
 $('reconnect').addEventListener('click',async()=>{await accountSidebar.close();showLogin();});
 function sidebarFeedback(message){$('account-feedback').textContent=message;$('account-feedback').hidden=!message;}
@@ -625,7 +630,7 @@ async function logout(removeSaved){
   for(const id of ['date','building','login-button','reconnect','disconnect'])$(id).disabled=true;
   try{
     await api('/api/disconnect',{});disconnected=true;sessionConfirmed=false;resultCache.remove(previous.account);
-    try{localStorage.removeItem(cacheStorageKey(previous.account));localStorage.removeItem(storageKey);}catch{}
+    try{appStorage.removeItem(cacheStorageKey(previous.account));appStorage.removeItem(storageKey);}catch{}
     periods={};lastComplete=null;
     await accountBook.setPreferred(null);
     if(removeSaved)await accountBook.forget(previous.account);
