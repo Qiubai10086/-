@@ -1,0 +1,193 @@
+{
+  "commit": "72efd0742bc099d901551106ced05699e51997f4",
+  "w0": "bd474be83452cb980d17a49fb0d828008f690a64",
+  "phone": "vivo V2359A",
+  "phase": "complete",
+  "runs": [
+    {
+      "round": 1,
+      "phase": "complete",
+      "error": null,
+      "login": {
+        "requestMs": 7996.199999928474,
+        "firstDataPaintMs": 8099,
+        "fromLoginMs": 8099,
+        "requestToPaintMs": 8090.399999976158,
+        "status": 200
+      },
+      "classrooms": {
+        "requestMs": 16421.200000047684,
+        "firstDataPaintMs": 24575.799999952316,
+        "fromLoginMs": 24575.799999952316,
+        "requestToPaintMs": 16490.899999976158,
+        "status": 200
+      },
+      "timetable": {
+        "requestMs": 16371,
+        "firstDataPaintMs": 24490.399999976158,
+        "fromLoginMs": 24490.399999976158,
+        "requestToPaintMs": 16411.5,
+        "status": 200
+      },
+      "exams": {
+        "requestMs": 5364.700000047684,
+        "firstDataPaintMs": 13487.399999976158,
+        "fromLoginMs": 13487.399999976158,
+        "requestToPaintMs": 5409.5,
+        "status": 200
+      }
+    },
+    {
+      "round": 2,
+      "phase": "complete",
+      "error": null,
+      "login": {
+        "requestMs": 12180.199999928474,
+        "firstDataPaintMs": 12246.100000023842,
+        "fromLoginMs": 12246.100000023842,
+        "requestToPaintMs": 12244.699999928474,
+        "status": 200
+      },
+      "classrooms": {
+        "requestMs": 12409.299999952316,
+        "firstDataPaintMs": 24707.600000023842,
+        "fromLoginMs": 24707.600000023842,
+        "requestToPaintMs": 12482.299999952316,
+        "status": 200
+      },
+      "timetable": {
+        "requestMs": 13145.100000023842,
+        "firstDataPaintMs": 25386.400000095367,
+        "fromLoginMs": 25386.400000095367,
+        "requestToPaintMs": 13165.900000095367,
+        "status": 200
+      },
+      "exams": {
+        "requestMs": 5886.799999952316,
+        "firstDataPaintMs": 18141.900000095367,
+        "fromLoginMs": 18141.900000095367,
+        "requestToPaintMs": 5922.200000047684,
+        "status": 200
+      }
+    },
+    {
+      "round": 3,
+      "phase": "complete",
+      "error": null,
+      "login": {
+        "requestMs": 8062.699999928474,
+        "firstDataPaintMs": 8118.899999976158,
+        "fromLoginMs": 8118.899999976158,
+        "requestToPaintMs": 8116.399999976158,
+        "status": 200
+      },
+      "classrooms": {
+        "requestMs": 11837.299999952316,
+        "firstDataPaintMs": 20037.600000023842,
+        "fromLoginMs": 20037.600000023842,
+        "requestToPaintMs": 11925.5,
+        "status": 200
+      },
+      "timetable": {
+        "requestMs": 11301.100000023842,
+        "firstDataPaintMs": 19439.899999976158,
+        "fromLoginMs": 19439.899999976158,
+        "requestToPaintMs": 11334.600000023842,
+        "status": 200
+      },
+      "exams": {
+        "requestMs": 5768.199999928474,
+        "firstDataPaintMs": 13916.199999928474,
+        "fromLoginMs": 13916.199999928474,
+        "requestToPaintMs": 5812.199999928474,
+        "status": 200
+      }
+    }
+  ],
+  "method": "parallel query request timing plus fresh-result DOM readiness and two-rAF marker; hidden results measured as data readiness, not physical visibility",
+  "browser": "Chrome/149.0.7827.159",
+  "cache": {
+    "installed": true,
+    "ms": 151.10000002384186,
+    "copy": true,
+    "initialAttempt": "invalid instrumentation: Page domain not enabled; excluded"
+  },
+  "sourceHashMatchesAfterLineEndingNormalization": true,
+  "transport": "USB reverse -> PC local backend; W0 used hosted production backend, not an identical network path",
+  "statistics": {
+    "login": {
+      "values": [
+        8099,
+        12246.100000023842,
+        8118.899999976158
+      ],
+      "median": 8118.899999976158,
+      "min": 8099,
+      "max": 12246.100000023842,
+      "range": 4147.100000023842
+    },
+    "allFresh": {
+      "values": [
+        24575.799999952316,
+        25386.400000095367,
+        20037.600000023842
+      ],
+      "median": 24575.799999952316,
+      "min": 20037.600000023842,
+      "max": 25386.400000095367,
+      "range": 5348.800000071526
+    },
+    "classrooms": {
+      "values": [
+        16490.899999976158,
+        12482.299999952316,
+        11925.5
+      ],
+      "median": 12482.299999952316,
+      "min": 11925.5,
+      "max": 16490.899999976158,
+      "range": 4565.399999976158
+    },
+    "timetable": {
+      "values": [
+        16411.5,
+        13165.900000095367,
+        11334.600000023842
+      ],
+      "median": 13165.900000095367,
+      "min": 11334.600000023842,
+      "max": 16411.5,
+      "range": 5076.899999976158
+    },
+    "exams": {
+      "values": [
+        5409.5,
+        5922.200000047684,
+        5812.199999928474
+      ],
+      "median": 5812.199999928474,
+      "min": 5409.5,
+      "max": 5922.200000047684,
+      "range": 512.7000000476837
+    }
+  },
+  "observedThresholds": {
+    "cache": true,
+    "allFresh": false,
+    "classrooms": true,
+    "timetable": true,
+    "examsFirstEveryRound": true
+  },
+  "acceptance": "not passed: allFresh median exceeds 22s; hosted W0 and local B2 network paths also differ, so this is not a controlled same-backend speed comparison",
+  "phoneCleanup": {
+    "temporaryCredentialsCleared": true,
+    "oneManualLoginTwoInMemoryReplays": true,
+    "rememberDisabled": true,
+    "testOriginLoggedOut": true,
+    "ownTestTabClosed": true,
+    "productionTabAndConnectionPreserved": true,
+    "onlyOwnAdbMappingsRemoved": true
+  },
+  "date": "2026-11-07",
+  "timeZone": "Asia/Tokyo"
+}
