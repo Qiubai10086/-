@@ -1111,7 +1111,7 @@ html.account-modal-open{overflow:hidden}
  --surface-2:var(--mono-surface);--surface-3:var(--mono-surface);--surface-soft:var(--hair);--surface-subtle:var(--mono-surface);--surface-hover:var(--mono-surface);--surface-strong:var(--control-line);
  --progress-track:var(--hair);--spinner-track:var(--control-line);--on-solid-spinner:var(--on-solid);--handle:var(--t2);--switch-knob:var(--on-solid);
  --selected-bg:var(--solid);--selected-fg:var(--on-solid);--selected-secondary:var(--on-solid);--on-solid-muted:var(--on-solid);
- --free-fg:var(--t1);--free-bg:var(--mono-surface);--free-fill:var(--t1);--mono-room-fill:rgba(0,0,0,.05);--mono-room-border:#8F8F8F;--warn-fg:var(--t1);--warn-bg:var(--mono-surface);
+ --free-fg:var(--t1);--free-bg:var(--mono-surface);--free-fill:var(--t1);--mono-room-fill:rgba(0,0,0,.08);--mono-room-border:#8F8F8F;--warn-fg:var(--t1);--warn-bg:var(--mono-surface);
  --danger:var(--t1);--danger-soft:var(--mono-surface);--success:var(--t1);--success-soft:var(--mono-surface);--accent-soft:var(--mono-surface);--grid-rule:var(--hair);
  --course-fg:var(--t1);--course-secondary:var(--t2);--week-badge-bg:var(--mono-surface);--current-border:var(--t1);--exam-next-border:var(--t1);
  --distribution-active:var(--t1);--distribution-idle:var(--hair);--distribution-past:var(--control-line);--room-target-ring:var(--t1);--edge-light-hot:var(--t1);
@@ -1143,3 +1143,9 @@ html.account-modal-open{overflow:hidden}
 :root[data-style=mono] .exam-row-card.is-next{border-color:var(--exam-next-border)}
 :root[data-style=mono] :is(.exam-row.is-past,[data-time-state=busy],.x-c .r,.x-c .tt-full-room,.x-c .tt-full-teacher){opacity:1}
 :root[data-style=mono] :is(.x-dgr,.account-logout,[data-confirm-forget]){color:var(--mono-action-danger)!important}
+/* G2: only the monochrome classroom pane limits the shared rules to its axis. */
+:root[data-style=mono] body:has(#tab-classrooms[aria-selected=true]) #shared-schedule-axis :is(.x-p,.x-band),
+:root[data-style=mono] #classroom-grid :is(.x-p,.x-band){grid-column:1}
+:root[data-style=mono] body:has(#tab-classrooms[aria-selected=true]) #shared-schedule-axis .x-band{background:none;border:0;color:var(--t2);font-size:12px}
+:root[data-style=mono] #classroom-grid .room-divider{display:none}
+:root[data-style=mono] #classroom-grid :is([data-room-header],.room-separator){border:0}

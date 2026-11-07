@@ -49,13 +49,36 @@ function audit(){
    minControl=Math.min(minControl,value);controls++;if(value<3)controlLow.push({element:e.className||e.id,label:e.getAttribute('aria-label'),value,color:s.color,background:s.backgroundColor});
   }
  }
- return {minText,minControl,count,controls,colored,effects,low,controlLow,roomBorders};
+ let roomGrid=null;
+ if(!document.getElementById('classrooms-panel')?.hidden){
+  const axis=document.querySelector('#shared-schedule-axis .x-p'),edge=axis?.getBoundingClientRect().right;
+  const rules=[...document.querySelectorAll('#shared-schedule-axis .x-p,#shared-schedule-axis .x-band')];
+  const bands=[...document.querySelectorAll('#shared-schedule-axis .x-band')];
+  const headerRules=[...document.querySelectorAll('#classroom-grid [data-room-header],#classroom-grid .room-separator')];
+  const dividers=[...document.querySelectorAll('#classroom-grid .room-divider')];
+  const noRoomGridLines=rules.every(e=>e.getBoundingClientRect().right<=edge+.5)&&headerRules.every(e=>{const s=getComputedStyle(e);return ['borderTopWidth','borderRightWidth','borderBottomWidth','borderLeftWidth'].every(p=>parseFloat(s[p])===0);})&&dividers.every(e=>getComputedStyle(e).display==='none');
+  const blocks=[...document.querySelectorAll('#classroom-grid .room-free')],samples=[];
+  for(const block of blocks){const r=block.getBoundingClientRect();if(r.left<edge||r.right>innerWidth)continue;
+   for(const band of bands){const gap=band.getBoundingClientRect();if(r.top<gap.top-3&&r.bottom>gap.bottom+3)samples.push([gap.top-2,(gap.top+gap.bottom)/2,gap.bottom+2].map(y=>({x:Math.floor(r.right-8+scrollX),y:Math.floor(y+scrollY)})));}
+  }
+  roomGrid={noRoomGridLines,continuousFreeBlocks:noRoomGridLines&&blocks.every(e=>e.getClientRects().length===1&&getComputedStyle(e).maskImage==='none'),axisRulesRetained:rules.filter(e=>e.matches('.x-p')).every(e=>parseFloat(getComputedStyle(e).borderBottomWidth)>0),bands:bands.map(e=>({text:e.textContent,width:e.getBoundingClientRect().width,font:getComputedStyle(e).fontSize,color:getComputedStyle(e).color,background:getComputedStyle(e).backgroundColor})),samples};
+ }
+ return {minText,minControl,count,controls,colored,effects,low,controlLow,roomBorders,roomGrid};
+}
+async function sameInteriorPixels(browser,buffer,groups){
+ const context=await browser.newContext(),p=await context.newPage();
+ try{return await p.evaluate(async({image,groups})=>{const img=new Image();img.src=image;await img.decode();const canvas=document.createElement('canvas');canvas.width=img.width;canvas.height=img.height;const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);return groups.map(points=>points.map(({x,y})=>[...ctx.getImageData(x,y,1,1).data]));},{image:'data:image/png;base64,'+buffer.toString('base64'),groups});}finally{await context.close();}
 }
 (async()=>{const browser=await chromium.launch({channel:'msedge',headless:true});try{
  for(const theme of ['dark','light']){
   const context=await browser.newContext({viewport:{width:390,height:844},colorScheme:theme,reducedMotion:'reduce'}),p=await context.newPage(),shots=[];
   p.on('pageerror',e=>report.errors.push(e.message));p.on('console',m=>{if(m.type()==='error')report.errors.push(m.text());});
-  const check=async state=>{await p.waitForTimeout(160);const a=await p.evaluate(audit);report.contrasts.push({theme,state,minText:a.minText,minControl:a.minControl,count:a.count,controls:a.controls,low:a.low,controlLow:a.controlLow,roomBorders:a.roomBorders});report.effects.push({theme,state,colored:a.colored,effects:a.effects});if(state==='classrooms'){assert.ok(a.roomBorders.length);assert.ok(a.roomBorders.every(r=>r.contrast>=3&&r.width==='1px'&&r.weight==='600'));}};
+  let roomCapture;
+  const check=async state=>{await p.waitForTimeout(160);const a=await p.evaluate(audit);report.contrasts.push({theme,state,minText:a.minText,minControl:a.minControl,count:a.count,controls:a.controls,low:a.low,controlLow:a.controlLow,roomBorders:a.roomBorders,roomGrid:a.roomGrid});report.effects.push({theme,state,colored:a.colored,effects:a.effects});if(state==='classrooms'){
+   assert.ok(a.roomBorders.length);assert.ok(a.roomBorders.every(r=>r.contrast>=3&&r.width==='1px'&&r.weight==='600'));
+   assert.equal(a.roomGrid.noRoomGridLines,true);assert.equal(a.roomGrid.continuousFreeBlocks,true);assert.equal(a.roomGrid.axisRulesRetained,true);assert.ok(a.roomGrid.bands.every(b=>b.font==='12px'&&b.background==='rgba(0, 0, 0, 0)'));
+   assert.ok(a.roomGrid.samples.length);roomCapture=await p.screenshot({fullPage:true});const pixels=await sameInteriorPixels(browser,roomCapture,a.roomGrid.samples);assert.ok(pixels.every(group=>group.every(pixel=>pixel.every((v,i)=>Math.abs(v-group[0][i])<=1))));a.roomGrid.pixels=pixels;
+  }};
   await p.goto(base+`/login?style=mono&theme=${theme}`);await p.waitForSelector('#login-form');await p.evaluate(()=>document.fonts.ready);
   assert.equal(await p.title(),'查之');assert.equal(await p.locator('#login-title').innerText(),'查之');assert.equal(await p.locator('.x-tabs').count(),0);
   assert.equal(await p.evaluate(()=>document.documentElement.dataset.style),'mono');
@@ -71,7 +94,7 @@ function audit(){
   await p.goto(base+`/app?style=mono&theme=${theme}`);await p.waitForSelector('[data-course]');
   for(const view of ['timetable','classrooms','exams']){
    await p.locator('#tab-'+view).click();await p.waitForTimeout(80);await p.evaluate(()=>scrollTo(0,0));await check(view);if(!corrections)shots.push(await p.screenshot({fullPage:true}));
-   if(corrections&&view==='classrooms')await p.screenshot({path:`${out}/classrooms-${theme}-390.png`,fullPage:true});
+   if(corrections&&view==='classrooms')fs.writeFileSync(`${out}/classrooms-${theme}-390.png`,roomCapture);
    if(view==='timetable'){
     const course=await p.locator('#timetable-results [data-course]').all();let clicked=false;for(const c of course){const r=await c.boundingBox();if(r&&r.x>=0&&r.x+r.width<=390&&r.y>0&&r.y+r.height<844){await c.click();clicked=true;break;}}assert.ok(clicked);await p.waitForSelector('.tt-course-sheet');await check('course-detail');await p.locator('button[data-close-panel]').click();
     await p.locator('#week-picker').click();await p.waitForSelector('.tt-week-sheet');await check('week-picker');await p.locator('button[data-close-panel]').click();
