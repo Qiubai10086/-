@@ -1,0 +1,65 @@
+import {periodStarts,periodEnds} from './schedule-axis.mjs';
+const minute=60000;
+export const schoolDate=ms=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(ms));
+const clock=ms=>new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(ms));
+export function remainingPeriods(ms){const time=clock(ms);return periodEnds.flatMap((end,i)=>end>time?[i+1]:[]);}
+export function nextSchoolBoundary(ms){
+  const date=schoolDate(ms);
+  const boundaries=[...periodStarts,...periodEnds,'24:00'].map(time=>Date.parse(`${date}T${time}:00+08:00`));
+  return Math.min(...boundaries.filter(time=>time>ms));
+}
+// One owner for automatic query cadence. Hidden pages never start school work.
+export function createQueryRefresh({load,now=()=>Date.now(),hidden=()=>document.hidden,setTimer=setTimeout,clearTimer=clearTimeout,onDayChange=()=>{},onBlocked=()=>{}}){
+  let timer=null,active=false,blocked=false,epoch=0,day='',boundary=0,needsOpen=false;
+  const updated={},busy=new Set(),counts={day:0,timetable:0,exams:0},events=[];
+  const intervals={classrooms:10*minute,timetable:6*60*minute,exams:6*60*minute};
+  function clear(){if(timer!==null)clearTimer(timer);timer=null;}
+  function schedule(){
+    clear();if(!active||blocked||hidden())return;
+    const time=now(),due=Math.min(boundary,...Object.entries(intervals).map(([view,interval])=>(updated[view]??time)+interval));
+    timer=setTimer(tick,Math.max(1000,due-time));
+  }
+  async function run(view,reason){
+    if(!active||hidden()||busy.has(view)||(blocked&&reason!=='open'))return;
+    const id=epoch;busy.add(view);
+    try{
+      const result=await load(view,reason);
+      if(id!==epoch)return;
+      if(result?.ok)updated[view]=now();
+      else if(result?.error){blocked=true;onBlocked(result.error);}
+    }catch(error){if(id===epoch){blocked=true;onBlocked(error);}}
+    finally{if(id===epoch){busy.delete(view);schedule();}}
+  }
+  function tick(){
+    clear();if(!active||blocked||hidden())return;
+    const time=now();
+    if(schoolDate(time)!==day){stop();onDayChange();return;}
+    const atBoundary=time>=boundary;if(atBoundary)boundary=nextSchoolBoundary(time);
+    for(const view of ['exams','timetable','classrooms'])if((atBoundary&&view==='classrooms')||time-(updated[view]??time)>=intervals[view])void run(view,atBoundary&&view==='classrooms'?'boundary':'interval');
+    schedule();
+  }
+  function stop(){epoch++;active=false;clear();busy.clear();}
+  function start(values={}){
+    stop();active=true;blocked=false;needsOpen=hidden();day=schoolDate(now());boundary=nextSchoolBoundary(now());
+    for(const view of Object.keys(intervals))updated[view]=Number.isFinite(Date.parse(values[view]))?Date.parse(values[view]):now();
+    // Fast endpoint first; all three promises start without waiting on a sibling.
+    for(const view of ['exams','timetable','classrooms'])void run(view,'open');
+    schedule();
+  }
+  return {start,stop,
+    resume(){active=true;schedule();},
+    visibility(){
+      clear();if(!active||blocked||hidden())return;
+      if(schoolDate(now())!==day){stop();onDayChange();return;}
+      boundary=nextSchoolBoundary(now());
+      if(needsOpen){needsOpen=false;for(const view of ['exams','timetable','classrooms'])void run(view,'open');schedule();return;}
+      for(const view of ['exams','timetable','classrooms'])if(now()-(updated[view]??0)>5*minute)void run(view,'resume');
+      schedule();
+    },
+    success(view){updated[view]=now();schedule();},
+    failure(error){if(active){blocked=true;clear();onBlocked(error);}},
+    manual(){if(active){blocked=false;schedule();}},
+    record(endpoint){if(endpoint in counts){counts[endpoint]++;events.push({endpoint,at:now()});if(events.length>30)events.shift();}},
+    stats:()=>({active,blocked,hidden:hidden(),counts:{...counts},events:[...events],updated:{...updated}}),
+  };
+}

@@ -1061,7 +1061,7 @@ body.login-screen .x-panes{padding:0;margin:0;max-width:none;width:100%}
 .account-profile{display:flex;align-items:center;gap:12px}
 .account-profile h2{font-size:20px;font-weight:600;line-height:1.3;margin:0}
 .account-profile p{margin:6px 0 0;color:var(--t2);font-size:12px;font-variant-numeric:tabular-nums}
-.account-drawer h3{font-size:12px;font-weight:500;color:var(--t2);margin:0 0 8px}
+.account-drawer h3,.account-drawer #appearance-settings h3{font-size:12px;font-weight:500;color:var(--t2);margin:0 0 8px}
 .account-drawer #appearance-settings h3:not(:first-child){margin-top:16px}
 .account-drawer .segments{flex-wrap:nowrap;gap:8px}
 .account-drawer .segments button{font-size:14px;min-height:48px;padding:8px;white-space:nowrap}
@@ -1070,11 +1070,16 @@ body.login-screen .x-panes{padding:0;margin:0;max-width:none;width:100%}
 .account-entry [data-switch-account]{display:flex;align-items:center;flex:1;min-width:0;min-height:48px;gap:8px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;text-align:left;font-size:14px}
 .account-entry-copy{display:flex;flex-direction:column;min-width:0}
 .account-entry-copy small{font-size:12px;color:var(--t2);font-variant-numeric:tabular-nums}
+.account-entry [data-forget]{color:var(--t2)}
+.account-delete-confirm{display:flex;align-items:center;gap:8px}
+.account-delete-confirm [data-confirm-forget]{color:var(--danger)}
 .account-check{margin-left:auto}
 .account-links{display:flex;flex-direction:column;align-items:flex-start}
+.account-drawer #account-version{margin-left:0;margin-right:0}
 .account-drawer .privacy-details{margin-top:16px}
 .account-drawer .privacy-details summary{display:flex;align-items:center;min-height:48px;font-size:14px}
 .account-drawer #reconnect,.account-drawer #clear-accounts{display:flex;width:100%}
+.account-drawer #reconnect{gap:8px;justify-content:flex-start}
 .account-logout{flex:none;width:100%;border-top:1px solid var(--hair);border-radius:0;color:var(--danger)!important}
 html.account-modal-open{overflow:hidden}
 @media(max-width:899px){.account-drawer{backdrop-filter:var(--glass-blur)!important;-webkit-backdrop-filter:var(--glass-blur)!important}}

@@ -21,6 +21,9 @@ for name in ['index.html','style.css','app.mjs','core.mjs','timetable.mjs','sche
 html=FILES.pop('/index.html').decode().replace('src="/app.mjs"','src="/preview-boot.mjs"').replace('沧州交通学院 · 个人工具','纯前端脱敏预览 · 虚构数据')
 if args.worktree or subprocess.run(['git','cat-file','-e',f'{COMMIT}:web/account-sidebar.mjs'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:
     FILES['/account-sidebar.mjs']=read_source('web/account-sidebar.mjs')
+for name in ('query-cache.mjs','query-refresh.mjs'):
+    if args.worktree or subprocess.run(['git','cat-file','-e',f'{COMMIT}:web/{name}'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:
+        FILES['/'+name]=read_source('web/'+name)
 html=html.replace('href="/diagnostics"','href="#"').replace('>连接检测<','>脱敏预览<')
 import re
 html=re.sub(r'href="https://jw[^\"]+"','href="#"',html)
@@ -53,6 +56,7 @@ data={
 boot='''const samples=DATA;
 const previewQuery=new URLSearchParams(location.search);
 let previewConnected=location.pathname!=='/login'&&!previewQuery.has('login'),previewStage='连接 VPN…';
+if(!previewConnected)localStorage.removeItem('cev-results-v1:active');
 let previewAccount='2026000171';
 const previewSessions=new Set(['2026000171','2026000272']);
 const previewProfile=account=>({...samples['/api/config'],account,name:account==='2026000171'?'林小雨':'陈明',accountRoute:'/api/accounts/'+(account==='2026000171'?'a':'b').repeat(32)+'/'+(account==='2026000171'?'c':'d').repeat(32)});
@@ -72,6 +76,7 @@ if(path==='/api/select'){if(!previewSessions.has(scopedAccount))return Response.
 if(path==='/api/disconnect'){const account=scope?scopedAccount:previewAccount;previewSessions.delete(account);if(account===previewAccount)previewConnected=false;return Response.json({ok:true});}
 if(path==='/api/login-progress')return Response.json({step:previewStage});
 if(path==='/api/connect'){previewStage='登录教务…';await new Promise(r=>setTimeout(r,700));previewStage='正在查询…';await new Promise(r=>setTimeout(r,500));previewAccount=JSON.parse(options.body||'{}').account||previewAccount;previewSessions.add(previewAccount);previewConnected=true;return Response.json(previewProfile(previewAccount));}
+if(path==='/api/day'){const requested=JSON.parse(options.body||'{}').periods||Array.from({length:12},(_,i)=>i+1);return Response.json({...samples[path],queriedPeriods:requested,fullDay:requested.length===12,periods:Object.fromEntries(requested.map(n=>[n,samples[path].periods[n]]))});}
 if(path==='/api/exams'&&++examFetches>1&&samples[path].exams.length)samples[path].exams.find(e=>e.name==='轨道交通基础（示例）')&&(samples[path].exams.find(e=>e.name==='轨道交通基础（示例）').location='示例楼 B202 · 示例校区（变动样例）');return new Response(JSON.stringify(samples[path]??{error:'这是纯前端预览，不提供登录或学校连接'}),{status:samples[path]?200:403,headers:{'Content-Type':'application/json'}});};
 // Every request is intercepted; the CSP independently blocks network connections.
 document.querySelector('#account').value='2026000171';for(const id of ['vpn-password','jw-password'])document.getElementById(id).value='fictional-preview';
@@ -101,6 +106,9 @@ for snapshot_ref in args.compare_refs:
     FILES[prefix+'/app']=snapshot_html.encode()
     if subprocess.run(['git','cat-file','-e',f'{snapshot_commit}:web/account-sidebar.mjs'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:
         FILES[prefix+'/account-sidebar.mjs']=subprocess.check_output(['git','show',f'{snapshot_commit}:web/account-sidebar.mjs'],cwd=ROOT)
+    for name in ('query-cache.mjs','query-refresh.mjs'):
+        if subprocess.run(['git','cat-file','-e',f'{snapshot_commit}:web/{name}'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:
+            FILES[prefix+'/'+name]=subprocess.check_output(['git','show',f'{snapshot_commit}:web/{name}'],cwd=ROOT)
     for name in ['style.css','app.mjs','core.mjs','timetable.mjs','schedule-axis.mjs','classrooms.mjs','classrooms-data.mjs','exams.mjs','odometer.mjs','theme.js','icon.svg','manifest.webmanifest']:
         if name=='theme.js' and subprocess.run(['git','cat-file','-e',f'{snapshot_commit}:web/theme.js'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode:
             continue

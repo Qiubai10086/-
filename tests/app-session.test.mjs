@@ -2,15 +2,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
+import {createQueryCache,cacheCopy} from '../web/query-cache.mjs';
+import {createQueryRefresh,remainingPeriods} from '../web/query-refresh.mjs';
 
 const source=(await readFile(new URL('../web/app.mjs',import.meta.url),'utf8')).replace(/^import .+\r?\n/gm,'');
 const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const configuration=account=>({connected:true,account,schoolDate:today,minDate:today,maxDate:today,week:7,weekday:7,defaults:{xnm:'2026',xqm:'3'},buildings:[{value:'11',text:'测试楼'}]});
 
 async function app(){
-  const elements=new Map(),storage=new Map(),calls=[],events={},timetable={current:null,
-    reset(){this.current=null;},configure(value){this.current=value;},cancel(){},setConnected(){},load(){},refreshLocal(){},isBusy(){return false;},completedAt(){}};
-  const exams={...timetable};
+  const elements=new Map(),storage=new Map(),calls=[],events={},timetable={current:null,cancellations:[],loads:[],
+    reset(){this.current=null;},configure(value){this.current=value;},cancel(options){this.cancellations.push(options);},setConnected(){},load(force){this.loads.push(force);return {ok:true};},refreshLocal(){},isBusy(){return false;},completedAt(){}};
+  const exams={...timetable,cancellations:[],loads:[]};
+  const localStorage={getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key),
+    get length(){return storage.size;},key:index=>[...storage.keys()][index]??null};
   const mediaListeners=new Set();
   const media={matches:false,addEventListener(name,callback){if(name==='change')mediaListeners.add(callback);},change(event){for(const callback of mediaListeners)callback(event);}};
   function element(id){
@@ -28,7 +32,10 @@ async function app(){
   const book={list:async()=>[],profile:async()=>({}),updateProfile:async()=>{},preferred:async()=>null,setPreferred:async()=>{}};
   const context=vm.createContext({
     document:{hidden:false,getElementById:element,createElement:()=>element('created-'+elements.size),querySelectorAll:()=>[],addEventListener:(name,cb)=>events[name]=cb},
-    localStorage:{getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)},
+    localStorage,
+    createQueryCache:()=>createQueryCache(localStorage),cacheCopy,remainingPeriods,
+    createQueryRefresh:options=>createQueryRefresh({...options,hidden:()=>context.document.hidden,
+      setTimer(callback,delay){const timer=setTimeout(callback,delay);timer.unref();return timer;}}),
     createAccountSidebar:()=>({close:async()=>{},open(){}}),avatarHtml:()=>'',
     createClassroomsView:()=>({render(){},cancel(){},refreshTime(){}}),createScheduleAxis:()=>({show(){}}),createAccountBook:()=>book,createTimetable:()=>timetable,createExams:()=>exams,
     QueryError,roomRows:()=>[],roomLabel:value=>value,readJson:async response=>response.json(),matchMedia:()=>media,
@@ -56,10 +63,14 @@ test('B1 logout clears only this account cache even if its account-book write fa
   state.setResponse(async path=>path==='/api/config'?configuration('account-A'):state.day);
   await vm.runInContext('init()',state.context);
   state.storage.set('cev-complete-v1:account-A','A');state.storage.set('cev-complete-v1:account-B','B');
+  const resultA='cev-results-v1:'+encodeURIComponent('account-A|2026|3')+':timetable';
+  const resultB='cev-results-v1:'+encodeURIComponent('account-B|2026|3')+':exams';
+  state.storage.set(resultA,'A');state.storage.set(resultB,'B');
   state.book.setPreferred=async()=>{throw Error('synthetic local write failure');};
   await vm.runInContext('logout(false)',state.context);
   assert.equal(state.storage.has('cev-complete-v1:account-A'),false);
   assert.equal(state.storage.get('cev-complete-v1:account-B'),'B');
+  assert.equal(state.storage.has(resultA),false);assert.equal(state.storage.get(resultB),'B');
   assert.equal(state.element('login-section').hidden,false);
   assert.equal(vm.runInContext('lastComplete',state.context),null);
 });
@@ -123,22 +134,72 @@ test('failed disconnect restores timetable configuration and enabled query contr
   assert.equal(state.element('refresh').disabled,false);
   assert.equal(state.element('login-button').disabled,false);
   assert.equal(state.element('error').hidden,false);
+  assert.equal(vm.runInContext('queryRefresh.stats().active',state.context),true);
+});
+
+test('B2 failed account selection keeps the original account and restores automatic refresh',async()=>{
+  const state=await app();
+  state.setResponse(async path=>{
+    if(path==='/api/config')return configuration('account-A');
+    if(path.endsWith('/select'))throw new TypeError('synthetic selection failure');
+    return state.day;
+  });
+  await vm.runInContext('init()',state.context);
+  state.book.profile=async()=>({accountRoute:'/api/accounts/'+'b'.repeat(32)+'/'+'c'.repeat(32)});
+  await vm.runInContext('switchAccount("account-B")',state.context);
+  assert.equal(vm.runInContext('config.account',state.context),'account-A');
+  assert.equal(vm.runInContext('queryRefresh.stats().active',state.context),true);
+});
+
+test('B2 a new school configuration supersedes an unfinished day query instead of waiting for its completion',async()=>{
+  const state=await app();let releaseOld,dayCalls=0;
+  state.setResponse(async path=>{
+    if(path==='/api/config')return configuration('account-A');
+    if(path==='/api/day'&&++dayCalls===1)return new Promise(resolve=>releaseOld=resolve);
+    return state.day;
+  });
+  await vm.runInContext('init()',state.context);await new Promise(resolve=>setImmediate(resolve));
+  const old=state.calls.findLast(call=>call.path==='/api/day');
+  await vm.runInContext('init()',state.context);await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(old.options.signal.aborted,true);assert.equal(dayCalls,2);
+  releaseOld({...state.day,completedAt:'2000-01-01T00:00:00Z'});await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(vm.runInContext('lastComplete.completedAt',state.context),state.day.completedAt);
+  vm.runInContext('queryRefresh.stop()',state.context);
 });
 
 
-test('three tabs load only the selected personal view and keyboard navigation wraps',async()=>{
+test('B2 all three queries start on connection and tabs only switch display without aborting them; keyboard navigation wraps',async()=>{
   const state=await app(),loads=[];
-  state.timetable.load=()=>loads.push('timetable');state.exams.load=()=>loads.push('exams');
-  state.setResponse(async path=>path==='/api/config'?configuration('account-A'):state.day);
+  let finishTimetable,finishExams,finishDay;
+  state.timetable.load=()=>{loads.push('timetable');return new Promise(resolve=>finishTimetable=resolve);};
+  state.exams.load=()=>{loads.push('exams');return new Promise(resolve=>finishExams=resolve);};
+  state.setResponse(async path=>path==='/api/config'?configuration('account-A'):new Promise(resolve=>finishDay=resolve));
   await vm.runInContext('init()',state.context);
-  state.element('tab-exams').handlers.click();
-  assert.deepEqual(loads,['exams']);
-  assert.equal(state.element('exams-panel').hidden,false);
-  assert.equal(state.element('timetable-panel').hidden,true);
-  state.element('tab-exams').handlers.keydown({key:'ArrowRight',preventDefault(){}});
-  assert.equal(state.element('classrooms-panel').hidden,false);
-  state.element('tab-classrooms').handlers.keydown({key:'End',preventDefault(){}});
-  assert.equal(state.element('exams-panel').hidden,false);
+  await new Promise(resolve=>setImmediate(resolve));
+  try{
+    assert.deepEqual(loads,['exams','timetable']);
+    const dayRequest=state.calls.findLast(call=>call.path==='/api/day');
+    assert.ok(dayRequest);
+    assert.equal(dayRequest.options.signal.aborted,false);
+    assert.equal(typeof finishTimetable,'function');assert.equal(typeof finishExams,'function');assert.equal(typeof finishDay,'function');
+    const timetableCancelStart=state.timetable.cancellations.length,examsCancelStart=state.exams.cancellations.length;
+    state.element('tab-exams').handlers.click();
+    assert.deepEqual(loads,['exams','timetable']);
+    assert.equal(state.element('exams-panel').hidden,false);
+    assert.equal(state.element('timetable-panel').hidden,true);
+    state.element('tab-exams').handlers.keydown({key:'ArrowRight',preventDefault(){}});
+    assert.equal(state.element('classrooms-panel').hidden,false);
+    state.element('tab-classrooms').handlers.keydown({key:'End',preventDefault(){}});
+    assert.equal(state.element('exams-panel').hidden,false);
+    assert.equal(dayRequest.options.signal.aborted,false);
+    for(const options of state.timetable.cancellations.slice(timetableCancelStart))assert.equal(options.query,false);
+    for(const options of state.exams.cancellations.slice(examsCancelStart))assert.equal(options.query,false);
+  }finally{
+    finishDay?.(state.day);finishTimetable?.({ok:true});finishExams?.({ok:true});
+    await new Promise(resolve=>setImmediate(resolve));
+    vm.runInContext('queryRefresh.stop()',state.context);
+  }
+  assert.equal(state.element('room-status').dataset.phase,'complete');
 });
 
 test('new login cancels the incoming motion and never reveals the previous personal panel',async()=>{

@@ -1,5 +1,6 @@
 import {scheduleAxisHtml,periodStarts,periodEnds,periodRow} from './schedule-axis.mjs';
 import {odometerHtml,createOdometer} from './odometer.mjs';
+import {cacheCopy} from './query-cache.mjs';
 const dayNames=['周一','周二','周三','周四','周五','周六','周日'];
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function sidebarTextHtml(value){
@@ -163,7 +164,7 @@ export function nextLessonState(data,config,now=new Date()){
   return {visible:true,phase:spans.length&&weekday<=5?'done':'later',date,future};
 }
 
-export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired}){
+export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired,cache,onQuerySuccess,onQueryError,onManualRefresh}){
   const $=id=>document.getElementById(id);
   let config,data,week=1,identity='',generation=0,controller,busy=false,stale=false,failed=false,progressValue=0,progressAnimation,progressFrom=0,progressTo=0;
   const desktopPreference=globalThis.matchMedia('(min-width:900px)');
@@ -281,7 +282,7 @@ export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired})
     updateNext();
     if(!config){$('timetable-results').innerHTML='<div class="x-empty">连接学校后，即可查看个人课程表。</div>';$('timetable-arrangements').innerHTML='';$('timetable-summary').textContent='';return;}
     const term=(data?.termLabel||'当前学期').replace('学年',' ');
-    const summary=`${term}${data?` · ${stale?'旧结果 · ':''}${shortStamp(data.checkedAt)} 更新`:''}`;
+    const summary=`${term}${data?` · ${stale?cacheCopy(data.checkedAt,{refreshing:busy||!config.connected,old:failed}):`${shortStamp(data.checkedAt)} 更新`}`:''}`;
     if(desktopPreference.matches)$('timetable-summary').innerHTML=sidebarTextHtml(summary);else $('timetable-summary').textContent=summary;
     if(data){
       const parts=timetableParts(data,config,week,{desktop:desktopPreference.matches,skipGrid:pagerCommitted});if(!pagerCommitted)pager.set({week,maxWeek:termWeeks(config)});$('timetable-arrangements').innerHTML=parts.arrangements;
@@ -289,12 +290,12 @@ export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired})
       if(!reduced())$('timetable-arrangements').animate?.([{opacity:0},{opacity:1}],{duration:140,easing:'cubic-bezier(.32,.72,0,1)'});
     }
     else{$('timetable-results').innerHTML=busy?timetableLoadingHtml(config,week):failed?'<div class="x-empty tt-failed-empty"><h3>课程表未能读取</h3><p>尚未取得可用课表，请重新连接学校后再试。</p><button type="button" data-reconnect-school>重新连接</button></div>':'<div class="x-empty">尚未取得课程表。</div>';$('timetable-arrangements').innerHTML='';}
-    $('timetable-updated').textContent=data?`${stale?'上次读取':'读取时间'} ${stamp(data.checkedAt)}${stale?' · 尚未更新成功':''}`:'';
+    $('timetable-updated').textContent=data?(stale?cacheCopy(data.checkedAt,{refreshing:busy||!config.connected,old:failed}):`读取时间 ${stamp(data.checkedAt)}`):'';
   }
-  function cancel(){
+  function cancel({query=true}={}){
     nextNumbers.settle();
     pager.cancel();panels.closeAll({immediate:true});
-    if(!busy)return;
+    if(!query||!busy)return;
     generation++;controller?.abort();busy=false;stale=Boolean(data);
     $('timetable-status').textContent='读取已停止';render();
   }
@@ -309,22 +310,26 @@ export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired})
     const wasCurrent=!config||week===config.week;
     if(identity!==nextIdentity){reset();week=value.week;}else if(wasCurrent)week=value.week;
     identity=nextIdentity;config=value;week=Math.min(Math.max(1,week),termWeeks(value));
+    if(!data){data=cache?.get(value,'timetable')||null;stale=Boolean(data);}
     $('week').replaceChildren(...Array.from({length:termWeeks(value)},(_,i)=>new Option(`第 ${i+1} 周`,String(i+1))));render();
   }
   function setConnected(connected){if(config)config={...config,connected};if(!connected){cancel();stale=Boolean(data);}render();}
   async function load(force=false){
-    if(!config?.connected||busy||(!force&&data))return;
+    if(!config?.connected||busy||(!force&&data))return {skipped:true};
     const id=++generation;controller=new AbortController();busy=true;stale=Boolean(data);failed=false;
     $('timetable-error').hidden=true;$('timetable-status').textContent='正在读取学校课程表…';render();
     try{
       const result=await api('/api/timetable',{},controller.signal,90000);
       if(id!==generation)return;
       if(result.complete!==true||!Array.isArray(result.courses)||!Array.isArray(result.extraCourses)||!Number.isFinite(Date.parse(result.checkedAt)))throw new Error('学校课程表未读取完整，请刷新重试');
-      data=result;stale=false;$('timetable-status').textContent='课程表已更新';
+      data=result;stale=false;cache?.put(config,'timetable',result);onQuerySuccess?.('timetable',result.checkedAt);$('timetable-status').textContent='课程表已更新';
+      return {ok:true};
     }catch(e){
       if(id!==generation)return;
       failed=true;$('timetable-status').textContent='课程表未更新';$('timetable-error').textContent=e.message;$('timetable-error').hidden=false;
+      onQueryError?.(e);
       if(['AUTH_REQUIRED','AUTH_EXPIRED'].includes(e.code))onAuthRequired();
+      return {error:e};
     }finally{if(id===generation){busy=false;render();}}
   }
   function changeWeek(next){
@@ -347,7 +352,7 @@ export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired})
   $('week-prev').addEventListener('click',()=>changeWeek(navigationWeek()-1));
   $('week-next').addEventListener('click',()=>changeWeek(navigationWeek()+1));
   $('week-current').addEventListener('click',()=>changeWeek(config.week));
-  $('timetable-refresh').addEventListener('click',()=>load(true));
+  $('timetable-refresh').addEventListener('click',()=>{onManualRefresh?.();load(true);});
   document.addEventListener('keydown',event=>{
     if(!desktopPreference.matches||!config?.connected||event.defaultPrevented||event.altKey||event.ctrlKey||event.metaKey||!['ArrowLeft','ArrowRight'].includes(event.key))return;
     if(!event.target.closest('#timetable-panel,#desktop-timetable-tools')||event.target.closest('input,select,textarea,[contenteditable]'))return;

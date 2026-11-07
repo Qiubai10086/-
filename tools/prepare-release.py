@@ -11,7 +11,7 @@ ALLOWED = {'.dockerignore', 'README.md', 'account-book.mjs', 'account-sidebar.mj
            'classrooms-data.mjs', 'classrooms.mjs', 'connectivity.py', 'core.mjs',
            'diagnostics.html', 'exams.mjs', 'icon.svg', 'index.html',
            'manifest.webmanifest', 'mise.lock', 'mise.toml', 'odometer.mjs',
-           'requirements.txt', 'schedule-axis.mjs', 'server.py', 'style.css',
+           'requirements.txt', 'schedule-axis.mjs', 'query-cache.mjs', 'query-refresh.mjs', 'server.py', 'style.css',
            'theme.js', 'timetable.mjs', 'vendor/classroom_client.py',
            'vendor/exams_client.py', 'vendor/school_auth.py',
            'vendor/school_protocol.py', 'vendor/timetable_client.py'}

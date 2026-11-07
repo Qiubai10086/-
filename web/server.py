@@ -10,6 +10,7 @@ import threading
 import time
 import zlib
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import nullcontext
 from datetime import date, datetime, timedelta, timezone
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -107,10 +108,19 @@ def conditions_for(body, config):
             'xqj': str(anchor % 7 + 1), 'jcd': str(2 ** (period - 1))}
 
 
-def query_day(token, code, body, config, fetcher=None, stopped=None):
+def day_periods(body):
+    requested = body.get('periods', list(range(1, 13)))
+    if (not isinstance(requested, list) or not 1 <= len(requested) <= 12
+            or any(type(number) is not int or not 1 <= number <= 12 for number in requested)):
+        raise ValueError('节次范围无效')
+    return sorted(set(requested))
+
+
+def query_day(token, code, body, config, fetcher=None, stopped=None, upstream_slots=None):
     # One active HTTP request keeps the serverless container running. Each
     # worker owns its Session/cookie jar; only read-only school queries run.
     conditions_for({**body, 'period': 1}, config)
+    requested = day_periods(body)
     started = time.monotonic()
     stopped = stopped or threading.Event()
     fetcher = fetcher or fetch_all
@@ -118,13 +128,16 @@ def query_day(token, code, body, config, fetcher=None, stopped=None):
         if stopped.is_set():
             return True
         if time.monotonic() - started > 50:
-            raise QueryError('全天查询超时，尚未查全 12 节', 'UPSTREAM_TIMEOUT')
+            raise QueryError('教室查询超时，尚未查全所选节次', 'UPSTREAM_TIMEOUT')
         return False
     def period(number):
         session, _ = restore(token, code)
         try:
             tick = time.monotonic()
-            value = fetcher(session, conditions_for({**body, 'period': number}, config), page_size=100, cancelled=cancelled)
+            with upstream_slots if upstream_slots is not None else nullcontext():
+                if cancelled():
+                    raise QueryError('查询已取消', 'CANCELLED')
+                value = fetcher(session, conditions_for({**body, 'period': number}, config), page_size=100, cancelled=cancelled)
             if value.get('complete') is not True:
                 raise QueryError('本节次分页不完整', 'INVALID_RESPONSE')
             return str(number), {**value, 'period': number, 'elapsedSeconds': round(time.monotonic() - tick, 2),
@@ -133,7 +146,7 @@ def query_day(token, code, body, config, fetcher=None, stopped=None):
             session.close()
     values = {}
     with ThreadPoolExecutor(max_workers=4, thread_name_prefix='school-day') as pool:
-        futures = [pool.submit(period, number) for number in range(1, 13)]
+        futures = [pool.submit(period, number) for number in requested]
         try:
             for future in as_completed(futures):
                 number, value = future.result()
@@ -143,9 +156,10 @@ def query_day(token, code, body, config, fetcher=None, stopped=None):
             for future in futures:
                 future.cancel()
             raise
-    if len(values) != 12:
-        raise QueryError('全天查询未覆盖全部节次', 'INVALID_RESPONSE')
-    return {'periods': values, 'complete': True, 'completedAt': datetime.now(timezone.utc).isoformat(),
+    if len(values) != len(requested):
+        raise QueryError('教室查询未覆盖所选节次', 'INVALID_RESPONSE')
+    return {'periods': values, 'queriedPeriods': requested, 'fullDay': len(requested) == 12,
+            'complete': True, 'completedAt': datetime.now(timezone.utc).isoformat(),
             'elapsedSeconds': round(time.monotonic() - started, 2)}
 
 
@@ -153,6 +167,9 @@ def make_server(address):
     probe = Probe()
     slots = threading.BoundedSemaphore(2)
     day_slot = threading.BoundedSemaphore(1)
+    # All school adapters share the existing four-worker upstream budget. The
+    # two lightweight HTTP slots and the one day request retain their limits.
+    upstream_slots = threading.BoundedSemaphore(4)
     day_lock = threading.Lock()
     latest_day = {}
     login_lock = threading.Lock()
@@ -162,6 +179,8 @@ def make_server(address):
               '/core.mjs': ('core.mjs', 'text/javascript'), '/style.css': ('style.css', 'text/css'),
               '/account-book.mjs': ('account-book.mjs', 'text/javascript'),
               '/account-sidebar.mjs': ('account-sidebar.mjs', 'text/javascript'),
+              '/query-cache.mjs': ('query-cache.mjs', 'text/javascript'),
+              '/query-refresh.mjs': ('query-refresh.mjs', 'text/javascript'),
               '/timetable.mjs': ('timetable.mjs', 'text/javascript'),
               '/schedule-axis.mjs': ('schedule-axis.mjs', 'text/javascript'),
               '/classrooms-data.mjs': ('classrooms-data.mjs', 'text/javascript'),
@@ -264,9 +283,10 @@ def make_server(address):
                 if self.account_scope and (not config.get('_loginEpoch') or config['_loginEpoch'] != self.cookie_values().get('cev_epoch')):
                     raise QueryError('这个账号已退出，请重新连接', 'AUTH_REQUIRED')
                 if config['schoolDate'] != school_today():
-                    config = {**read_configuration(session), 'account':config.get('account', ''),
-                              **({'name': config['name']} if config.get('name') else {}),
-                              **({'_loginEpoch': config['_loginEpoch']} if config.get('_loginEpoch') else {})}
+                    with upstream_slots:
+                        config = {**read_configuration(session), 'account':config.get('account', ''),
+                                  **({'name': config['name']} if config.get('name') else {}),
+                                  **({'_loginEpoch': config['_loginEpoch']} if config.get('_loginEpoch') else {})}
                 return session, config
             except Exception:
                 session.close()
@@ -355,6 +375,7 @@ def make_server(address):
                 if path == '/api/day':
                     session, config = self.school(code)
                     conditions_for({**body, 'period': 1}, config)
+                    day_periods(body)
                     query_id = body.get('queryId')
                     if not isinstance(query_id, str) or not 1 <= len(query_id) <= 80:
                         raise ValueError('查询编号无效')
@@ -369,7 +390,8 @@ def make_server(address):
                         return self.send(429, {'error': '上次学校请求尚未结束，请稍后刷新', 'code': 'BUSY'})
                     if day_event.is_set():
                         raise QueryError('查询已被新的条件替换', 'CANCELLED')
-                    return self.send(200, query_day(seal(session, config, code), code, body, config, stopped=day_event))
+                    return self.send(200, query_day(seal(session, config, code), code, body, config,
+                                                   stopped=day_event, upstream_slots=upstream_slots))
                 acquired = slots.acquire(blocking=False)
                 if not acquired:
                     return self.send(429, {'error': '已有两个学校请求，请稍后重试', 'code': 'BUSY'})
@@ -395,7 +417,8 @@ def make_server(address):
                             with login_lock:
                                 login_steps[login_key] = step
                     try:
-                        session, config = authenticate(*values, progress=progress)
+                        with upstream_slots:
+                            session, config = authenticate(*values, progress=progress)
                         config = {**config, 'account':values[0]}
                     finally:
                         values.clear()
@@ -413,17 +436,21 @@ def make_server(address):
                         if isinstance(name, str) and name.strip():
                             profile['name'] = name.strip()
                             config['name'] = profile['name']
-                    result = fetch_timetable(session, config, on_profile=on_profile)
+                    with upstream_slots:
+                        result = fetch_timetable(session, config, on_profile=on_profile)
                     return self.send(200, {**result, **({'profile': profile} if profile else {})}, cookies=[self.session_cookie(session, config, code)])
                 if path == '/api/exams':
-                    return self.send(200, fetch_exams(session, config), cookies=[self.session_cookie(session, config, code)])
+                    with upstream_slots:
+                        result = fetch_exams(session, config)
+                    return self.send(200, result, cookies=[self.session_cookie(session, config, code)])
                 conditions = conditions_for(body, config)
                 started = time.monotonic()
                 def deadline():
                     if time.monotonic() - started > 50:
                         raise QueryError('本节次查询超过时间限制，尚未查全分页', 'UPSTREAM_TIMEOUT')
                     return False
-                result = fetch_all(session, conditions, page_size=100, cancelled=deadline)
+                with upstream_slots:
+                    result = fetch_all(session, conditions, page_size=100, cancelled=deadline)
                 return self.send(200, {**result, 'period': body['period'], 'elapsedSeconds': round(time.monotonic() - started, 2),
                                        'checkedAt': datetime.now(timezone.utc).isoformat()})
             except QueryError as exc:
