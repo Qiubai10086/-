@@ -1111,7 +1111,7 @@ html.account-modal-open{overflow:hidden}
  --surface-2:var(--mono-surface);--surface-3:var(--mono-surface);--surface-soft:var(--hair);--surface-subtle:var(--mono-surface);--surface-hover:var(--mono-surface);--surface-strong:var(--control-line);
  --progress-track:var(--hair);--spinner-track:var(--control-line);--on-solid-spinner:var(--on-solid);--handle:var(--t2);--switch-knob:var(--on-solid);
  --selected-bg:var(--solid);--selected-fg:var(--on-solid);--selected-secondary:var(--on-solid);--on-solid-muted:var(--on-solid);
- --free-fg:var(--t1);--free-bg:var(--mono-surface);--free-fill:var(--t1);--warn-fg:var(--t1);--warn-bg:var(--mono-surface);
+ --free-fg:var(--t1);--free-bg:var(--mono-surface);--free-fill:var(--t1);--mono-room-fill:rgba(0,0,0,.05);--mono-room-border:#8F8F8F;--warn-fg:var(--t1);--warn-bg:var(--mono-surface);
  --danger:var(--t1);--danger-soft:var(--mono-surface);--success:var(--t1);--success-soft:var(--mono-surface);--accent-soft:var(--mono-surface);--grid-rule:var(--hair);
  --course-fg:var(--t1);--course-secondary:var(--t2);--week-badge-bg:var(--mono-surface);--current-border:var(--t1);--exam-next-border:var(--t1);
  --distribution-active:var(--t1);--distribution-idle:var(--hair);--distribution-past:var(--control-line);--room-target-ring:var(--t1);--edge-light-hot:var(--t1);
@@ -1126,7 +1126,7 @@ html.account-modal-open{overflow:hidden}
  --course-7-bg:var(--mono-surface);--course-7-edge:var(--control-line);--course-7-fg:var(--t1);--course-7-hue:var(--t1);--course-7-detail-edge:var(--control-line);
  font-variant-numeric:tabular-nums;
 }
-:root[data-style=mono][data-theme=dark]{--bg:#0A0A0A;--mono-surface:#111111;--t1:#EDEDED;--t2:#A1A1A1;--hair:rgba(255,255,255,.14);--mono-action-danger:#E8A39A}
+:root[data-style=mono][data-theme=dark]{--bg:#0A0A0A;--mono-surface:#111111;--t1:#EDEDED;--t2:#A1A1A1;--hair:rgba(255,255,255,.14);--mono-action-danger:#E8A39A;--mono-room-fill:rgba(255,255,255,.08);--mono-room-border:#6B6B6B}
 :root[data-style=mono] .x-bgl{display:none}
 :root[data-style=mono] *, :root[data-style=mono] *::before, :root[data-style=mono] *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important;background-image:none!important;box-shadow:none!important;mask-image:none!important;-webkit-mask-image:none!important}
 :root[data-style=mono] :is(button,input,select,.x-tabs,.x-ind,.segments,.segments::after,.tt-course-close span,.x-ex,.tt-week-badge,.tt-course-tag){border-radius:var(--mono-control-radius)!important}
@@ -1136,7 +1136,10 @@ html.account-modal-open{overflow:hidden}
 :root[data-style=mono] :is(.x-tabs,.x-group,.x-tile,.tt-panel-sheet,.course-dialog){border:1px solid var(--control-line)}
 :root[data-style=mono] :is(button.x-ico,button.x-now,.tt-week-chip,.x-chip,.room-return-now,.tt-course-close span,#exams-refresh,#classroom-tools .segments button,#cancel,[data-confirm-room-date],.exam-row-card,.exam-next-card){border:1px solid var(--control-line)}
 :root[data-style=mono] :is(.x-tab[aria-selected=true],.exam-filter-card .segments button[aria-pressed=true]){color:var(--on-solid)}
-:root[data-style=mono] .room-free{font-weight:600;border:1px solid var(--control-line)}
+:root[data-style=mono] .room-free{background:var(--mono-room-fill);color:var(--t1);font-weight:600;border:1px solid var(--mono-room-border)}
+:root[data-style=mono] .room-free .n{color:var(--t1);font-weight:600}
+:root[data-style=mono] .login-diagnostics,:root[data-style=mono] .login-diagnostics:visited{color:var(--t1);font-weight:500}
+:root[data-style=mono] .login-diagnostics span{color:inherit;font-weight:inherit}
 :root[data-style=mono] .exam-row-card.is-next{border-color:var(--exam-next-border)}
 :root[data-style=mono] :is(.exam-row.is-past,[data-time-state=busy],.x-c .r,.x-c .tt-full-room,.x-c .tt-full-teacher){opacity:1}
 :root[data-style=mono] :is(.x-dgr,.account-logout,[data-confirm-forget]){color:var(--mono-action-danger)!important}
