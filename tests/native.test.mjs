@@ -10,6 +10,7 @@ import {fetchTimetable,parseWeeks} from '../web/native/timetable.mjs';
 import {fetchExams} from '../web/native/exams.mjs';
 import {createNativeApi,conditionsFor,dayPeriods} from '../web/native/api.mjs';
 import {createMemoryAccountBook,createMemoryStorage} from '../web/account-book.mjs';
+import {createQueryCache} from '../web/query-cache.mjs';
 
 const py=process.env.CHAZHI_PYTHON||'python';
 const reference=spawnSync(py,['-B','tests/native/python_reference.py'],{input:JSON.stringify(cases),encoding:'utf8',env:{...process.env,PYTHONIOENCODING:'utf-8'},maxBuffer:8*1024*1024});
@@ -67,7 +68,7 @@ test('native session limits simultaneous requests to four',async()=>{
   let count=0,max=0;const s=createSession({request:async()=>{max=Math.max(max,++count);await new Promise(r=>setTimeout(r,5));count--;return {status:200,body:'ok'};}},'a');
   await Promise.all(Array.from({length:12},()=>s.request('GET','https://jw.vpn.czjtu.edu.cn/test')));assert.equal(max,4);
 });
-test('native credentials and account result cache use RAM; copies cannot mutate saved values',async()=>{
+test('native credentials use RAM; copies cannot mutate saved values',async()=>{
   const book=createMemoryAccountBook(),storage=createMemoryStorage();
   await book.save({account:'synthetic-a',vpnPassword:'synthetic-v',jwPassword:'synthetic-j',accountRoute:'/api/accounts/a/b'});
   await book.setPreferred('synthetic-a');const value=await book.load('synthetic-a');value.jwPassword='changed';
@@ -96,10 +97,27 @@ test('native facade /api shape: login, all three queries, selection and independ
   assert.equal((await api('/api/select',{},undefined,login.accountRoute)).account,'synthetic-account');
   await api('/api/disconnect',{});assert.equal(p.cleared,true);assert.equal((await api('/api/config')).connected,false);await assert.rejects(api('/api/exams',{}),e=>e.code==='AUTH_REQUIRED');
 });
-test('A1 browser path has no backend change and all native account cache operations use appStorage',async()=>{
+test('A1 browser path has no backend change and native non-secret cache uses localStorage',async()=>{
   const source=await readFile(new URL('../web/app.mjs',import.meta.url),'utf8');
   assert.ok(source.includes('nativeApi?await nativeApi(path,body,combined,base):await readJson(await fetch('));
-  assert.ok(!/\blocalStorage\./.test(source));assert.ok(source.includes('createQueryCache(appStorage)'));
+  assert.ok(source.includes('const appStorage=globalThis.localStorage;'));assert.ok(source.includes('createQueryCache(appStorage)'));
+});
+test('native API reconstruction preserves localStorage results and building preference, not the credential book',async()=>{
+  const descriptor=Object.getOwnPropertyDescriptor(globalThis,'localStorage'),storage=createMemoryStorage();
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:storage});
+  try{
+    const api=createNativeApi(fake([]));await api('/api/config');
+    const snapshot={complete:true,periods:{1:{complete:true,rooms:[room]}},completedAt:'2026-11-07T00:00:00Z'};
+    storage.setItem('cev-complete-v1:synthetic-account',JSON.stringify(snapshot));storage.setItem('cev-building','11');
+    const cacheConfig={account:'synthetic-account',defaults:{xnm:'2026',xqm:'3'}},timetable={courses:[],extraCourses:[],complete:true,checkedAt:'2026-11-07T00:00:00Z'};
+    createQueryCache().put(cacheConfig,'timetable',timetable);
+    const book=createMemoryAccountBook();await book.save({account:'synthetic-account',vpnPassword:'synthetic-vpn',jwPassword:'synthetic-jw'});
+    const rebuilt=createNativeApi(fake([]));assert.equal((await rebuilt('/api/config')).connected,false);
+    assert.deepEqual(JSON.parse(storage.getItem('cev-complete-v1:synthetic-account')),snapshot);
+    assert.equal(storage.getItem('cev-building'),'11');assert.deepEqual(createQueryCache().get(cacheConfig,'timetable'),timetable);
+    assert.deepEqual(await createMemoryAccountBook().list(),[]);
+    assert.ok(![...Array(storage.length)].map((_,i)=>storage.getItem(storage.key(i))).join('').includes('synthetic-vpn'));
+  }finally{if(descriptor)Object.defineProperty(globalThis,'localStorage',descriptor);else delete globalThis.localStorage;}
 });
 test('native abort rejects promptly without waiting for the pending school response',async()=>{
   let release;const p={clearAll:()=>new Promise(r=>{release=r;})};

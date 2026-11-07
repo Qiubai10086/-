@@ -17,9 +17,18 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        debug {
+            // The build script isolates Java's user.home for tool caches only.
+            // Keep Android's default debug key in the real local user profile.
+            if (System.getenv('CHAZHI_DEBUG_KEYSTORE')) {
+                storeFile file(System.getenv('CHAZHI_DEBUG_KEYSTORE'))
+            }
+        }
+    }
     buildTypes {
-        debug { signingConfig null }
         release {
+            signingConfig null
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

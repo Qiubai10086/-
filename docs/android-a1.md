@@ -13,7 +13,7 @@
 
 ## A1 存储边界
 
-安卓账号本、账号路由、密码和查询缓存均在 JS 内存；原生 Cookie 仅在 OkHttp 内存。退出清理对应账号 Cookie，销毁插件清空所有 Cookie。没有 SharedPreferences/数据库/磁盘 Cookie 保存；未实现 Keystore（留 A2）。应用界面已注明临时保存；关闭或重新加载文档后需重新登录。外观偏好仍使用原有本地设置，不含账号信息。
+安卓账号本（登录凭据）在 JS 内存；原生 Cookie 仅在 OkHttp 内存。空教室等查询结果缓存、常用教学楼和外观偏好使用 WebView localStorage，重建 API 后保留；不在 localStorage 保存密码或 Cookie。退出清理对应账号 Cookie，销毁插件清空所有 Cookie。没有 SharedPreferences/数据库/磁盘 Cookie 保存；未实现账号 Keystore（留 A2）。关闭或重新加载文档后需重新登录。
 
 独立的检测页在安卓包内改走同一个 SchoolHttp；学校外链仍使用系统浏览器，系统浏览器会话与 App Cookie 互不共享。A1 不声称真实学校登录、验证码人工处理或真机网络已验收。
 
@@ -32,7 +32,7 @@ npm run android:debug
 
 Windows 的 Java 参数文件会误读中文路径；脚本为同一工作目录临时创建一个空闲盘符别名（不复制源码），在 finally 中撤销。根目录 JDK 的 java.home 也只在本次进程修正为绝对路径；编译器状态留在 Gradle 项目缓存。首次 SDK 调用默认写入用户目录的新增工具/缓存已搬回 `.local/`，原有 ADB 和授权文件保留。构建时可使用已有的无账号代理环境变量，不修改全局代理。
 
-输出 `android/app/build/outputs/apk/debug/app-debug-unsigned.apk`。`debug.signingConfig = null`，按要求不签名；没有创建发布密钥。此 APK 不能直接安装，A1 只验证可编译。A2 及真机安装需要后续授权。
+按复核评论 [6706553640](https://github.com/Qiubai10086/-/issues/1#issuecomment-6706553640) 修订：输出 `android/app/build/outputs/apk/debug/app-debug.apk`，恢复 Android 默认 debug 签名。本机 `~/.android/debug.keystore` 不存在时，构建脚本创建标准 Android debug key；Java 工具缓存仍隔离，调试密钥明确使用真实用户目录且不提交 Git。release 显式不签名，发布签名留 A4；没有安装到手机。
 
 ## 验证方法
 
@@ -42,9 +42,17 @@ Node 另测重定向语义/白名单、并发四请求、RAM 账号、日期条�
 
 本轮不部署。`tools/prepare-release.py` 显式排除 `web/native/`，网站的原有资源白名单不变；以后网页发布仍走原流程。
 
-## A1 实测结果
+## A1 首次交付实测（859460d；签名/缓存已按后续复核修订）
 
 - Python ↔ JS 同源虚构样例 **57/57**，另有 **8** 项 Node 接口/边界测试；Node 全量 **187/187**，网站 Python 回归 **52/52**。
 - Kotlin 本机 Cookie/重定向/白名单/退出测试 **4/4**；`assembleDebug` 构建成功。
 - APK **4,748,980 字节**（4.75 MB，4.53 MiB），包名/名称/24–36 SDK 范围和 debug 标记已用 aapt 核对；ZIP CRC、前端资源、两套风格及原生检测页适配已核对。未签名，不含 Python、测试数据或本地状态。
 - 偏离方案：无。按“不签名”输出 `app-debug-unsigned.apk`，没有安装/真实学校/真机验证。
+
+## A1 复核小修
+
+- 非机密缓存改回 localStorage；新增 API 重建后空教室缓存、课程缓存、常用教学楼保留，凭据账号本仍随内存重建清空的测试。
+- 默认 debug 签名恢复，release 不签名；密钥只在本机用户目录，不入库。
+- Python 56→52 是运行范围不同：56 = `tests/web` 的 52 项 + `tests/test_local_server.py` 旧本地版 4 项；A1 首次只跑前者，没有删测试。本次一次全量合并执行 56/56。
+- 相关 Node 86/86；全量 Node 188/188（包含 57/57 Python↔JS 对照）；网站及旧本地版 Python 56/56。安卓 JVM 四项复用未变更测试并随构建检查。
+- 签名后的 `app-debug.apk` 为 **4,753,144 字节**（4.75 MB）；apksigner 验证通过，签名者 `CN=Android Debug, O=Android, C=US`，v2 签名有效。

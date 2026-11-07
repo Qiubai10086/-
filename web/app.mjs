@@ -1,7 +1,7 @@
 import {createClassroomsView} from './classrooms.mjs';
 import {createScheduleAxis} from './schedule-axis.mjs';
 import {roomRows,roomLabel,QueryError,readJson} from './core.mjs';
-import {createAccountBook,createMemoryStorage} from './account-book.mjs';
+import {createAccountBook} from './account-book.mjs';
 import {createAccountSidebar,avatarHtml} from './account-sidebar.mjs';
 import {createTimetable,createTimetablePanels,sidebarTextHtml} from './timetable.mjs';
 import {createExams} from './exams.mjs';
@@ -11,7 +11,9 @@ import {createQueryRefresh,remainingPeriods} from './query-refresh.mjs';
 // Only the APK loads the native adapter; websites retain the existing /api path.
 let nativeApiPromise;
 const nativeApi=globalThis.Capacitor?.isNativePlatform?.()?((...args)=>(nativeApiPromise??=import('./native/entry.mjs').then(module=>module.createNativeApi())).then(api=>api(...args))):null;
-const appStorage=nativeApi?createMemoryStorage():globalThis.localStorage;
+// Query results and building preferences survive an App restart; credentials
+// remain in the native memory account book and SchoolHttp's memory Cookie jars.
+const appStorage=globalThis.localStorage;
 
 // Keep authenticated controls out of the document until a session is confirmed.
 // References live in inert templates while the standalone login page is active.

@@ -20,6 +20,7 @@ $env:ANDROID_USER_HOME = Join-Path $buildRoot '.local/cache/android-user'
 New-Item -ItemType Directory -Force $env:ANDROID_USER_HOME | Out-Null
 $env:TEMP = Join-Path $buildRoot '.local/tmp'
 $env:TMP = $env:TEMP
+$env:CHAZHI_DEBUG_KEYSTORE = Join-Path ([Environment]::GetFolderPath('UserProfile')) '.android/debug.keystore'
 [IO.File]::WriteAllText((Join-Path $buildRoot 'android/local.properties'),('sdk.dir='+$env:ANDROID_HOME.Replace('\','/')),[Text.UTF8Encoding]::new($false))
 # Prefer the existing JDK 21, without changing Windows or other projects.
 if (Test-Path -LiteralPath 'D:/bin/javac.exe') { $env:JAVA_HOME = 'D:\' }
@@ -37,6 +38,13 @@ if ($env:HTTPS_PROXY) {
 }
 $env:JAVA_TOOL_OPTIONS += (' -Duser.home="'+$env:ANDROID_USER_HOME.Replace('\','/')+'"')
 $env:PATH = (Join-Path $env:JAVA_HOME 'bin') + ';' + $env:PATH
+# With Java's tool-cache home isolated, AGP cannot auto-create its default key
+# in the real profile. Create the standard Android debug key there if absent.
+if (-not (Test-Path -LiteralPath $env:CHAZHI_DEBUG_KEYSTORE)) {
+    New-Item -ItemType Directory -Force (Split-Path -Parent $env:CHAZHI_DEBUG_KEYSTORE) | Out-Null
+    & (Join-Path $env:JAVA_HOME 'bin/keytool.exe') -genkeypair -keystore $env:CHAZHI_DEBUG_KEYSTORE -storetype JKS -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=Android Debug,O=Android,C=US'
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+}
 node scripts/prepare-android.mjs
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 & node_modules/.bin/cap.cmd sync android
