@@ -14,6 +14,10 @@
 *.key
 *.p12
 *.pfx
+*.jks
+*.keystore
+keystore.properties
+*.idsig
 owner.json
 
 # Dependencies and regenerable caches

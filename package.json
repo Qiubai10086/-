@@ -8,6 +8,7 @@
     "test:server": "python -m unittest discover -s tests -p test_*.py -v",
     "android:prepare": "node scripts/prepare-android.mjs && cap sync android",
     "android:debug": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-android.ps1",
+    "android:release": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/sign-android-release.ps1",
     "test:native": "node --test tests/native.test.mjs"
   },
   "dependencies": {

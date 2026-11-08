@@ -1,4 +1,10 @@
+param(
+    [ValidateSet('Debug','Release')][string]$Variant = 'Debug',
+    [ValidateRange(4,2100000000)][int]$VersionCode = 4,
+    [switch]$UnsignedRelease
+)
 $ErrorActionPreference = 'Stop'
+if ($UnsignedRelease -and $Variant -ne 'Release') { throw '-UnsignedRelease requires -Variant Release.' }
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $buildRoot = $projectRoot
 $buildDrive = $null
@@ -53,8 +59,22 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 $gradleExe = Join-Path $buildRoot '.local/tools/gradle-8.14.3/bin/gradle.bat'
 if (-not (Test-Path -LiteralPath $gradleExe)) { $gradleExe = Join-Path $buildRoot 'android/gradlew.bat' }
-& $gradleExe -p android --no-daemon --console=plain assembleDebug testDebugUnitTest
-exit $LASTEXITCODE
+$buildTasks = @('-p','android','--no-daemon','--console=plain',"assemble$Variant","test${Variant}UnitTest","-PchazhiVersionCode=$VersionCode")
+if ($Variant -eq 'Release') {
+    if ($UnsignedRelease) { $buildTasks += '-PchazhiUnsigned=true' }
+    else { $buildTasks += '-PchazhiRequireSigning=true' }
+}
+& $gradleExe @buildTasks
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+if ($Variant -eq 'Release') {
+    if ($UnsignedRelease) { $artifactPath = Join-Path $buildRoot '.local/artifacts/android-preflight/chazhi-1.0.0-unsigned.apk' }
+    elseif ($VersionCode -eq 4) { $artifactPath = Join-Path $buildRoot '.local/artifacts/android-release/chazhi-1.0.0.apk' }
+    else { $artifactPath = Join-Path $buildRoot ".local/tmp/android-upgrade/chazhi-1.0.0-code$VersionCode-test.apk" }
+    New-Item -ItemType Directory -Force (Split-Path -Parent $artifactPath) | Out-Null
+    Copy-Item -LiteralPath (Join-Path $buildRoot 'android/app/build/outputs/apk/release/chazhi-1.0.0.apk') -Destination $artifactPath -Force
+    Write-Host "APK: $artifactPath"
+}
+exit 0
 } finally {
     Set-Location -LiteralPath $projectRoot
     [IO.File]::WriteAllText((Join-Path $projectRoot 'android/local.properties'),('sdk.dir='+(Join-Path $projectRoot '.local/tools/android-sdk').Replace('\','/')),[Text.UTF8Encoding]::new($false))

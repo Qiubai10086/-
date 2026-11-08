@@ -1,6 +1,29 @@
 apply plugin: 'com.android.application'
 apply plugin: 'org.jetbrains.kotlin.android'
 
+def releaseVersionCode = (project.findProperty('chazhiVersionCode') ?: '4').toString().toInteger()
+if (releaseVersionCode < 4) throw new GradleException('versionCode must be at least 4; consumed codes must never be reused.')
+def unsignedProbe = project.findProperty('chazhiUnsigned') == 'true'
+def releaseSecrets = new Properties()
+def secretFile = rootProject.file('keystore.properties')
+if (!unsignedProbe && secretFile.exists()) secretFile.withInputStream { releaseSecrets.load(it) }
+def signingValue = { env, key -> unsignedProbe ? null : (System.getenv(env) ?: releaseSecrets.getProperty(key)) }
+def signingValues = [
+    storeFile: signingValue('CHAZHI_STORE_FILE', 'storeFile'),
+    storePassword: signingValue('CHAZHI_STORE_PASSWORD', 'storePassword'),
+    keyAlias: signingValue('CHAZHI_KEY_ALIAS', 'keyAlias'),
+    keyPassword: signingValue('CHAZHI_KEY_PASSWORD', 'keyPassword')
+]
+def hasReleaseSigning = signingValues.values().every { it != null && !it.isEmpty() }
+if (project.findProperty('chazhiRequireSigning') == 'true' && !hasReleaseSigning) {
+    throw new GradleException('Release signing is missing. Run scripts/sign-android-release.ps1 in your own terminal; do not send passwords to Codex.')
+}
+if (hasReleaseSigning) {
+    def signingPath = rootProject.file(signingValues.storeFile).canonicalFile
+    def repositoryPath = rootProject.projectDir.parentFile.canonicalFile.toPath()
+    if (signingPath.toPath().startsWith(repositoryPath)) throw new GradleException('Release keystore must be outside the repository.')
+}
+
 android {
     namespace = "io.github.qiubai10086.chazhi"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -8,8 +31,8 @@ android {
         applicationId "io.github.qiubai10086.chazhi"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 3
-        versionName "0.3.0-a3"
+        versionCode releaseVersionCode
+        versionName "1.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -18,6 +41,14 @@ android {
         }
     }
     signingConfigs {
+        if (hasReleaseSigning) {
+            official {
+                storeFile rootProject.file(signingValues.storeFile)
+                storePassword signingValues.storePassword
+                keyAlias signingValues.keyAlias
+                keyPassword signingValues.keyPassword
+            }
+        }
         debug {
             // The build script isolates Java's user.home for tool caches only.
             // Keep Android's default debug key in the real local user profile.
@@ -28,7 +59,8 @@ android {
     }
     buildTypes {
         release {
-            signingConfig null
+            signingConfig hasReleaseSigning ? signingConfigs.official : null
+            debuggable false
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
@@ -41,6 +73,9 @@ android {
     kotlinOptions { jvmTarget = '21' }
     testOptions.unitTests.all {
         systemProperty 'chazhi.reference', rootProject.file('../.local/tmp/a3-kotlin-reference.json').absolutePath
+    }
+    applicationVariants.all { variant ->
+        if (variant.buildType.name == 'release') variant.outputs.all { outputFileName = 'chazhi-1.0.0.apk' }
     }
 }
 
