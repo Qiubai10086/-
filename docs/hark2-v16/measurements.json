@@ -1,0 +1,467 @@
+{
+  "sourceCommit": "be1880598df8078a19b78b81fd89e9f640da24d8",
+  "origin": "https://yqj4mzcwa94s.meoo.info",
+  "phone": "vivo V2359A",
+  "runs": [
+    {
+      "round": 1,
+      "phase": "complete",
+      "error": null,
+      "login": {
+        "requestMs": 19568.600000023842,
+        "firstDataPaintMs": 19725.899999976158,
+        "fromLoginMs": 19725.899999976158,
+        "requestToPaintMs": 19711.899999976158,
+        "status": 200
+      },
+      "classrooms": {
+        "requestMs": 20820.5,
+        "firstDataPaintMs": 40618.89999997616,
+        "fromLoginMs": 40618.89999997616,
+        "requestToPaintMs": 20916,
+        "status": 200
+      },
+      "timetable": {
+        "requestMs": 26588.5,
+        "firstDataPaintMs": 46328.700000047684,
+        "fromLoginMs": 46328.700000047684,
+        "requestToPaintMs": 26634.399999976158,
+        "status": 200
+      },
+      "exams": {
+        "requestMs": 10102.399999976158,
+        "firstDataPaintMs": 29849.399999976158,
+        "fromLoginMs": 29849.399999976158,
+        "requestToPaintMs": 10156.199999928474,
+        "status": 200
+      },
+      "dom": {
+        "loggedIn": true,
+        "periods": true,
+        "timetable": true,
+        "exams": true,
+        "errors": 0
+      }
+    },
+    {
+      "round": 2,
+      "phase": "complete",
+      "error": null,
+      "login": {
+        "requestMs": 21440.200000047684,
+        "firstDataPaintMs": 21510.699999928474,
+        "fromLoginMs": 21510.699999928474,
+        "requestToPaintMs": 21505,
+        "status": 200
+      },
+      "classrooms": {
+        "requestMs": 21127,
+        "firstDataPaintMs": 42691.09999990463,
+        "fromLoginMs": 42691.09999990463,
+        "requestToPaintMs": 21196.299999952316,
+        "status": 200
+      },
+      "timetable": {
+        "requestMs": 21166.699999928474,
+        "firstDataPaintMs": 42707.699999928474,
+        "fromLoginMs": 42707.699999928474,
+        "requestToPaintMs": 21217.299999952316,
+        "status": 200
+      },
+      "exams": {
+        "requestMs": 10537.100000023842,
+        "firstDataPaintMs": 32063.299999952316,
+        "fromLoginMs": 32063.299999952316,
+        "requestToPaintMs": 10573.600000023842,
+        "status": 200
+      },
+      "dom": {
+        "loggedIn": true,
+        "periods": true,
+        "timetable": true,
+        "exams": true,
+        "errors": 0
+      }
+    },
+    {
+      "round": 3,
+      "phase": "complete",
+      "error": null,
+      "login": {
+        "requestMs": 15636.700000047684,
+        "firstDataPaintMs": 15683.399999976158,
+        "fromLoginMs": 15683.399999976158,
+        "requestToPaintMs": 15676.300000071526,
+        "status": 200
+      },
+      "classrooms": {
+        "requestMs": 21682.600000023842,
+        "firstDataPaintMs": 37420.09999990463,
+        "fromLoginMs": 37420.09999990463,
+        "requestToPaintMs": 21742.5,
+        "status": 200
+      },
+      "timetable": {
+        "requestMs": 21685.799999952316,
+        "firstDataPaintMs": 37420.09999990463,
+        "fromLoginMs": 37420.09999990463,
+        "requestToPaintMs": 21747.799999952316,
+        "status": 200
+      },
+      "exams": {
+        "requestMs": 10676.899999976158,
+        "firstDataPaintMs": 26387.5,
+        "fromLoginMs": 26387.5,
+        "requestToPaintMs": 10715.800000071526,
+        "status": 200
+      },
+      "dom": {
+        "loggedIn": true,
+        "periods": true,
+        "timetable": true,
+        "exams": true,
+        "errors": 0
+      }
+    }
+  ],
+  "smoke": {
+    "logout": true,
+    "login": true,
+    "classrooms": true,
+    "timetable": true,
+    "exams": true,
+    "styles": true,
+    "g2": [
+      {
+        "theme": "dark",
+        "noRoomGridLines": true,
+        "continuousFreeBlocks": true,
+        "axisRulesRetained": true,
+        "bandLabels": [
+          {
+            "font": "12px",
+            "width": 38
+          },
+          {
+            "font": "12px",
+            "width": 38
+          }
+        ],
+        "blocks": 41
+      },
+      {
+        "theme": "light",
+        "noRoomGridLines": true,
+        "continuousFreeBlocks": true,
+        "axisRulesRetained": true,
+        "bandLabels": [
+          {
+            "font": "12px",
+            "width": 38
+          },
+          {
+            "font": "12px",
+            "width": 38
+          }
+        ],
+        "blocks": 41
+      }
+    ]
+  },
+  "runtimeErrors": 0,
+  "consoleErrors": 0,
+  "credentialHandling": "first login entered by user; replay in page RAM only; cleared at end; no stored credentials read",
+  "phase": "complete",
+  "browser": "Chrome/149.0.7827.159",
+  "screenshot": {
+    "path": "docs/hark2-v16/classrooms-mono-390.jpg",
+    "width": 390,
+    "height": 844,
+    "bytes": 20267,
+    "privacy": "Avatar contents removed only in page RAM before capture and restored after; no inline-style/CSP bypass; no name or account visible.",
+    "source": "real deployed hosted data"
+  },
+  "statistics": {
+    "login": {
+      "label": "登录提交 → 已连接",
+      "unit": "ms",
+      "values": [
+        19725.899999976158,
+        21510.699999928474,
+        15683.399999976158
+      ],
+      "median": 19725.899999976158,
+      "range": 5827.299999952316
+    },
+    "classrooms": {
+      "label": "空教室请求 → 新数据DOM",
+      "unit": "ms",
+      "values": [
+        20916,
+        21196.299999952316,
+        21742.5
+      ],
+      "median": 21196.299999952316,
+      "range": 826.5
+    },
+    "timetable": {
+      "label": "课表请求 → 新数据DOM",
+      "unit": "ms",
+      "values": [
+        26634.399999976158,
+        21217.299999952316,
+        21747.799999952316
+      ],
+      "median": 21747.799999952316,
+      "range": 5417.100000023842
+    },
+    "exams": {
+      "label": "考试请求 → 新数据DOM",
+      "unit": "ms",
+      "values": [
+        10156.199999928474,
+        10573.600000023842,
+        10715.800000071526
+      ],
+      "median": 10573.600000023842,
+      "range": 559.6000001430511
+    },
+    "all": {
+      "label": "登录提交 → 三项全部到齐",
+      "unit": "ms",
+      "values": [
+        46328.700000047684,
+        42707.699999928474,
+        37420.09999990463
+      ],
+      "median": 42707.699999928474,
+      "range": 8908.600000143051
+    },
+    "timetableAfterLogin": {
+      "label": "已连接 → 课表新数据DOM（对比App）",
+      "unit": "ms",
+      "values": [
+        26602.800000071526,
+        21197,
+        21736.699999928474
+      ],
+      "median": 21736.699999928474,
+      "range": 5405.800000071526
+    }
+  },
+  "parallelCheck": [
+    {
+      "round": 1,
+      "gapMs": -31.59999990463257,
+      "withinOneSecond": true
+    },
+    {
+      "round": 2,
+      "gapMs": -20.299999952316284,
+      "withinOneSecond": true
+    },
+    {
+      "round": 3,
+      "gapMs": -11.100000023841858,
+      "withinOneSecond": true
+    }
+  ],
+  "comparison": {
+    "v15AllMedianMs": 34095,
+    "appHistoricalTimetableApproxMs": 28700,
+    "allImproved": false,
+    "allDeltaMs": 8612.699999928474,
+    "allDeltaPercent": 25.26088869314702,
+    "appTimetableDeltaMs": -6963.300000071526,
+    "appTimetableDeltaPercent": -24.262369338228307,
+    "appComparison": "Historical single approximate observation, different date/session and not paired; login-success to result comparable only approximately."
+  },
+  "sourceVerification": {
+    "sourceCommit": "be1880598df8078a19b78b81fd89e9f640da24d8",
+    "filesExported": 32,
+    "nativeExported": false,
+    "assets": [
+      {
+        "path": "account-book.mjs",
+        "status": 200,
+        "match": true,
+        "edgeWhitespaceOrLineEndingsNormalized": false
+      },
+      {
+        "path": "account-sidebar.mjs",
+        "status": 200,
+        "match": true,
+        "edgeWhitespaceOrLineEndingsNormalized": false
+      },
+      {
+        "path": "app.mjs",
+        "status": 200,
+        "match": true,
+        "edgeWhitespaceOrLineEndingsNormalized": false
+      },
+      {
+        "path": "classrooms-data.mjs",
+        "status": 200,
+        "match": true,
+        "edgeWhitespaceOrLineEndingsNormalized": false
+      },
+      {
+        "path": "classrooms.mjs",
+        "status": 200,
+        "match": true,
+        "edgeWhitespaceOrLineEndingsNormalized": false
+      },
+      {
+        "path": "core.mjs",
+        "status": 200,
+        "match": true,
+        "edgeWhitespaceOrLineEndingsNormalized": false
+      },
+      {
+        "path": "exams.mjs",
+        "status": 200,
+        "match": true,
+        "edgeWhitespaceOrLineEndingsNormalized": false
+      },
+      {
+        "path": "fonts/geist-latin-variable.woff2",
+        "status": 200,
+        "match": true,
+        "edgeWhitespaceOrLineEndingsNormalized": false
+      },
+      {
+        "path": "icon.svg",
+        "status": 200,
+        "match": true,
+        "edgeWhitespaceOrLineEndingsNormalized": false
+      },
+      {
+        "path": "manifest.webmanifest",
+        "status": 200,
+        "match": true,
+        "edgeWhitespaceOrLineEndingsNormalized": false
+      },
+      {
+        "path": "odometer.mjs",
+        "status": 200,
+        "match": true,
+        "edgeWhitespaceOrLineEndingsNormalized": false
+      },
+      {
+        "path": "query-cache.mjs",
+        "status": 200,
+        "match": true,
+        "edgeWhitespaceOrLineEndingsNormalized": false
+      },
+      {
+        "path": "query-refresh.mjs",
+        "status": 200,
+        "match": true,
+        "edgeWhitespaceOrLineEndingsNormalized": false
+      },
+      {
+        "path": "schedule-axis.mjs",
+        "status": 200,
+        "match": true,
+        "edgeWhitespaceOrLineEndingsNormalized": false
+      },
+      {
+        "path": "style.css",
+        "status": 200,
+        "match": true,
+        "edgeWhitespaceOrLineEndingsNormalized": true
+      },
+      {
+        "path": "theme.js",
+        "status": 200,
+        "match": true,
+        "edgeWhitespaceOrLineEndingsNormalized": false
+      },
+      {
+        "path": "timetable.mjs",
+        "status": 200,
+        "match": true,
+        "edgeWhitespaceOrLineEndingsNormalized": false
+      }
+    ],
+    "health": {
+      "status": 200,
+      "backendVersion": "0.6.0"
+    },
+    "nativeRoutes": [
+      {
+        "path": "/native/entry.mjs",
+        "status": 404
+      },
+      {
+        "path": "/native/auth.mjs",
+        "status": 404
+      }
+    ]
+  },
+  "platform": {
+    "activeVersion": 18,
+    "activeStatus": "SUCCESS",
+    "publishedUtc": "2026-11-08T13:35:38.101Z",
+    "publishedJst": "2026-11-08 22:35:38 JST",
+    "productRound": "v16",
+    "firstAttemptVersion": 16,
+    "rollbackVersion": 17,
+    "rollbackContent": "v15-final / 8cfdced25a9f9e966b8969f5f362e1b93f933cb0",
+    "incident": "False verification failure: served CSS prefixed with CRLF; normalized content identical. Rollback executed, confirmed, then same unmodified be18805 redeployed. No production patch."
+  },
+  "qa": {
+    "framework": "vanilla frontend; no framework error overlay",
+    "browserPath": "Browser plugin/browser skill not listed; existing Playwright for synthetic preflight and owned Android Chrome page CDP for real hosted test",
+    "preflight": {
+      "browser": "Browser plugin/browser skill not available; existing Playwright",
+      "source": "be1880598df8078a19b78b81fd89e9f640da24d8",
+      "checks": [
+        {
+          "theme": "dark",
+          "noRoomGridLines": true,
+          "continuousFreeBlocks": true,
+          "axisRulesRetained": true,
+          "bandLabels": [
+            {
+              "font": "12px",
+              "width": 38
+            },
+            {
+              "font": "12px",
+              "width": 38
+            }
+          ],
+          "blocks": 13
+        },
+        {
+          "theme": "light",
+          "noRoomGridLines": true,
+          "continuousFreeBlocks": true,
+          "axisRulesRetained": true,
+          "bandLabels": [
+            {
+              "font": "12px",
+              "width": 38
+            },
+            {
+              "font": "12px",
+              "width": 38
+            }
+          ],
+          "blocks": 13
+        }
+      ],
+      "errors": []
+    },
+    "cspNote": "Initial local screenshot mask used inline CSS, blocked by existing CSP; discarded locally, never committed/uploaded; recaptured using temporary avatar child removal without weakening CSP.",
+    "credentialsCleared": true,
+    "originalAppearanceRestored": true,
+    "deviceMetricsOverrideCleared": true,
+    "ownAdbForwardRemoved": true,
+    "chromeLeftLoggedIn": true,
+    "rawSchoolDataSaved": false,
+    "measurementDate": "2026-11-08",
+    "timeZone": "Asia/Tokyo"
+  }
+}
