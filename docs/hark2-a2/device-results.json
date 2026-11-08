@@ -1,0 +1,96 @@
+{
+  "testedCommit": "f78c551d886eb83401154e0a0c379c5895e69741",
+  "device": "vivo V2359A",
+  "steps": {
+    "install": {
+      "success": true,
+      "coldStartSeconds": 0.729
+    },
+    "coldAutoLogin": {
+      "success": true,
+      "coldStartSeconds": 0.429,
+      "cacheCount": 2,
+      "manualClockUnchanged": true
+    },
+    "mutual": {
+      "desktopLoginConfirmedByUser": true,
+      "appQuerySucceeded": true,
+      "kickedObserved": false,
+      "autoLoginAttempts": 0,
+      "appStatus": "已查全 12/12 节 · 12 秒"
+    },
+    "freshManualSave": {
+      "success": true,
+      "manualSaveObserved": true,
+      "manualClockAdvanced": true,
+      "seconds": 10.616700000047684,
+      "invalid": false,
+      "autoLoginEnabled": true
+    },
+    "finalColdAutoLogin": {
+      "success": true,
+      "launchSeconds": 0.418,
+      "cacheCount": 1,
+      "manualClockUnchanged": true,
+      "allThreeQueriesSucceeded": true
+    },
+    "savedAccountLogin": {
+      "success": true,
+      "seconds": 10.1,
+      "remembered": true,
+      "manualSaves": 0,
+      "manualClockAdvanced": false,
+      "usedSavedAccount": true,
+      "manualClockAdvanceExpected": false
+    }
+  },
+  "beforeFirstRestart": {
+    "roomSnapshots": 2,
+    "timetable": "课程表已更新",
+    "exams": "已读取 1 项安排"
+  },
+  "logChannel": {
+    "uid": 10350,
+    "controlMarkerSeen": true,
+    "appLines": 242
+  },
+  "beforeFinalRestart": {
+    "completeRoomSnapshots": 1,
+    "allThreeQueriesSucceeded": true
+  },
+  "preFinalRestartExceptions": {
+    "exceptions": 0
+  },
+  "uidLogAudit": {
+    "uid": 10350,
+    "lines": 422,
+    "controlMarkerSeen": true,
+    "secretFieldMatches": 0,
+    "fatalExceptions": 0,
+    "rawSaved": false,
+    "exactPasswordComparison": false
+  },
+  "finalExceptions": {
+    "exceptions": 0
+  },
+  "testDate": "2026-11-08 Asia/Tokyo",
+  "apk": {
+    "name": "app-debug.apk",
+    "bytes": 4864589,
+    "version": "0.2.0-a2",
+    "versionCode": 2
+  },
+  "tests": {
+    "node": 203,
+    "python": 56,
+    "jvm": 10
+  },
+  "scope": {
+    "realCaptchaEncountered": false,
+    "expiredSessionRenewalTriggered": false,
+    "sevenDayBoundary": "unit-tests-only",
+    "passwordsRead": false,
+    "loginScreenshots": false,
+    "rawLogsPersisted": false
+  }
+}
