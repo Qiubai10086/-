@@ -47,6 +47,8 @@ if (-not (Test-Path -LiteralPath $env:CHAZHI_DEBUG_KEYSTORE)) {
 }
 node scripts/prepare-android.mjs
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+node scripts/prepare-kotlin-reference.mjs
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 & node_modules/.bin/cap.cmd sync android
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 $gradleExe = Join-Path $buildRoot '.local/tools/gradle-8.14.3/bin/gradle.bat'

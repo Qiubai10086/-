@@ -1,0 +1,167 @@
+package io.github.qiubai10086.chazhi
+
+import android.content.Context
+import android.util.AtomicFile
+import androidx.work.Constraints
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.Worker
+import androidx.work.WorkerParameters
+import com.getcapacitor.JSObject
+import com.getcapacitor.Plugin
+import com.getcapacitor.PluginCall
+import com.getcapacitor.PluginMethod
+import com.getcapacitor.annotation.CapacitorPlugin
+import org.json.JSONObject
+import java.io.File
+import java.security.MessageDigest
+import java.time.Instant
+import java.time.ZoneId
+import java.util.UUID
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+
+internal object AndroidAccounts {
+    // Plugin and worker share one lock/store: no lost invalidation/preference updates.
+    val lock = Any()
+    private var store: VaultStore? = null
+    fun vault(context: Context): VaultStore = synchronized(lock) {
+        store ?: VaultStore(AndroidVaultCrypto(), PrivateVaultBlobs(File(context.noBackupFilesDir,"secure-vault"))).also { store=it }
+    }
+}
+
+internal object BackgroundPolicy {
+    fun inHours(hour: Int) = hour in 7 until 22
+    fun allowed(record: VaultRecord, now: Long, hour: Int) = inHours(hour) && record.eligible(now)
+}
+
+/** Only query results + account/building configuration; never passwords/cookies. */
+internal class BackgroundFiles(directory: File) {
+    private val root = directory.apply { check(isDirectory || mkdirs()) }
+    fun key(account: String) = MessageDigest.getInstance("SHA-256").digest(account.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+    private fun path(key: String, kind: String): AtomicFile { require(Regex("[a-f0-9]{64}").matches(key)); return AtomicFile(File(root,"$key.$kind.json")) }
+    fun read(key: String, kind: String): JSONObject? {
+        val f=path(key,kind)
+        if(!f.baseFile.exists()&&!File(f.baseFile.path+".bak").exists())return null
+        return f.openRead().bufferedReader(Charsets.UTF_8).use { JSONObject(it.readText()) }
+    }
+    fun write(key: String, kind: String, value: JSONObject) {
+        val f=path(key,kind);val stream=f.startWrite()
+        try { stream.write(value.toString().toByteArray(Charsets.UTF_8)); f.finishWrite(stream) } catch(e:Exception) { f.failWrite(stream);throw e }
+    }
+    fun remove(key: String) { path(key,"plan").delete();path(key,"result").delete() }
+}
+
+internal class BackgroundJobs(private val context: Context) {
+    val files=BackgroundFiles(File(context.noBackupFilesDir,"background-refresh"))
+    private fun name(key: String)="school-refresh-$key"
+    fun configure(account: String, building: String) = synchronized(AndroidAccounts.lock) {
+        require(account.isNotBlank()&&account.length<=200&&building.length<=200)
+        val record=AndroidAccounts.vault(context).list().find { it.account==account }
+        if(record==null||!record.eligible(System.currentTimeMillis())) { cancel(account);return@synchronized }
+        val key=files.key(account);val old=files.read(key,"plan")
+        if(old==null||old.optString("building")!=building)files.write(key,"plan",JSONObject().put("account",account).put("building",building).put("generation",UUID.randomUUID().toString()))
+        reconcile(account)
+    }
+    fun reconcile(account: String) = synchronized(AndroidAccounts.lock) {
+        val record=AndroidAccounts.vault(context).list().find { it.account==account };val key=files.key(account)
+        if(record==null||!record.eligible(System.currentTimeMillis())) { cancel(account);return@synchronized }
+        if(files.read(key,"plan")==null)return@synchronized
+        val request=PeriodicWorkRequestBuilder<SchoolRefreshWorker>(1,TimeUnit.HOURS)
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).setRequiresBatteryNotLow(true).build())
+            .setInputData(androidx.work.workDataOf("key" to key)).build()
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(name(key),ExistingPeriodicWorkPolicy.KEEP,request)
+    }
+    fun cancel(account: String) = synchronized(AndroidAccounts.lock) {
+        val key=files.key(account);WorkManager.getInstance(context).cancelUniqueWork(name(key));files.remove(key)
+    }
+    fun read(account: String): JSONObject? = synchronized(AndroidAccounts.lock) {
+        val record=AndroidAccounts.vault(context).list().find { it.account==account }
+        if(record==null||!record.eligible(System.currentTimeMillis()))return@synchronized null
+        files.read(files.key(account),"result")
+    }
+    fun status(account: String): JSONObject? {
+        val records=WorkManager.getInstance(context).getWorkInfosForUniqueWork(name(files.key(account))).get()
+        val work=records.firstOrNull { !it.state.isFinished }?:records.lastOrNull()?:return null
+        return JSONObject().put("state",work.state.name).put("stopReason",work.stopReason)
+            .put("attempts",work.runAttemptCount).put("outcome",work.outputData.getString("outcome")?:JSONObject.NULL)
+    }
+}
+
+class SchoolRefreshWorker(context: Context, params: WorkerParameters) : Worker(context,params) {
+    private val wire=TransportSchoolWire()
+    override fun doWork(): Result {
+        val jobs=BackgroundJobs(applicationContext);val key=inputData.getString("key")?:return Result.success()
+        var startedRecord: VaultRecord?=null;var startedGeneration: String?=null
+        var outcome="SKIPPED"
+        try {
+            val snapshot=synchronized(AndroidAccounts.lock) {
+                val plan=jobs.files.read(key,"plan")?:return Result.success()
+                val record=AndroidAccounts.vault(applicationContext).load(plan.getString("account"))
+                if(!BackgroundPolicy.allowed(record,System.currentTimeMillis(),Instant.now().atZone(ZoneId.systemDefault()).hour))return Result.success()
+                record to plan
+            }
+            val (record,plan)=snapshot
+            startedRecord=record;startedGeneration=plan.getString("generation")
+            val client=BackgroundSchoolClient(wire,stopped={isStopped||!BackgroundPolicy.allowed(record,System.currentTimeMillis(),Instant.now().atZone(ZoneId.systemDefault()).hour)})
+            val config=client.authenticate(record.account,record.vpnPassword,record.jwPassword).put("account",record.account)
+            val date=Instant.now().atZone(ZoneId.of("Asia/Shanghai")).toLocalDate().toString()
+            val building=plan.getString("building")
+            // Serial queries keep background concurrency at one; no extra retries.
+            val day=client.day(config,building,date);val exams=client.exams(config)
+            synchronized(AndroidAccounts.lock) {
+                val latest=jobs.files.read(key,"plan")
+                val current=AndroidAccounts.vault(applicationContext).load(record.account)
+                if(!isStopped&&latest?.optString("generation")==plan.getString("generation")&&current.lastManualLogin==record.lastManualLogin&&BackgroundPolicy.allowed(current,System.currentTimeMillis(),Instant.now().atZone(ZoneId.systemDefault()).hour)) {
+                    val value=JSONObject().put("account",record.account).put("defaults",config.getJSONObject("defaults"))
+                        .put("date",date).put("building",building).put("day",day).put("exams",exams).put("checkedAt",Instant.now().toString())
+                    jobs.files.write(key,"result",value)
+                    outcome="COMPLETE"
+                }
+            }
+        } catch(e: BackgroundSchoolFailure) {
+            outcome=e.reason?:e.code
+            if(e.reason in listOf("CAPTCHA_REQUIRED","PASSWORD_INVALID")||e.code=="CAPTCHA_REQUIRED") {
+                synchronized(AndroidAccounts.lock) {
+                    val plan=jobs.files.read(key,"plan")
+                    if(plan!=null&&plan.optString("generation")==startedGeneration) {
+                        val account=plan.getString("account")
+                        val vault=AndroidAccounts.vault(applicationContext)
+                        if(vault.list().find { it.account==account }?.lastManualLogin==startedRecord?.lastManualLogin) {
+                            vault.save(account,invalidReason=e.reason?:"CAPTCHA_REQUIRED",autoLoginEnabled=false)
+                            jobs.cancel(account)
+                        }
+                    }
+                }
+            }
+            // Sanitized result only. A transient school/network failure waits for the next hour.
+        } catch(e: VaultFailure) {
+            outcome=e.reason
+        } catch(_: Exception) {
+            outcome="UNAVAILABLE"
+            // Keystore unavailable/expired/cancelled/network: no credentials, URLs or exception body logged.
+        } finally { wire.close() }
+        return Result.success(androidx.work.workDataOf("outcome" to outcome))
+    }
+    override fun onStopped() { wire.close();super.onStopped() }
+}
+
+@CapacitorPlugin(name="BackgroundRefresh")
+class BackgroundRefreshPlugin : Plugin() {
+    private val executor=Executors.newSingleThreadExecutor()
+    private fun perform(call: PluginCall, action: () -> JSObject) { executor.execute {
+        try { call.resolve(action()) } catch(_:Exception) { call.reject("无法读取本机后台更新","BACKGROUND_UNAVAILABLE") }
+    } }
+    @PluginMethod fun configure(call: PluginCall) = perform(call) {
+        BackgroundJobs(context).configure(requireNotNull(call.getString("account")),requireNotNull(call.getString("building")));JSObject().put("ok",true)
+    }
+    @PluginMethod fun read(call: PluginCall) = perform(call) {
+        val jobs=BackgroundJobs(context);val account=requireNotNull(call.getString("account"))
+        val result=jobs.read(account)
+        JSObject().put("result",result?:JSONObject.NULL).put("job",jobs.status(account)?:JSONObject.NULL)
+    }
+    @PluginMethod fun cancel(call: PluginCall) = perform(call) { BackgroundJobs(context).cancel(requireNotNull(call.getString("account")));JSObject().put("ok",true) }
+    override fun handleOnDestroy() { executor.shutdown();super.handleOnDestroy() }
+}

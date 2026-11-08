@@ -6,6 +6,9 @@ import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.Semaphore
+import okhttp3.Request
+import okhttp3.Response
 
 /** No disk cache, WebView cookie manager, persistent jar or automatic redirect. */
 internal class MemorySchoolCookies : CookieJar {
@@ -26,6 +29,13 @@ internal class MemorySchoolCookies : CookieJar {
 }
 
 internal class SchoolTransport {
+    companion object {
+        private val upstreamSlots=Semaphore(4,true)
+        internal fun <T> bounded(action: () -> T): T {
+            upstreamSlots.acquire()
+            try { return action() } finally { upstreamSlots.release() }
+        }
+    }
     private data class Account(val jar: MemorySchoolCookies, val client: OkHttpClient)
     private val accounts = ConcurrentHashMap<String, Account>()
     private val closed = ConcurrentHashMap.newKeySet<String>()
@@ -46,4 +56,5 @@ internal class SchoolTransport {
         accounts.remove(id)?.let { it.client.dispatcher.cancelAll(); it.jar.clear(); it.client.connectionPool.evictAll() }
     }
     @Synchronized fun clearAll() { accounts.keys.toList().forEach { clear(it) } }
+    fun <T> exchange(id: String, request: Request, read: (Response) -> T): T = bounded { client(id).newCall(request).execute().use(read) }
 }

@@ -79,13 +79,13 @@ internal class PrivateVaultBlobs(private val directory: File) : VaultBlobs {
 @CapacitorPlugin(name = "SecureVault")
 class SecureVaultPlugin : Plugin() {
     private val executor = Executors.newSingleThreadExecutor()
-    private val vault by lazy { VaultStore(AndroidVaultCrypto(), PrivateVaultBlobs(File(context.noBackupFilesDir, "secure-vault"))) }
+    private val vault get() = AndroidAccounts.vault(context)
     private fun metadata(r: VaultRecord): JSObject = JSObject().put("account", r.account).put("savedAt", r.savedAt)
         .put("lastManualLogin", r.lastManualLogin).put("invalid", r.invalid).put("invalidReason", r.invalidReason)
         .put("autoLoginEnabled", r.autoLoginEnabled).put("preferred", r.preferred).put("name", r.name)
     private fun perform(call: PluginCall, action: () -> JSObject) {
         executor.execute {
-            try { call.resolve(action()) }
+            try { call.resolve(synchronized(AndroidAccounts.lock) { action() }) }
             catch (e: VaultFailure) { call.reject("请重新输入密码", e.reason) }
             catch (_: Exception) { call.reject("无法读取本机加密账号，请重新输入密码", "VAULT_UNAVAILABLE") }
         }
@@ -93,14 +93,14 @@ class SecureVaultPlugin : Plugin() {
     @PluginMethod fun save(call: PluginCall) = perform(call) {
         val r = vault.save(requireNotNull(call.getString("account")), call.getString("vpnPassword"), call.getString("jwPassword"),
             call.getBoolean("manualLogin", false) == true, call.getString("invalidReason"), call.getBoolean("autoLoginEnabled"),
-            call.getBoolean("preferred"), call.getString("name")); metadata(r)
+            call.getBoolean("preferred"), call.getString("name")); BackgroundJobs(context).reconcile(r.account); metadata(r)
     }
     @PluginMethod fun load(call: PluginCall) = perform(call) {
         val r = vault.load(requireNotNull(call.getString("account")), call.getBoolean("automatic", true) == true)
         metadata(r).put("vpnPassword", r.vpnPassword).put("jwPassword", r.jwPassword)
     }
     @PluginMethod fun list(call: PluginCall) = perform(call) { JSObject().put("accounts", JSArray(vault.list().map { metadata(it) })) }
-    @PluginMethod fun forget(call: PluginCall) = perform(call) { vault.forget(requireNotNull(call.getString("account"))); JSObject().put("ok", true) }
-    @PluginMethod fun clear(call: PluginCall) = perform(call) { vault.clear(); JSObject().put("ok", true) }
+    @PluginMethod fun forget(call: PluginCall) = perform(call) { val account=requireNotNull(call.getString("account")); BackgroundJobs(context).cancel(account); vault.forget(account); JSObject().put("ok", true) }
+    @PluginMethod fun clear(call: PluginCall) = perform(call) { vault.list().forEach { BackgroundJobs(context).cancel(it.account) }; vault.clear(); JSObject().put("ok", true) }
     override fun handleOnDestroy() { executor.shutdown(); super.handleOnDestroy() }
 }

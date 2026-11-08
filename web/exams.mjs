@@ -235,5 +235,6 @@ export function createExams({api,onAuthRequired,cache,onQuerySuccess,onQueryErro
     if(examSchoolDate(new Date())!==renderedDay||fresh.some((row,i)=>row.days!==rows[i]?.days||row.past!==rows[i]?.past))render();
   },60000);
   reset();
-  return {configure,reset,cancel,setConnected,load,refreshLocal,isBusy:()=>busy,completedAt:()=>data?.checkedAt};
+  function adoptCache(){const next=config&&cache?.get(config,'exams');if(!busy&&next&&(!data||Date.parse(next.checkedAt)>Date.parse(data.checkedAt))){data=next;stale=true;render();}}
+  return {configure,reset,cancel,setConnected,load,refreshLocal,adoptCache,isBusy:()=>busy,completedAt:()=>data?.checkedAt};
 }

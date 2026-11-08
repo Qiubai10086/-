@@ -32,7 +32,7 @@ class SchoolHttpPlugin : Plugin() {
                     builder.header(key, requireNotNull(headers.getString(key)))
                 }
                 if (method == "POST") builder.post((call.getString("body") ?: "").toRequestBody("application/x-www-form-urlencoded".toMediaType()))
-                transport.client(id).newCall(builder.build()).execute().use { response ->
+                transport.exchange(id,builder.build()) { response ->
                     val exposed = JSObject()
                     // Never return Set-Cookie, cookie jars or authentication headers to JS.
                     for (name in listOf("Content-Type", "Location")) response.header(name)?.let { exposed.put(name, it) }

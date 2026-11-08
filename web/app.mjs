@@ -9,9 +9,10 @@ import {createQueryCache,cacheCopy} from './query-cache.mjs';
 import {createQueryRefresh,remainingPeriods} from './query-refresh.mjs';
 
 // Only the APK loads the native adapter; websites retain the existing /api path.
-let nativeApiPromise;
+let nativeApiPromise,nativeModulePromise;
+const nativeModule=()=>nativeModulePromise??=import('./native/entry.mjs');
 let manualCredentialEntry=false,nativeAuthFailure=null,captchaPending=false;
-const nativeApi=globalThis.Capacitor?.isNativePlatform?.()?((...args)=>(nativeApiPromise??=import('./native/entry.mjs').then(module=>module.createNativeApi())).then(api=>api(...args))):null;
+const nativeApi=globalThis.Capacitor?.isNativePlatform?.()?((...args)=>(nativeApiPromise??=nativeModule().then(module=>module.createNativeApi())).then(api=>api(...args))):null;
 // Query results and building preferences survive an App restart; credentials
 // use native SecureVault; SchoolHttp Cookie jars remain in memory.
 const appStorage=globalThis.localStorage;
@@ -42,6 +43,20 @@ function mountAuthShell(connected){
 let config,periods={},minimum=1,generation=0,controller,cacheMode=false,lastComplete=null;
 let sessionConfirmed=false,queryRefresh,roomBusy=false;
 const resultCache=createQueryCache(appStorage);
+async function readNativeBackground(expected=config){
+  if(!nativeApi||!expected?.connected)return;
+  try{
+    const module=await nativeModule(),{result}=await module.backgroundRefresh.read({account:expected.account});
+    if(config!==expected)return;
+    const merged=module.mergeBackgroundResults(appStorage,resultCache,expected,result);
+    if(merged.rooms&&!roomBusy)showCache();
+    if(merged.exams)exams.adoptCache();
+    if(merged.backgroundAt)$('status').textContent='后台更新于 '+new Date(merged.backgroundAt).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false});
+  }catch{/* A missing background result cannot prevent foreground queries. */}
+}
+function configureNativeBackground(){
+  if(nativeApi&&sessionConfirmed&&config?.account){const account=config.account,building=$('building').value;nativeModule().then(m=>m.backgroundRefresh.configure({account,building})).catch(()=>{});}
+}
 const querySuccess=view=>queryRefresh?.success(view);
 const queryFailure=error=>queryRefresh?.failure(error);
 const manualRefresh=()=>{error('');queryRefresh?.manual();};
@@ -389,8 +404,9 @@ function setConfig(value,selectedDate,{cachedOnly=false}={}){
   $('building').replaceChildren(...value.buildings.map(item=>{const option=document.createElement('option');option.value=item.value;option.textContent=item.text;return option;}));
   const favorite=appStorage.getItem('cev-building');if(value.buildings.some(b=>b.value===favorite))$('building').value=favorite;else if(value.buildings.some(b=>b.value==='11'))$('building').value='11';
   showCache();
-  if(cachedOnly){$('status').textContent='正在确认学校连接 · 先显示本机缓存';return;}
+  if(cachedOnly){$('status').textContent='正在确认学校连接 · 先显示本机缓存';readNativeBackground(value);return;}
   resultCache.activate(value);
+  configureNativeBackground();readNativeBackground(value);
   queryRefresh.start({classrooms:lastComplete?.completedAt,timetable:timetable.completedAt(),exams:exams.completedAt()});
 }
 async function init(selectedDate){
@@ -600,7 +616,7 @@ $('clear-accounts').addEventListener('click',async()=>{
 });
 $('filters').addEventListener('submit',e=>{e.preventDefault();manualRefresh();refresh();});
 $('cancel').addEventListener('click',()=>controller?.abort());
-for(const id of ['date','building'])$(id).addEventListener('change',()=>{controller?.abort();generation++;roomBusy=false;manualRefresh();if(id==='building')appStorage.setItem('cev-building',$('building').value);showCache();refresh();});
+for(const id of ['date','building'])$(id).addEventListener('change',()=>{controller?.abort();generation++;roomBusy=false;manualRefresh();if(id==='building'){appStorage.setItem('cev-building',$('building').value);configureNativeBackground();}showCache();refresh();});
 document.querySelectorAll('[data-min]').forEach(button=>button.addEventListener('click',()=>{minimum=Number(button.dataset.min);document.querySelectorAll('[data-min]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));render();}));
 $('reconnect').addEventListener('click',async()=>{await accountSidebar.close();showLogin();});
 function sidebarFeedback(message){$('account-feedback').textContent=message;$('account-feedback').hidden=!message;}
@@ -729,7 +745,7 @@ if(sliderTabs&&glassIndicator){
   sliderTabs.addEventListener('click',event=>{if(blockClick){blockClick=false;event.preventDefault();event.stopImmediatePropagation();}},true);
   sliderTabs.addEventListener('keydown',()=>{blockClick=false;if(gesture)finish({pointerId:gesture.id,timeStamp:performance.now()},true);stopSnap();glassIndicator.style.removeProperty('transform');glassIndicator.style.removeProperty('transition');});
 }
-document.addEventListener('visibilitychange',()=>queryRefresh.visibility());
+document.addEventListener('visibilitychange',()=>{if(nativeApi&&document.visibilityState==='visible')readNativeBackground().finally(()=>queryRefresh.visibility());else queryRefresh.visibility();});
 globalThis.addEventListener('popstate',()=>{
   if(!config?.connected){route('/login');return;}
   if(location.pathname==='/login'){showLogin();return;}
