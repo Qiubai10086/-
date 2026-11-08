@@ -10,9 +10,10 @@ import {createQueryRefresh,remainingPeriods} from './query-refresh.mjs';
 
 // Only the APK loads the native adapter; websites retain the existing /api path.
 let nativeApiPromise;
+let manualCredentialEntry=false,nativeAuthFailure=null,captchaPending=false;
 const nativeApi=globalThis.Capacitor?.isNativePlatform?.()?((...args)=>(nativeApiPromise??=import('./native/entry.mjs').then(module=>module.createNativeApi())).then(api=>api(...args))):null;
 // Query results and building preferences survive an App restart; credentials
-// remain in the native memory account book and SchoolHttp's memory Cookie jars.
+// use native SecureVault; SchoolHttp Cookie jars remain in memory.
 const appStorage=globalThis.localStorage;
 
 // Keep authenticated controls out of the document until a session is confirmed.
@@ -242,7 +243,7 @@ async function api(path,body,signal,timeout=45000,base=apiBase){
     if(value.profile?.name&&config?.connected&&account===config.account&&base===apiBase){config.name=value.profile.name;updateProfileHeader(config);accountBook.updateProfile(account,{name:value.profile.name}).catch(()=>{});}
     return value;
   }
-  catch(error){if(timer.aborted)throw new QueryError('请求超时，请检查连接后重试','TIMEOUT');if(error instanceof TypeError)throw new QueryError('无法连接网站，请检查网络','NETWORK');throw error;}
+  catch(error){if(nativeApi&&error.account){nativeAuthFailure={account:error.account,message:error.message};captchaPending=error.needsCaptcha===true;}if(timer.aborted)throw new QueryError('请求超时，请检查连接后重试','TIMEOUT');if(error instanceof TypeError)throw new QueryError('无法连接网站，请检查网络','NETWORK');throw error;}
 }
 function error(message){const inLogin=!$('login-section').hidden;for(const id of ['error','login-error']){$(id).textContent=message;$(id).hidden=!message||(id==='login-error'?!inLogin:inLogin);}$('login-verify').hidden=!inLogin||!message?.includes('验证码');}
 function roomError(message){$('room-error').textContent=message;$('room-error').hidden=!message;}
@@ -258,7 +259,7 @@ function requireConnection(){
   cancelInit();
   config={...config,connected:false};stopRooms();timetable.setConnected(false);exams.setConnected(false);
   $('login-section').hidden=false;$('status').textContent='学校登录已失效，请重新连接';
-  error('学校登录已失效，请重新连接');syncDesktopLayout();
+  if(nativeAuthFailure){$('account').value=nativeAuthFailure.account;error(nativeAuthFailure.message);$('login-button').textContent=captchaPending?'重新登录':'登录';nativeAuthFailure=null;}else error('学校登录已失效，请重新连接');syncDesktopLayout();
   $('workspace').hidden=true;
   for(const view of views)$(`${view}-panel`).hidden=true;
   $('status').setAttribute('aria-busy','false');
@@ -381,7 +382,7 @@ function setConfig(value,selectedDate,{cachedOnly=false}={}){
   mountAuthShell(Boolean(value.connected));route(value.connected?'/'+activeView:'/login');
   syncDesktopLayout();
   for(const view of views)$(`${view}-panel`).hidden=view!==activeView||!value.connected;
-  if(!value.connected){resultCache.deactivate();addingAccount=false;$('login-back').hidden=true;stopRooms();timetable.reset();exams.reset();$('status').textContent=value.message||'请先登录';return;}
+  if(!value.connected){resultCache.deactivate();addingAccount=false;$('login-back').hidden=true;stopRooms();timetable.reset();exams.reset();$('status').textContent=value.message||'请先登录';if(nativeApi&&value.account){$('account').value=value.account;captchaPending=value.needsCaptcha===true;error(value.message||'请重新输入密码');$('login-button').textContent=captchaPending?'重新登录':'登录';}return;}
   $('status').textContent='';error('');timetable.configure({...value,connected:!cachedOnly});exams.configure({...value,connected:!cachedOnly});
   for(const id of ['date','building','refresh'])$(id).disabled=cachedOnly;
   $('date').min=value.minDate;$('date').max=value.maxDate;$('date').value=selectedDate&&value.minDate<=selectedDate&&selectedDate<=value.maxDate?selectedDate:today();
@@ -483,7 +484,7 @@ function loginTransition(){
     }
   };
 }
-async function connectAccount(credentials,remember){
+async function connectAccount(credentials,remember,{manual=true}={}){
   if(loginBusy)return;
   const moveFocus=Boolean(document.activeElement&&$('login-form').contains(document.activeElement));
   const rememberDisabled=$('remember-account').disabled;
@@ -503,10 +504,11 @@ async function connectAccount(credentials,remember){
   progressTimer=setTimeout(poll,500);
   $('vpn-password').value='';$('jw-password').value='';
   try{
-    const value=await api('/api/connect',{...credentials,loginId},undefined,150000,'');
+    const value=await api('/api/connect',{...credentials,loginId,...(nativeApi?{manualLogin:manual}:{})},undefined,150000,'');
+    captchaPending=false;nativeAuthFailure=null;
     progressController.abort();clearTimeout(progressTimer);setProgress('正在查询…');
     if(remember){
-      try{await accountBook.save({...credentials,accountRoute:value.accountRoute,name:value.name});await accountBook.setPreferred(credentials.account);await showAccounts();accountNotice('');}
+      try{await accountBook.save({...credentials,accountRoute:value.accountRoute,name:value.name,...(nativeApi?{manualLogin:manual}:{})});await accountBook.setPreferred(credentials.account);await showAccounts();accountNotice('');}
       catch{accountNotice('学校已连接，但本浏览器未能保存账号；下次需要重新填写。');}
     }else{await accountBook.setPreferred(null).catch(()=>{});accountNotice('');}
     const transition=loginTransition();
@@ -523,13 +525,14 @@ async function connectAccount(credentials,remember){
     for(const id of ['login-back','login-button','account','vpn-password','jw-password','reconnect','disconnect'])$(id).disabled=false;
     $('remember-account').disabled=rememberDisabled;
     for(const button of $('saved-account-chips').querySelectorAll('button'))button.disabled=false;
-    $('login-button').textContent='登录';
+    $('login-button').textContent=captchaPending?'重新登录':'登录';manualCredentialEntry=false;
   }
 }
 $('login-form').addEventListener('submit',e=>{
   e.preventDefault();
-  return connectAccount({account:$('account').value.trim(),vpnPassword:$('vpn-password').value,jwPassword:$('jw-password').value},$('remember-account').checked);
+  return connectAccount({account:$('account').value.trim(),vpnPassword:$('vpn-password').value,jwPassword:$('jw-password').value},$('remember-account').checked,{manual:!nativeApi||manualCredentialEntry});
 });
+for(const id of ['vpn-password','jw-password'])$(id).addEventListener('input',()=>{manualCredentialEntry=true;});
 $('login-back').addEventListener('click',()=>{
   if(!addingAccount||loginBusy)return;addingAccount=false;clearLoginFields();error('');
   $('login-section').hidden=true;mountAuthShell(true);
@@ -540,6 +543,7 @@ $('login-back').addEventListener('click',()=>{
 $('saved-account').addEventListener('change',async()=>{
   if(loginBusy)return;
   resetPasswordVisibility();
+  manualCredentialEntry=false;
   const account=$('saved-account').value,id=++bookGeneration;
   syncAccountChips();
   $('vpn-password').value='';$('jw-password').value='';$('forget-account').disabled=!account;
@@ -549,7 +553,7 @@ $('saved-account').addEventListener('change',async()=>{
     value=await accountBook.load(account);if(id!==bookGeneration)return;
     $('account').value=value.account;$('vpn-password').value=value.vpnPassword;$('jw-password').value=value.jwPassword;$('remember-account').checked=true;
     $('book-note').textContent='两套密码已填入，点击“登录”即可。';
-  }catch(e){if(id===bookGeneration){$('book-note').textContent=e.message;$('book-note').className='x-help';}}
+  }catch(e){if(id===bookGeneration){$('book-note').textContent=e.message;$('book-note').className='x-help';if(nativeApi){$('account').value=account;captchaPending=e.needsCaptcha===true;error(e.message);$('login-button').textContent=captchaPending?'重新登录':'登录';}}}
   finally{if(value){value.vpnPassword='';value.jwPassword='';}}
 });
 // Presentation controls reuse the existing account selector and login flow.
@@ -618,7 +622,7 @@ async function switchAccount(account){
       catch{sidebarFeedback('账号已切换，但下次自动登录的设置未能保存');}
     }else{
       const credentials=await accountBook.load(account);await accountSidebar.close();showLogin();
-      $('account').value=account;await connectAccount(credentials,true);
+      $('account').value=account;await connectAccount(credentials,true,{manual:false});
     }
   }catch(e){sidebarFeedback(e.message);if(sessionConfirmed&&$('login-section').hidden)queryRefresh.resume();}
   finally{switchingAccount=false;}
@@ -738,7 +742,7 @@ async function start(){
   // allowed until /config confirms its HttpOnly session; logout removes it.
   const cached=resultCache.active();if(cached)setConfig(cached,undefined,{cachedOnly:true});
   await showAccounts();await init();
-  if(config?.connected)return;
+  if(config?.connected||nativeApi)return;
   try{
     const account=await accountBook.preferred();if(!account||loginBusy||$('account').value)return;
     const credentials=await accountBook.load(account);await connectAccount(credentials,true);

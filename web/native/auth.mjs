@@ -1,6 +1,7 @@
 // Port of tools/school_auth.py. Redirects are handled by protocol.createSession.
 import {ORIGIN,VPN,page,encryptPassword,SchoolError} from './protocol.mjs';
-const authError=(message,diagnostic=null)=>new SchoolError(message,'AUTH_REQUIRED',diagnostic);
+const authError=(message,diagnostic=null,reason=null)=>Object.assign(new SchoolError(message,'AUTH_REQUIRED',diagnostic),reason?{authReason:reason}:{});
+const requiresCaptcha=p=>p.forms.some(f=>Object.keys(f.fields).some(k=>/captcha|kaptcha|yzm|verify.?code/i.test(k)));
 function ok(response){if(response.status<200||response.status>=400)throw new SchoolError('学校连接失败或超时，请稍后重试','UPSTREAM_NETWORK');return response;}
 export function readConfiguration(response){
   ok(response);const source=response.text,p=page(source);
@@ -21,21 +22,22 @@ export async function authenticate(session,account,vpnPassword,jwPassword,progre
     let response=ok(await session.request('GET',url));
     let form=page(response.text).forms.find(f=>'user[login]'in f.fields);
     if(!form)throw authError('学校未返回 VPN 登录表单');
+    if(requiresCaptcha(page(response.text)))throw authError('学校需要验证码，请先在官方页面完成验证',null,'CAPTCHA_REQUIRED');
     let action=new URL(form.attrs.action||'',response.url);
     if(action.hostname!=='vpn.czjtu.edu.cn')throw authError('VPN 登录地址异常');
     response=ok(await session.request('POST',action.href,{...form.fields,'user[login]':account,'user[password]':vpnPassword},{Origin:VPN,Referer:url}));
-    if(page(response.text).forms.some(f=>'user[login]'in f.fields))throw authError('VPN 登录未成功，请核对 VPN 账号和密码；如需验证码，请先在学校页面处理');
+    if(page(response.text).forms.some(f=>'user[login]'in f.fields))throw authError('VPN 登录未成功，请核对 VPN 账号和密码；如需验证码，请先在学校页面处理',null,requiresCaptcha(page(response.text))?'CAPTCHA_REQUIRED':'PASSWORD_INVALID');
     progress('VPN 已连接，正在连接教务系统');
     response=ok(await session.request('GET',ORIGIN+'/xtgl/login_slogin.html'));
     if(new URL(response.url).hostname!=='jw.vpn.czjtu.edu.cn')throw authError('VPN 会话不可用，请重新连接');
     form=page(response.text).forms.find(f=>'yhm'in f.fields&&'mm'in f.fields);
     if(!form)throw authError('学校未返回教务登录表单');
-    if(Object.keys(form.fields).some(k=>['yzm','captcha','kaptcha'].includes(k.toLowerCase())))throw authError('学校需要验证码，请先在官方页面完成验证');
+    if(Object.keys(form.fields).some(k=>['yzm','captcha','kaptcha'].includes(k.toLowerCase())))throw authError('学校需要验证码，请先在官方页面完成验证',null,'CAPTCHA_REQUIRED');
     const key=JSON.parse(ok(await session.request('GET',ORIGIN+'/xtgl/login_getPublicKey.html?time='+Date.now())).text);
     action=new URL(form.attrs.action||'',response.url);
     if(action.hostname!=='jw.vpn.czjtu.edu.cn')throw authError('教务登录地址异常');
     response=ok(await session.request('POST',action.href,{...form.fields,yhm:account,mm:encryptPassword(jwPassword,key.modulus,key.exponent)},{Origin:ORIGIN,Referer:response.url}));
-    if(page(response.text).forms.some(f=>'yhm'in f.fields))throw authError('教务登录未成功，请核对教务密码（与 VPN 密码不同）');
+    if(page(response.text).forms.some(f=>'yhm'in f.fields))throw authError('教务登录未成功，请核对教务密码（与 VPN 密码不同）',null,requiresCaptcha(page(response.text))?'CAPTCHA_REQUIRED':'PASSWORD_INVALID');
     progress('教务已连接，正在读取查询条件');
     return readConfiguration(await session.request('GET',ORIGIN+'/cdjy/cdjy_cxKxcdlb.html?gnmkdm=N2155&layout=default'));
   }catch(error){await session.close();throw error;}

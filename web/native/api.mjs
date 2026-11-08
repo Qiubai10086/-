@@ -27,10 +27,13 @@ export function createNativeApi(plugin){
     if(name==='connect'){
       if(connecting)throw new SchoolError('已有学校登录请求，请稍后重试','BUSY');
       if(['account','vpnPassword','jwPassword'].some(k=>typeof body?.[k]!=='string'||!body[k]||body[k].length>200))throw new SchoolError('请填写学校账号和两套密码','INVALID_REQUEST');
-      connecting=true;const id=crypto.randomUUID(),session=createSession(plugin,id),account=body.account,route='/api/accounts/'+crypto.randomUUID().replaceAll('-','')+'/'+crypto.randomUUID().replaceAll('-','');
+      const previous=sessions.get(body.resumeRoute);
+      if(previous&&previous.config.account!==body.account)throw new SchoolError('学校会话与账号不一致','AUTH_REQUIRED');
+      connecting=true;const id=crypto.randomUUID(),session=createSession(plugin,id),account=body.account,route=previous?.route||'/api/accounts/'+crypto.randomUUID().replaceAll('-','')+'/'+crypto.randomUUID().replaceAll('-','');
       try{
         const config=await authenticate(session,account,body.vpnPassword,body.jwPassword,message=>progress.set(body.loginId,message==='正在连接 VPN'?'连接 VPN…':message==='VPN 已连接，正在连接教务系统'?'登录教务…':'正在查询…'));
         if(signal?.aborted){await session.close();throw signal.reason;}
+        if(previous?.stopped){await session.close();throw new SchoolError('查询已取消','CANCELLED');}
         for(const [key,state] of sessions)if(state.config.account===account){state.stopped=true;await state.session.close();sessions.delete(key);}
         const state={session,config:{...config,account},route,stopped:false,day:null};sessions.set(route,state);active=route;return configValue(state);
       }finally{connecting=false;progress.delete(body.loginId);}

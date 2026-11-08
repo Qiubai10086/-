@@ -20,7 +20,10 @@ export async function decryptCredentials(record, key) {
 }
 
 export function createAccountBook() {
-  if(globalThis.Capacitor?.isNativePlatform?.())return createMemoryAccountBook();
+  if(globalThis.Capacitor?.isNativePlatform?.()){
+    const book=import('./native/entry.mjs').then(module=>module.createNativeAccountBook());
+    return Object.fromEntries(['profile','updateProfile','preferred','setPreferred','list','save','load','forget','clear'].map(method=>[method,async(...args)=>(await book)[method](...args)]));
+  }
   let opened;
   function database(){
     if(!globalThis.indexedDB||!globalThis.crypto?.subtle)throw new Error('此浏览器不支持保存账号，仍可手动登录');
@@ -72,7 +75,7 @@ export function createAccountBook() {
   };
 }
 
-// A1 deliberately has no device vault. A2 will provide Android Keystore storage.
+// Legacy RAM helper retained for unit fixtures; native runtime uses SecureVault.
 export function createMemoryAccountBook(){
   const records=new Map();let preferred=null;
   return {

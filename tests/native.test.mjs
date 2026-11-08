@@ -68,7 +68,7 @@ test('native session limits simultaneous requests to four',async()=>{
   let count=0,max=0;const s=createSession({request:async()=>{max=Math.max(max,++count);await new Promise(r=>setTimeout(r,5));count--;return {status:200,body:'ok'};}},'a');
   await Promise.all(Array.from({length:12},()=>s.request('GET','https://jw.vpn.czjtu.edu.cn/test')));assert.equal(max,4);
 });
-test('native credentials use RAM; copies cannot mutate saved values',async()=>{
+test('legacy RAM account-book helper returns copies of saved values',async()=>{
   const book=createMemoryAccountBook(),storage=createMemoryStorage();
   await book.save({account:'synthetic-a',vpnPassword:'synthetic-v',jwPassword:'synthetic-j',accountRoute:'/api/accounts/a/b'});
   await book.setPreferred('synthetic-a');const value=await book.load('synthetic-a');value.jwPassword='changed';
