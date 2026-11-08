@@ -7,11 +7,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = 'https://yqj4mzcwa94s.meoo.info'
-ALLOWED = {'.dockerignore', 'README.md', 'account-book.mjs', 'app.mjs',
+ALLOWED = {'.dockerignore', 'README.md', 'account-book.mjs', 'account-sidebar.mjs', 'app.mjs',
            'classrooms-data.mjs', 'classrooms.mjs', 'connectivity.py', 'core.mjs',
-           'diagnostics.html', 'exams.mjs', 'icon.svg', 'index.html',
+           'diagnostics.html', 'exams.mjs', 'icon.svg', 'index.html', 'fonts/geist-latin-variable.woff2', 'fonts/OFL.txt',
            'manifest.webmanifest', 'mise.lock', 'mise.toml', 'odometer.mjs',
-           'requirements.txt', 'schedule-axis.mjs', 'server.py', 'style.css',
+           'requirements.txt', 'schedule-axis.mjs', 'query-cache.mjs', 'query-refresh.mjs', 'server.py', 'style.css',
            'theme.js', 'timetable.mjs', 'vendor/classroom_client.py',
            'vendor/exams_client.py', 'vendor/school_auth.py',
            'vendor/school_protocol.py', 'vendor/timetable_client.py'}
@@ -29,6 +29,9 @@ def main():
                                       args.ref + '^{commit}'], cwd=ROOT, text=True).strip()
     names = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only',
                                      commit, 'web'], cwd=ROOT, text=True).splitlines()
+    # Native school clients are bundled into the APK, never served/deployed by
+    # the website. Keep its explicit resource allowlist unchanged.
+    names = [name for name in names if not name.startswith('web/native/')]
     relative = [name.removeprefix('web/') for name in names]
     if not set(relative).issubset(ALLOWED) or 'server.py' not in relative:
         raise SystemExit('Unexpected web files; review before exporting')

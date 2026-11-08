@@ -1,5 +1,6 @@
 import {createTimetablePanels,sidebarTextHtml} from './timetable.mjs';
 import {createOdometer,odometerHtml} from './odometer.mjs';
+import {cacheCopy} from './query-cache.mjs';
 const EXAM_DAY_MS=86400000;
 const examDateValue=value=>{
   const ms=Date.parse(`${value}T00:00:00Z`);
@@ -134,7 +135,7 @@ export function examsHtml(data){
   return `<ol class="exam-list">${data.exams.map((exam,i)=>`<li class="exam-card"><div class="exam-card-top"><span class="exam-number" aria-hidden="true">${String(i+1).padStart(2,'0')}</span><div><p class="exam-kind">${esc(exam.kind||'考试安排')}</p><h3>${esc(exam.name)}</h3></div></div><dl><div><dt>时间</dt><dd>${esc(exam.time||'学校尚未公布')}</dd></div><div><dt>地点</dt><dd>${esc(exam.location||'学校尚未公布')}</dd></div>${exam.seat?`<div><dt>座位</dt><dd>${esc(exam.seat)}</dd></div>`:''}</dl>${exam.note?`<p class="exam-note">${esc(exam.note)}</p>`:''}</li>`).join('')}</ol>`;
 }
 
-export function createExams({api,onAuthRequired}){
+export function createExams({api,onAuthRequired,cache,onQuerySuccess,onQueryError,onManualRefresh}){
   const $=id=>document.getElementById(id);
   let config,data,identity='',generation=0,controller,busy=false,stale=false,mode='upcoming',rows=[],changes=new Set(),panels,listMotion,detailIndex,renderedDay='',loadedAt=0,weekCentered=false;
   const odometer=createOdometer();
@@ -174,7 +175,7 @@ export function createExams({api,onAuthRequired}){
     $('exams-refresh').textContent=busy?'读取中…':'刷新';
     $('exams-summary').textContent=data?.termLabel||'当前学期';
     $('exams-results').innerHTML=data?examsHtml(data):`<p class="empty">${config?.connected?'点击刷新，查看学校公布的考试安排。':'连接学校后查看考试安排。'}</p>`;
-    const updateText=data?`${stale?'上次读取':'更新于'} ${new Date(data.checkedAt).toLocaleString('zh-CN',{hour12:false})}${stale?' · 尚未更新成功':''}`:'';
+    const updateText=data?(stale?`${cacheCopy(data.checkedAt,{refreshing:busy||!config.connected,old:!$('exams-error').hidden})}${!$('exams-error').hidden?' · 尚未更新成功':''}`:`更新于 ${new Date(data.checkedAt).toLocaleString('zh-CN',{hour12:false})}`):'';
     if(globalThis.matchMedia?.('(min-width:900px)').matches)$('exams-updated').innerHTML=sidebarTextHtml(updateText);else $('exams-updated').textContent=updateText;
     const now=new Date();renderedDay=examSchoolDate(now);
     rows=data?examSchedule(data,config,now):[];
@@ -197,23 +198,26 @@ export function createExams({api,onAuthRequired}){
     centerMobileWeek();
     mountNumbers($('exam-next'));mountNumbers($('exam-months'),replay);
   }
-  function cancel(){odometer.settle();panels?.closeAll({immediate:true});listMotion?.cancel();if(!busy)return;generation++;controller?.abort();busy=false;stale=Boolean(data);$('exams-status').textContent='读取已停止';render();}
+  function cancel({query=true}={}){odometer.settle();panels?.closeAll({immediate:true});listMotion?.cancel();if(!query||!busy)return;generation++;controller?.abort();busy=false;stale=Boolean(data);$('exams-status').textContent='读取已停止';render();}
   function reset(){odometer.reset();panels?.closeAll({immediate:true});listMotion?.cancel();generation++;controller?.abort();config=null;data=null;identity='';busy=false;stale=false;mode='upcoming';changes=new Set();rows=[];loadedAt=0;weekCentered=false;$('exams-status').textContent='';$('exams-error').hidden=true;render();}
-  function configure(value){const next=`${value.account||''}|${value.defaults.xnm}|${value.defaults.xqm}`;if(identity!==next)reset();identity=next;config=value;render();}
+  function configure(value){const next=`${value.account||''}|${value.defaults.xnm}|${value.defaults.xqm}`;if(identity!==next)reset();identity=next;config=value;if(!data){data=cache?.get(value,'exams')||null;stale=Boolean(data);}render();}
   function setConnected(connected){if(config)config={...config,connected};if(!connected){cancel();stale=Boolean(data);}render();}
   async function load(force=false){
-    if(!config?.connected||busy||(!force&&data&&Date.now()-loadedAt<60000))return;
+    if(!config?.connected||busy||(!force&&data&&Date.now()-loadedAt<60000))return {skipped:true};
     const id=++generation;controller=new AbortController();busy=true;stale=Boolean(data);
     $('exams-error').hidden=true;$('exams-status').textContent='正在读取学校考试安排…';render();
     try{
       const result=await api('/api/exams',{},controller.signal,90000);
       if(id!==generation)return;
       if(result.complete!==true||!Array.isArray(result.exams))throw new Error('学校考试信息未返回完整，请刷新重试');
-      changes=changedExamKeys(data,result);data=result;loadedAt=Date.now();stale=false;$('exams-status').textContent=`已读取 ${result.exams.length} 项安排`;
+      changes=changedExamKeys(data,result);data=result;loadedAt=Date.now();stale=false;cache?.put(config,'exams',result);onQuerySuccess?.('exams',result.checkedAt);$('exams-status').textContent=`已读取 ${result.exams.length} 项安排`;
+      return {ok:true};
     }catch(e){
       if(id!==generation)return;
       $('exams-error').textContent=e.message;$('exams-error').hidden=false;$('exams-status').textContent='考试信息未更新';
+      onQueryError?.(e);
       if(['AUTH_REQUIRED','AUTH_EXPIRED'].includes(e.code))onAuthRequired();
+      return {error:e};
     }finally{if(id===generation){busy=false;render();}}
   }
   function openDetail(event){
@@ -224,12 +228,13 @@ export function createExams({api,onAuthRequired}){
   }
   for(const button of document.querySelectorAll('[data-exam-filter]'))button.addEventListener('click',()=>{mode=button.dataset.examFilter;panels?.closeAll({immediate:true});renderList(true);});
   $('exam-next').addEventListener('click',openDetail);$('exam-months').addEventListener('click',openDetail);
-  $('exams-refresh').addEventListener('click',()=>load(true));
+  $('exams-refresh').addEventListener('click',()=>{onManualRefresh?.();load(true);});
   setInterval(()=>{
     if(!config?.connected||!data||document.hidden||$('exams-panel').hidden)return;
     const fresh=examSchedule(data,config);
     if(examSchoolDate(new Date())!==renderedDay||fresh.some((row,i)=>row.days!==rows[i]?.days||row.past!==rows[i]?.past))render();
   },60000);
   reset();
-  return {configure,reset,cancel,setConnected,load,refreshLocal,isBusy:()=>busy,completedAt:()=>data?.checkedAt};
+  function adoptCache(){const next=config&&cache?.get(config,'exams');if(!busy&&next&&(!data||Date.parse(next.checkedAt)>Date.parse(data.checkedAt))){data=next;stale=true;render();}}
+  return {configure,reset,cancel,setConnected,load,refreshLocal,adoptCache,isBusy:()=>busy,completedAt:()=>data?.checkedAt};
 }

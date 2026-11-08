@@ -1,0 +1,75 @@
+{
+  "versionName": "1.0.0",
+  "releaseVersionCode": 4,
+  "upgradeVersionCode": 5,
+  "device": "vivo V2359A",
+  "debugUninstallAuthorized": true,
+  "debugUninstallSucceeded": true,
+  "releaseInstalled": true,
+  "userConfirmedManualRememberedLogin": true,
+  "releaseQueries": {
+    "classrooms": {
+      "roomCount": 33,
+      "error": false
+    },
+    "timetable": {
+      "updated": true,
+      "error": false
+    },
+    "exams": {
+      "read": true,
+      "error": false
+    }
+  },
+  "certificateSha256": "90505d2be97ea46b50839b2be2c79accfc335a73c70cc9e6837b8dc855b045b4",
+  "apkSha256": "85ab25fd09c7c82df98feccfb5b150046fb3b97e0293fc14f7738ce2565795fc",
+  "apkBytes": 4358395,
+  "upgradeStarted": 1794142348590,
+  "upgrade": {
+    "installSucceeded": true,
+    "earlySnapshotSeconds": 3.255,
+    "cachedResultsMessage": false,
+    "cachedRoomCount": 33,
+    "loginButtonVisible": false,
+    "navVisible": true,
+    "afterReadySeconds": 14.223,
+    "autoLoginSucceeded": true,
+    "roomCount": 33,
+    "errorVisible": false,
+    "timetableUpdated": true,
+    "examsRead": true,
+    "examsError": false
+  },
+  "logs": {
+    "uid": 10351,
+    "lines": 417,
+    "secretFieldMatches": 0,
+    "fatalExceptions": 0,
+    "rawSaved": false,
+    "exactPasswordComparison": false
+  },
+  "releaseRunAsDenied": true,
+  "backgroundPolicy": {
+    "before": "智能控制后台耗电",
+    "after": "允许后台耗电",
+    "restoredUnderExistingUserAuthorization": true
+  },
+  "temporaryUpgradeApksDeleted": true,
+  "installedVersionCode": 5,
+  "nextReleaseMinimumVersionCode": 6,
+  "tests": {
+    "node": 207,
+    "python": 56,
+    "releaseJvm": 48,
+    "kotlinPythonParity": 33
+  },
+  "testDate": "2026-11-08 Asia/Tokyo",
+  "scope": {
+    "privateKeyReadByAgent": false,
+    "signingPasswordsReadByAgent": false,
+    "rawLogsSaved": false,
+    "privateAppDataExported": false,
+    "releaseWebViewDebugEnabled": false,
+    "screenshotsTaken": false
+  }
+}

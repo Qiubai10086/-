@@ -1,0 +1,206 @@
+{
+  "baseline": "v15",
+  "commit": "8cfdced25a9f9e966b8969f5f362e1b93f933cb0",
+  "phone": "vivo V2359A",
+  "origin": "https://yqj4mzcwa94s.meoo.info",
+  "sourceHashVerified": true,
+  "method": "sequential classrooms / timetable / exams; request ResourceTiming plus two-rAF data paint; no response bodies or form values read",
+  "runs": [
+    {
+      "round": 1,
+      "phase": "complete",
+      "error": null,
+      "login": {
+        "requestMs": 26281.100000023842,
+        "firstDataPaintMs": 26481.799999952316,
+        "fromLoginMs": 26481.799999952316,
+        "requestToPaintMs": 26454.199999928474,
+        "status": 200
+      },
+      "classrooms": {
+        "requestMs": 15099.600000023842,
+        "firstDataPaintMs": 41673.200000047684,
+        "fromLoginMs": 41673.200000047684,
+        "requestToPaintMs": 15216.300000071526,
+        "status": 200
+      },
+      "timetable": {
+        "requestMs": 11655.5,
+        "firstDataPaintMs": 11960.899999976158,
+        "fromLoginMs": 53677.799999952316,
+        "requestToPaintMs": 11703.899999976158,
+        "status": 200
+      },
+      "exams": {
+        "requestMs": 10844.299999952316,
+        "firstDataPaintMs": 11143.399999976158,
+        "fromLoginMs": 64907.799999952316,
+        "requestToPaintMs": 10891.099999904633,
+        "status": 200
+      }
+    },
+    {
+      "round": 2,
+      "phase": "complete",
+      "error": null,
+      "login": {
+        "requestMs": 8097.600000023842,
+        "firstDataPaintMs": 8160.700000047684,
+        "fromLoginMs": 8160.700000047684,
+        "requestToPaintMs": 8152.899999976158,
+        "status": 200
+      },
+      "classrooms": {
+        "requestMs": 11487.400000095367,
+        "firstDataPaintMs": 19693.900000095367,
+        "fromLoginMs": 19693.900000095367,
+        "requestToPaintMs": 11549.400000095367,
+        "status": 200
+      },
+      "timetable": {
+        "requestMs": 8052.299999952316,
+        "firstDataPaintMs": 8338.199999928474,
+        "fromLoginMs": 28241,
+        "requestToPaintMs": 8084.099999904633,
+        "status": 200
+      },
+      "exams": {
+        "requestMs": 883.7999999523163,
+        "firstDataPaintMs": 1139.1000000238419,
+        "fromLoginMs": 29415.400000095367,
+        "requestToPaintMs": 912.2000000476837,
+        "status": 200
+      }
+    },
+    {
+      "round": 3,
+      "phase": "complete",
+      "error": null,
+      "login": {
+        "requestMs": 8035.200000047684,
+        "firstDataPaintMs": 8093.600000023842,
+        "fromLoginMs": 8093.600000023842,
+        "requestToPaintMs": 8086.700000047684,
+        "status": 200
+      },
+      "classrooms": {
+        "requestMs": 11298.099999904633,
+        "firstDataPaintMs": 19450.300000071526,
+        "fromLoginMs": 19450.300000071526,
+        "requestToPaintMs": 11371,
+        "status": 200
+      },
+      "timetable": {
+        "requestMs": 13098.200000047684,
+        "firstDataPaintMs": 13367.5,
+        "fromLoginMs": 32929.10000002384,
+        "requestToPaintMs": 13130,
+        "status": 200
+      },
+      "exams": {
+        "requestMs": 809.2000000476837,
+        "firstDataPaintMs": 1080.2000000476837,
+        "fromLoginMs": 34094.800000071526,
+        "requestToPaintMs": 842.9000000953674,
+        "status": 200
+      }
+    }
+  ],
+  "phase": "complete",
+  "browser": "Chrome/149.0.7827.159",
+  "statistics": {
+    "login": {
+      "label": "登录：提交 → 已连接",
+      "unit": "ms",
+      "values": [
+        26481.799999952316,
+        8160.700000047684,
+        8093.600000023842
+      ],
+      "median": 8160.700000047684,
+      "min": 8093.600000023842,
+      "max": 26481.799999952316,
+      "range": 18388.199999928474
+    },
+    "classrooms": {
+      "label": "空教室首屏：查询启动 → 新数据",
+      "unit": "ms",
+      "values": [
+        15216.300000071526,
+        11549.400000095367,
+        11371
+      ],
+      "median": 11549.400000095367,
+      "min": 11371,
+      "max": 15216.300000071526,
+      "range": 3845.3000000715256
+    },
+    "timetable": {
+      "label": "课程表首屏：点标签 → 新数据",
+      "unit": "ms",
+      "values": [
+        11960.899999976158,
+        8338.199999928474,
+        13367.5
+      ],
+      "median": 11960.899999976158,
+      "min": 8338.199999928474,
+      "max": 13367.5,
+      "range": 5029.300000071526
+    },
+    "exams": {
+      "label": "考试首屏：点标签 → 新数据",
+      "unit": "ms",
+      "values": [
+        11143.399999976158,
+        1139.1000000238419,
+        1080.2000000476837
+      ],
+      "median": 1139.1000000238419,
+      "min": 1080.2000000476837,
+      "max": 11143.399999976158,
+      "range": 10063.199999928474
+    },
+    "dayRequest": {
+      "label": "空教室12节：查询启动 → 响应收全",
+      "unit": "ms",
+      "values": [
+        15099.600000023842,
+        11487.400000095367,
+        11298.099999904633
+      ],
+      "median": 11487.400000095367,
+      "min": 11298.099999904633,
+      "max": 15099.600000023842,
+      "range": 3801.5000001192093
+    },
+    "classroomsFromLogin": {
+      "label": "登录提交 → 空教室新数据",
+      "unit": "ms",
+      "values": [
+        41673.200000047684,
+        19693.900000095367,
+        19450.300000071526
+      ],
+      "median": 19693.900000095367,
+      "min": 19450.300000071526,
+      "max": 41673.200000047684,
+      "range": 22222.899999976158
+    },
+    "allFromLogin": {
+      "label": "登录提交 → 三页依次查完",
+      "unit": "ms",
+      "values": [
+        64907.799999952316,
+        29415.400000095367,
+        34094.800000071526
+      ],
+      "median": 34094.800000071526,
+      "min": 29415.400000095367,
+      "max": 64907.799999952316,
+      "range": 35492.39999985695
+    }
+  },
+  "measuredDate": "2026-11-07",
+  "timeZone": "Asia/Tokyo"
+}

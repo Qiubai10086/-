@@ -1,0 +1,74 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createQueryRefresh,remainingPeriods,nextSchoolBoundary} from '../web/query-refresh.mjs';
+import {createQueryCache,cacheCopy} from '../web/query-cache.mjs';
+const flush=()=>new Promise(resolve=>setImmediate(resolve));
+function setup(extra={}){
+  let ms=Date.parse('2026-11-07T03:40:00Z'),hidden=false,next=0;
+  const tasks=new Map(),calls=[];
+  const refresh=createQueryRefresh({now:()=>ms,hidden:()=>hidden,
+    setTimer:(fn,delay)=>{tasks.set(++next,{fn,at:ms+delay});return next;},clearTimer:id=>tasks.delete(id),
+    load:async(view,reason)=>{calls.push({view,reason});return {ok:true};},...extra});
+  return {refresh,calls,setHidden:v=>{hidden=v;refresh.visibility();},
+    async advance(delta){const target=ms+delta;for(;;){const t=[...tasks].sort((a,b)=>a[1].at-b[1].at)[0];if(!t||t[1].at>target)break;ms=t[1].at;tasks.delete(t[0]);t[1].fn();await flush();}ms=target;await flush();},
+  };
+}
+test('open starts all three independently, fast exams do not wait for slow day',async()=>{
+  const pending=[],finished=[];
+  const h=setup({load:(view)=>view==='exams'?Promise.resolve({ok:true}).then(r=>{finished.push(view);return r;}):new Promise(resolve=>pending.push({view,resolve}))});
+  h.refresh.start();await flush();assert.deepEqual(finished,['exams']);assert.equal(pending.length,2);
+  for(const p of pending)p.resolve({ok:true});await flush();assert.equal(h.refresh.stats().blocked,false);
+});
+test('10 minute classroom refresh and 6 hour timetable/exams cadence',async()=>{
+  const h=setup();h.refresh.start();await flush();await h.advance(10*60000);
+  assert.equal(h.calls.filter(c=>c.view==='classrooms').length,2);
+  assert.equal(h.calls.filter(c=>c.view==='timetable').length,1);
+  await h.advance(6*3600000-10*60000);
+  assert.equal(h.calls.filter(c=>c.view==='timetable').length,2);assert.equal(h.calls.filter(c=>c.view==='exams').length,2);
+});
+test('class boundaries add classroom refresh, remaining periods exclude finished classes',async()=>{
+  const calls=[];
+  let now=Date.parse('2026-11-07T00:44:59Z'),callback;
+  const r=createQueryRefresh({now:()=>now,hidden:()=>false,setTimer:fn=>(callback=fn,1),clearTimer:()=>{},load:async(view,reason)=>(calls.push({view,reason}),{ok:true})});
+  r.start();await flush();now+=1000;callback();await flush();
+  assert.equal(calls.at(-1).reason,'boundary');assert.equal(calls.at(-1).view,'classrooms');
+  assert.deepEqual(remainingPeriods(now),[2,3,4,5,6,7,8,9,10,11,12]);
+  assert.deepEqual(remainingPeriods(Date.parse('2026-11-07T14:00:00Z')),[]);
+  assert.ok(nextSchoolBoundary(now)>now);
+});
+test('hidden/locked pauses requests; resume refreshes all results older than 5 minutes',async()=>{
+  const h=setup();h.refresh.start();await flush();h.setHidden(true);await h.advance(11*60000);assert.equal(h.calls.length,3);
+  h.setHidden(false);await flush();assert.equal(h.calls.length,6);assert.ok(h.calls.slice(3).every(c=>c.reason==='resume'));
+  h.setHidden(true);await h.advance(60000);h.setHidden(false);await flush();assert.equal(h.calls.length,6);
+});
+test('opening hidden waits until visible, even when less than 5 minutes old',async()=>{
+  const h=setup();h.setHidden(true);h.refresh.start();await flush();assert.equal(h.calls.length,0);h.setHidden(false);await flush();assert.equal(h.calls.length,3);
+});
+test('school error stops automatic attempts without aborting independent siblings; manual permits retry',async()=>{
+  let fail=true;const calls=[];
+  const h=setup({load:async(view,reason)=>{calls.push({view,reason});return view==='exams'&&fail?{error:new Error('captcha')}:{ok:true};}});
+  h.refresh.start();await flush();assert.equal(calls.length,3);assert.equal(h.refresh.stats().blocked,true);
+  await h.advance(3600000);assert.equal(calls.length,3);h.setHidden(true);h.setHidden(false);await flush();assert.equal(calls.length,3);
+  fail=false;h.refresh.manual();await h.advance(1000);assert.ok(calls.length>3);
+});
+test('stop prevents background work and stale completions do not restart it',async()=>{
+  const pending=[],h=setup({load:()=>new Promise(resolve=>pending.push(resolve))});h.refresh.start();h.refresh.stop();pending.forEach(r=>r({ok:true}));await flush();await h.advance(3600000);assert.equal(h.refresh.stats().active,false);
+});
+test('failed logout/switch can resume the previous cadence without a duplicate full query',async()=>{
+  const h=setup();h.refresh.start();await flush();h.refresh.stop();h.refresh.resume();await flush();assert.equal(h.calls.length,3);
+  await h.advance(10*60000);assert.equal(h.calls.filter(c=>c.view==='classrooms').length,2);
+});
+test('per-account/per-term local results; logout clears only current account and active pointer; excludes profile/secrets',()=>{
+  const map=new Map(),storage={getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k),key:i=>[...map.keys()][i],get length(){return map.size;}};
+  const cache=createQueryCache(storage),a={account:'fictional-a',defaults:{xnm:'2026',xqm:'3'},week:8,schoolDate:'2026-11-07',minDate:'2026-11-01',maxDate:'2026-12-01',buildings:[],password:'forbidden'},b={...a,account:'fictional-b'};
+  const data={complete:true,courses:[],extraCourses:[],checkedAt:new Date().toISOString(),profile:{name:'not-in-results'}};
+  cache.put(a,'timetable',data);cache.activate(a);assert.ok(cache.get(a,'timetable'));assert.equal(cache.get(b,'timetable'),null);
+  assert.equal(cache.active().password,undefined);assert.equal(cache.get(a,'timetable').profile,undefined);
+  assert.equal(cache.get({...a,defaults:{xnm:'2027',xqm:'3'}},'timetable'),null);
+  cache.put(b,'timetable',data);cache.remove(a.account);assert.equal(cache.active(),null);assert.equal(cache.get(a,'timetable'),null);assert.ok(cache.get(b,'timetable'));
+});
+test('stale copy always labels >24h or non-today rooms as old, refreshing is explicit',()=>{
+  const now=Date.parse('2026-11-07T00:00:00Z');assert.equal(cacheCopy(new Date(now-120000).toISOString(),{now,refreshing:true}),'2 分钟前更新 · 正在刷新');
+  assert.match(cacheCopy(new Date(now-25*3600000).toISOString(),{now}),/^旧数据/);
+  assert.match(cacheCopy(new Date(now).toISOString(),{now,old:true}),/^旧数据/);
+});

@@ -2,20 +2,80 @@ import {createClassroomsView} from './classrooms.mjs';
 import {createScheduleAxis} from './schedule-axis.mjs';
 import {roomRows,roomLabel,QueryError,readJson} from './core.mjs';
 import {createAccountBook} from './account-book.mjs';
-import {createTimetable,sidebarTextHtml} from './timetable.mjs';
+import {createAccountSidebar,avatarHtml} from './account-sidebar.mjs';
+import {createTimetable,createTimetablePanels,sidebarTextHtml} from './timetable.mjs';
 import {createExams} from './exams.mjs';
+import {createQueryCache,cacheCopy} from './query-cache.mjs';
+import {createQueryRefresh,remainingPeriods} from './query-refresh.mjs';
 
-const $=id=>document.getElementById(id),storageKey='cev-complete-v1';
+// Only the APK loads the native adapter; websites retain the existing /api path.
+let nativeApiPromise,nativeModulePromise;
+const nativeModule=()=>nativeModulePromise??=import('./native/entry.mjs');
+let manualCredentialEntry=false,nativeAuthFailure=null,captchaPending=false;
+const nativeApi=globalThis.Capacitor?.isNativePlatform?.()?((...args)=>(nativeApiPromise??=nativeModule().then(module=>module.createNativeApi())).then(api=>api(...args))):null;
+// Query results and building preferences survive an App restart; credentials
+// use native SecureVault; SchoolHttp Cookie jars remain in memory.
+const appStorage=globalThis.localStorage;
+
+// Keep authenticated controls out of the document until a session is confirmed.
+// References live in inert templates while the standalone login page is active.
+const authFragments=['authenticated-navigation','authenticated-actions'].map(id=>document.getElementById(id).content);
+const authElements=new Map(authFragments.flatMap(fragment=>[...fragment.querySelectorAll('[id]')].map(el=>[el.id,el])));
+const $=id=>document.getElementById(id)||authElements.get(id),storageKey='cev-complete-v1';
+let addingAccount=false,loginBusy=false;
+let apiBase='';
+const accountSidebar=createAccountSidebar({dialog:$('account-dialog'),trigger:$('account-toggle')});
+const pageViews=['classrooms','timetable','exams'];
+const requestedView=location.pathname.slice(1);
+function route(path){if(location.pathname+location.search!==path)history.replaceState(null,'',path);}
+function mountAuthShell(connected){
+  if(!document.body)return;
+  document.body.classList.toggle('login-screen',!connected);
+  if(connected){
+    $('desktop-sidebar').prepend($('app-navigation'));
+    document.body.append($('account-dialog'));
+    document.dispatchEvent(new Event('appearance-controls-mounted'));
+  }else{
+    authFragments[0].append($('app-navigation'));
+    accountSidebar.close();authFragments[1].append($('account-dialog'));
+  }
+}
 let config,periods={},minimum=1,generation=0,controller,cacheMode=false,lastComplete=null;
-let activeView='classrooms';
+let sessionConfirmed=false,queryRefresh,roomBusy=false;
+const resultCache=createQueryCache(appStorage);
+async function readNativeBackground(expected=config){
+  if(!nativeApi||!expected?.connected)return;
+  try{
+    const module=await nativeModule(),{result}=await module.backgroundRefresh.read({account:expected.account});
+    if(config!==expected)return;
+    const merged=module.mergeBackgroundResults(appStorage,resultCache,expected,result);
+    if(merged.rooms&&!roomBusy)showCache();
+    if(merged.exams)exams.adoptCache();
+    if(merged.backgroundAt)$('status').textContent='后台更新于 '+new Date(merged.backgroundAt).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false});
+  }catch{/* A missing background result cannot prevent foreground queries. */}
+}
+function configureNativeBackground(){
+  if(nativeApi&&sessionConfirmed&&config?.account){const account=config.account,building=$('building').value;nativeModule().then(m=>m.backgroundRefresh.configure({account,building})).catch(()=>{});}
+}
+const querySuccess=view=>queryRefresh?.success(view);
+const queryFailure=error=>queryRefresh?.failure(error);
+const manualRefresh=()=>{error('');queryRefresh?.manual();};
+let activeView=pageViews.includes(requestedView)?requestedView:'classrooms';
 let configGeneration=0,configController;
-const timetable=createTimetable({api,onAuthRequired:requireConnection,onReconnect:showLogin});
-const exams=createExams({api,onAuthRequired:requireConnection});
+const timetable=createTimetable({api,onAuthRequired:requireConnection,onReconnect:showLogin,cache:resultCache,onQuerySuccess:querySuccess,onQueryError:queryFailure,onManualRefresh:manualRefresh});
+const exams=createExams({api,onAuthRequired:requireConnection,cache:resultCache,onQuerySuccess:querySuccess,onQueryError:queryFailure,onManualRefresh:manualRefresh});
 const classrooms=createClassroomsView();
+queryRefresh=createQueryRefresh({
+  load:(view,reason)=>!sessionConfirmed||!$('login-section').hidden?{skipped:true}:view==='classrooms'?refresh({background:true,remaining:reason!=='open'}):view==='timetable'?timetable.load(true):exams.load(true),
+  onDayChange:()=>init(),
+  onBlocked:()=>{error('学校查询未完成，自动刷新已暂停。请查看对应页面的提示，处理后手动刷新。');},
+});
+// No account identifiers, request bodies or credentials enter these counters.
+globalThis.__cevQueryStats=()=>queryRefresh.stats();
 const views=['classrooms','timetable','exams'];
 // Q2: vivo Chrome accepts the syntax but did not render displacement in QA.
 // Keep the approved blur fallback; do not equate CSS.supports with visibility.
-const glassIndicator=document.querySelector?.('.x-ind');
+const glassIndicator=$('app-navigation').querySelector('.x-ind');
 const desktopPreference=globalThis.matchMedia?.('(min-width:900px)');
 let desktopLayout=false,desktopView='';
 const scheduleAxis=createScheduleAxis();
@@ -46,13 +106,10 @@ function syncDesktopLayout(){
   if(next&&activeView==='timetable'){
     $('desktop-timetable-tools').append($('timetable-tools'));
     $('desktop-arrangements').append($('timetable-arrangements'));
-    $('desktop-account-actions').append($('account-actions'));
   }else{
     $('timetable-card').insertBefore($('timetable-tools'),$('timetable-results'));
     $('timetable-panel').append($('timetable-arrangements'));
-    document.querySelector('.x-panes').insertBefore($('account-actions'),document.querySelector('.x-foot'));
   }
-  if(next)$('desktop-account-actions').append($('account-actions'));
   syncMobileLayout();
   if(focus?.isConnected&&document.activeElement!==focus)focus.focus({preventScroll:true});
 }
@@ -113,8 +170,14 @@ globalThis.addEventListener?.('resize',()=>{if(!desktopPreference?.matches){mobi
 if(globalThis.ResizeObserver){const mobileObserver=new ResizeObserver(()=>syncMobileLayout());mobileObserver.observe($('timetable-results'));mobileObserver.observe($('classroom-grid'));}
 desktopPreference?.addEventListener('change',syncDesktopLayout);
 function showLogin(){
-  clearViewMotion();classrooms.cancel();timetable.cancel();exams.cancel();$('login-section').hidden=false;showAccounts();syncDesktopLayout();
-  $('login-section').scrollIntoView({block:'start',behavior:viewMotionPreference?.matches?'auto':'smooth'});
+  if(loginBusy)return;
+  queryRefresh.stop();
+  clearViewMotion();classrooms.cancel();stopRooms();timetable.cancel();exams.cancel();
+  addingAccount=Boolean(config?.connected);clearLoginFields();error('');
+  $('login-back').hidden=!addingAccount;$('login-section').hidden=false;
+  for(const view of views)$(`${view}-panel`).hidden=true;
+  showAccounts();syncDesktopLayout();mountAuthShell(false);
+  route(addingAccount?'/login?add=1':'/login');scrollTo({top:0,behavior:'instant'});
 }
 let viewMotion=[];
 let departingView;
@@ -169,38 +232,57 @@ function animateView(previous,view,direction){
   }
 }
 const accountBook=createAccountBook();let bookGeneration=0;
+let privacyPanels;
+const privacyCopy=$('privacy-copy').content.textContent;
+const privacyDetails=document.createElement('details');privacyDetails.className='privacy-details';
+const privacySummary=document.createElement('summary');privacySummary.textContent='账号和密码怎么保存';
+const privacyText=document.createElement('p');privacyText.className='x-help';privacyText.textContent=privacyCopy;
+privacyDetails.append(privacySummary,privacyText,$('clear-accounts'));$('account-management').append(privacyDetails);
+$('login-privacy-more').addEventListener('click',event=>{
+  privacyPanels??=createTimetablePanels({focusFallback:()=>$('login-privacy-more')});
+  privacyPanels.openInfo({title:'账号和密码怎么保存',text:privacyCopy,trigger:event.currentTarget});
+});
 const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const stamp=iso=>new Date(iso).toLocaleString('zh-CN',{hour12:false});
 function setUpdatedCopy(value){if(desktopPreference?.matches)$('updated').innerHTML=sidebarTextHtml(value);else $('updated').textContent=value;}
 const key=()=>`${$('date').value}|${$('building').value}`;
 const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-async function api(path,body,signal,timeout=45000){
+async function api(path,body,signal,timeout=45000,base=apiBase){
+  const account=config?.account;
   const timer=AbortSignal.timeout(timeout);
   const combined=signal?AbortSignal.any([signal,timer]):timer;
-  try{return await readJson(await fetch(path,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'same-origin',cache:'no-store',signal:combined}));}
-  catch(error){if(timer.aborted)throw new QueryError('请求超时，请检查连接后重试','TIMEOUT');if(error instanceof TypeError)throw new QueryError('无法连接网站，请检查网络','NETWORK');throw error;}
+  try{
+    queryRefresh?.record(path.split('/').at(-1));
+    const value=nativeApi?await nativeApi(path,body,combined,base):await readJson(await fetch((base||'/api')+path.slice(4),{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'same-origin',cache:'no-store',signal:combined}));
+    if(value.profile?.name&&config?.connected&&account===config.account&&base===apiBase){config.name=value.profile.name;updateProfileHeader(config);accountBook.updateProfile(account,{name:value.profile.name}).catch(()=>{});}
+    return value;
+  }
+  catch(error){if(nativeApi&&error.account){nativeAuthFailure={account:error.account,message:error.message};captchaPending=error.needsCaptcha===true;}if(timer.aborted)throw new QueryError('请求超时，请检查连接后重试','TIMEOUT');if(error instanceof TypeError)throw new QueryError('无法连接网站，请检查网络','NETWORK');throw error;}
 }
-function error(message){const inLogin=!$('login-section').hidden;for(const id of ['error','login-error']){$(id).textContent=message;$(id).hidden=!message||(id==='login-error'?!inLogin:inLogin);}}
+function error(message){const inLogin=!$('login-section').hidden;for(const id of ['error','login-error']){$(id).textContent=message;$(id).hidden=!message||(id==='login-error'?!inLogin:inLogin);}$('login-verify').hidden=!inLogin||!message?.includes('验证码');}
 function roomError(message){$('room-error').textContent=message;$('room-error').hidden=!message;}
 function cancelInit(){configGeneration++;configController?.abort();configController=null;}
 function stopRooms(){
-  controller?.abort();generation++;
+  controller?.abort();generation++;roomBusy=false;
   if(!$('cancel').hidden)$('room-status').textContent='查询已停止';
   $('refresh').disabled=!config?.connected;$('refresh').textContent='刷新空教室';$('cancel').hidden=true;
 }
 function requireConnection(){
+  queryRefresh.stop();sessionConfirmed=false;resultCache.deactivate(config?.account);
   clearViewMotion();classrooms.cancel();
   cancelInit();
   config={...config,connected:false};stopRooms();timetable.setConnected(false);exams.setConnected(false);
   $('login-section').hidden=false;$('status').textContent='学校登录已失效，请重新连接';
-  error('学校登录已失效，请重新连接');syncDesktopLayout();
+  if(nativeAuthFailure){$('account').value=nativeAuthFailure.account;error(nativeAuthFailure.message);$('login-button').textContent=captchaPending?'重新登录':'登录';nativeAuthFailure=null;}else error('学校登录已失效，请重新连接');syncDesktopLayout();
   $('workspace').hidden=true;
   for(const view of views)$(`${view}-panel`).hidden=true;
   $('status').setAttribute('aria-busy','false');
   for(const name of ['date','building','refresh'])$(name).disabled=true;
+  addingAccount=false;$('login-back').hidden=true;mountAuthShell(false);route('/login');
 }
 function selectView(view){
+  if(!config?.connected||!$('login-section').hidden)return;
   if(activeView===view){if(viewSwitchTimer!==null)clearViewMotion();return;}
   if(!desktopPreference?.matches&&config?.connected&&document.body){
     clearViewMotion();const previous=activeView;
@@ -225,16 +307,16 @@ function selectView(view){
   commitView(view,previous);animateView(previous,view,direction);
 }
 function commitView(view,previous){
-  if(view!=='classrooms'){stopRooms();classrooms.cancel();}
-  if(view!=='timetable')timetable.cancel();
-  if(view!=='exams')exams.cancel();
+  if(view!=='classrooms')classrooms.cancel();
+  if(view!=='timetable')timetable.cancel({query:false});
+  if(view!=='exams')exams.cancel({query:false});
   activeView=view;
+  route('/'+view);
   for(const name of views){
     $(`${name}-panel`).hidden=name!==view||!config?.connected;
     $(`tab-${name}`).setAttribute('aria-selected',String(name===view));
     $(`tab-${name}`).tabIndex=name===view?0:-1;
   }
-  if(config?.connected){if(view==='timetable')timetable.load();else if(view==='exams')exams.load();else if(!lastComplete)refresh();}
   syncDesktopLayout();
   if(view==='timetable')timetable.refreshLocal(true);
   if(view==='classrooms')classrooms.refreshTime(true);
@@ -260,29 +342,37 @@ viewMotionPreference?.addEventListener('change',clearEdgeLight);
 function accountNotice(message){$('account-notice').textContent=message;$('account-notice').hidden=!message;}
 function syncAccountChips(){document.querySelectorAll('[data-account]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.account===$('saved-account').value)));}
 function resetPasswordVisibility(){document.querySelectorAll('[data-password]').forEach(button=>{const input=$(button.dataset.password);input.type='password';button.setAttribute('aria-pressed','false');button.setAttribute('aria-label',`显示${input.id==='vpn-password'?' VPN 密码':'教务密码'}`);});}
-function clearLoginFields(){bookGeneration++;resetPasswordVisibility();for(const id of ['account','vpn-password','jw-password'])$(id).value='';$('remember-account').checked=false;$('saved-account').value='';syncAccountChips();$('forget-account').disabled=true;}
+function clearLoginFields(){bookGeneration++;resetPasswordVisibility();for(const id of ['account','vpn-password','jw-password'])$(id).value='';$('remember-account').checked=!$('remember-account').disabled;$('saved-account').value='';syncAccountChips();$('forget-account').disabled=true;}
+const maskedAccount=account=>account.length>6?account.slice(0,4)+'****'+account.slice(-2):'*'.repeat(Math.max(0,account.length-2))+account.slice(-2);
+function updateProfileHeader(value){
+  for(const host of [$('app-navigation'),$('account-actions')])for(const avatar of host.querySelectorAll('[data-avatar]'))avatar.innerHTML=avatarHtml(value.name);
+  $('account-name').textContent=value.name||'学校账号';$('account-number').textContent=maskedAccount(value.account||'');
+}
 async function showAccounts(selected=''){
   try{
     const accounts=await accountBook.list();
+    const profiles=await Promise.all(accounts.map(account=>accountBook.profile(account)));
     $('saved-accounts').hidden=accounts.length===0;
     $('saved-account').replaceChildren(new Option('请选择学号',''),...accounts.map(account=>new Option(account,account)));
     $('saved-account').value=accounts.includes(selected)?selected:'';
-    $('saved-account-chips').innerHTML=accounts.map(account=>`<button type="button" class="x-chip" data-account="${esc(account)}" aria-pressed="${account===$('saved-account').value}">尾号 ${esc(account.slice(-4))}</button>`).join('');
-    $('account-delete-list').innerHTML=accounts.map(account=>`<div class="x-row"><span>尾号 ${esc(account.slice(-4))}</span><button class="x-tbtn x-dgr" type="button" data-forget="${esc(account)}" aria-label="删除尾号 ${esc(account.slice(-4))} 的账号">删除</button></div>`).join('');
+    $('saved-account-chips').innerHTML=accounts.map(account=>`<button type="button" class="x-chip login-account" data-account="${esc(account)}" aria-pressed="${account===$('saved-account').value}"><span class="login-account-avatar" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span>${esc(maskedAccount(account))}</button>`).join('');
+    $('account-delete-list').innerHTML=accounts.map((account,i)=>`<div class="account-entry"><button type="button" data-switch-account="${esc(account)}" aria-current="${account===config?.account}"><span class="account-avatar" aria-hidden="true">${avatarHtml(profiles[i].name)}</span><span class="account-entry-copy">${profiles[i].name?`<span>${esc(profiles[i].name)}</span>`:''}<small>${esc(maskedAccount(account))}</small></span>${account===config?.account?'<span class="account-check" aria-label="当前账号">✓</span>':''}</button><button class="x-tbtn" type="button" data-forget="${esc(account)}" aria-label="删除账号 ${esc(maskedAccount(account))}">删除</button><span class="account-delete-confirm" hidden><button class="x-tbtn" type="button" data-confirm-forget="${esc(account)}">确认</button><button class="x-tbtn" type="button" data-cancel-forget>取消</button></span></div>`).join('');
     $('forget-account').disabled=!$('saved-account').value;
     $('book-note').textContent=accounts.length?'选择已保存的学号，即可填入两套密码。':'首次填写后，可勾选记住；登录成功才会保存。';
   }catch(e){$('book-note').textContent=e.message;$('book-note').className='x-help';$('remember-account').checked=false;$('remember-account').disabled=true;}
 }
-function readCache(){try{return JSON.parse(localStorage.getItem(storageKey)||'{}');}catch{return {};}}
+const cacheStorageKey=account=>account?`${storageKey}:${encodeURIComponent(account)}`:storageKey;
+function readCache(){try{return JSON.parse(appStorage.getItem(cacheStorageKey(config?.account))||'{}');}catch{return {};}}
 function validSnapshot(value){return value&&Object.keys(value.periods||{}).length===12&&Array.from({length:12},(_,i)=>value.periods[i+1]).every(p=>p?.complete===true&&Array.isArray(p.rooms));}
 function showCache(){
-  const value=readCache()[key()];lastComplete=null;periods={};cacheMode=false;
-  if(validSnapshot(value)){periods=value.periods;lastComplete=value;cacheMode=true;setUpdatedCopy(`上次完整缓存 ${stamp(value.completedAt)} · 不是本次实时结果`);}else setUpdatedCopy('当前条件还没有完整成功记录');
+  const cache=readCache();
+  const value=cache[key()]||Object.values(cache).filter(v=>v.building===$('building').value).sort((a,b)=>b.completedAt.localeCompare(a.completedAt))[0];lastComplete=null;periods={};cacheMode=false;
+  if(validSnapshot(value)){periods=value.periods;lastComplete=value;cacheMode=true;setUpdatedCopy(`${cacheCopy(value.completedAt,{refreshing:true,old:value.date!==today()})}${value.date!==today()?` · ${value.date||'往日'}空教室，非实时`:''}`);}else setUpdatedCopy('当前条件还没有完整成功记录');
   render();
 }
-function saveCache(value){try{const cache=readCache();cache[key()]=value;const entries=Object.entries(cache).sort((a,b)=>b[1].completedAt.localeCompare(a[1].completedAt)).slice(0,8);localStorage.setItem(storageKey,JSON.stringify(Object.fromEntries(entries)));}catch{/* Query remains valid if storage is unavailable. */}}
+function saveCache(value,cacheKey=key()){try{const cache=readCache();cache[cacheKey]=value;const entries=Object.entries(cache).sort((a,b)=>b[1].completedAt.localeCompare(a[1].completedAt)).slice(0,8);appStorage.setItem(cacheStorageKey(config?.account),JSON.stringify(Object.fromEntries(entries)));}catch{/* Query remains valid if storage is unavailable. */}}
 function render(){
-  classrooms.render({periods,minimum,date:$('date').value,building:$('building').selectedOptions[0]?.textContent||'',cacheMode});
+  classrooms.render({periods,minimum,date:cacheMode&&lastComplete?.date?lastComplete.date:$('date').value,building:$('building').selectedOptions[0]?.textContent||'',cacheMode});
   const rows=roomRows(periods,minimum),done=Object.keys(periods).length;
   $('filter-summary').textContent=`${cacheMode?'上次完整缓存 · ':''}${rows.length} 间教室${minimum>1?`有至少连续 ${minimum} 节空闲`:''}；按节次编号连续，可跨午休。`;
   if(!rows.length){$('results').innerHTML=`<p class="empty">${!done?'尚无可确认的空闲结果':done<12?'正在查询，未查到的节次保持未知':'当前完整结果中没有符合条件的教室'}</p>`;return;}
@@ -294,87 +384,182 @@ function render(){
   }).join('')}</tr>`).join('');
   $('results').innerHTML=`<div class="table-wrap"><table><colgroup><col class="room-col">${'<col>'.repeat(12)}</colgroup><thead><tr><th rowspan="2">教室</th><th colspan="4">上午</th><th colspan="4">下午</th><th colspan="4">晚上</th></tr><tr>${Array.from({length:12},(_,i)=>`<th>${i+1}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
-function setConfig(value,selectedDate){
+function setConfig(value,selectedDate,{cachedOnly=false}={}){
+  queryRefresh.stop();stopRooms();sessionConfirmed=Boolean(value.connected&&!cachedOnly);
   clearViewMotion();
   $('status').setAttribute('aria-busy','false');
   config=value;$('login-section').hidden=Boolean(value.connected);$('workspace').hidden=!value.connected;
+  if(value.connected){
+    apiBase=value.accountRoute||'';updateProfileHeader(value);showAccounts();
+    accountBook.updateProfile(value.account,{...(value.accountRoute?{accountRoute:value.accountRoute}:{}),...(value.name?{name:value.name}:{})}).catch(()=>{});
+    accountBook.profile(value.account).then(profile=>{if(config===value&&!value.name&&profile.name){value.name=profile.name;updateProfileHeader(value);}}).catch(()=>{});
+  }
+  mountAuthShell(Boolean(value.connected));route(value.connected?'/'+activeView:'/login');
   syncDesktopLayout();
   for(const view of views)$(`${view}-panel`).hidden=view!==activeView||!value.connected;
-  $('account-actions').hidden=!value.connected;
-  if(!value.connected){stopRooms();timetable.reset();exams.reset();$('status').textContent=value.message||'请先连接学校';return;}
-  $('status').textContent='';error('');timetable.configure(value);exams.configure(value);
-  for(const id of ['date','building','refresh'])$(id).disabled=false;
+  if(!value.connected){resultCache.deactivate();addingAccount=false;$('login-back').hidden=true;stopRooms();timetable.reset();exams.reset();$('status').textContent=value.message||'请先登录';if(nativeApi&&value.account){$('account').value=value.account;captchaPending=value.needsCaptcha===true;error(value.message||'请重新输入密码');$('login-button').textContent=captchaPending?'重新登录':'登录';}return;}
+  $('status').textContent='';error('');timetable.configure({...value,connected:!cachedOnly});exams.configure({...value,connected:!cachedOnly});
+  for(const id of ['date','building','refresh'])$(id).disabled=cachedOnly;
   $('date').min=value.minDate;$('date').max=value.maxDate;$('date').value=selectedDate&&value.minDate<=selectedDate&&selectedDate<=value.maxDate?selectedDate:today();
   $('building').replaceChildren(...value.buildings.map(item=>{const option=document.createElement('option');option.value=item.value;option.textContent=item.text;return option;}));
-  const favorite=localStorage.getItem('cev-building');if(value.buildings.some(b=>b.value===favorite))$('building').value=favorite;else if(value.buildings.some(b=>b.value==='11'))$('building').value='11';
-  showCache();if(activeView==='classrooms')refresh();else if(activeView==='timetable')timetable.load(true);else exams.load(true);
+  const favorite=appStorage.getItem('cev-building');if(value.buildings.some(b=>b.value===favorite))$('building').value=favorite;else if(value.buildings.some(b=>b.value==='11'))$('building').value='11';
+  showCache();
+  if(cachedOnly){$('status').textContent='正在确认学校连接 · 先显示本机缓存';readNativeBackground(value);return;}
+  resultCache.activate(value);
+  configureNativeBackground();readNativeBackground(value);
+  queryRefresh.start({classrooms:lastComplete?.completedAt,timetable:timetable.completedAt(),exams:exams.completedAt()});
 }
 async function init(selectedDate){
   $('status').setAttribute('aria-busy','true');
   cancelInit();const id=configGeneration,request=new AbortController();configController=request;
-  try{const value=await api('/api/config',undefined,request.signal);if(id===configGeneration)setConfig(value,selectedDate);}
-  catch(e){if(id===configGeneration&&!request.signal.aborted){error(e.message);$('status').textContent='连接网站失败，请重新打开页面';}}
+  try{
+    let value=await api('/api/config',undefined,request.signal,45000,'');
+    if(value.accountRoute&&!value.connected)value=await api('/api/config',undefined,request.signal,45000,value.accountRoute);
+    if(id===configGeneration)setConfig(value,selectedDate);
+  }
+  catch(e){if(id===configGeneration&&!request.signal.aborted){if(!config?.connected)setConfig({connected:false});error(e.message);$('status').textContent='连接网站失败，本机旧结果尚未刷新，请重新打开页面';}}
   finally{if(id===configGeneration){configController=null;$('status').setAttribute('aria-busy','false');}}
 }
-async function refresh(){
+async function refresh({background=false,remaining=false}={}){
+  if(!sessionConfirmed||!config?.connected||background&&roomBusy)return {skipped:true};
+  const date=background?today():$('date').value;
+  const requested=remaining?remainingPeriods(Date.now()):Array.from({length:12},(_,i)=>i+1);
+  if(!requested.length)return {ok:true};
+  const requestBase=apiBase;
   controller?.abort();const taskController=new AbortController();controller=taskController;const signal=taskController.signal,id=++generation;
-  const selected={date:$('date').value,building:$('building').value,queryId:crypto.randomUUID()};const requestKey=key();
-  roomError('');$('refresh').disabled=true;$('refresh').textContent='正在查全分页…';$('cancel').hidden=false;
+  roomBusy=true;
+  const selected={date,building:$('building').value,queryId:crypto.randomUUID(),...(remaining?{periods:requested}:{})};const requestKey=`${date}|${selected.building}`;
+  const showing=()=>key()===requestKey;
+  const previous=readCache()[requestKey];
+  if(showing()){roomError('');$('refresh').disabled=true;$('refresh').textContent='正在查全分页…';$('cancel').hidden=false;}
   const fresh={},started=performance.now();let failure,completedAt;
-  $('room-status').dataset.phase='loading';
-  const report=()=>{if(id===generation)$('room-status').textContent=`正在获取全天 12 节 · 已等待 ${Math.round((performance.now()-started)/1000)} 秒`;};
+  if(showing())$('room-status').dataset.phase='loading';
+  const report=()=>{if(id===generation&&showing())$('room-status').textContent=`正在获取${remaining?`剩余 ${requested.length} 节`:'全天 12 节'} · 已等待 ${Math.round((performance.now()-started)/1000)} 秒`;};
   const ticker=setInterval(report,1000);
   const deadline=setTimeout(()=>{if(id===generation){failure=new QueryError('本次查询超过两分钟，尚未查全，请稍后重试','TIMEOUT');taskController.abort();}},120000);
-  if(validSnapshot(lastComplete)){periods=lastComplete.periods;cacheMode=true;setUpdatedCopy(`上次完整缓存 ${stamp(lastComplete.completedAt)} · 正在更新，不是本次实时结果`);render();}
-  report();if(!cacheMode){periods={};render();}
+  if(showing()&&validSnapshot(lastComplete)){periods=lastComplete.periods;cacheMode=true;setUpdatedCopy(cacheCopy(lastComplete.completedAt,{refreshing:true,old:lastComplete.date!==today()}));render();}
+  report();if(showing()&&!cacheMode){periods={};render();}
   try{
     const result=await api('/api/day',selected,signal,105000);
-    if(id!==generation||key()!==requestKey)return;
+    if(id!==generation)return {skipped:true};
     if(failure)throw failure;
     if(signal.aborted)throw new QueryError('查询已停止，尚未获得本次完整结果','CANCELLED');
     if(result.complete!==true)throw new QueryError('全天查询不完整');
     Object.assign(fresh,result.periods);completedAt=result.completedAt;
-    if(!validSnapshot({periods:fresh}))throw new QueryError('未查全全部 12 节');
-    periods=fresh;cacheMode=false;const value={periods:fresh,completedAt:completedAt||new Date().toISOString(),firstCheckedAt:Object.values(fresh).map(p=>p.checkedAt).sort()[0]};lastComplete=value;saveCache(value);
-    $('room-status').textContent=`已查全 12/12 节 · ${Math.round((performance.now()-started)/1000)} 秒`;
-    $('room-status').dataset.phase='complete';
-    setUpdatedCopy(`本次完整更新 ${stamp(value.completedAt)} · 各节次为查询期间的学校返回结果`);
+    if(requested.some(n=>fresh[n]?.complete!==true||!Array.isArray(fresh[n].rooms))||Object.keys(fresh).length!==requested.length)throw new QueryError('未查全所请求的节次');
+    const merged=remaining?{...(previous?.periods||{}),...fresh}:fresh;
+    const value={periods:merged,date,building:selected.building,completedAt:completedAt||new Date().toISOString(),firstCheckedAt:Object.values(merged).map(p=>p.checkedAt).sort()[0],partialRefresh:remaining};
+    if(validSnapshot(value))saveCache(value,requestKey);
+    if(showing()){
+      periods=merged;cacheMode=false;lastComplete=value;
+      $('room-status').textContent=remaining?`已更新剩余 ${requested.length} 节 · 过去节次沿用历史结果`:`已查全 12/12 节 · ${Math.round((performance.now()-started)/1000)} 秒`;
+      $('room-status').dataset.phase='complete';
+      setUpdatedCopy(`${remaining?'剩余节次更新':'本次完整更新'} ${stamp(value.completedAt)}${remaining?' · 过去节次为历史结果，未查询保持未知':' · 各节次为查询期间的学校返回结果'}`);
+    }
+    querySuccess('classrooms');return {ok:true};
   }catch(e){
-    if(id!==generation)return;
+    if(id!==generation)return {skipped:true};
     if(failure)e=failure;else if(signal.aborted)e=new QueryError('查询已停止，尚未获得本次完整结果','CANCELLED');
-    const count=Object.keys(fresh).length;
-    $('room-status').textContent=`${e.code==='CANCELLED'?'已停止':'本次查询未完成'} · ${count}/12 节`;
-    $('room-status').dataset.phase='failed';
-    if(cacheMode)setUpdatedCopy(`仍展示上次完整缓存 ${stamp(lastComplete.completedAt)} · 本次没有更新成功`);
-    else{setUpdatedCopy('仅显示本次已完成节次，其余未知');periods=fresh;}
-    roomError(e.message);
+    if(showing()){
+      $('room-status').textContent=`${e.code==='CANCELLED'?'已停止':'本次查询未完成'} · ${Object.keys(fresh).length}/${requested.length} 节`;
+      $('room-status').dataset.phase='failed';
+      if(cacheMode)setUpdatedCopy(`${cacheCopy(lastComplete.completedAt,{old:true})} · 本次没有更新成功`);
+      else{setUpdatedCopy('仅显示本次已完成节次，其余未知');periods=fresh;}
+      roomError(e.message);
+    }
+    if(e.code!=='CANCELLED')queryFailure(e);
     if(['AUTH_REQUIRED','AUTH_EXPIRED'].includes(e.code)){
       requireConnection();
     }
+    return e.code==='CANCELLED'?{skipped:true}:{error:e};
   }finally{
     clearInterval(ticker);clearTimeout(deadline);
-    if(signal.aborted)fetch('/api/stop',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({queryId:selected.queryId}),credentials:'same-origin',keepalive:true}).catch(()=>{});
-    if(id===generation){$('refresh').disabled=config.connected===false;$('refresh').textContent='刷新空教室';$('cancel').hidden=true;render();}
+    if(signal.aborted)fetch((requestBase||'/api')+'/stop',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({queryId:selected.queryId}),credentials:'same-origin',keepalive:true}).catch(()=>{});
+    if(id===generation){roomBusy=false;$('refresh').disabled=!sessionConfirmed;$('refresh').textContent='刷新空教室';$('cancel').hidden=true;if(showing())render();}
   }
 }
-$('login-form').addEventListener('submit',async e=>{
-  e.preventDefault();clearViewMotion();classrooms.cancel();cancelInit();config={...config,connected:false};syncDesktopLayout();stopRooms();timetable.reset();exams.reset();
-  for(const id of ['date','building','reconnect','disconnect'])$(id).disabled=true;
-  error('');resetPasswordVisibility();$('login-button').disabled=true;$('login-button').textContent='正在连接…';$('status').setAttribute('aria-busy','true');$('status').textContent='正在连接学校，请稍候…';
-  const credentials={account:$('account').value.trim(),vpnPassword:$('vpn-password').value,jwPassword:$('jw-password').value},remember=$('remember-account').checked;$('vpn-password').value='';$('jw-password').value='';$('saved-account').value='';$('forget-account').disabled=true;
-  syncAccountChips();
+function loginTransition(){
+  const source=$('login-section');if(source.hidden||viewMotionPreference?.matches||!source.animate)return ()=>{};
+  const rect=source.getBoundingClientRect(),clone=source.cloneNode(true);
+  // The page's login-screen class is removed during the crossfade. Retain its
+  // typography on this inert snapshot so the outgoing title never shrinks.
+  clone.classList.add('login-screen');
+  for(const element of [clone,...clone.querySelectorAll('[id]')])element.removeAttribute('id');
+  for(const input of clone.querySelectorAll('input'))input.value='';
+  clone.inert=true;clone.setAttribute('aria-hidden','true');
+  Object.assign(clone.style,{position:'fixed',top:`${rect.top}px`,left:`${rect.left}px`,width:`${rect.width}px`,margin:'0',padding:'0',pointerEvents:'none',zIndex:'30'});
+  document.body.append(clone);
+  return ()=>{
+    const options={duration:280,easing:'cubic-bezier(.32,.72,0,1)'};
+    const outgoing=clone.animate([{opacity:1},{opacity:0}],options);
+    viewMotion.push({animation:outgoing});
+    outgoing.finished.then(()=>{clone.remove();viewMotion=viewMotion.filter(item=>item.animation!==outgoing);},()=>clone.remove());
+    for(const target of [$('app-navigation'),$(`${activeView}-panel`)]){
+      const animation=target.animate([{opacity:0},{opacity:1}],options);viewMotion.push({animation});
+      animation.finished.then(()=>{animation.cancel();viewMotion=viewMotion.filter(item=>item.animation!==animation);},()=>{});
+    }
+  };
+}
+async function connectAccount(credentials,remember,{manual=true}={}){
+  if(loginBusy)return;
+  const moveFocus=Boolean(document.activeElement&&$('login-form').contains(document.activeElement));
+  const rememberDisabled=$('remember-account').disabled;
+  queryRefresh.stop();sessionConfirmed=false;
+  loginBusy=true;cancelInit();clearViewMotion();error('');resetPasswordVisibility();
+  const loginId=crypto.randomUUID(),progressController=new AbortController();
+  let progressTimer;
+  const setProgress=text=>{$('login-button').textContent=text;$('status').textContent=text;};
+  async function poll(){
+    try{const value=await api('/api/login-progress?request='+loginId,undefined,progressController.signal,45000,'');if(value.step&&!progressController.signal.aborted)setProgress(value.step);}catch{/* The login request owns errors; progress never retries authentication. */}
+    if(!progressController.signal.aborted)progressTimer=setTimeout(poll,500);
+  }
+  for(const id of ['date','building','reconnect','disconnect','login-back','login-button','account','vpn-password','jw-password'])$(id).disabled=true;
+  $('remember-account').disabled=true;
+  for(const button of $('saved-account-chips').querySelectorAll('button'))button.disabled=true;
+  $('status').setAttribute('aria-busy','true');$('login-form').setAttribute('aria-busy','true');setProgress('连接 VPN…');
+  progressTimer=setTimeout(poll,500);
+  $('vpn-password').value='';$('jw-password').value='';
   try{
-    const value=await api('/api/connect',credentials,undefined,150000);
+    const value=await api('/api/connect',{...credentials,loginId,...(nativeApi?{manualLogin:manual}:{})},undefined,150000,'');
+    captchaPending=false;nativeAuthFailure=null;
+    progressController.abort();clearTimeout(progressTimer);setProgress('正在查询…');
     if(remember){
-      try{await accountBook.save(credentials);await showAccounts();accountNotice(`账号已保存在此浏览器，可在“账号与登录”中管理。`);}
+      try{await accountBook.save({...credentials,accountRoute:value.accountRoute,name:value.name,...(nativeApi?{manualLogin:manual}:{})});await accountBook.setPreferred(credentials.account);await showAccounts();accountNotice('');}
       catch{accountNotice('学校已连接，但本浏览器未能保存账号；下次需要重新填写。');}
-    }else accountNotice('');
-    setConfig(value);
-  }catch(e){error(e.message);$('status').textContent='学校连接未完成';}
-  finally{credentials.account='';credentials.vpnPassword='';credentials.jwPassword='';$('status').setAttribute('aria-busy','false');$('login-button').disabled=false;$('login-button').textContent='连接学校';$('reconnect').disabled=false;$('disconnect').disabled=false;}
+    }else{await accountBook.setPreferred(null).catch(()=>{});accountNotice('');}
+    const transition=loginTransition();
+    classrooms.cancel();stopRooms();timetable.reset();exams.reset();periods={};lastComplete=null;
+    // Never render another account's classroom cache after a switch.
+    try{appStorage.removeItem(storageKey);}catch{/* Blocked storage cannot supply an old cache either. */}
+    viewScrollPositions.clear();addingAccount=false;
+    setConfig(value);clearLoginFields();transition();
+    if(moveFocus)$('tab-'+activeView).focus({preventScroll:true});
+  }catch(e){error(e.message);$('status').textContent='学校登录未完成';}
+  finally{
+    progressController.abort();clearTimeout(progressTimer);credentials.account='';credentials.vpnPassword='';credentials.jwPassword='';
+    loginBusy=false;$('status').setAttribute('aria-busy','false');$('login-form').setAttribute('aria-busy','false');
+    for(const id of ['login-back','login-button','account','vpn-password','jw-password','reconnect','disconnect'])$(id).disabled=false;
+    $('remember-account').disabled=rememberDisabled;
+    for(const button of $('saved-account-chips').querySelectorAll('button'))button.disabled=false;
+    $('login-button').textContent=captchaPending?'重新登录':'登录';manualCredentialEntry=false;
+  }
+}
+$('login-form').addEventListener('submit',e=>{
+  e.preventDefault();
+  return connectAccount({account:$('account').value.trim(),vpnPassword:$('vpn-password').value,jwPassword:$('jw-password').value},$('remember-account').checked,{manual:!nativeApi||manualCredentialEntry});
+});
+for(const id of ['vpn-password','jw-password'])$(id).addEventListener('input',()=>{manualCredentialEntry=true;});
+$('login-back').addEventListener('click',()=>{
+  if(!addingAccount||loginBusy)return;addingAccount=false;clearLoginFields();error('');
+  $('login-section').hidden=true;mountAuthShell(true);
+  for(const view of views)$(`${view}-panel`).hidden=view!==activeView;
+  syncDesktopLayout();route('/'+activeView);$('account-toggle').focus({preventScroll:true});
+  if(sessionConfirmed)queryRefresh.start({classrooms:lastComplete?.completedAt,timetable:timetable.completedAt(),exams:exams.completedAt()});
 });
 $('saved-account').addEventListener('change',async()=>{
+  if(loginBusy)return;
   resetPasswordVisibility();
+  manualCredentialEntry=false;
   const account=$('saved-account').value,id=++bookGeneration;
   syncAccountChips();
   $('vpn-password').value='';$('jw-password').value='';$('forget-account').disabled=!account;
@@ -383,17 +568,15 @@ $('saved-account').addEventListener('change',async()=>{
   try{
     value=await accountBook.load(account);if(id!==bookGeneration)return;
     $('account').value=value.account;$('vpn-password').value=value.vpnPassword;$('jw-password').value=value.jwPassword;$('remember-account').checked=true;
-    $('book-note').textContent='两套密码已填入，点击“连接学校”即可。';
-  }catch(e){if(id===bookGeneration){$('book-note').textContent=e.message;$('book-note').className='x-help';}}
+    $('book-note').textContent='两套密码已填入，点击“登录”即可。';
+  }catch(e){if(id===bookGeneration){$('book-note').textContent=e.message;$('book-note').className='x-help';if(nativeApi){$('account').value=account;captchaPending=e.needsCaptcha===true;error(e.message);$('login-button').textContent=captchaPending?'重新登录':'登录';}}}
   finally{if(value){value.vpnPassword='';value.jwPassword='';}}
 });
 // Presentation controls reuse the existing account selector and login flow.
 $('saved-account-chips').addEventListener('click',event=>{
+  if(loginBusy)return;
   const button=event.target.closest('[data-account]');if(!button)return;
   $('saved-account').value=button.dataset.account;$('saved-account').dispatchEvent(new Event('change',{bubbles:true}));
-});
-$('manage-accounts').addEventListener('click',()=>{
-  const open=$('account-management').hidden;$('account-management').hidden=!open;$('manage-accounts').setAttribute('aria-expanded',String(open));
 });
 document.querySelectorAll('[data-password]').forEach(button=>button.addEventListener('click',()=>{
   const input=$(button.dataset.password),visible=input.type==='password';
@@ -407,28 +590,86 @@ $('account').addEventListener('input',()=>{
 });
 async function forgetAccount(account){
   if(!account)return;bookGeneration++;
-  try{await accountBook.forget(account);clearLoginFields();await showAccounts();$('book-note').textContent='已从此浏览器删除该账号及两套密码。';accountNotice('');}catch(e){$('book-note').textContent=e.message;$('book-note').className='x-help';}
+  if(account===config?.account)return logout(true);
+  try{
+    const profile=await accountBook.profile(account);
+    if(profile.accountRoute)await api('/api/disconnect',{},undefined,45000,profile.accountRoute);
+    await accountBook.forget(account);resultCache.remove(account);try{appStorage.removeItem(cacheStorageKey(account));}catch{}
+    clearLoginFields();await showAccounts();sidebarFeedback('已删除该账号及两套密码');
+  }catch(e){sidebarFeedback(e.message);}
 }
 $('forget-account').addEventListener('click',()=>forgetAccount($('saved-account').value));
-$('account-delete-list').addEventListener('click',event=>{const button=event.target.closest('[data-forget]');if(button)forgetAccount(button.dataset.forget);});
-$('clear-accounts').addEventListener('click',async()=>{
-  bookGeneration++;
-  try{await accountBook.clear();clearLoginFields();await showAccounts();$('book-note').textContent='已清空此浏览器的账号本。';accountNotice('');}catch(e){$('book-note').textContent=e.message;$('book-note').className='x-help';}
+$('account-delete-list').addEventListener('click',event=>{
+  const row=event.target.closest('.account-entry');if(!row)return;
+  const remove=row.querySelector('[data-forget]'),confirmation=row.querySelector('.account-delete-confirm');
+  if(event.target.closest('[data-forget]')){remove.hidden=true;confirmation.hidden=false;confirmation.querySelector('button').focus();}
+  else if(event.target.closest('[data-cancel-forget]')){confirmation.hidden=true;remove.hidden=false;remove.focus();}
+  else{const button=event.target.closest('[data-confirm-forget]');if(button)forgetAccount(button.dataset.confirmForget);}
 });
-$('filters').addEventListener('submit',e=>{e.preventDefault();refresh();});
+$('clear-accounts').addEventListener('click',async()=>{
+  if(!confirm('清空这台设备保存的所有账号和两套密码？'))return;
+  bookGeneration++;
+  try{
+    for(const account of await accountBook.list())if(account!==config?.account){const profile=await accountBook.profile(account);if(profile.accountRoute)await api('/api/disconnect',{},undefined,45000,profile.accountRoute);resultCache.remove(account);try{appStorage.removeItem(cacheStorageKey(account));}catch{}}
+    await accountBook.clear();clearLoginFields();await showAccounts();sidebarFeedback('已清空本机账号本，当前连接仍保留');
+  }catch(e){sidebarFeedback(e.message);}
+});
+$('filters').addEventListener('submit',e=>{e.preventDefault();manualRefresh();refresh();});
 $('cancel').addEventListener('click',()=>controller?.abort());
-for(const id of ['date','building'])$(id).addEventListener('change',()=>{controller?.abort();generation++;if(id==='building')localStorage.setItem('cev-building',$('building').value);showCache();refresh();});
+for(const id of ['date','building'])$(id).addEventListener('change',()=>{controller?.abort();generation++;roomBusy=false;manualRefresh();if(id==='building'){appStorage.setItem('cev-building',$('building').value);configureNativeBackground();}showCache();refresh();});
 document.querySelectorAll('[data-min]').forEach(button=>button.addEventListener('click',()=>{minimum=Number(button.dataset.min);document.querySelectorAll('[data-min]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));render();}));
-$('reconnect').addEventListener('click',showLogin);
-$('disconnect').addEventListener('click',async()=>{
-  clearViewMotion();classrooms.cancel();cancelInit();const previous=config;config={...config,connected:false};syncDesktopLayout();stopRooms();timetable.reset();exams.reset();
+$('reconnect').addEventListener('click',async()=>{await accountSidebar.close();showLogin();});
+function sidebarFeedback(message){$('account-feedback').textContent=message;$('account-feedback').hidden=!message;}
+let switchingAccount=false;
+async function switchAccount(account){
+  if(switchingAccount||loginBusy||account===config?.account)return;
+  switchingAccount=true;sidebarFeedback('正在切换账号…');
+  queryRefresh.stop();cancelInit();stopRooms();timetable.cancel();exams.cancel();
+  try{
+    const profile=await accountBook.profile(account);let value;
+    if(profile.accountRoute){
+      try{value=await api('/api/select',{},undefined,45000,profile.accountRoute);}catch(e){if(!['AUTH_REQUIRED','AUTH_EXPIRED'].includes(e.code))throw e;}
+    }
+    if(value?.connected){
+      if(value.account!==account)throw new QueryError('学校返回的账号与所选账号不一致，请重新登录','AUTH_REQUIRED');
+      classrooms.cancel();timetable.reset();exams.reset();periods={};lastComplete=null;viewScrollPositions.clear();
+      setConfig(value);
+      try{await accountBook.setPreferred(account);sidebarFeedback('');await accountSidebar.close();}
+      catch{sidebarFeedback('账号已切换，但下次自动登录的设置未能保存');}
+    }else{
+      const credentials=await accountBook.load(account);await accountSidebar.close();showLogin();
+      $('account').value=account;await connectAccount(credentials,true,{manual:false});
+    }
+  }catch(e){sidebarFeedback(e.message);if(sessionConfirmed&&$('login-section').hidden)queryRefresh.resume();}
+  finally{switchingAccount=false;}
+}
+$('account-delete-list').addEventListener('click',event=>{const button=event.target.closest('[data-switch-account]');if(button)switchAccount(button.dataset.switchAccount);});
+$('account-toggle').addEventListener('click',()=>{sidebarFeedback('');showAccounts();});
+async function logout(removeSaved){
+  if(loginBusy||switchingAccount)return;
+  queryRefresh.stop();clearViewMotion();classrooms.cancel();cancelInit();const previous=config;stopRooms();timetable.cancel();exams.cancel();
+  let disconnected=false;
   for(const id of ['date','building','login-button','reconnect','disconnect'])$(id).disabled=true;
-  try{await api('/api/disconnect',{});localStorage.removeItem(storageKey);periods={};lastComplete=null;await init();}
+  try{
+    await api('/api/disconnect',{});disconnected=true;sessionConfirmed=false;resultCache.remove(previous.account);
+    try{appStorage.removeItem(cacheStorageKey(previous.account));appStorage.removeItem(storageKey);}catch{}
+    periods={};lastComplete=null;
+    await accountBook.setPreferred(null);
+    if(removeSaved)await accountBook.forget(previous.account);
+    await accountSidebar.close();apiBase='';periods={};lastComplete=null;clearLoginFields();setConfig({connected:false});await showAccounts();
+  }
   catch(e){
+    if(disconnected){await accountSidebar.close();apiBase='';clearLoginFields();setConfig({connected:false});error('学校已退出，但本机账号设置未能更新：'+e.message);return;}
     config=previous;if(config?.connected){timetable.configure(config);exams.configure(config);}syncDesktopLayout();
     for(const id of ['date','building','refresh'])$(id).disabled=!config?.connected;
-    error(e.message);
+    if(sessionConfirmed&&$('login-section').hidden)queryRefresh.resume();
+    error(e.message);sidebarFeedback(e.message);
   }finally{for(const id of ['login-button','reconnect','disconnect'])$(id).disabled=false;}
+}
+$('disconnect').addEventListener('click',async()=>{
+  const saved=(await accountBook.list()).includes(config?.account);
+  const remove=saved&&confirm('退出时是否同时删除这个账号和两套密码？\n确定：删除并退出\n取消：保留账号并退出');
+  return logout(remove);
 });
 for(const view of views){
   const tab=$(`tab-${view}`);
@@ -450,7 +691,7 @@ function tabSliderVelocity(samples,now){
   const recent=samples.filter(sample=>sample.t>=now-100),first=recent[0],last=recent.at(-1);
   return first&&last.t>first.t?(last.x-first.x)/(last.t-first.t):0;
 }
-const sliderTabs=document.querySelector?.('#app-navigation .x-tabs');
+const sliderTabs=$('app-navigation').querySelector('.x-tabs');
 if(sliderTabs&&glassIndicator){
   const reduce=globalThis.matchMedia('(prefers-reduced-motion: reduce)');
   let gesture=null,frame=null,snap=null,blockClick=false;
@@ -504,17 +745,23 @@ if(sliderTabs&&glassIndicator){
   sliderTabs.addEventListener('click',event=>{if(blockClick){blockClick=false;event.preventDefault();event.stopImmediatePropagation();}},true);
   sliderTabs.addEventListener('keydown',()=>{blockClick=false;if(gesture)finish({pointerId:gesture.id,timeStamp:performance.now()},true);stopSnap();glassIndicator.style.removeProperty('transform');glassIndicator.style.removeProperty('transition');});
 }
-// Via can reuse an existing tab for a home-screen shortcut. Refresh stale
-// results on return, without polling while the phone is in the background.
-let resuming=false;
-document.addEventListener('visibilitychange',async()=>{
-  if(document.hidden||resuming||!config?.connected||!$('cancel').hidden||timetable.isBusy()||exams.isBusy()||$('login-button').disabled)return;
-  const completedAt=activeView==='timetable'?timetable.completedAt():activeView==='exams'?exams.completedAt():lastComplete?.completedAt;
-  if(config.schoolDate===today()&&Date.now()-Date.parse(completedAt||'')<60000)return;
-  const selectedDate=$('date').value===config.schoolDate?undefined:$('date').value;
-  resuming=true;
-  if(activeView==='classrooms'&&validSnapshot(lastComplete)){cacheMode=true;setUpdatedCopy(`上次完整缓存 ${stamp(lastComplete.completedAt)} · 正在重新连接，不是本次实时结果`);render();}
-  $('status').textContent='正在更新学校信息…';
-  try{await init(selectedDate);}finally{resuming=false;}
+document.addEventListener('visibilitychange',()=>{if(nativeApi&&document.visibilityState==='visible')readNativeBackground().finally(()=>queryRefresh.visibility());else queryRefresh.visibility();});
+globalThis.addEventListener('popstate',()=>{
+  if(!config?.connected){route('/login');return;}
+  if(location.pathname==='/login'){showLogin();return;}
+  const view=location.pathname.slice(1);
+  if(!$('login-section').hidden)$('login-back').click();
+  if(views.includes(view))selectView(view);else route('/'+activeView);
 });
-showAccounts();init();
+async function start(){
+  // Restore only the last locally connected account. No school request is
+  // allowed until /config confirms its HttpOnly session; logout removes it.
+  const cached=resultCache.active();if(cached)setConfig(cached,undefined,{cachedOnly:true});
+  await showAccounts();await init();
+  if(config?.connected||nativeApi)return;
+  try{
+    const account=await accountBook.preferred();if(!account||loginBusy||$('account').value)return;
+    const credentials=await accountBook.load(account);await connectAccount(credentials,true);
+  }catch(e){error(e.message);}
+}
+start();

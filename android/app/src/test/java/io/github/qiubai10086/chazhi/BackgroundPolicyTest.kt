@@ -1,0 +1,41 @@
+package io.github.qiubai10086.chazhi
+
+import org.junit.Assert.*
+import org.junit.Test
+import org.json.JSONArray
+import org.json.JSONObject
+
+class BackgroundPolicyTest {
+    @Test fun foregroundAndBackgroundShareFourRequestSlots() {
+        val active=java.util.concurrent.atomic.AtomicInteger();val maximum=java.util.concurrent.atomic.AtomicInteger()
+        val pool=java.util.concurrent.Executors.newFixedThreadPool(8)
+        try { (1..12).map { pool.submit { SchoolTransport.bounded {
+            val n=active.incrementAndGet();maximum.accumulateAndGet(n,Math::max);Thread.sleep(10);active.decrementAndGet()
+        } } }.forEach { it.get() };assertEquals(4,maximum.get()) } finally { pool.shutdownNow() }
+    }
+    private val record=VaultRecord("synthetic","v","j",1000,1000)
+    @Test fun localTimeBoundaries() {
+        for(hour in listOf(0,6,22,23))assertFalse(BackgroundPolicy.allowed(record,2000,hour))
+        for(hour in listOf(7,8,21))assertTrue(BackgroundPolicy.allowed(record,2000,hour))
+    }
+    @Test fun onlyRememberedEnabledValidSevenDayRecordRuns() {
+        assertTrue(BackgroundPolicy.allowed(record,1000+VaultRecord.SEVEN_DAYS-1,12))
+        assertFalse(BackgroundPolicy.allowed(record,1000+VaultRecord.SEVEN_DAYS,12))
+        assertFalse(BackgroundPolicy.allowed(record,999,12))
+        assertFalse(BackgroundPolicy.allowed(record.copy(invalid=true),2000,12))
+        assertFalse(BackgroundPolicy.allowed(record.copy(autoLoginEnabled=false),2000,12))
+    }
+    @Test fun dayMasksAndLimitsMatchJs() {
+        val config=JSONObject().put("defaults",JSONObject().put("xnm","2026")).put("schoolDate","2026-10-26").put("minDate","2026-10-26").put("maxDate","2026-11-01").put("week",8).put("weekday",1).put("buildings",JSONArray().put(JSONObject().put("value","11")))
+        assertEquals(mapOf("xnm" to "2026","lh" to "11","zcd" to "128","xqj" to "2","jcd" to "2048"),BackgroundSchoolClient.conditions(config,"11","2026-10-27",12))
+        for(date in listOf("2026-10-25","2026-02-30"))try { BackgroundSchoolClient.conditions(config,"11",date,1);fail("invalid date accepted") } catch(_:BackgroundSchoolFailure){}
+    }
+    @Test fun twelvePeriodsOutputMatchesNativeApiShape() {
+        val calls=mutableListOf<Map<String,String>>()
+        val wire=object: SchoolWire { override fun request(method:String,url:String,fields:Map<String,String>?,headers:Map<String,String>):SchoolReply { calls.add(fields!!);return SchoolReply(200,url,"{\"items\":[],\"currentPage\":1,\"totalPage\":0,\"totalResult\":0}","application/json") } }
+        val config=JSONObject().put("defaults",JSONObject().put("xnm","2026")).put("schoolDate","2026-10-26").put("minDate","2026-10-26").put("maxDate","2026-10-26").put("week",8).put("weekday",1).put("buildings",JSONArray().put(JSONObject().put("value","11")))
+        val result=BackgroundSchoolClient(wire,now={1000},pause={}).day(config,"11","2026-10-26")
+        assertTrue(result.getBoolean("complete"));assertTrue(result.getBoolean("fullDay"));assertEquals(12,result.getJSONObject("periods").length())
+        assertEquals((1..12).map { (1 shl (it-1)).toString() },calls.map { it["jcd"] });assertEquals(12,result.getJSONArray("queriedPeriods").length())
+    }
+}

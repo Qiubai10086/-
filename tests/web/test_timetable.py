@@ -50,6 +50,16 @@ def grid(items, current=1, pages=1, total=None):
 
 
 class TimetableTests(unittest.TestCase):
+    def test_sidebar_can_receive_only_the_verified_current_students_name(self):
+        profile = Mock()
+        result = timetable.fetch_timetable(session_for(), CONFIG, on_profile=profile)
+        profile.assert_called_once_with({'name': 'private-synthetic-name'})
+        self.assertNotIn('private-synthetic', str(result))
+        profile.reset_mock()
+        with self.assertRaises(timetable.QueryError):
+            timetable.fetch_timetable(session_for(school_data(xsxx={'XH':'another-account','XM':'wrong-student'})), CONFIG, on_profile=profile)
+        profile.assert_not_called()
+
     def test_request_and_normalized_fields_keep_jcor_and_remove_student_details(self):
         session = session_for()
         value = timetable.fetch_timetable(session, CONFIG)

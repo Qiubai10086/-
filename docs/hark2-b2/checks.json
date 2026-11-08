@@ -1,0 +1,66 @@
+{
+  "browserPath": "Browser plugin not available; installed Playwright/Edge",
+  "checks": [
+    "390: login starts 3 requests without tab clicks; exams appears while rooms still loading; tab switch does not abort requests",
+    "390: cached grid <1s before /config; fresh 3-way refresh after session confirmation",
+    "390: school error preserves other results and stops automatic queries",
+    "390: delete cancel keeps account, confirmation removes only selected row, current ✓ remains",
+    "390: logout removes active pointer and only current results, standalone login restored",
+    "1280: login starts 3 requests without tab clicks; exams appears while rooms still loading; tab switch does not abort requests",
+    "1280: cached grid <1s before /config; fresh 3-way refresh after session confirmation",
+    "1280: school error preserves other results and stops automatic queries",
+    "1280: delete cancel keeps account, confirmation removes only selected row, current ✓ remains",
+    "1280: logout removes active pointer and only current results, standalone login restored"
+  ],
+  "errors": [],
+  "cache": [
+    {
+      "width": 390,
+      "navigationToCachedGridMs": 87,
+      "requestsBeforeSessionConfirmed": 0
+    },
+    {
+      "width": 1280,
+      "navigationToCachedGridMs": 94,
+      "requestsBeforeSessionConfirmed": 0
+    }
+  ],
+  "parallel": [
+    {
+      "width": 390,
+      "requestStarts": [
+        {
+          "endpoint": "exams",
+          "start": 1794040863254
+        },
+        {
+          "endpoint": "timetable",
+          "start": 1794040863255
+        },
+        {
+          "endpoint": "day",
+          "start": 1794040863255
+        }
+      ],
+      "spreadMs": 1
+    },
+    {
+      "width": 1280,
+      "requestStarts": [
+        {
+          "endpoint": "exams",
+          "start": 1794040869630
+        },
+        {
+          "endpoint": "timetable",
+          "start": 1794040869631
+        },
+        {
+          "endpoint": "day",
+          "start": 1794040869631
+        }
+      ],
+      "spreadMs": 1
+    }
+  ]
+}

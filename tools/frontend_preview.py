@@ -19,6 +19,14 @@ FILES={}
 for name in ['index.html','style.css','app.mjs','core.mjs','timetable.mjs','schedule-axis.mjs','classrooms.mjs','classrooms-data.mjs','exams.mjs','odometer.mjs','icon.svg','manifest.webmanifest']:
     FILES['/'+name]=read_source('web/'+name)
 html=FILES.pop('/index.html').decode().replace('src="/app.mjs"','src="/preview-boot.mjs"').replace('沧州交通学院 · 个人工具','纯前端脱敏预览 · 虚构数据')
+if args.worktree or subprocess.run(['git','cat-file','-e',f'{COMMIT}:web/account-sidebar.mjs'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:
+    FILES['/account-sidebar.mjs']=read_source('web/account-sidebar.mjs')
+for name in ('query-cache.mjs','query-refresh.mjs'):
+    if args.worktree or subprocess.run(['git','cat-file','-e',f'{COMMIT}:web/{name}'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:
+        FILES['/'+name]=read_source('web/'+name)
+for name in ('fonts/geist-latin-variable.woff2','fonts/OFL.txt'):
+    if args.worktree or subprocess.run(['git','cat-file','-e',f'{COMMIT}:web/{name}'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:
+        FILES['/'+name]=read_source('web/'+name)
 html=html.replace('href="/diagnostics"','href="#"').replace('>连接检测<','>脱敏预览<')
 import re
 html=re.sub(r'href="https://jw[^\"]+"','href="#"',html)
@@ -28,10 +36,12 @@ def add_preview_appearance(html):
     return html
 html=add_preview_appearance(html)
 FILES['/app']=html.encode()
+for route in ('/login','/classrooms','/timetable','/exams'):
+    FILES[route]=FILES['/app']
 FILES['/preview-appearance.js']=(ROOT/'tools/preview-appearance.js').read_bytes()
 if args.worktree or subprocess.run(['git','cat-file','-e',f'{COMMIT}:web/theme.js'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:
     FILES['/theme.js']=read_source('web/theme.js')
-FILES['/account-book.mjs']=b"export function createAccountBook(){return {list:async()=>[],get:async()=>null,save:async()=>{},remove:async()=>{},clear:async()=>{}};}"
+FILES['/account-book.mjs']="const accounts=['2026000171','2026000272'],profiles={'2026000171':{name:'林小雨',accountRoute:'/api/accounts/'+ 'a'.repeat(32)+'/'+'c'.repeat(32)},'2026000272':{name:'陈明',accountRoute:'/api/accounts/'+'b'.repeat(32)+'/'+'d'.repeat(32)}};export function createAccountBook(){return {list:async()=>accounts.slice(),profile:async account=>profiles[account]||{},updateProfile:async(account,value)=>{profiles[account]={...profiles[account],...value}},preferred:async()=>null,setPreferred:async()=>{},load:async account=>({account,vpnPassword:'fictional-preview',jwPassword:'fictional-preview'}),save:async()=>{},forget:async account=>{const i=accounts.indexOf(account);if(i>=0)accounts.splice(i,1);},clear:async()=>{accounts.length=0;}};}".encode()
 FILES['/preview-motion.mjs']=read_source('tools/preview-motion.mjs')
 fixture=json.loads(read_source('tests/fixtures/timetable-motion.json'))
 exam_fixture=json.loads(read_source('tests/fixtures/exams-motion.json'))
@@ -47,6 +57,12 @@ data={
  '/api/day':dict(complete=True,periods={str(p):dict(complete=True,rooms=[r for i,r in enumerate(rooms) if p in windows[i+1]],checkedAt=stamp) for p in range(1,13)},completedAt=stamp),
  '/api/stop':dict(stopped=True)}
 boot='''const samples=DATA;
+const previewQuery=new URLSearchParams(location.search);
+let previewConnected=location.pathname!=='/login'&&!previewQuery.has('login'),previewStage='连接 VPN…';
+if(!previewConnected)localStorage.removeItem('cev-results-v1:active');
+let previewAccount='2026000171';
+const previewSessions=new Set(['2026000171','2026000272']);
+const previewProfile=account=>({...samples['/api/config'],account,name:account==='2026000171'?'林小雨':'陈明',accountRoute:'/api/accounts/'+(account==='2026000171'?'a':'b').repeat(32)+'/'+(account==='2026000171'?'c':'d').repeat(32)});
 // Freeze a public, fictional Monday at period 3; never expose local real data.
 const NativeDate=Date,lessonCase=new URLSearchParams(location.search).get('lesson');const sampleNow=({next:'2026-10-25T23:40:00Z',current:'2026-10-26T00:20:00Z',done:'2026-10-26T14:00:00Z',weekend:'2026-10-31T14:00:00Z'})[lessonCase]||'2026-10-26T02:22:30Z';globalThis.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:[sampleNow]));}static now(){return new NativeDate(sampleNow).getTime();}};
 localStorage.setItem('cev-favorite-rooms-v1',JSON.stringify(['example-1','example-2','example-3','example-4','example-7']));
@@ -56,13 +72,20 @@ if(examScenario==='empty')samples['/api/exams'].exams=[];
 if(['today','tomorrow'].includes(examScenario))samples['/api/exams'].exams[3].time=`2026-10-${examScenario==='today'?'26':'27'} 19:00–20:30`;
 if(examScenario==='pending')samples['/api/exams'].exams=[{name:'待安排课程（示例）',time:'',location:'',kind:'待公布 · 虚构样例',seat:'',note:'时间地点尚未公布的虚构样例'}];
 let examFetches=0;
-window.fetch=async(input)=>{const path=new URL(typeof input==='string'?input:input.url,location.href).pathname;await new Promise(r=>setTimeout(r,300));if(path==='/api/exams'&&++examFetches>1&&samples[path].exams.length)samples[path].exams.find(e=>e.name==='轨道交通基础（示例）')&&(samples[path].exams.find(e=>e.name==='轨道交通基础（示例）').location='示例楼 B202 · 示例校区（变动样例）');return new Response(JSON.stringify(samples[path]??{error:'这是纯前端预览，不提供登录或学校连接'}),{status:samples[path]?200:403,headers:{'Content-Type':'application/json'}});};
-document.querySelector('#remember-account').disabled=true;
-document.querySelector('#login-form').addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();},true);
-for(const el of document.querySelectorAll('#login-form input'))el.disabled=true;
-document.addEventListener('click',e=>{if(e.target.closest('#disconnect,a[href="#"]')){e.preventDefault();e.stopImmediatePropagation();}},true);
+window.fetch=async(input,options={})=>{let path=new URL(typeof input==='string'?input:input.url,location.href).pathname;const scope=new RegExp('^/api/accounts/([ab]{32})/[cd]{32}(/.*)$').exec(path);if(scope)path='/api'+scope[2];await new Promise(r=>setTimeout(r,300));
+const scopedAccount=scope?.[1][0]==='b'?'2026000272':'2026000171';
+if(path==='/api/config')return Response.json(scope?(previewSessions.has(scopedAccount)?previewProfile(scopedAccount):{connected:false}):(previewConnected?previewProfile(previewAccount):{connected:false}));
+if(path==='/api/select'){if(!previewSessions.has(scopedAccount))return Response.json({error:'示例会话已退出，请重新登录',code:'AUTH_REQUIRED'},{status:401});previewAccount=scopedAccount;previewConnected=true;return Response.json(previewProfile(previewAccount));}
+if(path==='/api/disconnect'){const account=scope?scopedAccount:previewAccount;previewSessions.delete(account);if(account===previewAccount)previewConnected=false;return Response.json({ok:true});}
+if(path==='/api/login-progress')return Response.json({step:previewStage});
+if(path==='/api/connect'){previewStage='登录教务…';await new Promise(r=>setTimeout(r,700));previewStage='正在查询…';await new Promise(r=>setTimeout(r,500));previewAccount=JSON.parse(options.body||'{}').account||previewAccount;previewSessions.add(previewAccount);previewConnected=true;return Response.json(previewProfile(previewAccount));}
+if(path==='/api/day'){const requested=JSON.parse(options.body||'{}').periods||Array.from({length:12},(_,i)=>i+1);return Response.json({...samples[path],queriedPeriods:requested,fullDay:requested.length===12,periods:Object.fromEntries(requested.map(n=>[n,samples[path].periods[n]]))});}
+if(path==='/api/exams'&&++examFetches>1&&samples[path].exams.length)samples[path].exams.find(e=>e.name==='轨道交通基础（示例）')&&(samples[path].exams.find(e=>e.name==='轨道交通基础（示例）').location='示例楼 B202 · 示例校区（变动样例）');return new Response(JSON.stringify(samples[path]??{error:'这是纯前端预览，不提供登录或学校连接'}),{status:samples[path]?200:403,headers:{'Content-Type':'application/json'}});};
+// Every request is intercepted; the CSP independently blocks network connections.
+document.querySelector('#account').value='2026000171';for(const id of ['vpn-password','jw-password'])document.getElementById(id).value='fictional-preview';
+document.addEventListener('click',e=>{if(e.target.closest('a[href="#"]')){e.preventDefault();e.stopImmediatePropagation();}},true);
 if(['noglow','noblur','nocontain','noodo','jsheader','nohighlight','u4a','u4b','u4c'].includes(new URLSearchParams(location.search).get('perf')))await import('/preview-perf.mjs');
-await import('/app.mjs');document.querySelector(new URLSearchParams(location.search).has('exams')?'#tab-exams':'#tab-timetable').click();if(new URLSearchParams(location.search).has('motion'))await import('/preview-motion.mjs');
+await import('/app.mjs');if(previewConnected){await new Promise(resolve=>{const ready=()=>{if(document.querySelector('#tab-timetable')){resolve();return true;}};if(ready())return;const observer=new MutationObserver(()=>{if(ready())observer.disconnect();});observer.observe(document.body,{childList:true,subtree:true});});document.querySelector(previewQuery.has('exams')?'#tab-exams':'#tab-timetable').click();}if(previewQuery.has('motion'))await import('/preview-motion.mjs');
 '''.replace('DATA',json.dumps(data,ensure_ascii=False))
 FILES['/preview-boot.mjs']=boot.encode()
 FILES['/preview-perf.mjs']=(ROOT/'tools/preview-perf.mjs').read_bytes()
@@ -84,6 +107,14 @@ for snapshot_ref in args.compare_refs:
     snapshot_html=add_preview_appearance(snapshot_html)
     snapshot_html=re.sub(r'(src|href)="/',lambda match:match.group(1)+'="'+prefix+'/',snapshot_html)
     FILES[prefix+'/app']=snapshot_html.encode()
+    if subprocess.run(['git','cat-file','-e',f'{snapshot_commit}:web/account-sidebar.mjs'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:
+        FILES[prefix+'/account-sidebar.mjs']=subprocess.check_output(['git','show',f'{snapshot_commit}:web/account-sidebar.mjs'],cwd=ROOT)
+    for name in ('query-cache.mjs','query-refresh.mjs'):
+        if subprocess.run(['git','cat-file','-e',f'{snapshot_commit}:web/{name}'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:
+            FILES[prefix+'/'+name]=subprocess.check_output(['git','show',f'{snapshot_commit}:web/{name}'],cwd=ROOT)
+    for name in ('fonts/geist-latin-variable.woff2','fonts/OFL.txt'):
+        if subprocess.run(['git','cat-file','-e',f'{snapshot_commit}:web/{name}'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:
+            FILES[prefix+'/'+name]=subprocess.check_output(['git','show',f'{snapshot_commit}:web/{name}'],cwd=ROOT)
     for name in ['style.css','app.mjs','core.mjs','timetable.mjs','schedule-axis.mjs','classrooms.mjs','classrooms-data.mjs','exams.mjs','odometer.mjs','theme.js','icon.svg','manifest.webmanifest']:
         if name=='theme.js' and subprocess.run(['git','cat-file','-e',f'{snapshot_commit}:web/theme.js'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode:
             continue
@@ -91,10 +122,10 @@ for snapshot_ref in args.compare_refs:
     for name in ['account-book.mjs','preview-motion.mjs','preview-perf.mjs','preview-perf-noglow.css','preview-perf-noblur.css','preview-perf-nocontain.css','preview-perf-jsheader.css','preview-appearance.js']:
         FILES[prefix+'/'+name]=FILES['/'+name]
     FILES[prefix+'/preview-boot.mjs']=boot.replace("import('/","import('"+prefix+'/').encode()
-FILES['/']=f'''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>教室易视 · Hark 动效预览</title><link rel="stylesheet" href="/preview.css"><header><strong>教室易视 · 纯前端脱敏预览</strong><span>第8周 · 全部虚构 · 不连接学校</span><div><button id="wide" aria-pressed="true">电脑宽度</button><button id="phone" aria-pressed="false">手机宽度 · 鼠标试手势</button><button id="restart">重新开始第8周</button></div><div>考试样例：<button data-exams-scenario="normal">正常</button><button data-exams-scenario="today">今天</button><button data-exams-scenario="tomorrow">明天</button><button data-exams-scenario="pending">待公布</button><button data-exams-scenario="empty">无安排</button></div><div>课程条样例：<button data-lesson-scenario="next">下一节</button><button data-lesson-scenario="current">上课中</button><button data-lesson-scenario="done">今天已结束</button><button data-lesson-scenario="weekend">周末</button></div><p id="hint">考试页点刷新演示地点变动；切三个标签看光晕；电脑详情在右侧。课表可左右拖动，手机详情请选“手机宽度”。</p><small>对应 redesign {COMMIT}</small></header><section><iframe title="教室易视动效预览" src="/app"></iframe></section><details><summary>动效测量记录（供对稿）</summary><pre id="motion-evidence">[]</pre></details><script src="/preview-controls.js"></script></html>'''.encode()
+FILES['/']=f'''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>查之 · Hark 动效预览</title><link rel="stylesheet" href="/preview.css"><header><strong>查之 · 纯前端脱敏预览</strong><span>第8周 · 全部虚构 · 不连接学校</span><div><button id="wide" aria-pressed="true">电脑宽度</button><button id="phone" aria-pressed="false">手机宽度 · 鼠标试手势</button><button id="restart">重新开始第8周</button></div><div>考试样例：<button data-exams-scenario="normal">正常</button><button data-exams-scenario="today">今天</button><button data-exams-scenario="tomorrow">明天</button><button data-exams-scenario="pending">待公布</button><button data-exams-scenario="empty">无安排</button></div><div>课程条样例：<button data-lesson-scenario="next">下一节</button><button data-lesson-scenario="current">上课中</button><button data-lesson-scenario="done">今天已结束</button><button data-lesson-scenario="weekend">周末</button></div><p id="hint">考试页点刷新演示地点变动；切三个标签看光晕；电脑详情在右侧。课表可左右拖动，手机详情请选“手机宽度”。</p><small>对应 redesign {COMMIT}</small></header><section><iframe title="查之动效预览" src="/app"></iframe></section><details><summary>动效测量记录（供对稿）</summary><pre id="motion-evidence">[]</pre></details><script src="/preview-controls.js"></script></html>'''.encode()
 FILES['/preview.css']='''*{box-sizing:border-box}body{margin:0;background:#0e0b09;color:#edeae5;font:14px "Microsoft YaHei",system-ui,sans-serif}header{padding:14px 20px;border-bottom:1px solid #ffffff1a}strong{font-size:17px}span{margin-left:16px;color:#edeae5b3}header div{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}button{min-height:44px;border:1px solid #ffffff26;border-radius:999px;padding:8px 16px;background:#ffffff0a;color:inherit;cursor:pointer}button[aria-pressed=true]{background:#f4f1ec;color:#14110f}p{margin:10px 0;line-height:1.6;color:#edeae5b3}small{font-size:12px;color:#edeae5b3}section{display:flex;justify-content:center;padding:16px}iframe{border:1px solid #ffffff1a;width:100%;height:900px;border-radius:16px;background:#0e0b09}body.phone iframe{box-sizing:content-box;width:390px;height:844px;flex-shrink:0}'''.encode()
 FILES['/preview-controls.js']='''window.addEventListener('message',e=>{if(e.origin===location.origin&&e.data?.type==='hark-motion-evidence')document.querySelector('#motion-evidence').textContent=JSON.stringify(e.data.records);});const f=document.querySelector('iframe');const initialCase=new URLSearchParams(location.search).get('exams');if(initialCase)f.src='/app?exams='+encodeURIComponent(initialCase);const initialLesson=new URLSearchParams(location.search).get('lesson');if(initialLesson)f.src='/app?lesson='+encodeURIComponent(initialLesson);for(const button of document.querySelectorAll('[data-lesson-scenario]'))button.onclick=()=>{document.querySelector('#motion-evidence').textContent='[]';f.src='/app?lesson='+button.dataset.lessonScenario;};for(const button of document.querySelectorAll('[data-exams-scenario]'))button.onclick=()=>{document.querySelector('#motion-evidence').textContent='[]';f.src='/app?exams='+button.dataset.examsScenario;};for(const id of ['wide','phone'])document.getElementById(id).onclick=()=>{document.body.classList.toggle('phone',id==='phone');for(const key of ['wide','phone'])document.getElementById(key).setAttribute('aria-pressed',String(key===id));document.querySelector('#hint').textContent=id==='phone'?'鼠标按住课表左右拖翻周；点课程后，按住面板顶部把手上拖展开、下拖收起，再下拖关闭。':'考试页点刷新演示地点变动；切三个标签看光晕；电脑详情在右侧。课表可左右拖动，手机详情请选“手机宽度”。';};document.querySelector('#restart').onclick=()=>{f.src='/app';};'''.encode()
-FILES['/']=FILES['/'].replace('对应 redesign '.encode(),'对应 codex/hark2 '.encode())
+FILES['/']=FILES['/'].replace('对应 redesign '.encode(),'对应提交 '.encode())
 FILES['/']=FILES['/'].decode().replace('<div>考试样例：','<div>外观与玻璃：<button data-preview-theme="auto">自动</button><button data-preview-theme="dark">深色</button><button data-preview-glow="a">浅色 A · 柔桃</button><button data-preview-glass="clear">通透</button><button data-preview-glass="frosted">磨砂</button></div><div>考试样例：').encode()
 FILES['/preview-controls.js']+='''
 function changePreview(values){const url=new URL(f.src,location.href);for(const [key,value]of Object.entries(values))url.searchParams.set(key,value);f.src=url.pathname+url.search;document.querySelector('#motion-evidence').textContent='[]';}
@@ -112,8 +143,8 @@ class Handler(BaseHTTPRequestHandler):
         route=self.path.split('?',1)[0]
         payload=FILES.get(route)
         self.send_response(200 if payload else 404)
-        self.send_header('Content-Type','text/html; charset=utf-8' if route in ['/','/app','/perf/control'] or route.endswith('/app') else ('text/javascript' if route.endswith(('.mjs','.js')) else mimetypes.guess_type(route)[0] or 'text/plain'))
-        self.send_header('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; frame-src 'self'; frame-ancestors 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'")
+        self.send_header('Content-Type','text/html; charset=utf-8' if route in ['/','/app','/login','/classrooms','/timetable','/exams','/perf/control'] or route.endswith('/app') else ('text/javascript' if route.endswith(('.mjs','.js')) else mimetypes.guess_type(route)[0] or 'text/plain'))
+        self.send_header('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; frame-src 'self'; frame-ancestors 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'")
         self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff')
         self.end_headers();self.wfile.write(payload or b'Not found')
     def do_POST(self):

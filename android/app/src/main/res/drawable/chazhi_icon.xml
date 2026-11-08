@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Exact paths/colors from web/icon.svg; no new visual direction. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="128dp" android:height="128dp" android:viewportWidth="128" android:viewportHeight="128">
+    <path android:fillColor="#171717" android:pathData="M28,0 H100 Q128,0 128,28 V100 Q128,128 100,128 H28 Q0,128 0,100 V28 Q0,0 28,0 Z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M34,26 H94 Q103,26 103,35 V93 Q103,102 94,102 H34 Q25,102 25,93 V35 Q25,26 34,26 Z"/>
+    <path android:fillColor="#00000000" android:strokeColor="#171717" android:strokeWidth="5" android:pathData="M25,49 H103 M49,49 V102 M76,49 V102 M25,75 H103"/>
+    <path android:fillColor="#00000000" android:strokeColor="#666666" android:strokeWidth="7" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M58,62 l6,7 l18,-18"/>
+</vector>

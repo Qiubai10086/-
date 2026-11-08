@@ -1,0 +1,260 @@
+{
+  "baseline": "310ba197e97d31cd9774f6a4935ffe2c50ad7f3b",
+  "relatedStates": 24,
+  "consoleErrors": [],
+  "nonNeutralColors": 0,
+  "classrooms": [
+    {
+      "theme": "dark",
+      "viewport": [
+        390,
+        844
+      ],
+      "noRoomGridLines": true,
+      "continuousFreeBlocks": true,
+      "axisRulesRetained": true,
+      "bands": [
+        {
+          "text": "午休",
+          "width": 38,
+          "font": "12px",
+          "color": "rgb(161, 161, 161)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "晚间",
+          "width": 38,
+          "font": "12px",
+          "color": "rgb(161, 161, 161)",
+          "background": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "borderContrastMin": 3.543312271391992,
+      "continuousPixelSamples": [
+        [
+          [
+            36,
+            36,
+            36,
+            255
+          ],
+          [
+            36,
+            36,
+            36,
+            255
+          ],
+          [
+            36,
+            36,
+            36,
+            255
+          ]
+        ],
+        [
+          [
+            36,
+            36,
+            36,
+            255
+          ],
+          [
+            36,
+            36,
+            36,
+            255
+          ],
+          [
+            36,
+            36,
+            36,
+            255
+          ]
+        ],
+        [
+          [
+            36,
+            36,
+            36,
+            255
+          ],
+          [
+            36,
+            36,
+            36,
+            255
+          ],
+          [
+            36,
+            36,
+            36,
+            255
+          ]
+        ],
+        [
+          [
+            36,
+            36,
+            36,
+            255
+          ],
+          [
+            36,
+            36,
+            36,
+            255
+          ],
+          [
+            36,
+            36,
+            36,
+            255
+          ]
+        ]
+      ]
+    },
+    {
+      "theme": "light",
+      "viewport": [
+        390,
+        844
+      ],
+      "noRoomGridLines": true,
+      "continuousFreeBlocks": true,
+      "axisRulesRetained": true,
+      "bands": [
+        {
+          "text": "午休",
+          "width": 38,
+          "font": "12px",
+          "color": "rgb(102, 102, 102)",
+          "background": "rgba(0, 0, 0, 0)"
+        },
+        {
+          "text": "晚间",
+          "width": 38,
+          "font": "12px",
+          "color": "rgb(102, 102, 102)",
+          "background": "rgba(0, 0, 0, 0)"
+        }
+      ],
+      "borderContrastMin": 3.0983789623778573,
+      "continuousPixelSamples": [
+        [
+          [
+            230,
+            230,
+            230,
+            255
+          ],
+          [
+            230,
+            230,
+            230,
+            255
+          ],
+          [
+            230,
+            230,
+            230,
+            255
+          ]
+        ],
+        [
+          [
+            230,
+            230,
+            230,
+            255
+          ],
+          [
+            230,
+            230,
+            230,
+            255
+          ],
+          [
+            230,
+            230,
+            230,
+            255
+          ]
+        ],
+        [
+          [
+            230,
+            230,
+            230,
+            255
+          ],
+          [
+            230,
+            230,
+            230,
+            255
+          ],
+          [
+            230,
+            230,
+            230,
+            255
+          ]
+        ],
+        [
+          [
+            230,
+            230,
+            230,
+            255
+          ],
+          [
+            230,
+            230,
+            230,
+            255
+          ],
+          [
+            230,
+            230,
+            230,
+            255
+          ]
+        ]
+      ]
+    }
+  ],
+  "scope": [
+    {
+      "width": 390,
+      "theme": "dark",
+      "warmPixelIdenticalTo310ba19": true
+    },
+    {
+      "width": 390,
+      "theme": "light",
+      "warmPixelIdenticalTo310ba19": true
+    },
+    {
+      "width": 1280,
+      "theme": "dark",
+      "warmPixelIdenticalTo310ba19": true
+    },
+    {
+      "width": 1280,
+      "theme": "dark",
+      "monoGrid": true,
+      "timetableAxisUnchanged": true
+    },
+    {
+      "width": 1280,
+      "theme": "light",
+      "warmPixelIdenticalTo310ba19": true
+    },
+    {
+      "width": 1280,
+      "theme": "light",
+      "monoGrid": true,
+      "timetableAxisUnchanged": true
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "appId": "io.github.qiubai10086.chazhi",
+  "appName": "查之",
+  "webDir": ".local/tmp/android-web",
+  "android": {"allowMixedContent": false},
+  "loggingBehavior": "none"
+}

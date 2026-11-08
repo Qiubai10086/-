@@ -192,7 +192,7 @@ def _lab_rows(session, url, payload, identity, *, deadline):
     raise QueryError('学校实验课超过查询页数上限，未能查全')
 
 
-def fetch_timetable(session, config):
+def fetch_timetable(session, config, on_profile=None):
     deadline = time.monotonic() + 50
     page = _request(session, 'GET', INDEX_URL, deadline=deadline)
     payload = {'xnm': str(config['defaults']['xnm']), 'xqm': str(config['defaults']['xqm']),
@@ -261,5 +261,11 @@ def fetch_timetable(session, config):
             extra.append({'kind': kind, 'text': text})
     year, term = _text(student.get('XNMC')), _text(student.get('XQMMC'))
     term_label = f'{year}学年第{term}学期' if year and term else '本学期'
+    # The account sidebar may opt in to this browser's verified name. The shared
+    # normalized timetable continues to exclude student details by default.
+    if on_profile and config.get('account') and student.get('XH') and str(config['account']).strip() == str(student['XH']).strip():
+        name = _text(student.get('XM'))
+        if name:
+            on_profile({'name': name})
     return {'courses': courses, 'extraCourses': extra, 'complete': True,
             'checkedAt': datetime.now(timezone.utc).isoformat(), 'termLabel': term_label}
