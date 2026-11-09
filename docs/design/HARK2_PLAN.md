@@ -217,3 +217,4 @@
 - A3 通过（6770041）。A4 开工：用户自己生成并保管 keystore；1.0.0 只建草稿 Release，公开前须用户确认；真机测试先卸载 debug 版，再用 versionCode+1 验证覆盖升级。
 - A4 通过（e7c7ecb，草稿 v1.0.0；仓库私有）。A 轮完成。待用户决定：发布草稿；合并 codex/hark2-a 到 main，即网页 v16 + App 1.0.0。
 - 22:13 用户同意：v1.0.0 已发布；PR #3 合并到 main（be18805）；回滚点 v15-final=8cfdced。网页 v16 由 Codex 部署，并在托管路径测速。
+- 11-09 真机 bug：连接检测页面整页跳转后没有返回按钮，侧滑会直接退出 App。修复版 1.0.1（codex/hark2-fix）：改为 App 内面板；用 @capacitor/app 接管返回键并逐层关闭；面板跟随外观设置；改文案；网页版也加返回；versionCode 6。
