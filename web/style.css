@@ -1187,3 +1187,14 @@ body.desktop-timetable #timetable-results .tt-location-priority .desktop-course-
  #timetable-next:not([hidden]){min-height:44px}
  .mobile-room-head-page .x-dh b{white-space:normal;overflow:visible;text-overflow:clip;height:auto}
 }
+/* Hark2 #6767994309: mobile overlap cards merge only below 40px of content. */
+.tt-merged-card{display:none}
+.tt-group-course{display:block}
+.tt-group-course summary{cursor:pointer}
+@media(max-width:899px){
+ #timetable-results .tt-lessons.is-merged>[data-course]{display:none}
+ #timetable-results .tt-lessons.is-merged>.tt-merged-card{display:flex;grid-column:1/-1;grid-row:1/-1;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;position:relative;padding:5px 3px;font-size:12px;line-height:1.25;overflow:hidden}
+ .tt-merged-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--overlap-second);pointer-events:none}
+ .tt-merged-count{font-size:12px;line-height:1.25;font-weight:600;flex:none}
+ .tt-merged-place,.tt-merged-more{display:block;flex:none;white-space:normal;word-break:normal;overflow-wrap:normal;font-size:12px;line-height:1.25}
+}

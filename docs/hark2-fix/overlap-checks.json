@@ -1,0 +1,621 @@
+{
+  "reports": [
+    {
+      "width": 360,
+      "count": 2,
+      "expanded": false,
+      "periodCount": 2,
+      "style": "warm",
+      "appearance": "dark",
+      "merge": true,
+      "contentWidths": [
+        17,
+        17
+      ],
+      "visibleRows": [
+        "2 门课",
+        "知行A1203",
+        "思源B1204"
+      ],
+      "passed": true
+    },
+    {
+      "width": 360,
+      "count": 2,
+      "expanded": false,
+      "periodCount": 2,
+      "style": "warm",
+      "appearance": "light",
+      "merge": true,
+      "contentWidths": [
+        17,
+        17
+      ],
+      "visibleRows": [
+        "2 门课",
+        "知行A1203",
+        "思源B1204"
+      ],
+      "passed": true
+    },
+    {
+      "width": 360,
+      "count": 2,
+      "expanded": false,
+      "periodCount": 2,
+      "style": "mono",
+      "appearance": "dark",
+      "merge": true,
+      "contentWidths": [
+        17,
+        17
+      ],
+      "visibleRows": [
+        "2 门课",
+        "知行A1203",
+        "思源B1204"
+      ],
+      "passed": true
+    },
+    {
+      "width": 360,
+      "count": 2,
+      "expanded": false,
+      "periodCount": 2,
+      "style": "mono",
+      "appearance": "light",
+      "merge": true,
+      "contentWidths": [
+        17,
+        17
+      ],
+      "visibleRows": [
+        "2 门课",
+        "知行A1203",
+        "思源B1204"
+      ],
+      "passed": true
+    },
+    {
+      "width": 360,
+      "count": 3,
+      "expanded": false,
+      "periodCount": 2,
+      "style": "warm",
+      "appearance": "dark",
+      "merge": true,
+      "contentWidths": [
+        7,
+        7,
+        7
+      ],
+      "visibleRows": [
+        "3 门课",
+        "知行A1203",
+        "思源B1204",
+        "+1"
+      ],
+      "passed": true
+    },
+    {
+      "width": 360,
+      "count": 3,
+      "expanded": false,
+      "periodCount": 2,
+      "style": "warm",
+      "appearance": "light",
+      "merge": true,
+      "contentWidths": [
+        7,
+        7,
+        7
+      ],
+      "visibleRows": [
+        "3 门课",
+        "知行A1203",
+        "思源B1204",
+        "+1"
+      ],
+      "passed": true
+    },
+    {
+      "width": 360,
+      "count": 3,
+      "expanded": false,
+      "periodCount": 2,
+      "style": "mono",
+      "appearance": "dark",
+      "merge": true,
+      "contentWidths": [
+        7,
+        7,
+        7
+      ],
+      "visibleRows": [
+        "3 门课",
+        "知行A1203",
+        "思源B1204",
+        "+1"
+      ],
+      "passed": true
+    },
+    {
+      "width": 360,
+      "count": 3,
+      "expanded": false,
+      "periodCount": 2,
+      "style": "mono",
+      "appearance": "light",
+      "merge": true,
+      "contentWidths": [
+        7,
+        7,
+        7
+      ],
+      "visibleRows": [
+        "3 门课",
+        "知行A1203",
+        "思源B1204",
+        "+1"
+      ],
+      "passed": true
+    },
+    {
+      "width": 390,
+      "count": 2,
+      "expanded": false,
+      "periodCount": 2,
+      "style": "warm",
+      "appearance": "dark",
+      "merge": true,
+      "contentWidths": [
+        20,
+        20
+      ],
+      "visibleRows": [
+        "2 门课",
+        "知行A1203",
+        "思源B1204"
+      ],
+      "passed": true
+    },
+    {
+      "width": 390,
+      "count": 2,
+      "expanded": false,
+      "periodCount": 2,
+      "style": "warm",
+      "appearance": "light",
+      "merge": true,
+      "contentWidths": [
+        20,
+        20
+      ],
+      "visibleRows": [
+        "2 门课",
+        "知行A1203",
+        "思源B1204"
+      ],
+      "passed": true
+    },
+    {
+      "width": 390,
+      "count": 2,
+      "expanded": false,
+      "periodCount": 2,
+      "style": "mono",
+      "appearance": "dark",
+      "merge": true,
+      "contentWidths": [
+        20,
+        20
+      ],
+      "visibleRows": [
+        "2 门课",
+        "知行A1203",
+        "思源B1204"
+      ],
+      "passed": true
+    },
+    {
+      "width": 390,
+      "count": 2,
+      "expanded": false,
+      "periodCount": 2,
+      "style": "mono",
+      "appearance": "light",
+      "merge": true,
+      "contentWidths": [
+        20,
+        20
+      ],
+      "visibleRows": [
+        "2 门课",
+        "知行A1203",
+        "思源B1204"
+      ],
+      "passed": true
+    },
+    {
+      "width": 590,
+      "count": 2,
+      "expanded": false,
+      "periodCount": 2,
+      "style": "warm",
+      "appearance": "dark",
+      "merge": true,
+      "contentWidths": [
+        37,
+        37
+      ],
+      "visibleRows": [
+        "2 门课",
+        "知行A1203",
+        "思源B1204"
+      ],
+      "passed": true
+    },
+    {
+      "width": 590,
+      "count": 2,
+      "expanded": false,
+      "periodCount": 2,
+      "style": "warm",
+      "appearance": "light",
+      "merge": true,
+      "contentWidths": [
+        37,
+        37
+      ],
+      "visibleRows": [
+        "2 门课",
+        "知行A1203",
+        "思源B1204"
+      ],
+      "passed": true
+    },
+    {
+      "width": 590,
+      "count": 2,
+      "expanded": false,
+      "periodCount": 2,
+      "style": "mono",
+      "appearance": "dark",
+      "merge": true,
+      "contentWidths": [
+        37,
+        37
+      ],
+      "visibleRows": [
+        "2 门课",
+        "知行A1203",
+        "思源B1204"
+      ],
+      "passed": true
+    },
+    {
+      "width": 590,
+      "count": 2,
+      "expanded": false,
+      "periodCount": 2,
+      "style": "mono",
+      "appearance": "light",
+      "merge": true,
+      "contentWidths": [
+        37,
+        37
+      ],
+      "visibleRows": [
+        "2 门课",
+        "知行A1203",
+        "思源B1204"
+      ],
+      "passed": true
+    },
+    {
+      "width": 600,
+      "count": 2,
+      "expanded": false,
+      "periodCount": 2,
+      "style": "warm",
+      "appearance": "dark",
+      "merge": true,
+      "contentWidths": [
+        37,
+        37
+      ],
+      "visibleRows": [
+        "2 门课",
+        "知行A1203",
+        "思源B1204"
+      ],
+      "passed": true
+    },
+    {
+      "width": 600,
+      "count": 2,
+      "expanded": false,
+      "periodCount": 2,
+      "style": "warm",
+      "appearance": "light",
+      "merge": true,
+      "contentWidths": [
+        37,
+        37
+      ],
+      "visibleRows": [
+        "2 门课",
+        "知行A1203",
+        "思源B1204"
+      ],
+      "passed": true
+    },
+    {
+      "width": 600,
+      "count": 2,
+      "expanded": false,
+      "periodCount": 2,
+      "style": "mono",
+      "appearance": "dark",
+      "merge": true,
+      "contentWidths": [
+        37,
+        37
+      ],
+      "visibleRows": [
+        "2 门课",
+        "知行A1203",
+        "思源B1204"
+      ],
+      "passed": true
+    },
+    {
+      "width": 600,
+      "count": 2,
+      "expanded": false,
+      "periodCount": 2,
+      "style": "mono",
+      "appearance": "light",
+      "merge": true,
+      "contentWidths": [
+        37,
+        37
+      ],
+      "visibleRows": [
+        "2 门课",
+        "知行A1203",
+        "思源B1204"
+      ],
+      "passed": true
+    },
+    {
+      "width": 1280,
+      "count": 2,
+      "expanded": false,
+      "periodCount": 2,
+      "style": "warm",
+      "appearance": "dark",
+      "merge": false,
+      "contentWidths": [
+        59,
+        59
+      ],
+      "visibleRows": [
+        "2 门课",
+        "知行A1203",
+        "思源B1204"
+      ],
+      "passed": true
+    },
+    {
+      "width": 1280,
+      "count": 2,
+      "expanded": false,
+      "periodCount": 2,
+      "style": "warm",
+      "appearance": "light",
+      "merge": false,
+      "contentWidths": [
+        59,
+        59
+      ],
+      "visibleRows": [
+        "2 门课",
+        "知行A1203",
+        "思源B1204"
+      ],
+      "passed": true
+    },
+    {
+      "width": 1280,
+      "count": 2,
+      "expanded": false,
+      "periodCount": 2,
+      "style": "mono",
+      "appearance": "dark",
+      "merge": false,
+      "contentWidths": [
+        59,
+        59
+      ],
+      "visibleRows": [
+        "2 门课",
+        "知行A1203",
+        "思源B1204"
+      ],
+      "passed": true
+    },
+    {
+      "width": 1280,
+      "count": 2,
+      "expanded": false,
+      "periodCount": 2,
+      "style": "mono",
+      "appearance": "light",
+      "merge": false,
+      "contentWidths": [
+        59,
+        59
+      ],
+      "visibleRows": [
+        "2 门课",
+        "知行A1203",
+        "思源B1204"
+      ],
+      "passed": true
+    },
+    {
+      "width": 860,
+      "count": 2,
+      "expanded": true,
+      "periodCount": 2,
+      "style": "warm",
+      "appearance": "dark",
+      "merge": false,
+      "contentWidths": [
+        67,
+        67
+      ],
+      "visibleRows": [
+        "2 门课",
+        "知行A1203",
+        "思源B1204"
+      ],
+      "passed": true
+    },
+    {
+      "width": 860,
+      "count": 2,
+      "expanded": true,
+      "periodCount": 2,
+      "style": "warm",
+      "appearance": "light",
+      "merge": false,
+      "contentWidths": [
+        67,
+        67
+      ],
+      "visibleRows": [
+        "2 门课",
+        "知行A1203",
+        "思源B1204"
+      ],
+      "passed": true
+    },
+    {
+      "width": 860,
+      "count": 2,
+      "expanded": true,
+      "periodCount": 2,
+      "style": "mono",
+      "appearance": "dark",
+      "merge": false,
+      "contentWidths": [
+        67,
+        67
+      ],
+      "visibleRows": [
+        "2 门课",
+        "知行A1203",
+        "思源B1204"
+      ],
+      "passed": true
+    },
+    {
+      "width": 860,
+      "count": 2,
+      "expanded": true,
+      "periodCount": 2,
+      "style": "mono",
+      "appearance": "light",
+      "merge": false,
+      "contentWidths": [
+        67,
+        67
+      ],
+      "visibleRows": [
+        "2 门课",
+        "知行A1203",
+        "思源B1204"
+      ],
+      "passed": true
+    },
+    {
+      "width": 360,
+      "count": 3,
+      "expanded": false,
+      "periodCount": 1,
+      "style": "warm",
+      "appearance": "dark",
+      "merge": true,
+      "contentWidths": [
+        7,
+        7,
+        7
+      ],
+      "visibleRows": [
+        "3 门课",
+        "+3"
+      ],
+      "passed": true
+    },
+    {
+      "width": 360,
+      "count": 3,
+      "expanded": false,
+      "periodCount": 1,
+      "style": "warm",
+      "appearance": "light",
+      "merge": true,
+      "contentWidths": [
+        7,
+        7,
+        7
+      ],
+      "visibleRows": [
+        "3 门课",
+        "+3"
+      ],
+      "passed": true
+    },
+    {
+      "width": 360,
+      "count": 3,
+      "expanded": false,
+      "periodCount": 1,
+      "style": "mono",
+      "appearance": "dark",
+      "merge": true,
+      "contentWidths": [
+        7,
+        7,
+        7
+      ],
+      "visibleRows": [
+        "3 门课",
+        "+3"
+      ],
+      "passed": true
+    },
+    {
+      "width": 360,
+      "count": 3,
+      "expanded": false,
+      "periodCount": 1,
+      "style": "mono",
+      "appearance": "light",
+      "merge": true,
+      "contentWidths": [
+        7,
+        7,
+        7
+      ],
+      "visibleRows": [
+        "3 门课",
+        "+3"
+      ],
+      "passed": true
+    }
+  ],
+  "errors": []
+}

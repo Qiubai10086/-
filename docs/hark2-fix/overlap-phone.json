@@ -1,0 +1,12 @@
+{
+  "device": "vivo V2359A",
+  "browser": "Chrome",
+  "fictionalOnly": true,
+  "schoolRequests": false,
+  "width": 360,
+  "height": 708,
+  "dpr": 3.5,
+  "merged": 1,
+  "next": "知行A1203",
+  "loginVisible": false
+}

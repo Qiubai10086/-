@@ -1,0 +1,35 @@
+{
+  "baseline": "068896b0b6feb1c247e03d007cae91bfaf3090a2",
+  "reports": [
+    {
+      "width": 900,
+      "page": "timetable",
+      "identicalPngBytes": true
+    },
+    {
+      "width": 900,
+      "page": "classrooms",
+      "identicalPngBytes": true
+    },
+    {
+      "width": 900,
+      "page": "exams",
+      "identicalPngBytes": true
+    },
+    {
+      "width": 1280,
+      "page": "timetable",
+      "identicalPngBytes": true
+    },
+    {
+      "width": 1280,
+      "page": "classrooms",
+      "identicalPngBytes": true
+    },
+    {
+      "width": 1280,
+      "page": "exams",
+      "identicalPngBytes": true
+    }
+  ]
+}

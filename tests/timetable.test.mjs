@@ -155,3 +155,20 @@ test('room numbers remain an atomic escaped token at a natural building boundary
  assert.equal(locationHtml('思源楼-307'),'思源<wbr><span class="location-code">307</span><wbr>');
  assert.equal(locationHtml('<script>A1203</script>',{short:false}),'&lt;script&gt;<wbr><span class="location-code">A1203</span><wbr>&lt;/script&gt;');
 });
+
+
+test('overlap markup retains all course identities, room codes, and the union of periods',()=>{
+ const courses=[{...course,name:'虚构课一',weeks:[8],periods:[1,2],location:'知行楼-A1203-智慧教室'},{...course,name:'虚构课二',weeks:[8],periods:[2,3],location:'思源楼-B201'},{...course,name:'虚构课三',weeks:[8],periods:[3],location:'知行楼-C309'}];
+ const html=timetableHtml({courses,extraCourses:[]},config,8);
+ assert.match(html,/tt-lessons tt-day-1 tt-start-1 tt-length-3/);
+ assert.match(html,/data-course-group="0,1,2"/);
+ assert.match(html,/3 门课重叠：虚构课一 知行A1203；虚构课二 思源B201；虚构课三 知行C309，查看详情/);
+ assert.match(html,/<span class="location-code">A1203<\/span>/);
+ for(let i=0;i<3;i++)assert.ok(html.includes(`data-course="${i}"`));
+});
+
+test('next lesson identifies the overlapping group without changing desktop active-course timing',()=>{
+ const courses=[{...course,name:'虚构课一',weeks:[8],periods:[1,2]},{...course,name:'虚构课二',weeks:[8],periods:[2,3]}];
+ const value=nextLessonState({courses},config,new Date('2026-10-26T02:05:00Z'));
+ assert.equal(value.course.name,'虚构课二');assert.equal(value.firstCourse.name,'虚构课一');assert.equal(value.overlapCount,2);
+});
