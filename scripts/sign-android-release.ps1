@@ -1,4 +1,4 @@
-﻿param([string]$StoreFile, [string]$KeyAlias = 'chazhi')
+﻿param([string]$StoreFile, [string]$KeyAlias)
 $ErrorActionPreference = 'Stop'
 $projectRoot = [IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot)).TrimEnd('\','/')
 $defaultKey = Join-Path ([Environment]::GetFolderPath('MyDocuments')) '查之签名/chazhi-release.p12'
@@ -23,9 +23,27 @@ $pointer = [IntPtr]::Zero
 try {
     $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($password)
     $env:CHAZHI_STORE_FILE = $StoreFile
-    $env:CHAZHI_KEY_ALIAS = $KeyAlias
     $env:CHAZHI_STORE_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer)
     $env:CHAZHI_KEY_PASSWORD = $env:CHAZHI_STORE_PASSWORD
+    # Read public certificate metadata inside the user's own terminal. The
+    # password stays in this process environment, never in argv or a log file.
+    $keytool = if (Test-Path -LiteralPath 'D:/bin/keytool.exe') { 'D:/bin/keytool.exe' } else { 'keytool.exe' }
+    $keytoolArgs = @('-J-Duser.language=en','-J-Duser.country=US','-list','-v','-keystore',$StoreFile,'-storepass:env','CHAZHI_STORE_PASSWORD')
+    if ($keytool -eq 'D:/bin/keytool.exe') { $keytoolArgs = @('-J-Djava.home=D:/') + $keytoolArgs }
+    $keyInfo = (& $keytool @keytoolArgs) -join "`n"
+    if ($LASTEXITCODE -ne 0) { throw '无法读取密钥文件，请检查输入的是原密钥密码。密码不用发给 Codex。' }
+    $expectedCertificate = '90505d2be97ea46b50839b2be2c79accfc335a73c70cc9e6837b8dc855b045b4'
+    $matchingAliases = @(foreach ($entry in [regex]::Matches($keyInfo,'(?ms)^Alias name: ([^\r\n]+)\r?\n(.*?)(?=^Alias name: |\z)')) {
+        $aliasName = $entry.Groups[1].Value.Trim()
+        if ($KeyAlias -and $aliasName -ne $KeyAlias) { continue }
+        if ($entry.Groups[2].Value -notmatch 'Entry type: PrivateKeyEntry') { continue }
+        $fingerprint = [regex]::Match($entry.Groups[2].Value,'SHA256:\s*([0-9A-Fa-f:]+)').Groups[1].Value.Replace(':','').ToLowerInvariant()
+        if ($fingerprint -eq $expectedCertificate) { $aliasName }
+    })
+    $keyInfo = $null
+    if ($matchingAliases.Count -ne 1) { throw '没有找到唯一一把与 1.0.0 证书一致的密钥，已停止，不生成无法覆盖升级的包。' }
+    $env:CHAZHI_KEY_ALIAS = $matchingAliases[0]
+    Write-Host '已找到与 1.0.0 证书一致的密钥，开始签名。'
     & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'build-android.ps1') -Variant Release -VersionCode 6
     if ($LASTEXITCODE -ne 0) { throw '正式包构建失败，已停止。不要把完整终端内容发给 Codex，只告诉它错误类型。' }
 } finally {

@@ -14,6 +14,8 @@ Browser plugin not available，使用已安装 Playwright + Edge 无头浏览器
 
 测试：Node 210/210（含新增返回/检测3项）；Python 52+4=56/56；Android JVM 48/48；unsigned release assemble + release lint 通过。构建仍有原有 Kotlin metadata / Gradle flatDir 警告，未因此扩大升级依赖。
 
+签名补修：用户原文件存在，但私钥名称不是脚本默认的 `chazhi`，首次签名报 `No key with alias`。改为在用户自己的终端输入密码后，按 1.0.0 证书 SHA-256 自动选择唯一私钥条目；不匹配就停止。PowerShell 6/6 虚构元数据测试通过（非默认名称、错误证书、只有公钥、重名证书歧义、显式选择、CRLF）；测试未打开真实密钥。源码和公开文档不记录原密钥的私人位置。
+
 重跑：
 
 ```powershell
