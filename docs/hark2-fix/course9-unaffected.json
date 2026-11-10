@@ -1,0 +1,97 @@
+{
+  "baseline": "92f551a701ac9a2a5987dca49f378c4de892b84d",
+  "reports": [
+    {
+      "width": 280,
+      "page": "timetable",
+      "identicalPngBytes": true
+    },
+    {
+      "width": 280,
+      "page": "classrooms",
+      "identicalPngBytes": true
+    },
+    {
+      "width": 280,
+      "page": "exams",
+      "identicalPngBytes": true
+    },
+    {
+      "width": 320,
+      "page": "timetable",
+      "identicalPngBytes": true
+    },
+    {
+      "width": 320,
+      "page": "classrooms",
+      "identicalPngBytes": true
+    },
+    {
+      "width": 320,
+      "page": "exams",
+      "identicalPngBytes": true
+    },
+    {
+      "width": 360,
+      "page": "timetable",
+      "identicalPngBytes": true,
+      "mergedCardIdentical": true
+    },
+    {
+      "width": 360,
+      "page": "classrooms",
+      "identicalPngBytes": true
+    },
+    {
+      "width": 360,
+      "page": "exams",
+      "identicalPngBytes": true
+    },
+    {
+      "width": 390,
+      "page": "timetable",
+      "identicalPngBytes": true,
+      "mergedCardIdentical": true
+    },
+    {
+      "width": 390,
+      "page": "classrooms",
+      "identicalPngBytes": true
+    },
+    {
+      "width": 390,
+      "page": "exams",
+      "identicalPngBytes": true
+    },
+    {
+      "width": 900,
+      "page": "timetable",
+      "identicalPngBytes": true
+    },
+    {
+      "width": 900,
+      "page": "classrooms",
+      "identicalPngBytes": true
+    },
+    {
+      "width": 900,
+      "page": "exams",
+      "identicalPngBytes": true
+    },
+    {
+      "width": 1280,
+      "page": "timetable",
+      "identicalPngBytes": true
+    },
+    {
+      "width": 1280,
+      "page": "classrooms",
+      "identicalPngBytes": true
+    },
+    {
+      "width": 1280,
+      "page": "exams",
+      "identicalPngBytes": true
+    }
+  ]
+}

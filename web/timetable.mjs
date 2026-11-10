@@ -30,7 +30,17 @@ const gridWords=new Map([
   ['科技论文写作',['科技','论文','写作']],
   ['铁路货物运输',['铁路','货物','运输']],
   ['集装箱多式联运',['集装箱','多式','联运']],
+  ['交通运输自动控制原理',['交通','运输','自动','控制','原理']],
+  ['交通运输系统规划',['交通','运输','系统','规划']],
+  ['习近平新时代中国特色社会主义思想概论',['习近平','新时代','中国','特色','社会','主义','思想','概论']],
+  ['科技论文写作与文献检索',['科技','论文','写作','与','文献','检索']],
+  ['集装箱运输与多式联运',['集装箱','运输','与','多式','联运']],
 ]);
+const courseWords=new Intl.Segmenter('zh-CN',{granularity:'word'});
+function mobileCourseNameHtml(name){
+  const words=gridWords.get(name)||Array.from(courseWords.segment(name),part=>part.segment);
+  return words.map(word=>`<span class="tt-word">${esc(word)}</span>`).join('<wbr>');
+}
 
 export function weekDates(config,week){
   const monday=dateValue(config.schoolDate)+(7*(week-config.week)-config.weekday+1)*dayMs;
@@ -262,8 +272,24 @@ export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired,c
       if(desktop&&r.bottom<=bounds.bottom&&r.top>=bounds.top)continue;
       card.classList.remove('tt-flow-fields');card.classList.add('tt-location-priority');
       const style=getComputedStyle(card),fields=room.parentElement,space=card.clientHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom)-room.getBoundingClientRect().height-parseFloat(getComputedStyle(fields).rowGap||0);
-      const lines=Math.max(0,Math.min(2,Math.floor(space/parseFloat(getComputedStyle(name).lineHeight))));
+      const lineHeight=parseFloat(getComputedStyle(name).lineHeight);
+      const capacity=Math.max(0,Math.floor(space/lineHeight));
+      const lines=desktop?Math.min(2,capacity):card.classList.contains('tt-length-1')?Math.min(1,capacity):capacity;
       card.style.setProperty('--course-name-lines',Math.max(1,lines));card.classList.toggle('tt-no-name',lines===0);
+      if(!desktop){
+        const full=String(data.courses[Number(card.dataset.course)]?.name||''),short=shortNames.get(full);
+        name.innerHTML=mobileCourseNameHtml(full);
+        if(lines){
+          // Measure unclamped text only during fitting, never during a gesture.
+          name.style.display='block';
+          const fits=()=>name.getBoundingClientRect().height<=lines*lineHeight+.01&&name.scrollWidth<=name.clientWidth;
+          if(!fits()&&short){
+            name.innerHTML=mobileCourseNameHtml(short);
+            if(!fits())name.innerHTML=mobileCourseNameHtml(full);
+          }
+          name.style.removeProperty('display');
+        }
+      }
     }
   }
   if(globalThis.ResizeObserver)new ResizeObserver(fitDesktopCourses).observe($('timetable-results'));

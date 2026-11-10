@@ -1186,6 +1186,11 @@ body.desktop-timetable #timetable-results .tt-location-priority .desktop-course-
 @media(max-width:899px){
  #timetable-next:not([hidden]){min-height:44px}
  .mobile-room-head-page .x-dh b{white-space:normal;overflow:visible;text-overflow:clip;height:auto}
+ /* Hark2 #6769967012: ordinary course fields start at the existing top padding. */
+ #timetable-results .x-c[data-course]{justify-content:flex-start}
+ /* Hark2 #6770089156: a single period reserves the complete room first. */
+ #timetable-results .x-c[data-course].tt-length-1{padding-top:3px;padding-bottom:3px}
+ #timetable-results .x-c.tt-length-1 :is(.n,.r){line-height:1.2}
 }
 /* Hark2 #6767994309: mobile overlap cards merge only below 40px of content. */
 .tt-merged-card{display:none}

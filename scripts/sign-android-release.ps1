@@ -44,7 +44,7 @@ try {
     if ($matchingAliases.Count -ne 1) { throw '没有找到唯一一把与 1.0.0 证书一致的密钥，已停止，不生成无法覆盖升级的包。' }
     $env:CHAZHI_KEY_ALIAS = $matchingAliases[0]
     Write-Host '已找到与 1.0.0 证书一致的密钥，开始签名。'
-    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'build-android.ps1') -Variant Release -VersionCode 6
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'build-android.ps1') -Variant Release -VersionCode 7
     if ($LASTEXITCODE -ne 0) { throw '正式包构建失败，已停止。不要把完整终端内容发给 Codex，只告诉它错误类型。' }
 } finally {
     foreach ($name in $names) { [Environment]::SetEnvironmentVariable($name,$previous[$name],'Process') }

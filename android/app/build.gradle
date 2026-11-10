@@ -1,8 +1,8 @@
 apply plugin: 'com.android.application'
 apply plugin: 'org.jetbrains.kotlin.android'
 
-def releaseVersionCode = (project.findProperty('chazhiVersionCode') ?: '6').toString().toInteger()
-if (releaseVersionCode < 6) throw new GradleException('versionCode must be at least 6; consumed codes must never be reused.')
+def releaseVersionCode = (project.findProperty('chazhiVersionCode') ?: '7').toString().toInteger()
+if (releaseVersionCode < 7) throw new GradleException('versionCode must be at least 7; consumed codes must never be reused.')
 def unsignedProbe = project.findProperty('chazhiUnsigned') == 'true'
 def releaseSecrets = new Properties()
 def secretFile = rootProject.file('keystore.properties')

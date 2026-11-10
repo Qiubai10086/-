@@ -1,0 +1,69 @@
+{
+  "device": "vivo V2359A",
+  "browser": "Chrome 149",
+  "fictionalOnly": true,
+  "schoolRequests": false,
+  "temporaryCdpViewport": false,
+  "temporaryViewportMeta": true,
+  "outputWidth": 390,
+  "versionName": "1.0.1",
+  "versionCode": 7,
+  "overlayInstall": true,
+  "accountRetained": true,
+  "automaticLogin": true,
+  "courseDetailsOpenAndBack": true,
+  "width": 390,
+  "height": 747,
+  "dpr": 3.5,
+  "connected": true,
+  "courses": [
+    {
+      "label": "虚构单节课程，周一 · 第1–1节，本部知行楼-A1203-智慧教室，查看详情",
+      "height": 46,
+      "lines": "1",
+      "place": "知行A1203",
+      "shown": false,
+      "scrollWidth": 58,
+      "clientWidth": 58,
+      "scrollHeight": 46,
+      "clientHeight": 46
+    },
+    {
+      "label": "虚构运输组织与规划，周二 · 第1–2节，本部知行楼-A1203-智慧教室，查看详情",
+      "height": 99,
+      "lines": "3",
+      "place": "知行A1203",
+      "shown": true,
+      "scrollWidth": 58,
+      "clientWidth": 58,
+      "scrollHeight": 99,
+      "clientHeight": 99
+    },
+    {
+      "label": "虚构交通运输规划与系统分析课程，周三 · 第1–4节，本部知行楼-A1203-智慧教室，查看详情",
+      "height": 203,
+      "lines": "10",
+      "place": "知行A1203",
+      "shown": true,
+      "scrollWidth": 58,
+      "clientWidth": 58,
+      "scrollHeight": 203,
+      "clientHeight": 203
+    },
+    {
+      "label": "虚构工程测量与综合实践，周四 · 第3–4节，本部知行楼-A1203-智慧教室，查看详情",
+      "height": 99,
+      "lines": "3",
+      "place": "知行A1203",
+      "shown": true,
+      "scrollWidth": 58,
+      "clientWidth": 58,
+      "scrollHeight": 99,
+      "clientHeight": 99
+    }
+  ],
+  "errors": "",
+  "outputHeight": 828,
+  "viewportRestored": true,
+  "phoneOperationsFinished": true
+}
