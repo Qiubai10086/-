@@ -1,6 +1,6 @@
-param(
+﻿param(
     [ValidateSet('Debug','Release')][string]$Variant = 'Debug',
-    [ValidateRange(4,2100000000)][int]$VersionCode = 4,
+    [ValidateRange(6,2100000000)][int]$VersionCode = 6,
     [switch]$UnsignedRelease
 )
 $ErrorActionPreference = 'Stop'
@@ -67,11 +67,11 @@ if ($Variant -eq 'Release') {
 & $gradleExe @buildTasks
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 if ($Variant -eq 'Release') {
-    if ($UnsignedRelease) { $artifactPath = Join-Path $buildRoot '.local/artifacts/android-preflight/chazhi-1.0.0-unsigned.apk' }
-    elseif ($VersionCode -eq 4) { $artifactPath = Join-Path $buildRoot '.local/artifacts/android-release/chazhi-1.0.0.apk' }
-    else { $artifactPath = Join-Path $buildRoot ".local/tmp/android-upgrade/chazhi-1.0.0-code$VersionCode-test.apk" }
+    if ($UnsignedRelease) { $artifactPath = Join-Path $buildRoot '.local/artifacts/android-preflight/chazhi-1.0.1-unsigned.apk' }
+    elseif ($VersionCode -eq 6) { $artifactPath = Join-Path $buildRoot '.local/artifacts/android-release/chazhi-1.0.1.apk' }
+    else { $artifactPath = Join-Path $buildRoot ".local/tmp/android-upgrade/chazhi-1.0.1-code$VersionCode-test.apk" }
     New-Item -ItemType Directory -Force (Split-Path -Parent $artifactPath) | Out-Null
-    Copy-Item -LiteralPath (Join-Path $buildRoot 'android/app/build/outputs/apk/release/chazhi-1.0.0.apk') -Destination $artifactPath -Force
+    Copy-Item -LiteralPath (Join-Path $buildRoot 'android/app/build/outputs/apk/release/chazhi-1.0.1.apk') -Destination $artifactPath -Force
     Write-Host "APK: $artifactPath"
 }
 exit 0

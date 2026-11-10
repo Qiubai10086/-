@@ -1,4 +1,12 @@
 /* Hark final reference. Geometry, colors and motion follow reference-mockup.html. */
+.diagnostics-panel{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;color:var(--t1);background:var(--bg);overflow:auto;overscroll-behavior:contain}
+.diagnostics-panel::backdrop{background:var(--bg)}
+.diagnostics-panel .x-bgl{z-index:0}
+.diagnostics-content{position:relative;max-width:580px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 24px)}
+.diagnostics-content h1{font-size:28px;font-weight:600;margin:12px 0}
+.diagnostics-content h2{font-size:18px;margin:0 0 8px}
+.diagnostics-content article{margin:16px 0;padding:20px}
+.diagnostics-content .diagnostics-failed{color:var(--danger)}
 :root{
  --bg:#0E0B09;--glow-a:rgba(232,140,70,.38);--glow-b:rgba(190,90,70,.22);--glow-c:rgba(90,110,140,.18);
  --glass-bg:rgba(32,28,25,.58);--glass-blur:blur(30px) saturate(160%);--glass-border:1px solid transparent;--glass-shadow:inset 0 1px 0 rgba(255,255,255,.10),inset 0 -1px 0 rgba(0,0,0,.30),0 8px 24px -8px rgba(0,0,0,.45);

@@ -1,8 +1,8 @@
 apply plugin: 'com.android.application'
 apply plugin: 'org.jetbrains.kotlin.android'
 
-def releaseVersionCode = (project.findProperty('chazhiVersionCode') ?: '4').toString().toInteger()
-if (releaseVersionCode < 4) throw new GradleException('versionCode must be at least 4; consumed codes must never be reused.')
+def releaseVersionCode = (project.findProperty('chazhiVersionCode') ?: '6').toString().toInteger()
+if (releaseVersionCode < 6) throw new GradleException('versionCode must be at least 6; consumed codes must never be reused.')
 def unsignedProbe = project.findProperty('chazhiUnsigned') == 'true'
 def releaseSecrets = new Properties()
 def secretFile = rootProject.file('keystore.properties')
@@ -32,7 +32,7 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode releaseVersionCode
-        versionName "1.0.0"
+        versionName "1.0.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -75,7 +75,7 @@ android {
         systemProperty 'chazhi.reference', rootProject.file('../.local/tmp/a3-kotlin-reference.json').absolutePath
     }
     applicationVariants.all { variant ->
-        if (variant.buildType.name == 'release') variant.outputs.all { outputFileName = 'chazhi-1.0.0.apk' }
+        if (variant.buildType.name == 'release') variant.outputs.all { outputFileName = 'chazhi-1.0.1.apk' }
     }
 }
 

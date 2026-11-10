@@ -754,6 +754,19 @@ globalThis.addEventListener('popstate',()=>{
   if(views.includes(view))selectView(view);else route('/'+activeView);
 });
 async function start(){
+  if(nativeApi){
+    const {App,createBackHandler,createDiagnosticsPanel}=await nativeModule();
+    const diagnostics=createDiagnosticsPanel({document,api:nativeApi});
+    const back=createBackHandler({diagnostics,sidebar:accountSidebar,
+      closeDialog(){const dialog=[...document.querySelectorAll('dialog[open]')].at(-1);if(!dialog)return false;const event=new Event('cancel',{cancelable:true});if(dialog.dispatchEvent(event))dialog.close();return true;},
+      returnToAccount(){if(!$('login-back').hidden){$('login-back').click();return true;}return false;},
+      view:()=>config?.connected&&$('login-section').hidden?activeView:'classrooms',home:()=>new Promise(resolve=>{selectView('classrooms');setTimeout(resolve,160);}),exit:()=>App.exitApp()});
+    await App.addListener('backButton',back);
+    document.addEventListener('click',event=>{
+      const link=event.target.closest('a[href]');if(!link)return;
+      if(new URL(link.href,location.href).pathname==='/diagnostics'){event.preventDefault();diagnostics.open(link);}
+    });
+  }
   // Restore only the last locally connected account. No school request is
   // allowed until /config confirms its HttpOnly session; logout removes it.
   const cached=resultCache.active();if(cached)setConfig(cached,undefined,{cachedOnly:true});

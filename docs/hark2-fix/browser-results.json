@@ -1,0 +1,84 @@
+{
+  "checks": [
+    "diagnostics/sidebar/sheet/tab/home Back order",
+    "same document and scroll after diagnostics + sidebar",
+    "no reconnect",
+    "all eight appearance combinations",
+    "website return /"
+  ],
+  "colors": [
+    {
+      "theme": "dark",
+      "glass": "clear",
+      "style": "warm",
+      "bg": "rgb(14, 11, 9)",
+      "card": "rgba(32, 28, 25, 0.58)",
+      "text": "rgb(237, 234, 229)",
+      "overflow": false
+    },
+    {
+      "theme": "dark",
+      "glass": "frosted",
+      "style": "warm",
+      "bg": "rgb(14, 11, 9)",
+      "card": "rgba(28, 24, 22, 0.82)",
+      "text": "rgb(237, 234, 229)",
+      "overflow": false
+    },
+    {
+      "theme": "light",
+      "glass": "clear",
+      "style": "warm",
+      "bg": "rgb(246, 243, 238)",
+      "card": "rgba(255, 255, 255, 0.55)",
+      "text": "rgb(28, 25, 23)",
+      "overflow": false
+    },
+    {
+      "theme": "light",
+      "glass": "frosted",
+      "style": "warm",
+      "bg": "rgb(246, 243, 238)",
+      "card": "rgba(255, 255, 255, 0.82)",
+      "text": "rgb(28, 25, 23)",
+      "overflow": false
+    },
+    {
+      "theme": "dark",
+      "glass": "clear",
+      "style": "mono",
+      "bg": "rgb(10, 10, 10)",
+      "card": "rgb(17, 17, 17)",
+      "text": "rgb(237, 237, 237)",
+      "overflow": false
+    },
+    {
+      "theme": "dark",
+      "glass": "frosted",
+      "style": "mono",
+      "bg": "rgb(10, 10, 10)",
+      "card": "rgb(17, 17, 17)",
+      "text": "rgb(237, 237, 237)",
+      "overflow": false
+    },
+    {
+      "theme": "light",
+      "glass": "clear",
+      "style": "mono",
+      "bg": "rgb(255, 255, 255)",
+      "card": "rgb(250, 250, 250)",
+      "text": "rgb(23, 23, 23)",
+      "overflow": false
+    },
+    {
+      "theme": "light",
+      "glass": "frosted",
+      "style": "mono",
+      "bg": "rgb(255, 255, 255)",
+      "card": "rgb(250, 250, 250)",
+      "text": "rgb(23, 23, 23)",
+      "overflow": false
+    }
+  ],
+  "errors": []
+}

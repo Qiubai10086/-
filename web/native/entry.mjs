@@ -1,4 +1,6 @@
 import {registerPlugin} from '@capacitor/core';
+export {App} from '@capacitor/app';
+export {createBackHandler,createDiagnosticsPanel} from './navigation.mjs';
 import {createNativeApi as createApi} from './api.mjs';
 import {createSecureAccountBook,createRememberedApi} from './vault.mjs';
 export {mergeBackgroundResults} from './background.mjs';
