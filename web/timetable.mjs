@@ -95,13 +95,18 @@ export function shortLocation(value){
   return String(value||'地点待定').replace(/^本部\s*/,'').replace(/(知行|思源)楼[-－\s]*/g,'$1').replace(/[-－]?智慧教室/g,'').trim();
 }
 
+export function locationHtml(value,{short=true}={}){
+  const text=short?shortLocation(value):String(value||'地点待定');
+  return text.split(/((?:[A-Za-z][-－]?)?\d{3,5})/).map((part,i)=>i%2?`<wbr><span class="location-code">${esc(part)}</span><wbr>`:esc(part)).join('');
+}
+
 function courseCard(course,index,palette,classes=''){
   const name=shortCourseName(course.name),words=gridWords.get(name);
   const nameHtml=words?words.map(word=>`<span class="tt-word">${esc(word)}</span>`).join('<wbr>'):esc(name);
   const fullLocation=String(course.location||'地点待定').replace(/[-－]?智慧教室/g,'').trim();
   const time=`${dayNames[course.weekday-1]||'星期未明确'} · ${course.periodText||'节次未明确'}`;
   const flags=[course.adjusted?'有调课记录':'',course.tentative?'待筛选课程':''].filter(Boolean).join('，');
-  return `<button type="button" class="x-c tt-color-${palette.get(String(course.name||''))} ${classes}" data-course="${index}" aria-haspopup="dialog" aria-label="${esc(`${course.name}，${time}，${course.location||'地点待定'}${flags?'，'+flags:''}，查看详情`)}"><span class="mobile-course-fields"><span class="n">${nameHtml}</span><span class="r">${esc(shortLocation(course.location))}</span></span><span class="desktop-course-fields"><span class="tt-full-name">${esc(course.name)}</span><span class="tt-full-room">${esc(fullLocation)}</span>${course.teacher?`<span class="tt-full-teacher">${esc(course.teacher)}</span>`:''}</span></button>`;
+  return `<button type="button" class="x-c tt-color-${palette.get(String(course.name||''))} ${classes}" data-course="${index}" aria-haspopup="dialog" aria-label="${esc(`${course.name}，${time}，${course.location||'地点待定'}${flags?'，'+flags:''}，查看详情`)}"><span class="mobile-course-fields"><span class="n">${nameHtml}</span><span class="r">${locationHtml(course.location)}</span></span><span class="desktop-course-fields"><span class="tt-full-name">${esc(course.name)}</span><span class="tt-full-room">${locationHtml(fullLocation,{short:false})}</span>${course.teacher?`<span class="tt-full-teacher">${esc(course.teacher)}</span>`:''}</span></button>`;
 }
 
 export function courseDetailHtml(course){
@@ -133,8 +138,8 @@ export function timetableParts(data,config,week,{desktop=false,skipGrid=false}={
   const empty=noWeekdays?`<div class="x-empty">${placed.length?'本周工作日没有课程安排':unplaced.length?'本周没有能准确放入格子的课程，请查看下方待核对安排。':'本周没有课程安排'}</div>`:'';
   const grid=skipGrid?'':timetableGridHtml(config,week,lessons,noWeekdays,empty);
   const weekend=placed.filter(c=>c.weekday>5).sort((a,b)=>a.weekday-b.weekday||a.periods[0]-b.periods[0]);
-  const weekends=weekend.length?`<section class="x-glass x-card x-sec tt-weekend"><h3>周末安排</h3>${weekend.map(course=>`<button type="button" class="x-li x-wkd" data-course="${data.courses.indexOf(course)}" aria-haspopup="dialog">${esc(course.name)} · ${esc(course.periodText||'节次未明确')} · ${esc(shortLocation(course.location))}<small>${dayNames[course.weekday-1]} ${md(dates[course.weekday-1])}${dates[course.weekday-1]===config.schoolDate?' · 今天':''}</small></button>`).join('')}</section>`:'';
-  const unplacedRows=unplaced.map(course=>`<button type="button" class="x-li x-wkd" data-course="${data.courses.indexOf(course)}" aria-haspopup="dialog">${esc(course.name)}<small>时间待核对 · ${esc([course.weekText,course.periodText,course.location].filter(Boolean).join(' · ')||'学校未明确时间')}</small></button>`).join('');
+  const weekends=weekend.length?`<section class="x-glass x-card x-sec tt-weekend"><h3>周末安排</h3>${weekend.map(course=>`<button type="button" class="x-li x-wkd" data-course="${data.courses.indexOf(course)}" aria-haspopup="dialog">${esc(course.name)} · ${esc(course.periodText||'节次未明确')} · ${locationHtml(course.location)}<small>${dayNames[course.weekday-1]} ${md(dates[course.weekday-1])}${dates[course.weekday-1]===config.schoolDate?' · 今天':''}</small></button>`).join('')}</section>`:'';
+  const unplacedRows=unplaced.map(course=>`<button type="button" class="x-li x-wkd" data-course="${data.courses.indexOf(course)}" aria-haspopup="dialog">${esc(course.name)}<small>时间待核对 · ${[esc(course.weekText||''),esc(course.periodText||''),course.location?locationHtml(course.location,{short:false}):''].filter(Boolean).join(' · ')||'学校未明确时间'}</small></button>`).join('');
   const extraRows=data.extraCourses.map(course=>`<div class="x-li">${(desktop?sidebarTextHtml:esc)(course.kind)} · ${(desktop?sidebarTextHtml:esc)(course.text)}</div>`).join('');
   const extras=unplacedRows||extraRows?`<section class="x-glass x-card x-sec tt-extra"><h3>学期其他安排</h3>${unplacedRows}${extraRows}</section>`:'';
   return {grid,arrangements:weekends+extras};
@@ -179,23 +184,39 @@ export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired,c
     if(signature!==nextSignature){
       const future=state.future,following=future?`${future.tomorrow?'明天':future.day} 第${future.period}节 ${shortCourseName(future.course.name)}`:'下一节待公布';
       const plain=state.phase==='done'?`今天的课上完了 · ${following}`:state.phase==='later'?`下一节 · ${following}`:'下一节 · 正在读取课程表…';
-      bar.innerHTML=!state.course?`<span>${esc(plain)}</span>`:`<span class="tt-next-copy"><i class="tt-course-dot" aria-hidden="true"></i><span>${state.phase==='current'?'正在上课':'下一节'} · ${esc(shortCourseName(state.course.name))} · ${esc(shortLocation(state.course.location))}${state.phase==='next'?' · '+state.start:''}</span></span><span class="tt-next-minutes">${state.phase==='current'?'还剩 ':''}${odometerHtml(state.minutes,'timetable-next-minutes')}<span>${state.phase==='current'?' 分钟':' 分钟后'}</span></span>`;
-      if(!desktopPreference.matches&&state.course){
-        const copy=bar.querySelector('.tt-next-copy');
-        copy.innerHTML=`<i class="tt-course-dot" aria-hidden="true"></i><span class="tt-next-course">${state.phase==='current'?'正在上课':'下一节'} · ${esc(shortCourseName(state.course.name))}</span><span class="tt-next-separator"> · </span><span class="tt-next-location">${esc(shortLocation(state.course.location))}</span>${state.phase==='next'?`<span class="tt-next-separator"> · </span><span class="tt-next-start">${state.start}</span>`:''}`;
-      }
+      bar.innerHTML=!state.course?`<span>${esc(plain)}</span>`:`<span class="tt-next-copy"><span class="tt-next-course"><i class="tt-course-dot" aria-hidden="true"></i>${state.phase==='current'?'正在上课':'下一节'} · ${esc(shortCourseName(state.course.name))}</span><span class="tt-next-place"><span class="tt-next-separator"> · </span><span class="tt-next-location">${locationHtml(state.course.location)}</span>${state.phase==='next'?`<span class="tt-next-separator"> · </span><span class="tt-next-start">${state.start}</span>`:''}</span></span><span class="tt-next-minutes">${state.phase==='current'?'还剩 ':''}${odometerHtml(state.minutes,'timetable-next-minutes')}<span>${state.phase==='current'?' 分钟':' 分钟后'}</span></span>`;
       nextSignature=signature;
     }
     bar.style.setProperty('--lesson-progress',state.progress||0);
     bar.classList.toggle('is-current',state.phase==='current');
     nextNumbers.mount(bar,{active:!$('timetable-panel').hidden});
+    fitNextLocation();
+  }
+  function fitNextLocation(){
+    const bar=$('timetable-next'),copy=bar.querySelector('.tt-next-copy'),course=bar.querySelector('.tt-next-course'),place=bar.querySelector('.tt-next-place');
+    if(!copy||!course||!place||!copy.clientWidth)return;
+    bar.classList.remove('tt-next-two-lines');
+    bar.classList.toggle('tt-next-two-lines',course.scrollWidth+place.scrollWidth>copy.clientWidth);
   }
   function fitDesktopCourses(){
-    if(!desktopPreference.matches||!config?.connected)return;
+    fitNextLocation();
+    if(!config?.connected)return;
     for(const card of $('timetable-results').querySelectorAll('.x-c')){
-      card.classList.remove('tt-hide-teacher','tt-flow-fields');
-      if(card.scrollHeight>card.clientHeight)card.classList.add('tt-hide-teacher');
-      if(card.scrollHeight>card.clientHeight)card.classList.add('tt-flow-fields');
+      const desktop=desktopPreference.matches;
+      card.classList.remove('tt-hide-teacher','tt-flow-fields','tt-location-priority','tt-no-name');
+      card.style.removeProperty('--course-name-lines');
+      if(desktop){
+        if(card.scrollHeight>card.clientHeight)card.classList.add('tt-hide-teacher');
+        if(card.scrollHeight>card.clientHeight)card.classList.add('tt-flow-fields');
+      }
+      const room=card.querySelector(desktop?'.tt-full-room':'.r'),name=card.querySelector(desktop?'.tt-full-name':'.n');
+      if(!room||!name||!card.clientHeight)continue;
+      const bounds=card.getBoundingClientRect(),r=room.getBoundingClientRect();
+      if(desktop&&r.bottom<=bounds.bottom&&r.top>=bounds.top)continue;
+      card.classList.remove('tt-flow-fields');card.classList.add('tt-location-priority');
+      const style=getComputedStyle(card),fields=room.parentElement,space=card.clientHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom)-room.getBoundingClientRect().height-parseFloat(getComputedStyle(fields).rowGap||0);
+      const lines=Math.max(0,Math.min(2,Math.floor(space/parseFloat(getComputedStyle(name).lineHeight))));
+      card.style.setProperty('--course-name-lines',Math.max(1,lines));card.classList.toggle('tt-no-name',lines===0);
     }
   }
   if(globalThis.ResizeObserver)new ResizeObserver(fitDesktopCourses).observe($('timetable-results'));

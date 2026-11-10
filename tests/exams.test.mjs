@@ -8,7 +8,8 @@ const result=name=>({complete:true,exams:[{name,time:'2026-12-20 09:00–11:00',
 test('exam rendering retains official details and escapes all school strings',()=>{
   const html=examsHtml(result('<img src=x>'));
   assert.doesNotMatch(html,/<img/);assert.match(html,/&lt;img/);
-  for(const text of ['2026-12-20','测试楼101','12','期末考试','携带证件'])assert.ok(html.includes(text));
+  const visible=html.replace(/<[^>]*>/g,'');
+  for(const text of ['2026-12-20','测试楼101','12','期末考试','携带证件'])assert.ok(visible.includes(text));
   assert.match(examsHtml({complete:true,exams:[]}),/学校暂未公布/);
   assert.throws(()=>examsHtml({complete:false,exams:[]}),/未查询完整/);
 });

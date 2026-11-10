@@ -1157,3 +1157,33 @@ html.account-modal-open{overflow:hidden}
 :root[data-style=mono] body:has(#tab-classrooms[aria-selected=true]) #shared-schedule-axis .x-band{background:none;border:0;color:var(--t2);font-size:12px}
 :root[data-style=mono] #classroom-grid .room-divider{display:none}
 :root[data-style=mono] #classroom-grid :is([data-room-header],.room-separator){border:0}
+/* 1.0.1 / Hark2 #6767695016: room numbers take precedence over course names. */
+.location-code{white-space:nowrap;word-break:normal;overflow-wrap:normal}
+#timetable-results .x-c :is(.r,.tt-full-room){white-space:normal;overflow:visible;text-overflow:clip;word-break:normal;overflow-wrap:normal;flex:none}
+#timetable-results .mobile-course-fields{max-height:100%}
+#timetable-results .mobile-course-fields .n{flex:none}
+body.desktop-timetable #timetable-results .tt-location-priority .desktop-course-fields{display:flex;flex-direction:column;gap:2px}
+#timetable-results .tt-location-priority .tt-full-teacher{display:none}
+#timetable-results .tt-location-priority :is(.n,.tt-full-name){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--course-name-lines,2);max-height:none;overflow:hidden;text-overflow:ellipsis}
+#timetable-results .tt-no-name :is(.n,.tt-full-name){display:none}
+#timetable-next:not([hidden]){height:auto;min-height:56px}
+#timetable-next .tt-next-copy{flex:1;gap:0;white-space:normal}
+#timetable-next .tt-next-course{display:block;flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#timetable-next .tt-course-dot{display:inline-block;margin-right:8px;vertical-align:middle}
+#timetable-next .tt-next-place{flex:0 0 auto;max-width:100%;overflow:visible;text-overflow:clip;white-space:normal}
+#timetable-next :is(.tt-next-location,.tt-next-start){flex:0 0 auto;overflow:visible;text-overflow:clip;white-space:normal}
+#timetable-next .tt-next-start{white-space:nowrap}
+#timetable-next.tt-next-two-lines .tt-next-copy{display:grid;grid-template-columns:minmax(0,1fr)}
+#timetable-next.tt-next-two-lines .tt-next-place>.tt-next-separator:first-child{display:none}
+:is(.tt-weekend,.tt-extra) .x-li{white-space:normal;overflow:visible;overflow-wrap:anywhere}
+.room-schedule .x-dh b,.room-schedule .x-dh button,.mobile-room-head-page .x-dh b{white-space:normal;overflow:visible;text-overflow:clip;word-break:normal;overflow-wrap:normal;height:auto}
+.room-schedule .x-dh,.mobile-room-head-page .x-dh{height:auto}
+.mobile-room-head-page .x-dh button{height:auto}
+.mobile-room-list-name{flex:0 0 auto;max-width:100%;white-space:normal;overflow:visible;text-overflow:clip}
+.mobile-room-list-row{flex-wrap:wrap}
+.exam-row-copy>small{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:normal;word-break:normal}
+.exam-row-card{height:auto;min-height:56px}
+@media(max-width:899px){
+ #timetable-next:not([hidden]){min-height:44px}
+ .mobile-room-head-page .x-dh b{white-space:normal;overflow:visible;text-overflow:clip;height:auto}
+}

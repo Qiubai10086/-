@@ -1,7 +1,7 @@
 import {classroomRows,classroomPage,schoolClock,classroomClockAtMinute,snapClassroomMinute,classroomTimeLabel,classroomStatusAt,CLASSROOM_TIMES} from './classrooms-data.mjs';
 import {scheduleAxisHtml,periodRow} from './schedule-axis.mjs';
 import {roomLabel} from './core.mjs';
-import {createTimetablePanels} from './timetable.mjs';
+import {createTimetablePanels,locationHtml} from './timetable.mjs';
 import {odometerHtml,createOdometer} from './odometer.mjs';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -9,8 +9,8 @@ export function classroomGridHtml(page,building,{columns=10,mobile=false}={}){
   const pinned=page.page===1?page.rows.filter(r=>r.group===0).length:0;
   const headers=Array.from({length:columns},(_,i)=>{
     const room=page.rows[i],separator=pinned>0&&i===pinned;
-    if(mobile)return `<div data-room-header="${room?esc(room.code):''}" class="x-dh room-col-${i}${separator?' room-separator':''}">${room?`<button type="button" data-room-detail="${esc(room.code)}" title="${esc(room.name)}" aria-label="${esc(room.name)}，查看教室详情"><b>${room.favorite?'★ ':''}${esc(roomLabel(room.name,building))}</b><small class="room-time-status" hidden></small></button>`:'<b aria-hidden="true"></b><small aria-hidden="true">&nbsp;</small>'}</div>`;
-    return `<div data-room-header="${room?esc(room.code):''}" class="x-dh room-col-${i}${separator?' room-separator':''}">${room?`<b><button type="button" data-room-detail="${esc(room.code)}" title="${esc(room.name)}" aria-label="${esc(room.name)}，查看教室详情">${room.favorite?'★ ':''}${esc(roomLabel(room.name,building))}</button></b><small class="room-capacity">${room.capacity!==null&&room.capacity!==undefined&&room.capacity!==''?`${esc(room.capacity)} 座`:'&nbsp;'}</small><small class="room-time-status" hidden></small>`:'<b aria-hidden="true"></b><small aria-hidden="true">&nbsp;</small>'}</div>`;
+    if(mobile)return `<div data-room-header="${room?esc(room.code):''}" class="x-dh room-col-${i}${separator?' room-separator':''}">${room?`<button type="button" data-room-detail="${esc(room.code)}" title="${esc(room.name)}" aria-label="${esc(room.name)}，查看教室详情"><b>${room.favorite?'★ ':''}${locationHtml(roomLabel(room.name,building))}</b><small class="room-time-status" hidden></small></button>`:'<b aria-hidden="true"></b><small aria-hidden="true">&nbsp;</small>'}</div>`;
+    return `<div data-room-header="${room?esc(room.code):''}" class="x-dh room-col-${i}${separator?' room-separator':''}">${room?`<b><button type="button" data-room-detail="${esc(room.code)}" title="${esc(room.name)}" aria-label="${esc(room.name)}，查看教室详情">${room.favorite?'★ ':''}${locationHtml(roomLabel(room.name,building))}</button></b><small class="room-capacity">${room.capacity!==null&&room.capacity!==undefined&&room.capacity!==''?`${esc(room.capacity)} 座`:'&nbsp;'}</small><small class="room-time-status" hidden></small>`:'<b aria-hidden="true"></b><small aria-hidden="true">&nbsp;</small>'}</div>`;
   }).join('');
   const blocks=page.rows.map((room,i)=>room.spans.map(span=>{
     const size=periodRow(span.end)-periodRow(span.start)+1;
@@ -34,7 +34,7 @@ export function classroomMobilePagesHtml(rows,building){
 
 export function classroomRoomListHtml(rows,clock,building=''){
   const position=Math.max(0,Math.min(12,clock.position??(clock.phase==='after'?12:0)));
-  return rows.map(room=>`<button type="button" class="tt-course-slot mobile-room-list-row" data-select-room="${esc(room.code)}" aria-label="${esc(room.name)}，查看所在页"><span class="mobile-room-list-name">${room.favorite?'★ ':''}${esc(roomLabel(room.name,building))}</span><span class="mobile-room-mini" role="img" aria-label="${esc(room.cells.map((cell,i)=>`第${i+1}节${cell==='free'?'空闲':cell==='unknown'?'未知':'学校未返回空闲'}`).join('，'))}" data-mini-now="${position/12}">${room.cells.map(cell=>`<span class="mobile-room-mini-cell is-${cell}" aria-hidden="true"></span>`).join('')}<i class="mobile-room-mini-now" aria-hidden="true"></i></span></button>`).join('');
+  return rows.map(room=>`<button type="button" class="tt-course-slot mobile-room-list-row" data-select-room="${esc(room.code)}" aria-label="${esc(room.name)}，查看所在页"><span class="mobile-room-list-name">${room.favorite?'★ ':''}${locationHtml(roomLabel(room.name,building))}</span><span class="mobile-room-mini" role="img" aria-label="${esc(room.cells.map((cell,i)=>`第${i+1}节${cell==='free'?'空闲':cell==='unknown'?'未知':'学校未返回空闲'}`).join('，'))}" data-mini-now="${position/12}">${room.cells.map(cell=>`<span class="mobile-room-mini-cell is-${cell}" aria-hidden="true"></span>`).join('')}<i class="mobile-room-mini-now" aria-hidden="true"></i></span></button>`).join('');
 }
 
 export function createClassroomsView(){
