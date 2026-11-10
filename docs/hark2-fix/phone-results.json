@@ -1,27 +1,31 @@
 {
   "versionName": "1.0.1",
   "versionCode": 6,
-  "testedUiCommit": "f6cabe657c5b4388e67c4b0052f7eef7a3749d1f",
-  "certificateSha256": "90505d2be97ea46b50839b2be2c79accfc335a73c70cc9e6837b8dc855b045b4",
-  "apkBytes": 4363679,
-  "apkSha256": "b9de7a64691a18ab5777ac2ff57272448e4ffe40c70b14133d212b4eec9125bc",
   "device": "vivo V2359A",
+  "initialUpgradeFromCode5": true,
+  "finalUpgradeFromEarlierCode6": true,
+  "apkBytes": 4367203,
+  "apkSha256": "8b6695921c0af1961479f173dae96cd4f02968c0ca64658543d34a9020663469",
+  "certificateSha256": "90505d2be97ea46b50839b2be2c79accfc335a73c70cc9e6837b8dc855b045b4",
   "checks": {
-    "upgradeFromCode5PreservedSavedAccount": true,
-    "diagnosticsBackToSidebar": true,
+    "savedAccountAndSettingsPreserved": true,
+    "automaticLoginWithoutPasswordInput": true,
+    "diagnosticsGestureReturnsToSidebar": true,
     "diagnosticsReturnButton": true,
-    "sidebarBackToTimetable": true,
-    "courseSheetBackToTimetable": true,
-    "timetableBackToClassrooms": true,
-    "examsBackToClassrooms": true,
-    "onlyBaseViewExits": true,
+    "sidebarBackReturnsToTimetable": true,
+    "courseSheetBackReturnsToTimetable": true,
+    "courseCoordinatesPreservedAfterPanelClose": true,
+    "timetableBackReturnsToClassrooms": true,
+    "examsBackReturnsToClassrooms": true,
+    "onlyMainViewExitsApp": true,
+    "reopenRestoresLogin": true,
     "schoolPageOpensSystemBrowser": true,
-    "schoolBrowserBackPreservesSidebar": true,
-    "appProcessPreservedAcrossBrowser": true,
-    "noLoginPromptAfterCorrectBackFlow": true,
-    "initialCourseBoundsPreservedAfterDiagnosticsAndSidebarClose": true
+    "browserBackPreservesSidebarAndAppProcess": true,
+    "noReloginPromptDuringBackChecks": true
   },
   "systemBrowser": "com.vivo.browser",
+  "appearanceRestored": "light",
+  "glassAndStyleUnchanged": true,
   "screenshots": {
     "light": "diagnostics-light-390.jpg",
     "dark": "diagnostics-dark-390.jpg",
@@ -34,5 +38,6 @@
       867
     ]
   },
-  "note": "第8项新增地点修改尚未打入此包；最终包须在地点兜底确认后重新签名并覆盖验证。"
+  "automationNote": "初轮曾因侧栏链接未滚出固定退出栏而误点退出，账号未删除，用户恢复后重测；最终一轮先滚动露出链接，未退出账号。",
+  "finalState": "App已重新打开在空教室，保持登录；停止手机操作，无本轮ADB转发。"
 }

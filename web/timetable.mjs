@@ -134,7 +134,24 @@ export function timetableLoadingHtml(config,week){
   return timetableGridHtml(config,week,blocks)+'<p class="tt-loading-note">正在读取学校课程表…</p>';
 }
 
-export function timetableParts(data,config,week,{desktop=false,skipGrid=false}={}){
+export function timetableDayListHtml(data,config,week,selectedDay){
+  const dates=weekDates(config,week),{placed}=weekCourses(data,week);
+  const days=placed.some(course=>course.weekday>5)?[1,2,3,4,5,6,7]:[1,2,3,4,5];
+  const today=dates.indexOf(config.schoolDate)+1;
+  const chosen=days.includes(selectedDay)?selectedDay:today>0&&placed.some(course=>course.weekday===today)?today:1;
+  const tabs=days.map(day=>`<button type="button" class="x-chip tt-day-choice" data-tiny-day="${day}" aria-pressed="${day===chosen}"><b>${dayNames[day-1].slice(1)}</b><small>${md(dates[day-1])}</small></button>`).join('');
+  const lists=days.map(day=>{
+    const lessons=placed.filter(course=>course.weekday===day).sort((a,b)=>a.periods[0]-b.periods[0]);
+    const rows=lessons.map(course=>{
+      const time=courseTime(course),periods=time.label.replace(/^星期\S+\s*第/,'');
+      return `<button type="button" class="x-li x-wkd tt-day-course" data-course="${data.courses.indexOf(course)}" aria-haspopup="dialog" aria-label="${esc(`${course.name}，${time.label}，${course.location||'地点待定'}，查看详情`)}"><span class="tt-day-time">${esc(periods)} · ${periodStarts[course.periods[0]-1]}</span><span class="tt-day-course-name">${esc(course.name)}</span><span class="tt-day-location">${locationHtml(course.location,{short:false})}</span></button>`;
+    }).join('');
+    return `<div data-day-list="${day}"${day===chosen?'':' hidden'}>${rows||'<p class="x-help">当天没有课程安排</p>'}</div>`;
+  }).join('');
+  return `<section class="tt-day-view" aria-label="第${week}周单日课表"><div class="tt-day-tabs" role="group" aria-label="选择日期">${tabs}</div>${lists}</section>`;
+}
+
+export function timetableParts(data,config,week,{desktop=false,skipGrid=false,selectedDay,tiny=false}={}){
   const dates=weekDates(config,week),{placed,unplaced}=weekCourses(data,week),palette=coursePalette(data.courses);
   const weekdays=placed.filter(c=>c.weekday<=5);
   const lessons=skipGrid?'':lessonGroups(weekdays).map(group=>{
@@ -143,7 +160,7 @@ export function timetableParts(data,config,week,{desktop=false,skipGrid=false}={
   }).join('');
   const noWeekdays=!weekdays.length;
   const empty=noWeekdays?`<div class="x-empty">${placed.length?'本周工作日没有课程安排':unplaced.length?'本周没有能准确放入格子的课程，请查看下方待核对安排。':'本周没有课程安排'}</div>`:'';
-  const grid=skipGrid?'':timetableGridHtml(config,week,lessons,noWeekdays,empty);
+  const grid=skipGrid?'':tiny?timetableDayListHtml(data,config,week,selectedDay):timetableGridHtml(config,week,lessons,noWeekdays,empty);
   const weekend=placed.filter(c=>c.weekday>5).sort((a,b)=>a.weekday-b.weekday||a.periods[0]-b.periods[0]);
   const weekends=weekend.length?`<section class="x-glass x-card x-sec tt-weekend"><h3>周末安排</h3>${weekend.map(course=>`<button type="button" class="x-li x-wkd" data-course="${data.courses.indexOf(course)}" aria-haspopup="dialog">${esc(course.name)} · ${esc(course.periodText||'节次未明确')} · ${locationHtml(course.location)}<small>${dayNames[course.weekday-1]} ${md(dates[course.weekday-1])}${dates[course.weekday-1]===config.schoolDate?' · 今天':''}</small></button>`).join('')}</section>`:'';
   const unplacedRows=unplaced.map(course=>`<button type="button" class="x-li x-wkd" data-course="${data.courses.indexOf(course)}" aria-haspopup="dialog">${esc(course.name)}<small>时间待核对 · ${[esc(course.weekText||''),esc(course.periodText||''),course.location?locationHtml(course.location,{short:false}):''].filter(Boolean).join(' · ')||'学校未明确时间'}</small></button>`).join('');
@@ -179,6 +196,7 @@ export function nextLessonState(data,config,now=new Date()){
 export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired,cache,onQuerySuccess,onQueryError,onManualRefresh}){
   const $=id=>document.getElementById(id);
   let config,data,week=1,identity='',generation=0,controller,busy=false,stale=false,failed=false,progressValue=0,progressAnimation,progressFrom=0,progressTo=0;
+  const daySelections=new Map(),tinyPreference=globalThis.matchMedia('(max-width:339.98px)');
   const desktopPreference=globalThis.matchMedia('(min-width:900px)');
   const nextNumbers=createOdometer();let nextSignature='';
   function updateNext(){
@@ -222,7 +240,7 @@ export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired,c
   }
   function fitDesktopCourses(){
     fitNextLocation();
-    if(!config?.connected)return;
+    if(!config?.connected||tinyPreference.matches)return;
     for(const group of $('timetable-results').querySelectorAll('.tt-lessons:has(.tt-merged-card)')){
       group.classList.remove('is-merged');
       const cards=[...group.querySelectorAll('[data-course]')];
@@ -254,7 +272,8 @@ export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired,c
   const reduced=()=>motionPreference?.matches;
   motionPreference?.addEventListener('change',event=>{if(event.matches&&['running','paused'].includes(progressAnimation?.playState))progressAnimation.finish();});
   const panels=createTimetablePanels({weekDates,termWeeks,shortLocation,coursePalette,onWeekSelect:next=>changeWeek(next)});
-  const pager=createWeekPager({viewport:$('timetable-results'),renderPage:next=>{const html=timetableParts(data,config,next).grid;globalThis.requestAnimationFrame?.(fitDesktopCourses);return html;},onTarget:next=>{if(config){updateProgress(next,termWeeks(config));updateWeekHeading(next);}},onCommit:next=>{week=next;render({pagerCommitted:!desktopPreference.matches});}});
+  const pager=createWeekPager({viewport:$('timetable-results'),renderPage:next=>{const html=timetableParts(data,config,next,{selectedDay:daySelections.get(next),tiny:tinyPreference.matches}).grid;globalThis.requestAnimationFrame?.(fitDesktopCourses);return html;},onTarget:next=>{if(config){updateProgress(next,termWeeks(config));updateWeekHeading(next);}},onCommit:next=>{week=next;render({pagerCommitted:!desktopPreference.matches});}});
+  tinyPreference.addEventListener('change',()=>{if(config&&data)render();});
   function updateProgress(value,max){
     const progress=$('week-progress'),fill=$('week-progress-fill'),fraction=max?value/max:0;
     progress.setAttribute('aria-valuenow',String(value));progress.setAttribute('aria-valuemax',String(max||1));
@@ -350,7 +369,7 @@ export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired,c
     $('timetable-status').textContent='读取已停止';render();
   }
   function reset(){
-    pager.clear();panels.closeAll({immediate:true});
+    daySelections.clear();pager.clear();panels.closeAll({immediate:true});
     generation++;controller?.abort();busy=false;data=null;config=null;identity='';stale=false;failed=false;
     nextNumbers.reset();nextSignature='';
     $('timetable-status').textContent='';$('timetable-error').hidden=true;$('timetable-updated').textContent='';render();
@@ -388,6 +407,14 @@ export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired,c
     week=Math.min(Math.max(1,next),termWeeks(config));render();
   }
   function openDetail(event){
+    const dayButton=event.target.closest('[data-tiny-day]');
+    if(dayButton){
+      const page=dayButton.closest('[data-pager-week]'),day=Number(dayButton.dataset.tinyDay);
+      daySelections.set(Number(page.dataset.pagerWeek),day);
+      for(const button of page.querySelectorAll('[data-tiny-day]'))button.setAttribute('aria-pressed',String(button===dayButton));
+      for(const list of page.querySelectorAll('[data-day-list]'))list.hidden=Number(list.dataset.dayList)!==day;
+      return;
+    }
     if(event.target.closest('[data-reconnect-school]')){onReconnect?.();return;}
     const merged=event.target.closest('[data-course-group]');
     if(merged&&data){

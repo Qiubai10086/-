@@ -143,11 +143,11 @@ function syncMobileLayout(){
       return top;
     };
     const tt=measure('timetable-panel','.tt-pager-current .x-p.tt-start-1'),room=measure('classrooms-panel','.mobile-room-page .x-p.tt-start-1');
-    if(tt!==null&&room!==null){
+    if(room!==null&&(tt!==null||innerWidth<340)){
       const probe=document.createElement('div');probe.style.cssText='position:fixed;visibility:hidden;pointer-events:none;height:100dvh;padding-bottom:env(safe-area-inset-bottom);box-sizing:content-box';document.body.append(probe);
       const computed=getComputedStyle(probe),height=CSS.supports('height','100dvh')?parseFloat(computed.height):globalThis.visualViewport?.height||innerHeight,safe=parseFloat(computed.paddingBottom)||0;probe.remove();
       const forTop=top=>Math.max(48,Math.min(58,(height-safe-top-20)/8));
-      document.body.style.setProperty('--mobile-period-height',`${Math.min(forTop(tt),forTop(room))}px`);
+      document.body.style.setProperty('--mobile-period-height',`${Math.min(forTop(tt??room),forTop(room))}px`);
       document.body.dataset.mobileGridTops=JSON.stringify({timetable:tt,classrooms:room,viewport:height,safeBottom:safe});mobileHeightReady=true;
     }
   }

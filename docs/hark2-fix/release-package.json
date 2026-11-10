@@ -1,0 +1,22 @@
+{
+  "versionName": "1.0.1",
+  "versionCode": 6,
+  "apkBytes": 4367203,
+  "apkSha256": "8b6695921c0af1961479f173dae96cd4f02968c0ca64658543d34a9020663469",
+  "certificateSha256": "90505d2be97ea46b50839b2be2c79accfc335a73c70cc9e6837b8dc855b045b4",
+  "payloadFiles": [
+    "app.mjs",
+    "timetable.mjs",
+    "classrooms.mjs",
+    "style.css"
+  ],
+  "payloadMatchesWorkingSource": true,
+  "debuggable": false,
+  "baseCommit": "be1880598df8078a19b78b81fd89e9f640da24d8",
+  "payloadSha256": {
+    "app.mjs": "5cd1f33b78dac409a5db2fa03c6d665f07afa2b0c62514f5e1f151946137a710",
+    "timetable.mjs": "92d7dfc82c929d336bcb37e5a390554f4c1de6be80724d1c0b883f2ce1eec055",
+    "classrooms.mjs": "02688961f0b126fbd5ecf0fec6b19a2cc0d660f303a2091a7d9d78bad86b645f",
+    "style.css": "42b0fad973c283bce2fe556939fdad914b3458e82a5cc963c99220b9e3de5f64"
+  }
+}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {weekDates,termWeeks,weekCourses,lessonGroups,timetableHtml,timetableParts,timetableLoadingHtml,coursePalette,courseDetailHtml,shortLocation,locationHtml,shortCourseName,nextLessonState,sidebarTextHtml} from '../web/timetable.mjs';
+import {weekDates,termWeeks,weekCourses,lessonGroups,timetableHtml,timetableParts,timetableDayListHtml,timetableLoadingHtml,coursePalette,courseDetailHtml,shortLocation,locationHtml,shortCourseName,nextLessonState,sidebarTextHtml} from '../web/timetable.mjs';
 
 const config={schoolDate:'2026-10-25',week:7,weekday:7,maxDate:'2027-01-24'};
 const course={name:'合成测试课程',teacher:'测试教师',location:'测试楼101',weekday:1,periods:[1,2],weeks:[7,9],weekText:'7-9周(单)',periodText:'1-2节',adjusted:false,tentative:false};
@@ -171,4 +171,17 @@ test('next lesson identifies the overlapping group without changing desktop acti
  const courses=[{...course,name:'虚构课一',weeks:[8],periods:[1,2]},{...course,name:'虚构课二',weeks:[8],periods:[2,3]}];
  const value=nextLessonState({courses},config,new Date('2026-10-26T02:05:00Z'));
  assert.equal(value.course.name,'虚构课二');assert.equal(value.firstCourse.name,'虚构课一');assert.equal(value.overlapCount,2);
+});
+
+
+test('tiny day lists select today only on a teaching day, otherwise Monday, and retain weekend dates',()=>{
+ const c={...config,schoolDate:'2026-10-20',week:7,weekday:2};
+ const data={courses:[course,{...course,name:'周二重叠一',weekday:2},{...course,name:'周二重叠二',weekday:2},{...course,name:'周末',weekday:6}],extraCourses:[]};
+ const html=timetableDayListHtml(data,c,7);
+ assert.match(html,/data-tiny-day="2" aria-pressed="true"/);
+ assert.match(html,/data-tiny-day="6"/);assert.match(html,/data-tiny-day="7"/);
+ assert.equal((html.match(/class="x-li x-wkd tt-day-course"/g)||[]).length,4);
+ assert.doesNotMatch(timetableParts(data,c,7,{tiny:true}).grid,/class="x-grid"/);
+ assert.match(timetableDayListHtml(data,{...c,schoolDate:'2026-10-25',weekday:7},7),/data-tiny-day="1" aria-pressed="true"/);
+ assert.match(timetableDayListHtml(data,c,7,3),/data-tiny-day="3" aria-pressed="true"/);
 });
