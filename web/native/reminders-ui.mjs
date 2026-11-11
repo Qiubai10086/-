@@ -7,6 +7,7 @@ const groups={
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const reminderEnabled=(state,group)=>Boolean(state?.permission&&groups[group]?.keys.some(([key])=>state.effective?.[key]));
 export const classLeadChoices=[5,10,15,20,30];
+export const examLeadChoices=[30,60,90];
 export function createReminderUI({document,plugin,panels,App,beforeOpen}){
  let state,current='',body,busy=false,failure='';const buttons=new Map();
  const bell=active=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="${active?'currentColor':'none'}" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z"/><path d="M10 21h4"/></svg>`;
@@ -26,6 +27,9 @@ export function createReminderUI({document,plugin,panels,App,beforeOpen}){
  function controls(key){
   if(key==='classes')return choices('classLead','提前时间',classLeadChoices.map(n=>[n,`${n} 分钟`]))+choices('firstOnly','提醒范围',[[false,'每节课'],[true,'只提醒每天第一节']]);
   if(key==='tomorrow')return '<p class="x-help">每晚 21:00 发送；明天没课时不发送。</p>';
+  if(key==='examLead')return choices('examLeadMinutes','考前提前时间',examLeadChoices.map(n=>[n,`${n} 分钟`]));
+  if(key==='examDayBefore')return '<p class="x-help">考试前一天 20:00 提醒，附完整时间和地点，并提醒带学生证。</p>';
+  if(key==='examStudy')return '<p class="x-help">考试前 7 天提醒复习；未公布时间的考试不安排定时提醒。</p>';
   return '';
  }
  function render(){
