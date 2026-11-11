@@ -18,9 +18,10 @@ export function parseWeeks(value){
 }
 export function periods(value){const m=typeof value==='string'&&/^\s*(\d+)(?:\s*-\s*(\d+))?\s*$/.exec(value);if(!m)return null;const a=+m[1],b=+(m[2]||m[1]);return a>=1&&a<=b&&b<=12?Array.from({length:b-a+1},(_,i)=>a+i):null;}
 function rows(data,name){const a=data[name]??[];if(!Array.isArray(a)||a.some(r=>!isObject(r)))throw new SchoolError('学校课表列表格式异常，请稍后重试');return a;}
-async function labs(session,url,payload,identity,deadline,pause){
+async function labs(session,url,payload,identity,deadline,pause,stopped=()=>false){
   const out=[],seen=new Set();let expected;
   for(let page=1;page<=100;page++){
+    if(stopped())throw new SchoolError('课表查询已停止','CANCELLED');
     const d=await queryRequest(session,'课表',INDEX_URL,ORIGIN+url,{...payload,_search:'false','queryModel.currentPage':String(page),'queryModel.showCount':'100'},deadline);
     const keys=['currentPage','totalPage','totalResult'];
     if(keys.some(k=>d[k]==null||!Number.isInteger(Number(d[k]))))throw new SchoolError('学校实验课分页格式异常，未能查全');
@@ -36,7 +37,12 @@ async function labs(session,url,payload,identity,deadline,pause){
 export async function fetchTimetable(session,config,onProfile=null,{pause=sleep}={}){
   const deadline=Date.now()+50000,p=await queryRequest(session,'课表',INDEX_URL,INDEX_URL,null,deadline);
   const payload={xnm:String(config.defaults.xnm),xqm:String(config.defaults.xqm),kzlx:'ck',xsdm:p.fields.xsdm||''};
-  const data=await queryRequest(session,'课表',INDEX_URL,QUERY_URL,payload,deadline),student=data.xsxx;
+  const enabled=LABS.filter(([grid])=>p.ids.has(grid));let stopped=false;
+  const [data,...laboratories]=await Promise.all([
+    queryRequest(session,'课表',INDEX_URL,QUERY_URL,payload,deadline),
+    ...enabled.map(([,url,,identity])=>labs(session,url,payload,identity,deadline,pause,()=>stopped)),
+  ]).catch(error=>{stopped=true;throw error;});
+  const student=data.xsxx;
   if(!isObject(student)||!Object.keys(student).length)throw new SchoolError('学校未返回本学期学生信息，暂时不能查询课程表','TIMETABLE_UNAVAILABLE');
   if(config.account&&student.XH&&String(config.account).trim()!==String(student.XH).trim())throw new SchoolError('学校返回的账号与当前登录账号不一致，请重新连接学校','AUTH_REQUIRED');
   for(const [key,wanted] of [['XNM',payload.xnm],['XQM',payload.xqm]])if(student[key]&&String(student[key])!==wanted)throw new SchoolError('学校返回的课表学期与查询学期不一致，请重新查询');
@@ -54,7 +60,7 @@ export async function fetchTimetable(session,config,onProfile=null,{pause=sleep}
   const extraCourses=[];
   for(const row of rows(data,'sjkList')){const practice=flag(row.sfsjk)===true,t=text(row[practice?'sjkcgs':'qtkcgs']);if(!t)throw new SchoolError('学校实践或其它课程信息不完整，未能完整读取');extraCourses.push({kind:practice?'实践课程':'其它课程',text:t});}
   for(const row of rows(data,'jxhjkcList')){const t=text(row.jxhjkcgs);if(!t)throw new SchoolError('学校教学环节信息不完整，未能完整读取');extraCourses.push({kind:'教学环节',text:t});}
-  for(const [grid,url,kind,identity,fields] of LABS)if(p.ids.has(grid))for(const row of await labs(session,url,payload,identity,deadline,pause)){const t=fields.map(f=>text(row[f])).filter(Boolean).join(' · ');if(!t)throw new SchoolError('学校实验课程内容为空，未能完整读取');extraCourses.push({kind,text:t});}
+  for(const [i,[,,kind,,fields]] of enabled.entries())for(const row of laboratories[i]){const t=fields.map(f=>text(row[f])).filter(Boolean).join(' · ');if(!t)throw new SchoolError('学校实验课程内容为空，未能完整读取');extraCourses.push({kind,text:t});}
   const year=text(student.XNMC),term=text(student.XQMMC);
   if(onProfile&&config.account&&student.XH&&String(config.account).trim()===String(student.XH).trim()){const name=text(student.XM);if(name)onProfile({name});}
   return {courses,extraCourses,complete:true,checkedAt:stamp(),termLabel:year&&term?`${year}学年第${term}学期`:'本学期'};

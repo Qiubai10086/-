@@ -27,8 +27,11 @@ function fake(responses){
     const payload=req.body==null?null:Object.fromEntries(new URLSearchParams(req.body));
     if(payload){delete payload.nd;if('mm'in payload)payload.mm='<rsa-ciphertext>';}
     calls.push({method:req.method,url:normalUrl(req.url),data:payload});
-    assert.ok(pending.length,'missing fictional response');const r=pending.shift();
+    assert.ok(pending.length,'missing fictional response');
+    const matched=pending.findIndex(r=>r.expectedPath===new URL(req.url).pathname&&(!r.expectedPage||r.expectedPage===payload?.['queryModel.currentPage']));
+    const r=matched>=0?pending.splice(matched,1)[0]:pending.shift();
     if(r.expectedPath)assert.equal(new URL(req.url).pathname,r.expectedPath);
+    if(r.expectedPage)assert.equal(payload?.['queryModel.currentPage'],r.expectedPage);
     return {status:r.status??200,headers:{'Content-Type':r.mime||'text/html',...(r.location?{Location:r.location}:{})},body:r.text??JSON.stringify(r.data)};
   }};
 }
@@ -47,7 +50,12 @@ for(const [i,c] of cases.entries())test('Python ↔ JS: '+c.name,async()=>{
     result={value};
   }catch(e){if(!(e instanceof SchoolError))throw e;result={error:e.message,code:e.code,...(c.operation==='auth'||c.operation==='configuration'?{diagnostic:e.diagnostic}:{})};}
   result.calls=plugin.calls;result.progress=progress;
-  assert.deepEqual(result,expected[i]);
+  if(c.name==='timetable-labs'){
+    // Cross-grid interleaving is intentionally different; each grid's payloads
+    // and ordered pages, and the complete parsed output, must remain identical.
+    const group=calls=>Object.fromEntries([...new Set(calls.map(c=>c.url))].sort().map(url=>[url,calls.filter(c=>c.url===url)]));
+    assert.deepEqual({...result,calls:group(result.calls)},{...expected[i],calls:group(expected[i].calls)});
+  }else assert.deepEqual(result,expected[i]);
 });
 
 test('native redirects: 307 retains POST; 302 drops POST; unknown hosts and downgrade never reached',async()=>{
