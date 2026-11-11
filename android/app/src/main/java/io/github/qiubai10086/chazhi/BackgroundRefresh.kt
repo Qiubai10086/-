@@ -91,7 +91,7 @@ internal class BackgroundJobs(private val context: Context) {
 }
 
 class SchoolRefreshWorker(context: Context, params: WorkerParameters) : Worker(context,params) {
-    private val wire=TransportSchoolWire()
+    @Volatile private var wire:TransportSchoolWire?=null
     override fun doWork(): Result {
         val jobs=BackgroundJobs(applicationContext);val key=inputData.getString("key")?:return Result.success()
         var startedRecord: VaultRecord?=null;var startedGeneration: String?=null
@@ -105,17 +105,27 @@ class SchoolRefreshWorker(context: Context, params: WorkerParameters) : Worker(c
             }
             val (record,plan)=snapshot
             startedRecord=record;startedGeneration=plan.getString("generation")
-            val client=BackgroundSchoolClient(wire,stopped={isStopped||!BackgroundPolicy.allowed(record,System.currentTimeMillis(),Instant.now().atZone(ZoneId.systemDefault()).hour)})
-            val config=client.authenticate(record.account,record.vpnPassword,record.jwPassword).put("account",record.account)
+            val sessions=AndroidSchoolSessions.pool(applicationContext)
+            val currentWire=TransportSchoolWire(SchoolTransport(sessions::client),sessions,record.account);wire=currentWire
+            val client=BackgroundSchoolClient(currentWire,stopped={isStopped||!BackgroundPolicy.allowed(record,System.currentTimeMillis(),Instant.now().atZone(ZoneId.systemDefault()).hour)})
+            var config:JSONObject?=null
+            try {
+                if(currentWire.beginSession())try{config=client.validateSession()}catch(e:BackgroundSchoolFailure){
+                    if(e.reason=="CAPTCHA_REQUIRED"||e.code !in listOf("AUTH_REQUIRED","AUTH_EXPIRED"))throw e
+                    currentWire.discardSession()
+                }
+                if(config==null)config=client.authenticate(record.account,record.vpnPassword,record.jwPassword)
+            }finally{currentWire.finishSession()}
+            val currentConfig=requireNotNull(config).put("account",record.account)
             val date=Instant.now().atZone(ZoneId.of("Asia/Shanghai")).toLocalDate().toString()
             val building=plan.getString("building")
             // Serial queries keep background concurrency at one; no extra retries.
-            val day=client.day(config,building,date);val exams=client.exams(config)
+            val day=client.day(currentConfig,building,date);val exams=client.exams(currentConfig)
             synchronized(AndroidAccounts.lock) {
                 val latest=jobs.files.read(key,"plan")
                 val current=AndroidAccounts.vault(applicationContext).load(record.account)
                 if(!isStopped&&latest?.optString("generation")==plan.getString("generation")&&current.lastManualLogin==record.lastManualLogin&&BackgroundPolicy.allowed(current,System.currentTimeMillis(),Instant.now().atZone(ZoneId.systemDefault()).hour)) {
-                    val value=JSONObject().put("account",record.account).put("defaults",config.getJSONObject("defaults"))
+                    val value=JSONObject().put("account",record.account).put("defaults",currentConfig.getJSONObject("defaults"))
                         .put("date",date).put("building",building).put("day",day).put("exams",exams).put("checkedAt",Instant.now().toString())
                     jobs.files.write(key,"result",value)
                     outcome="COMPLETE"
@@ -131,6 +141,7 @@ class SchoolRefreshWorker(context: Context, params: WorkerParameters) : Worker(c
                         val vault=AndroidAccounts.vault(applicationContext)
                         if(vault.list().find { it.account==account }?.lastManualLogin==startedRecord?.lastManualLogin) {
                             vault.save(account,invalidReason=e.reason?:"CAPTCHA_REQUIRED",autoLoginEnabled=false)
+                            AndroidSchoolSessions.pool(applicationContext).discard(account)
                             jobs.cancel(account)
                         }
                     }
@@ -142,10 +153,10 @@ class SchoolRefreshWorker(context: Context, params: WorkerParameters) : Worker(c
         } catch(_: Exception) {
             outcome="UNAVAILABLE"
             // Keystore unavailable/expired/cancelled/network: no credentials, URLs or exception body logged.
-        } finally { wire.close() }
+        } finally { wire?.close() }
         return Result.success(androidx.work.workDataOf("outcome" to outcome))
     }
-    override fun onStopped() { wire.close();super.onStopped() }
+    override fun onStopped() { wire?.close();super.onStopped() }
 }
 
 @CapacitorPlugin(name="BackgroundRefresh")

@@ -93,14 +93,16 @@ class SecureVaultPlugin : Plugin() {
     @PluginMethod fun save(call: PluginCall) = perform(call) {
         val r = vault.save(requireNotNull(call.getString("account")), call.getString("vpnPassword"), call.getString("jwPassword"),
             call.getBoolean("manualLogin", false) == true, call.getString("invalidReason"), call.getBoolean("autoLoginEnabled"),
-            call.getBoolean("preferred"), call.getString("name")); BackgroundJobs(context).reconcile(r.account); metadata(r)
+            call.getBoolean("preferred"), call.getString("name"))
+        if(r.eligible(System.currentTimeMillis()))AndroidSchoolSessions.pool(context).persist(r.account) else AndroidSchoolSessions.pool(context).discard(r.account)
+        BackgroundJobs(context).reconcile(r.account);metadata(r)
     }
     @PluginMethod fun load(call: PluginCall) = perform(call) {
         val r = vault.load(requireNotNull(call.getString("account")), call.getBoolean("automatic", true) == true)
         metadata(r).put("vpnPassword", r.vpnPassword).put("jwPassword", r.jwPassword)
     }
     @PluginMethod fun list(call: PluginCall) = perform(call) { JSObject().put("accounts", JSArray(vault.list().map { metadata(it) })) }
-    @PluginMethod fun forget(call: PluginCall) = perform(call) { val account=requireNotNull(call.getString("account")); BackgroundJobs(context).cancel(account); vault.forget(account); JSObject().put("ok", true) }
-    @PluginMethod fun clear(call: PluginCall) = perform(call) { vault.list().forEach { BackgroundJobs(context).cancel(it.account) }; vault.clear(); JSObject().put("ok", true) }
+    @PluginMethod fun forget(call: PluginCall) = perform(call) { val account=requireNotNull(call.getString("account"));BackgroundJobs(context).cancel(account);AndroidSchoolSessions.pool(context).discard(account);vault.forget(account);JSObject().put("ok", true) }
+    @PluginMethod fun clear(call: PluginCall) = perform(call) { vault.list().forEach {BackgroundJobs(context).cancel(it.account);AndroidSchoolSessions.pool(context).discard(it.account)};vault.clear();JSObject().put("ok", true) }
     override fun handleOnDestroy() { executor.shutdown(); super.handleOnDestroy() }
 }

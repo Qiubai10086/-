@@ -7,6 +7,7 @@ const requiresCaptcha=p=>p.forms.some(f=>Object.keys(f.fields).some(k=>/captcha|
 function ok(response){if(response.status<200||response.status>=400)throw new SchoolError('学校连接失败或超时，请稍后重试','UPSTREAM_NETWORK');return response;}
 export function readConfiguration(response){
   ok(response);const source=response.text,p=authPage(response);
+  if(requiresCaptcha(p))throw authError('学校需要验证码，请先在官方页面完成验证',null,'CAPTCHA_REQUIRED');
   const week=/var dqzc=.*?parseInt\("(\d+)"\)/.exec(source),day=/var dqxq=.*?parseInt\("(\d+)"\)/.exec(source),today=/ZXRQ=(\d{4}-\d{2}-\d{2})/.exec(source),end=/ZDRQ=(\d{4}-\d{2}-\d{2})/.exec(source);
   if(!week||!day||!today||!end){
     const u=new URL(response.url),tokens=['dqzc','dqxq','ZXRQ','ZDRQ'];
@@ -17,6 +18,11 @@ export function readConfiguration(response){
   const defaults=Object.fromEntries(['cdlb_id','cdejlb_id','qszws','jszws','cdmc','cd_id','cdjylx','sfbhkc'].map(k=>[k,'']));
   for(const k of ['fwzt','xnm','xqm'])defaults[k]=fields[k];Object.assign(defaults,{xqh_id:'1',jyfs:'0'});
   return {connected:true,schoolDate:today[1],minDate:today[1],maxDate:end[1],week:Number(week[1]),weekday:Number(day[1]),buildings:p.buildings,defaults};
+}
+export async function validateSession(session){
+  const response=await session.request('GET',ORIGIN+'/cdjy/cdjy_cxKxcdlb.html?gnmkdm=N2155&layout=default');
+  if([401,403,901].includes(response.status))throw authError('学校会话已失效');
+  return readConfiguration(response);
 }
 export async function authenticate(session,account,vpnPassword,jwPassword,progress=()=>{}){
   try{

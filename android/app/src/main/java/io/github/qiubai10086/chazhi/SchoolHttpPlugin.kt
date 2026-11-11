@@ -15,8 +15,27 @@ import java.io.File
 
 @CapacitorPlugin(name = "SchoolHttp")
 class SchoolHttpPlugin : Plugin() {
-    private val transport = SchoolTransport()
+    private val transport by lazy { SchoolTransport { account -> AndroidSchoolSessions.pool(context.applicationContext).client(account) } }
     private val executor = Executors.newFixedThreadPool(4)
+    private val leases=java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    @PluginMethod fun beginSession(call:PluginCall) {executor.execute {
+        val id=call.getString("accountId")?:return@execute call.reject("缺少会话标识","INVALID_REQUEST")
+        try {
+            val account=requireNotNull(call.getString("account"));require(account.isNotBlank()&&account.length<=200)
+            val restored=AndroidSchoolSessions.pool(context).begin(id,account,call.getBoolean("restore",true)==true)
+            leases.add(id);transport.bind(id,account)
+            call.resolve(JSObject().put("restored",restored))
+        }catch(_:Exception){AndroidSchoolSessions.pool(context).finish(id);leases.remove(id);call.reject("无法恢复学校会话","SESSION_UNAVAILABLE")}
+    } }
+    @PluginMethod fun endSession(call:PluginCall) {call.getString("accountId")?.let {id->if(leases.remove(id))AndroidSchoolSessions.pool(context).finish(id)};call.resolve()}
+    @PluginMethod fun discardSession(call:PluginCall) {
+        try {transport.account(requireNotNull(call.getString("accountId")))?.let {AndroidSchoolSessions.pool(context).discard(it)};call.resolve()}
+        catch(_:Exception){call.reject("无法清除学校会话","SESSION_UNAVAILABLE")}
+    }
+    @PluginMethod fun forgetSession(call:PluginCall) {
+        try {AndroidSchoolSessions.pool(context).discard(requireNotNull(call.getString("account")));call.resolve()}
+        catch(_:Exception){call.reject("无法清除学校会话","SESSION_UNAVAILABLE")}
+    }
     @PluginMethod fun request(call: PluginCall) {
         val timing = RequestTiming()
         fun measured(): JSObject = JSObject().also { result -> timing.values().forEach { (key,value) -> result.put(key,value?:org.json.JSONObject.NULL) } }
@@ -47,10 +66,10 @@ class SchoolHttpPlugin : Plugin() {
         }
     }
     @PluginMethod fun clearAccount(call: PluginCall) {
-        call.getString("accountId")?.let { transport.clear(it) }
+        call.getString("accountId")?.let {id->if(leases.remove(id))AndroidSchoolSessions.pool(context).finish(id);transport.clear(id)}
         call.resolve()
     }
-    @PluginMethod fun clearAll(call: PluginCall) { transport.clearAll(); call.resolve() }
+    @PluginMethod fun clearAll(call: PluginCall) { leases.toList().forEach {if(leases.remove(it))AndroidSchoolSessions.pool(context).finish(it)};transport.clearAll();call.resolve() }
     @PluginMethod fun exportTiming(call: PluginCall) {
         try {
             val report=sanitizedTimings(call.getObject("report")?:JSObject())
@@ -59,5 +78,5 @@ class SchoolHttpPlugin : Plugin() {
             call.resolve(JSObject().put("saved",true))
         } catch(_:Exception) { call.reject("无法保存脱敏耗时统计","DIAGNOSTICS_UNAVAILABLE") }
     }
-    override fun handleOnDestroy() { transport.clearAll(); executor.shutdownNow(); super.handleOnDestroy() }
+    override fun handleOnDestroy() { leases.toList().forEach {if(leases.remove(it))AndroidSchoolSessions.pool(context).finish(it)};transport.clearAll();executor.shutdownNow();super.handleOnDestroy() }
 }

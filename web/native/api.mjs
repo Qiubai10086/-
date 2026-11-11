@@ -1,5 +1,5 @@
 import {createSession,SchoolError,stamp} from './protocol.mjs';
-import {authenticate,readConfiguration} from './auth.mjs';
+import {authenticate,readConfiguration,validateSession} from './auth.mjs';
 import {fetchAll} from './classrooms.mjs';
 import {fetchTimetable} from './timetable.mjs';
 import {fetchExams} from './exams.mjs';
@@ -37,7 +37,17 @@ export function createNativeApi(plugin){
       connecting=true;const id=crypto.randomUUID(),session=createSession(plugin,id,{timings}),account=body.account,route=previous?.route||'/api/accounts/'+crypto.randomUUID().replaceAll('-','')+'/'+crypto.randomUUID().replaceAll('-','');
       let part='登录/VPN',partStart=performance.now();
       try{
-        const config=await authenticate(session,account,body.vpnPassword,body.jwPassword,message=>{
+        const restored=await session.begin(account,body.manualLogin===false&&body.forceLogin!==true);
+        let config,reused=false;
+        if(restored){
+          part='登录/会话验证';partStart=performance.now();
+          try{config=await validateSession(session);reused=true;}
+          catch(error){
+            if(error.authReason==='CAPTCHA_REQUIRED'||!['AUTH_REQUIRED','AUTH_EXPIRED'].includes(error.code))throw error;
+            await session.discard();
+          }
+        }
+        config??=await authenticate(session,account,body.vpnPassword,body.jwPassword,message=>{
           const next=message==='正在连接 VPN'?'登录/VPN':message==='VPN 已连接，正在连接教务系统'?'登录/教务':'登录/查询条件';
           if(next!==part){timings.recordStage(part,performance.now()-partStart);part=next;partStart=performance.now();}
           progress.set(body.loginId,message==='正在连接 VPN'?'连接 VPN…':message==='VPN 已连接，正在连接教务系统'?'登录教务…':'正在查询…');
@@ -45,8 +55,9 @@ export function createNativeApi(plugin){
         if(signal?.aborted){await session.close();throw signal.reason;}
         if(previous?.stopped){await session.close();throw new SchoolError('查询已取消','CANCELLED');}
         for(const [key,state] of sessions)if(state.config.account===account){state.stopped=true;await state.session.close();sessions.delete(key);}
-        const state={session,config:{...config,account},route,stopped:false,day:null};sessions.set(route,state);active=route;return configValue(state);
-      }finally{timings.recordStage(part,performance.now()-partStart);connecting=false;progress.delete(body.loginId);}
+        const state={session,config:{...config,account,...(plugin.beginSession?{sessionReused:reused}:{})},route,stopped:false,day:null};sessions.set(route,state);active=route;return configValue(state);
+      }catch(error){await session.close();throw error;}
+      finally{await session.end();timings.recordStage(part,performance.now()-partStart);connecting=false;progress.delete(body.loginId);}
     }
     if(name==='probe'){
       const session=createSession(plugin,crypto.randomUUID());
@@ -62,7 +73,7 @@ export function createNativeApi(plugin){
     }
     if(name==='config')return state?configValue(state):{connected:false,message:'请登录学校账号'};
     if(!state)throw new SchoolError('学校登录已失效，请重新连接学校','AUTH_REQUIRED');
-    if(name==='disconnect'){state.stopped=true;if(state.day)state.day.stopped=true;await state.session.close();sessions.delete(state.route);if(active===state.route)active='';return {ok:true};}
+    if(name==='disconnect'){state.stopped=true;if(state.day)state.day.stopped=true;await plugin.forgetSession?.({account:state.config.account});await state.session.close();sessions.delete(state.route);if(active===state.route)active='';return {ok:true};}
     if(name==='select'){active=state.route;return configValue(state);}
     if(name==='stop'){if(state.day?.id===body.queryId)state.day.stopped=true;return {stopped:true};}
     const cancelled=()=>state.stopped||signal?.aborted;

@@ -8,7 +8,7 @@ import org.json.JSONObject
 
 internal fun sanitizedTimings(raw: JSONObject): JSONObject {
     val names=setOf("VPN登录","VPN跳转","教务登录页","教务公钥","教务跳转","空教室/查询条件","课表首页","主课表","实验课","开放实验课","考试","未排考试","学校其他跳转")
-    val stages=setOf("登录","登录/VPN","登录/教务","登录/查询条件","课表","考试","空教室")
+    val stages=setOf("登录","登录/VPN","登录/教务","登录/查询条件","登录/会话验证","课表","考试","空教室")
     fun rows(key:String,limit:Int,fields:List<String>,label:(String)->String): JSONArray {
         val input=raw.optJSONArray(key)?:JSONArray();val output=JSONArray()
         for(i in 0 until minOf(limit,input.length())) {

@@ -10,7 +10,7 @@ export function createNativeBenchmark(api,book,exportReport,{clock=()=>performan
    await api('/api/timing-reset');
    for(let round=1;round<=3;round++){
     await api('/api/timing-round',{round});const start=clock();
-    const config=await api('/api/connect',{...credentials,resumeRoute:route,manualLogin:false});route=config.accountRoute;
+    const config=await api('/api/connect',{...credentials,resumeRoute:route,manualLogin:false,forceLogin:true});route=config.accountRoute;
     const loginMs=clock()-start,selected=config.buildings.find(b=>b.value===building)||config.buildings[0];
     if(!selected)throw Error('学校未返回教学楼，无法测完整流程');
     const query=async(name,path,body)=>{const t=clock();await api(path,body,null,route);return [name,clock()-t];};

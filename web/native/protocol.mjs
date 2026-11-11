@@ -72,5 +72,8 @@ export function createSession(plugin,accountId,{limit=4,timings=null}={}){
         current=next;
       }
     });
-  },async close(){closed=true;await plugin.clearAccount({accountId});}};
+  },async begin(account,restore=true){return plugin.beginSession?(await plugin.beginSession({accountId,account,restore})).restored:false;},
+  async end(){if(plugin.endSession)await plugin.endSession({accountId});},
+  async discard(){if(plugin.discardSession)await plugin.discardSession({accountId});},
+  async close(){closed=true;await plugin.clearAccount({accountId});}};
 }
