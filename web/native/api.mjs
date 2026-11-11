@@ -3,6 +3,7 @@ import {authenticate,readConfiguration} from './auth.mjs';
 import {fetchAll} from './classrooms.mjs';
 import {fetchTimetable} from './timetable.mjs';
 import {fetchExams} from './exams.mjs';
+import {createSchoolTimings} from './timing.mjs';
 
 export function conditionsFor(body,config){
   const date=String(body.date||''),ms=Date.parse(date+'T00:00:00Z'),building=String(body.building||''),period=body.period;
@@ -17,26 +18,35 @@ export function conditionsFor(body,config){
 export function dayPeriods(body){const a=body.periods??Array.from({length:12},(_,i)=>i+1);if(!Array.isArray(a)||a.length<1||a.length>12||a.some(n=>!Number.isInteger(n)||n<1||n>12))throw new SchoolError('节次范围无效','INVALID_REQUEST');return [...new Set(a)].sort((a,b)=>a-b);}
 const elapsed=start=>Math.round((performance.now()-start)/10)/100;
 export function createNativeApi(plugin){
+  const timings=createSchoolTimings();
   const sessions=new Map(),progress=new Map();let active='',connecting=false;
   const ready=plugin.clearAll();
   const configValue=state=>({...state.config,accountRoute:state.route,schoolToday:new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date())});
   async function api(path,body,signal,base=''){
     await ready;if(signal?.aborted)throw signal.reason;
     const name=path.split('?')[0].split('/').at(-1);
+    if(name==='timing')return timings.snapshot();
+    if(name==='timing-reset'){timings.reset();return {ok:true};}
+    if(name==='timing-round'){timings.round(body.round);return {ok:true};}
     if(name==='login-progress')return {step:progress.get(new URL('https://localhost'+path).searchParams.get('request'))||null};
     if(name==='connect'){
       if(connecting)throw new SchoolError('已有学校登录请求，请稍后重试','BUSY');
       if(['account','vpnPassword','jwPassword'].some(k=>typeof body?.[k]!=='string'||!body[k]||body[k].length>200))throw new SchoolError('请填写学校账号和两套密码','INVALID_REQUEST');
       const previous=sessions.get(body.resumeRoute);
       if(previous&&previous.config.account!==body.account)throw new SchoolError('学校会话与账号不一致','AUTH_REQUIRED');
-      connecting=true;const id=crypto.randomUUID(),session=createSession(plugin,id),account=body.account,route=previous?.route||'/api/accounts/'+crypto.randomUUID().replaceAll('-','')+'/'+crypto.randomUUID().replaceAll('-','');
+      connecting=true;const id=crypto.randomUUID(),session=createSession(plugin,id,{timings}),account=body.account,route=previous?.route||'/api/accounts/'+crypto.randomUUID().replaceAll('-','')+'/'+crypto.randomUUID().replaceAll('-','');
+      let part='登录/VPN',partStart=performance.now();
       try{
-        const config=await authenticate(session,account,body.vpnPassword,body.jwPassword,message=>progress.set(body.loginId,message==='正在连接 VPN'?'连接 VPN…':message==='VPN 已连接，正在连接教务系统'?'登录教务…':'正在查询…'));
+        const config=await authenticate(session,account,body.vpnPassword,body.jwPassword,message=>{
+          const next=message==='正在连接 VPN'?'登录/VPN':message==='VPN 已连接，正在连接教务系统'?'登录/教务':'登录/查询条件';
+          if(next!==part){timings.recordStage(part,performance.now()-partStart);part=next;partStart=performance.now();}
+          progress.set(body.loginId,message==='正在连接 VPN'?'连接 VPN…':message==='VPN 已连接，正在连接教务系统'?'登录教务…':'正在查询…');
+        });
         if(signal?.aborted){await session.close();throw signal.reason;}
         if(previous?.stopped){await session.close();throw new SchoolError('查询已取消','CANCELLED');}
         for(const [key,state] of sessions)if(state.config.account===account){state.stopped=true;await state.session.close();sessions.delete(key);}
         const state={session,config:{...config,account},route,stopped:false,day:null};sessions.set(route,state);active=route;return configValue(state);
-      }finally{connecting=false;progress.delete(body.loginId);}
+      }finally{timings.recordStage(part,performance.now()-partStart);connecting=false;progress.delete(body.loginId);}
     }
     if(name==='probe'){
       const session=createSession(plugin,crypto.randomUUID());
@@ -75,12 +85,14 @@ export function createNativeApi(plugin){
   // Match fetch's prompt AbortSignal rejection. Existing in-flight native reads
   // may finish, but cancelled day workers stop and their results cannot commit.
   return (path,body,signal,base)=>{
-    if(!signal)return api(path,body,signal,base);
+    const op=path.split('?')[0].split('/').at(-1),label={connect:'登录',timetable:'课表',exams:'考试',day:'空教室'}[op];
+    const invoke=()=>label?timings.stage(label,()=>api(path,body,signal,base)):api(path,body,signal,base);
+    if(!signal)return invoke();
     if(signal.aborted)return Promise.reject(signal.reason);
     return new Promise((resolve,reject)=>{
       const abort=()=>reject(signal.reason);
       signal.addEventListener('abort',abort,{once:true});
-      api(path,body,signal,base).then(resolve,reject).finally(()=>signal.removeEventListener('abort',abort));
+      invoke().then(resolve,reject).finally(()=>signal.removeEventListener('abort',abort));
     });
   };
 }

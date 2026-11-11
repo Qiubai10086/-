@@ -20,6 +20,19 @@ export function createDiagnosticsPanel({document,api}){
   host.innerHTML='<div class="x-bgl" aria-hidden="true"><i class="a"></i><i class="b"></i><i class="c"></i></div><div class="diagnostics-content"><button type="button" class="x-tbtn" data-diagnostics-back>‹ 返回</button><p class="x-help">连接检测</p><h1 id="diagnostics-title">检查学校能否连上</h1><p class="x-help">只检测学校登录入口能不能打开，不用账号密码，不代表登录一定成功</p><p data-diagnostics-status role="status" aria-live="polite"></p><div data-diagnostics-results></div><p class="x-help" data-diagnostics-notice></p><button type="button" class="x-primary" data-diagnostics-refresh>重新检测</button></div>';
   document.body.append(host);
   const status=host.querySelector('[data-diagnostics-status]'),results=host.querySelector('[data-diagnostics-results]'),notice=host.querySelector('[data-diagnostics-notice]'),button=host.querySelector('[data-diagnostics-refresh]');
+  const timing=document.createElement('section'),timingTitle=document.createElement('h2'),timingCopy=document.createElement('p'),timingButton=document.createElement('button'),timingResult=document.createElement('p');
+  timing.className='x-glass x-card';timingTitle.textContent='查询耗时';timingCopy.className='x-help';timingCopy.textContent='重新连接并查询三轮，只保存耗时，不记录账号、密码或 Cookie。';timingButton.type='button';timingButton.className='x-tbtn';timingButton.textContent='开始三轮测速';timingResult.className='x-help';timingResult.style.whiteSpace='pre-wrap';timing.append(timingTitle,timingCopy,timingButton,timingResult);host.querySelector('.diagnostics-content').append(timing);
+  timingButton.addEventListener('click',async()=>{
+    timingButton.disabled=true;button.disabled=true;timingResult.textContent='测速中，请保持页面打开…';
+    try{
+      const report=await api('/api/benchmark',{building:document.querySelector('#building')?.value});
+      const ms=value=>Number.isFinite(value)?value.toFixed(1):'未测';
+      timingResult.textContent=report.rounds.map(r=>`第${r.round}轮：登录 ${(r.loginMs/1000).toFixed(2)}秒 · 课表 ${(r.timetableMs/1000).toFixed(2)}秒 · 考试 ${(r.examsMs/1000).toFixed(2)}秒 · 空教室 ${(r.classroomsMs/1000).toFixed(2)}秒`).join('\n')+
+        '\n\n登录分段（毫秒）\n'+report.stages.filter(r=>r.name.startsWith('登录/')).map(r=>`第${r.round}轮 ${r.name}：${ms(r.totalMs)}`).join('\n')+
+        '\n\n每个学校请求（毫秒；等待响应头为首字节近似）\n'+report.requests.map(r=>`第${r.round}轮 ${r.name}：排队 ${ms(r.queueMs)} / 连接 ${ms(r.connectionMs)} / 等待响应头 ${ms(r.waitHeadersMs)} / 下载 ${ms(r.downloadMs)} / JS解析 ${ms(r.parseMs)} / 合计 ${ms(r.totalMs)}`).join('\n')+'\n脱敏统计已保存。';
+    }catch{timingResult.textContent='测速未完成，请确认已登录且七天免登有效，再手动重试。';}
+    finally{timingButton.disabled=false;button.disabled=false;}
+  });
   let timer,revision=0,trigger;
   async function update(){
     clearTimeout(timer);const id=++revision;button.disabled=true;status.textContent='正在检测…';

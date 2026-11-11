@@ -17,7 +17,7 @@ test('Back does not dismiss another layer during an asynchronous close',async()=
 });
 
 test('Diagnostics remains in the same document, restores focus without scrolling and ignores stale results',async()=>{
-  const elements=new Map(),node=()=>({children:[],handlers:{},className:'',textContent:'',setAttribute(){},addEventListener(name,fn){this.handlers[name]=fn;},querySelector(key){if(!elements.has(key))elements.set(key,node());return elements.get(key);},append(...children){this.children.push(...children);},replaceChildren(){this.children=[];},showModal(){this.open=true;},close(){this.open=false;}});
+  const elements=new Map(),node=()=>({children:[],handlers:{},style:{},className:'',textContent:'',setAttribute(){},addEventListener(name,fn){this.handlers[name]=fn;},querySelector(key){if(!elements.has(key))elements.set(key,node());return elements.get(key);},append(...children){this.children.push(...children);},replaceChildren(){this.children=[];},showModal(){this.open=true;},close(){this.open=false;}});
   const host=node(),document={body:{append(el){assert.equal(el,host);}},createElement:tag=>tag==='dialog'?host:node()};
   let resolve,requests=0,focus;const panel=createDiagnosticsPanel({document,api:()=>{requests++;return new Promise(r=>resolve=r);}});
   panel.open({focus:options=>focus=options});panel.open();assert.equal(requests,1);assert.equal(panel.isOpen,true);

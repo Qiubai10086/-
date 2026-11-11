@@ -1,5 +1,6 @@
 // Port of tools/classroom_client.py; no partial results are reported as complete.
 import {ORIGIN,SchoolError,isObject,sleep} from './protocol.mjs';
+import {parsed} from './timing.mjs';
 export const QUERY_URL=ORIGIN+'/cdjy/cdjy_cxKxcdlb.html?doType=query&gnmkdm=N2155';
 export function mask(numbers,upper){const values=new Set(numbers);if(!values.size||[...values].some(n=>!Number.isInteger(n)||n<1||n>upper))throw new Error('Selection is empty or outside the supported range');return [...values].reduce((sum,n)=>sum+2**(n-1),0);}
 export async function fetchAll(session,conditions,{pageSize=15,maxPages=100,cancelled=()=>false,onPage=()=>{},pause=sleep}={}){
@@ -11,7 +12,7 @@ export async function fetchAll(session,conditions,{pageSize=15,maxPages=100,canc
     if([401,403,901].includes(r.status)||r.url.includes('/users/sign_in')||r.url.includes('/login_'))throw new SchoolError('学校登录已失效，请点击“连接学校”重新连接','AUTH_EXPIRED');
     if(r.status!==200)throw new SchoolError(`学校服务返回错误（${r.status}），请稍后重试`,'UPSTREAM_HTTP');
     if(!r.headers['content-type']?.toLowerCase().includes('json'))throw new SchoolError('学校未返回查询数据，请重新连接学校后重试','AUTH_REQUIRED');
-    let data;try{data=JSON.parse(r.text);}catch{throw new SchoolError('School response schema changed');}
+    let data;try{data=parsed(r,()=>JSON.parse(r.text));}catch{throw new SchoolError('School response schema changed');}
     const rows=data?.items,keys=['currentPage','totalPage','totalResult'];
     if(!isObject(data)||keys.some(k=>data[k]==null||!Number.isInteger(Number(data[k]))))throw new SchoolError('School response schema changed');
     const [page,pages,total]=keys.map(k=>Number(data[k]));

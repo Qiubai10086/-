@@ -15,5 +15,5 @@ await build({entryPoints:['web/native/entry.mjs'],outfile:resolve(target,'native
 // Android uses Keystore rather than the website's browser credential book.
 const index=resolve(target,'index.html');
 await writeFile(index,(await readFile(index,'utf8')).replace(/<template id="privacy-copy">[\s\S]*?<\/template>/,'<template id="privacy-copy">账号密码使用本机 Android Keystore 加密保存，密钥不可导出，密文不参与备份，不云端同步。从最近一次手动输入密码并登录成功算起，七天内可自动登录；超过七天、密码错误或需要验证码时，请重新输入密码。退出可选择保留或删除账号；忘记账号会删除保存的密码。本应用直接通过学校官方 HTTPS 页面登录和查询，不经过网站服务器。</template>'));
-await writeFile(index,(await readFile(index,'utf8')).replace('v15 · 8cfdced','查之 Android · 1.0.1'));
+await writeFile(index,(await readFile(index,'utf8')).replace('v15 · 8cfdced','查之 Android · 1.0.2'));
 console.log('Android frontend prepared (warm + mono; Keystore account vault).');

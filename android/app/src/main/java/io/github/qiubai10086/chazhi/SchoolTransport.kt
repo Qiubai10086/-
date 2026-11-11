@@ -46,6 +46,7 @@ internal class SchoolTransport {
         return accounts.getOrPut(id) {
             val jar = MemorySchoolCookies()
             Account(jar, OkHttpClient.Builder().cookieJar(jar)
+                .eventListenerFactory { call -> call.request().tag(RequestTiming::class.java) ?: okhttp3.EventListener.NONE }
                 .followRedirects(false).followSslRedirects(false).retryOnConnectionFailure(false)
                 .connectTimeout(6, TimeUnit.SECONDS).readTimeout(18, TimeUnit.SECONDS)
                 .callTimeout(24, TimeUnit.SECONDS).build())

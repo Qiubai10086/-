@@ -1,0 +1,1065 @@
+{
+  "schema": 1,
+  "unit": "ms",
+  "failed": false,
+  "firstByte": "响应头接收完成的近似值；含响应头接收时间",
+  "requests": [
+    {
+      "id": 1,
+      "round": 1,
+      "queueMs": 2.227077023841858,
+      "connectionMs": 99.844923,
+      "waitHeadersMs": 61.582154,
+      "downloadMs": 1.820308,
+      "parseMs": 6.700000047683716,
+      "totalMs": 170.60000002384186,
+      "name": "GET VPN登录"
+    },
+    {
+      "id": 2,
+      "round": 1,
+      "queueMs": 1.133231,
+      "connectionMs": 0.448077,
+      "waitHeadersMs": 179.63723,
+      "downloadMs": 1.163923,
+      "parseMs": 0,
+      "totalMs": 189.10000002384186,
+      "name": "POST VPN登录"
+    },
+    {
+      "id": 3,
+      "round": 1,
+      "queueMs": 2.455384,
+      "connectionMs": 0.771077,
+      "waitHeadersMs": 57.670462,
+      "downloadMs": 1.883,
+      "parseMs": 0,
+      "totalMs": 73.29999995231628,
+      "name": "GET 学校其他跳转"
+    },
+    {
+      "id": 4,
+      "round": 1,
+      "queueMs": 1.700923,
+      "connectionMs": 0.706538,
+      "waitHeadersMs": 102.642462,
+      "downloadMs": 2.103077,
+      "parseMs": 1.7000000476837158,
+      "totalMs": 115.39999997615814,
+      "name": "GET VPN跳转"
+    },
+    {
+      "id": 5,
+      "round": 1,
+      "queueMs": 1.503077,
+      "connectionMs": 122.563692,
+      "waitHeadersMs": 365.273538,
+      "downloadMs": 1.570077,
+      "parseMs": 5.600000023841858,
+      "totalMs": 498.2000000476837,
+      "name": "GET 教务登录页"
+    },
+    {
+      "id": 6,
+      "round": 1,
+      "queueMs": 2.021846023841858,
+      "connectionMs": 0.839,
+      "waitHeadersMs": 85.254461,
+      "downloadMs": 0.852616,
+      "parseMs": 0.10000002384185791,
+      "totalMs": 93.79999995231628,
+      "name": "GET 教务公钥"
+    },
+    {
+      "id": 7,
+      "round": 1,
+      "queueMs": 1.877538023841858,
+      "connectionMs": 1.125846,
+      "waitHeadersMs": 5477.65877,
+      "downloadMs": 1.866769,
+      "parseMs": 0,
+      "totalMs": 5489.799999952316,
+      "name": "POST 教务登录页"
+    },
+    {
+      "id": 8,
+      "round": 1,
+      "queueMs": 1.925923,
+      "connectionMs": 1.087,
+      "waitHeadersMs": 5108.321846,
+      "downloadMs": 0.752923,
+      "parseMs": 0,
+      "totalMs": 5119.100000023842,
+      "name": "GET 教务登录页"
+    },
+    {
+      "id": 9,
+      "round": 1,
+      "queueMs": 1.301923,
+      "connectionMs": 0.909231,
+      "waitHeadersMs": 789.643077,
+      "downloadMs": 1.860616,
+      "parseMs": 4.800000071525574,
+      "totalMs": 804.2000000476837,
+      "name": "GET 教务跳转"
+    },
+    {
+      "id": 10,
+      "round": 1,
+      "queueMs": 1.902077,
+      "connectionMs": 1.286846,
+      "waitHeadersMs": 5030.536384,
+      "downloadMs": 24.249847,
+      "parseMs": 3.3000000715255737,
+      "totalMs": 5069,
+      "name": "GET 空教室/查询条件"
+    },
+    {
+      "id": 11,
+      "round": 1,
+      "queueMs": 0.684,
+      "connectionMs": 1.554077,
+      "waitHeadersMs": 321.807077,
+      "downloadMs": 0.675308,
+      "parseMs": 0.20000004768371582,
+      "totalMs": 330.60000002384186,
+      "name": "POST 空教室/查询条件"
+    },
+    {
+      "id": 12,
+      "round": 1,
+      "queueMs": 0.567154,
+      "connectionMs": 1.269462,
+      "waitHeadersMs": 321.501923,
+      "downloadMs": 0.551385,
+      "parseMs": 0,
+      "totalMs": 331.39999997615814,
+      "name": "POST 空教室/查询条件"
+    },
+    {
+      "id": 13,
+      "round": 1,
+      "queueMs": 0.476307,
+      "connectionMs": 1.600924,
+      "waitHeadersMs": 358.168693,
+      "downloadMs": 1.327077,
+      "parseMs": 2.5,
+      "totalMs": 370.09999990463257,
+      "name": "GET 考试"
+    },
+    {
+      "id": 14,
+      "round": 1,
+      "queueMs": 1.061538,
+      "connectionMs": 1.312308,
+      "waitHeadersMs": 372.666538,
+      "downloadMs": 0.497231,
+      "parseMs": 1.899999976158142,
+      "totalMs": 381.89999997615814,
+      "name": "GET 课表首页"
+    },
+    {
+      "id": 15,
+      "round": 1,
+      "queueMs": 331.96438395231627,
+      "connectionMs": 0.619616,
+      "waitHeadersMs": 330.343384,
+      "downloadMs": 1.071,
+      "parseMs": 0.40000009536743164,
+      "totalMs": 670.9999998807907,
+      "name": "POST 空教室/查询条件"
+    },
+    {
+      "id": 16,
+      "round": 1,
+      "queueMs": 300.27377002384185,
+      "connectionMs": 1.395692,
+      "waitHeadersMs": 4785.628615,
+      "downloadMs": 0.829847,
+      "parseMs": 0.10000002384185791,
+      "totalMs": 5095.600000023842,
+      "name": "POST 考试"
+    },
+    {
+      "id": 17,
+      "round": 1,
+      "queueMs": 331.605154,
+      "connectionMs": 0.779462,
+      "waitHeadersMs": 5315.881923,
+      "downloadMs": 1.376231,
+      "parseMs": 0.10000002384185791,
+      "totalMs": 5659,
+      "name": "POST 空教室/查询条件"
+    },
+    {
+      "id": 18,
+      "round": 1,
+      "queueMs": 39.847308,
+      "connectionMs": 0.717846,
+      "waitHeadersMs": 5280.055154,
+      "downloadMs": 2.266693,
+      "parseMs": 0.10000002384185791,
+      "totalMs": 5329.399999976158,
+      "name": "POST 空教室/查询条件"
+    },
+    {
+      "id": 19,
+      "round": 1,
+      "queueMs": 50.494077,
+      "connectionMs": 0.586847,
+      "waitHeadersMs": 5283.563462,
+      "downloadMs": 2.112,
+      "parseMs": 0.10000002384185791,
+      "totalMs": 5342,
+      "name": "POST 空教室/查询条件"
+    },
+    {
+      "id": 20,
+      "round": 1,
+      "queueMs": 4988.709922976158,
+      "connectionMs": 1.605538,
+      "waitHeadersMs": 286.973538,
+      "downloadMs": 1.960616,
+      "parseMs": 0.09999990463256836,
+      "totalMs": 5288.299999952316,
+      "name": "POST 空教室/查询条件"
+    },
+    {
+      "id": 21,
+      "round": 1,
+      "queueMs": 13.778076952316285,
+      "connectionMs": 0.777,
+      "waitHeadersMs": 275.703385,
+      "downloadMs": 1.304615,
+      "parseMs": 0.19999992847442627,
+      "totalMs": 302.4999998807907,
+      "name": "POST 空教室/查询条件"
+    },
+    {
+      "id": 22,
+      "round": 1,
+      "queueMs": 2.383383976158142,
+      "connectionMs": 1.746462,
+      "waitHeadersMs": 290.610846,
+      "downloadMs": 0.79477,
+      "parseMs": 0.3999999761581421,
+      "totalMs": 305.7999999523163,
+      "name": "POST 空教室/查询条件"
+    },
+    {
+      "id": 23,
+      "round": 1,
+      "queueMs": 290.21446202384186,
+      "connectionMs": 0.950384,
+      "waitHeadersMs": 296.684692,
+      "downloadMs": 1.086692,
+      "parseMs": 0.20000004768371582,
+      "totalMs": 598.1000000238419,
+      "name": "POST 空教室/查询条件"
+    },
+    {
+      "id": 24,
+      "round": 1,
+      "queueMs": 2.0057690476837156,
+      "connectionMs": 0.834769,
+      "waitHeadersMs": 5385.466693,
+      "downloadMs": 1.554461,
+      "parseMs": 0.19999992847442627,
+      "totalMs": 5396.700000047684,
+      "name": "POST 空教室/查询条件"
+    },
+    {
+      "id": 25,
+      "round": 1,
+      "queueMs": 2.853538952316284,
+      "connectionMs": 0.899923,
+      "waitHeadersMs": 5388.663155,
+      "downloadMs": 0.702461,
+      "parseMs": 0.20000004768371582,
+      "totalMs": 5400.799999952316,
+      "name": "POST 空教室/查询条件"
+    },
+    {
+      "id": 26,
+      "round": 1,
+      "queueMs": 5086.3440000238415,
+      "connectionMs": 0.867615,
+      "waitHeadersMs": 7032.204847,
+      "downloadMs": 1.369,
+      "parseMs": 2.399999976158142,
+      "totalMs": 12131.800000071526,
+      "name": "POST 主课表"
+    },
+    {
+      "id": 27,
+      "round": 1,
+      "queueMs": 1.323692,
+      "connectionMs": 0.906769,
+      "waitHeadersMs": 83.650539,
+      "downloadMs": 1.713153,
+      "parseMs": 0.19999992847442627,
+      "totalMs": 96.20000004768372,
+      "name": "POST 实验课"
+    },
+    {
+      "id": 28,
+      "round": 1,
+      "queueMs": 2.543462,
+      "connectionMs": 0.880231,
+      "waitHeadersMs": 97.53623,
+      "downloadMs": 1.123077,
+      "parseMs": 0,
+      "totalMs": 107.79999995231628,
+      "name": "POST 开放实验课"
+    },
+    {
+      "id": 29,
+      "round": 2,
+      "queueMs": 2.437,
+      "connectionMs": 117.805231,
+      "waitHeadersMs": 84.051923,
+      "downloadMs": 1.018231,
+      "parseMs": 1.7999999523162842,
+      "totalMs": 215.70000004768372,
+      "name": "GET VPN登录"
+    },
+    {
+      "id": 30,
+      "round": 2,
+      "queueMs": 1.525923,
+      "connectionMs": 0.799385,
+      "waitHeadersMs": 158.105923,
+      "downloadMs": 2.736,
+      "parseMs": 0,
+      "totalMs": 172.10000002384186,
+      "name": "POST VPN登录"
+    },
+    {
+      "id": 31,
+      "round": 2,
+      "queueMs": 2.073539,
+      "connectionMs": 0.788923,
+      "waitHeadersMs": 57.122846,
+      "downloadMs": 1.693846,
+      "parseMs": 0,
+      "totalMs": 68.39999997615814,
+      "name": "GET 学校其他跳转"
+    },
+    {
+      "id": 32,
+      "round": 2,
+      "queueMs": 1.160923,
+      "connectionMs": 0.898462,
+      "waitHeadersMs": 82.626769,
+      "downloadMs": 1.64977,
+      "parseMs": 0.6999999284744263,
+      "totalMs": 94.30000007152557,
+      "name": "GET VPN跳转"
+    },
+    {
+      "id": 33,
+      "round": 2,
+      "queueMs": 0.820077,
+      "connectionMs": 116.56277,
+      "waitHeadersMs": 5348.059308,
+      "downloadMs": 2.076308,
+      "parseMs": 1.7999999523162842,
+      "totalMs": 5478.600000023842,
+      "name": "GET 教务登录页"
+    },
+    {
+      "id": 34,
+      "round": 2,
+      "queueMs": 2.910154,
+      "connectionMs": 0.9,
+      "waitHeadersMs": 80.090077,
+      "downloadMs": 2.773923,
+      "parseMs": 0,
+      "totalMs": 95.5,
+      "name": "GET 教务公钥"
+    },
+    {
+      "id": 35,
+      "round": 2,
+      "queueMs": 1.632615,
+      "connectionMs": 0.955077,
+      "waitHeadersMs": 520.890693,
+      "downloadMs": 3.284076,
+      "parseMs": 0,
+      "totalMs": 535.5,
+      "name": "POST 教务登录页"
+    },
+    {
+      "id": 36,
+      "round": 2,
+      "queueMs": 2.131077,
+      "connectionMs": 2.076923,
+      "waitHeadersMs": 87.069461,
+      "downloadMs": 2.546539,
+      "parseMs": 0,
+      "totalMs": 101.39999997615814,
+      "name": "GET 教务登录页"
+    },
+    {
+      "id": 37,
+      "round": 2,
+      "queueMs": 2.47623,
+      "connectionMs": 0.84377,
+      "waitHeadersMs": 5804.960616,
+      "downloadMs": 0.975,
+      "parseMs": 1.8000000715255737,
+      "totalMs": 5815.799999952316,
+      "name": "GET 教务跳转"
+    },
+    {
+      "id": 38,
+      "round": 2,
+      "queueMs": 0.919,
+      "connectionMs": 0.422846,
+      "waitHeadersMs": 636.80277,
+      "downloadMs": 17.145461,
+      "parseMs": 5.5,
+      "totalMs": 670.7999999523163,
+      "name": "GET 空教室/查询条件"
+    },
+    {
+      "id": 39,
+      "round": 2,
+      "queueMs": 0.878462,
+      "connectionMs": 0.639,
+      "waitHeadersMs": 448.739693,
+      "downloadMs": 1.835384,
+      "parseMs": 2,
+      "totalMs": 464.10000002384186,
+      "name": "GET 课表首页"
+    },
+    {
+      "id": 40,
+      "round": 2,
+      "queueMs": 0.989154,
+      "connectionMs": 1.756923,
+      "waitHeadersMs": 5384.971615,
+      "downloadMs": 0.735154,
+      "parseMs": 0.09999990463256836,
+      "totalMs": 5398.899999976158,
+      "name": "POST 空教室/查询条件"
+    },
+    {
+      "id": 41,
+      "round": 2,
+      "queueMs": 1.084615,
+      "connectionMs": 0.686846,
+      "waitHeadersMs": 5388.032308,
+      "downloadMs": 0.944846,
+      "parseMs": 0.10000002384185791,
+      "totalMs": 5404.299999952316,
+      "name": "POST 空教室/查询条件"
+    },
+    {
+      "id": 42,
+      "round": 2,
+      "queueMs": 464.680385,
+      "connectionMs": 0.922153,
+      "waitHeadersMs": 4930.522077,
+      "downloadMs": 0.824385,
+      "parseMs": 0.19999992847442627,
+      "totalMs": 5405.300000071526,
+      "name": "POST 空教室/查询条件"
+    },
+    {
+      "id": 43,
+      "round": 2,
+      "queueMs": 0.515385,
+      "connectionMs": 1.619923,
+      "waitHeadersMs": 5401.380308,
+      "downloadMs": 1.110153,
+      "parseMs": 2.200000047683716,
+      "totalMs": 5419.300000071526,
+      "name": "GET 考试"
+    },
+    {
+      "id": 44,
+      "round": 2,
+      "queueMs": 7.019460928474427,
+      "connectionMs": 1.785462,
+      "waitHeadersMs": 300.100308,
+      "downloadMs": 1.891692,
+      "parseMs": 0.20000004768371582,
+      "totalMs": 317.6999999284744,
+      "name": "POST 空教室/查询条件"
+    },
+    {
+      "id": 45,
+      "round": 2,
+      "queueMs": 5401.21177,
+      "connectionMs": 1.000307,
+      "waitHeadersMs": 318.941153,
+      "downloadMs": 1.117308,
+      "parseMs": 0.10000002384185791,
+      "totalMs": 5732,
+      "name": "POST 空教室/查询条件"
+    },
+    {
+      "id": 46,
+      "round": 2,
+      "queueMs": 14.763384023841859,
+      "connectionMs": 0.692539,
+      "waitHeadersMs": 327.505,
+      "downloadMs": 1.289538,
+      "parseMs": 0.20000004768371582,
+      "totalMs": 349.7000000476837,
+      "name": "POST 空教室/查询条件"
+    },
+    {
+      "id": 47,
+      "round": 2,
+      "queueMs": 313.1631540476837,
+      "connectionMs": 1.136923,
+      "waitHeadersMs": 296.440385,
+      "downloadMs": 1.207077,
+      "parseMs": 0.20000004768371582,
+      "totalMs": 624.1000000238419,
+      "name": "POST 空教室/查询条件"
+    },
+    {
+      "id": 48,
+      "round": 2,
+      "queueMs": 312.37715402384185,
+      "connectionMs": 1.179154,
+      "waitHeadersMs": 5244.082769,
+      "downloadMs": 0.815,
+      "parseMs": 0.19999992847442627,
+      "totalMs": 5567.700000047684,
+      "name": "POST 考试"
+    },
+    {
+      "id": 49,
+      "round": 2,
+      "queueMs": 300.00700002384184,
+      "connectionMs": 1.671384,
+      "waitHeadersMs": 4968.916001,
+      "downloadMs": 0.719384,
+      "parseMs": 0.20000004768371582,
+      "totalMs": 5280.500000119209,
+      "name": "POST 空教室/查询条件"
+    },
+    {
+      "id": 50,
+      "round": 2,
+      "queueMs": 37.733538,
+      "connectionMs": 1.053769,
+      "waitHeadersMs": 5265.263769,
+      "downloadMs": 0.646077,
+      "parseMs": 0.30000007152557373,
+      "totalMs": 5311.5,
+      "name": "POST 空教室/查询条件"
+    },
+    {
+      "id": 51,
+      "round": 2,
+      "queueMs": 5234.484231023842,
+      "connectionMs": 1.105846,
+      "waitHeadersMs": 467.989308,
+      "downloadMs": 1.380615,
+      "parseMs": 0.3999999761581421,
+      "totalMs": 5714.000000119209,
+      "name": "POST 空教室/查询条件"
+    },
+    {
+      "id": 52,
+      "round": 2,
+      "queueMs": 4941.2904619284745,
+      "connectionMs": 1.287076,
+      "waitHeadersMs": 7505.503462,
+      "downloadMs": 2.248615,
+      "parseMs": 1.399999976158142,
+      "totalMs": 12463.899999856949,
+      "name": "POST 主课表"
+    },
+    {
+      "id": 53,
+      "round": 2,
+      "queueMs": 2.430077,
+      "connectionMs": 1.211077,
+      "waitHeadersMs": 3173.852384,
+      "downloadMs": 1.788539,
+      "parseMs": 0.2999999523162842,
+      "totalMs": 3186.399999976158,
+      "name": "POST 实验课"
+    },
+    {
+      "id": 54,
+      "round": 2,
+      "queueMs": 4.030846,
+      "connectionMs": 0.853846,
+      "waitHeadersMs": 95.244539,
+      "downloadMs": 0.892,
+      "parseMs": 0,
+      "totalMs": 111,
+      "name": "POST 开放实验课"
+    },
+    {
+      "id": 55,
+      "round": 2,
+      "queueMs": 17.087307976158144,
+      "connectionMs": 0.726153,
+      "waitHeadersMs": 5246.543385,
+      "downloadMs": 0.823692,
+      "parseMs": 0.19999992847442627,
+      "totalMs": 5272.799999952316,
+      "name": "POST 空教室/查询条件"
+    },
+    {
+      "id": 56,
+      "round": 2,
+      "queueMs": 4983.422538071525,
+      "connectionMs": 1.016231,
+      "waitHeadersMs": 5302.169001,
+      "downloadMs": 1.246154,
+      "parseMs": 0.2999999523162842,
+      "totalMs": 10297.800000071526,
+      "name": "POST 空教室/查询条件"
+    },
+    {
+      "id": 57,
+      "round": 3,
+      "queueMs": 2.149538,
+      "connectionMs": 121.404308,
+      "waitHeadersMs": 70.667692,
+      "downloadMs": 1.724385,
+      "parseMs": 0.5,
+      "totalMs": 200.69999992847443,
+      "name": "GET VPN登录"
+    },
+    {
+      "id": 58,
+      "round": 3,
+      "queueMs": 1.146077,
+      "connectionMs": 0.567769,
+      "waitHeadersMs": 175.226154,
+      "downloadMs": 1.284,
+      "parseMs": 0,
+      "totalMs": 183.5,
+      "name": "POST VPN登录"
+    },
+    {
+      "id": 59,
+      "round": 3,
+      "queueMs": 2.053308,
+      "connectionMs": 0.454154,
+      "waitHeadersMs": 68.103924,
+      "downloadMs": 1.636076,
+      "parseMs": 0,
+      "totalMs": 77.5,
+      "name": "GET 学校其他跳转"
+    },
+    {
+      "id": 60,
+      "round": 3,
+      "queueMs": 1.459,
+      "connectionMs": 1.051384,
+      "waitHeadersMs": 124.402461,
+      "downloadMs": 3.192308,
+      "parseMs": 1.100000023841858,
+      "totalMs": 141,
+      "name": "GET VPN跳转"
+    },
+    {
+      "id": 61,
+      "round": 3,
+      "queueMs": 1.57323,
+      "connectionMs": 115.216308,
+      "waitHeadersMs": 5129.074231,
+      "downloadMs": 2.317154,
+      "parseMs": 2.299999952316284,
+      "totalMs": 5256.600000023842,
+      "name": "GET 教务登录页"
+    },
+    {
+      "id": 62,
+      "round": 3,
+      "queueMs": 1.636692,
+      "connectionMs": 1.254385,
+      "waitHeadersMs": 5102.774385,
+      "downloadMs": 1.324,
+      "parseMs": 0.10000002384185791,
+      "totalMs": 5115.799999952316,
+      "name": "GET 教务公钥"
+    },
+    {
+      "id": 63,
+      "round": 3,
+      "queueMs": 1.833538,
+      "connectionMs": 1.710154,
+      "waitHeadersMs": 379.222153,
+      "downloadMs": 1.783693,
+      "parseMs": 0,
+      "totalMs": 391.2000000476837,
+      "name": "POST 教务登录页"
+    },
+    {
+      "id": 64,
+      "round": 3,
+      "queueMs": 2.216385,
+      "connectionMs": 0.690154,
+      "waitHeadersMs": 5190.284847,
+      "downloadMs": 0.481615,
+      "parseMs": 0,
+      "totalMs": 5200,
+      "name": "GET 教务登录页"
+    },
+    {
+      "id": 65,
+      "round": 3,
+      "queueMs": 0.814461,
+      "connectionMs": 0.555077,
+      "waitHeadersMs": 803.127,
+      "downloadMs": 1.121,
+      "parseMs": 2.299999952316284,
+      "totalMs": 812.7999999523163,
+      "name": "GET 教务跳转"
+    },
+    {
+      "id": 66,
+      "round": 3,
+      "queueMs": 0.764923,
+      "connectionMs": 0.520616,
+      "waitHeadersMs": 460.286077,
+      "downloadMs": 20.062231,
+      "parseMs": 1.5,
+      "totalMs": 487,
+      "name": "GET 空教室/查询条件"
+    },
+    {
+      "id": 67,
+      "round": 3,
+      "queueMs": 0.438461,
+      "connectionMs": 0.365847,
+      "waitHeadersMs": 4887.615616,
+      "downloadMs": 0.561846,
+      "parseMs": 0.09999990463256836,
+      "totalMs": 4894.100000023842,
+      "name": "POST 空教室/查询条件"
+    },
+    {
+      "id": 68,
+      "round": 3,
+      "queueMs": 1.061154,
+      "connectionMs": 0.325231,
+      "waitHeadersMs": 4888.001231,
+      "downloadMs": 0.611308,
+      "parseMs": 0,
+      "totalMs": 4895,
+      "name": "POST 空教室/查询条件"
+    },
+    {
+      "id": 69,
+      "round": 3,
+      "queueMs": 0.77323,
+      "connectionMs": 0.420077,
+      "waitHeadersMs": 5002.158154,
+      "downloadMs": 1.260692,
+      "parseMs": 2.0999999046325684,
+      "totalMs": 5017.400000095367,
+      "name": "GET 考试"
+    },
+    {
+      "id": 70,
+      "round": 3,
+      "queueMs": 0.816384,
+      "connectionMs": 0.411,
+      "waitHeadersMs": 5014.66677,
+      "downloadMs": 7.913615,
+      "parseMs": 1.899999976158142,
+      "totalMs": 5029.699999928474,
+      "name": "GET 课表首页"
+    },
+    {
+      "id": 71,
+      "round": 3,
+      "queueMs": 4895.079153928475,
+      "connectionMs": 1.301462,
+      "waitHeadersMs": 5310.610539,
+      "downloadMs": 0.718461,
+      "parseMs": 0,
+      "totalMs": 10213.099999904633,
+      "name": "POST 空教室/查询条件"
+    },
+    {
+      "id": 72,
+      "round": 3,
+      "queueMs": 4895.739462,
+      "connectionMs": 1.081462,
+      "waitHeadersMs": 5312.276616,
+      "downloadMs": 0.759692,
+      "parseMs": 0.09999990463256836,
+      "totalMs": 10214.700000047684,
+      "name": "POST 空教室/查询条件"
+    },
+    {
+      "id": 73,
+      "round": 3,
+      "queueMs": 134.63192292847444,
+      "connectionMs": 0.560616,
+      "waitHeadersMs": 5178.447462,
+      "downloadMs": 0.574692,
+      "parseMs": 0.10000002384185791,
+      "totalMs": 5319.799999952316,
+      "name": "POST 空教室/查询条件"
+    },
+    {
+      "id": 74,
+      "round": 3,
+      "queueMs": 125.44584597615814,
+      "connectionMs": 0.727692,
+      "waitHeadersMs": 5214.824385,
+      "downloadMs": 0.662461,
+      "parseMs": 0.10000002384185791,
+      "totalMs": 5346.600000023842,
+      "name": "POST 空教室/查询条件"
+    },
+    {
+      "id": 75,
+      "round": 3,
+      "queueMs": 5194.642462,
+      "connectionMs": 0.608384,
+      "waitHeadersMs": 5113.457539,
+      "downloadMs": 0.916,
+      "parseMs": 0.10000002384185791,
+      "totalMs": 10315.600000023842,
+      "name": "POST 考试"
+    },
+    {
+      "id": 76,
+      "round": 3,
+      "queueMs": 5120.9051540238415,
+      "connectionMs": 0.582231,
+      "waitHeadersMs": 312.092923,
+      "downloadMs": 0.714385,
+      "parseMs": 0.30000007152557373,
+      "totalMs": 5442.500000119209,
+      "name": "POST 空教室/查询条件"
+    },
+    {
+      "id": 77,
+      "round": 3,
+      "queueMs": 2.553538023841858,
+      "connectionMs": 0.414077,
+      "waitHeadersMs": 5432.073462,
+      "downloadMs": 1.934769,
+      "parseMs": 0.20000004768371582,
+      "totalMs": 5446.200000047684,
+      "name": "POST 空教室/查询条件"
+    },
+    {
+      "id": 78,
+      "round": 3,
+      "queueMs": 27.688538071525574,
+      "connectionMs": 0.61177,
+      "waitHeadersMs": 5405.792,
+      "downloadMs": 1.532,
+      "parseMs": 0.09999990463256836,
+      "totalMs": 5446.200000047684,
+      "name": "POST 空教室/查询条件"
+    },
+    {
+      "id": 79,
+      "round": 3,
+      "queueMs": 5419.257230095367,
+      "connectionMs": 1.652693,
+      "waitHeadersMs": 297.026693,
+      "downloadMs": 1.070846,
+      "parseMs": 0.09999990463256836,
+      "totalMs": 5732.000000119209,
+      "name": "POST 空教室/查询条件"
+    },
+    {
+      "id": 80,
+      "round": 3,
+      "queueMs": 3.419769023841858,
+      "connectionMs": 1.719308,
+      "waitHeadersMs": 297.625231,
+      "downloadMs": 0.852615,
+      "parseMs": 0.20000004768371582,
+      "totalMs": 315.89999997615814,
+      "name": "POST 空教室/查询条件"
+    },
+    {
+      "id": 81,
+      "round": 3,
+      "queueMs": 3.185922976158142,
+      "connectionMs": 0.949538,
+      "waitHeadersMs": 297.38,
+      "downloadMs": 2.340616,
+      "parseMs": 0.10000002384185791,
+      "totalMs": 315.5,
+      "name": "POST 空教室/查询条件"
+    },
+    {
+      "id": 82,
+      "round": 3,
+      "queueMs": 5184.047768976158,
+      "connectionMs": 0.636308,
+      "waitHeadersMs": 7200.244924,
+      "downloadMs": 0.971923,
+      "parseMs": 1.2999999523162842,
+      "totalMs": 12394.199999928474,
+      "name": "POST 主课表"
+    },
+    {
+      "id": 83,
+      "round": 3,
+      "queueMs": 1.956923,
+      "connectionMs": 0.939615,
+      "waitHeadersMs": 3813.844308,
+      "downloadMs": 0.979616,
+      "parseMs": 0,
+      "totalMs": 3822.7999999523163,
+      "name": "POST 实验课"
+    },
+    {
+      "id": 84,
+      "round": 3,
+      "queueMs": 2.264,
+      "connectionMs": 1.14,
+      "waitHeadersMs": 76.443076,
+      "downloadMs": 0.955077,
+      "parseMs": 0,
+      "totalMs": 90,
+      "name": "POST 开放实验课"
+    }
+  ],
+  "stages": [
+    {
+      "round": 1,
+      "totalMs": 557.5,
+      "name": "登录/VPN"
+    },
+    {
+      "round": 1,
+      "totalMs": 12018.200000047684,
+      "name": "登录/教务"
+    },
+    {
+      "round": 1,
+      "totalMs": 5078.599999904633,
+      "name": "登录/查询条件"
+    },
+    {
+      "round": 1,
+      "totalMs": 17654.299999952316,
+      "name": "登录"
+    },
+    {
+      "round": 1,
+      "totalMs": 5471.599999904633,
+      "name": "考试"
+    },
+    {
+      "round": 1,
+      "totalMs": 11365.799999952316,
+      "name": "空教室"
+    },
+    {
+      "round": 1,
+      "totalMs": 12726.099999904633,
+      "name": "课表"
+    },
+    {
+      "round": 2,
+      "totalMs": 553.7999999523163,
+      "name": "登录/VPN"
+    },
+    {
+      "round": 2,
+      "totalMs": 12033.300000071526,
+      "name": "登录/教务"
+    },
+    {
+      "round": 2,
+      "totalMs": 686.2999999523163,
+      "name": "登录/查询条件"
+    },
+    {
+      "round": 2,
+      "totalMs": 13273.399999976158,
+      "name": "登录"
+    },
+    {
+      "round": 2,
+      "totalMs": 10991.899999976158,
+      "name": "考试"
+    },
+    {
+      "round": 2,
+      "totalMs": 16233.099999904633,
+      "name": "课表"
+    },
+    {
+      "round": 2,
+      "totalMs": 16331.800000071526,
+      "name": "空教室"
+    },
+    {
+      "round": 3,
+      "totalMs": 604.7999999523163,
+      "name": "登录/VPN"
+    },
+    {
+      "round": 3,
+      "totalMs": 16784,
+      "name": "登录/教务"
+    },
+    {
+      "round": 3,
+      "totalMs": 494,
+      "name": "登录/查询条件"
+    },
+    {
+      "round": 3,
+      "totalMs": 17882.899999976158,
+      "name": "登录"
+    },
+    {
+      "round": 3,
+      "totalMs": 15337.5,
+      "name": "考试"
+    },
+    {
+      "round": 3,
+      "totalMs": 15978,
+      "name": "空教室"
+    },
+    {
+      "round": 3,
+      "totalMs": 21344,
+      "name": "课表"
+    }
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "loginMs": 17654.399999976158,
+      "timetableMs": 12726.199999928474,
+      "examsMs": 5471.599999904633,
+      "classroomsMs": 11365.799999952316,
+      "allMs": 30380.899999976158
+    },
+    {
+      "round": 2,
+      "loginMs": 13273.600000023842,
+      "timetableMs": 16233.199999928474,
+      "examsMs": 10991.899999976158,
+      "classroomsMs": 16331.899999976158,
+      "allMs": 29605.799999952316
+    },
+    {
+      "round": 3,
+      "loginMs": 17883,
+      "timetableMs": 21344.100000023842,
+      "examsMs": 15337.5,
+      "classroomsMs": 15978,
+      "allMs": 39227.10000002384
+    }
+  ]
+}

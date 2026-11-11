@@ -1,4 +1,5 @@
 import {ORIGIN,SchoolError,page,isObject} from './protocol.mjs';
+import {parsed} from './timing.mjs';
 export async function queryRequest(session,kind,index,url,payload,deadline){
   const timetable=kind==='课表';
   if(Date.now()>=deadline)throw new SchoolError(timetable?'本次课表查询超时，尚未查全，请稍后重试':'考试查询超时，尚未查全，请稍后重试','UPSTREAM_TIMEOUT');
@@ -7,6 +8,7 @@ export async function queryRequest(session,kind,index,url,payload,deadline){
   }
   if([401,403,901].includes(r.status)||r.url.includes('/users/sign_in')||r.url.includes('/login_')||new URL(r.url).origin!==ORIGIN)throw new SchoolError('学校登录已失效，请重新连接学校','AUTH_EXPIRED');
   if(r.status!==200)throw new SchoolError(`学校${kind}服务返回错误（${r.status}）`,'UPSTREAM_HTTP');
+  return parsed(r,()=>{
   const p=page(r.text);
   if(payload==null){
     if(p.login)throw new SchoolError('学校登录已失效，请重新连接学校','AUTH_EXPIRED');
@@ -22,4 +24,5 @@ export async function queryRequest(session,kind,index,url,payload,deadline){
   }
   let data;try{data=JSON.parse(r.text);}catch{throw new SchoolError(`学校${kind}数据无法读取，请稍后重试`);}
   if(!isObject(data))throw new SchoolError(`学校${kind}返回格式异常，请稍后重试`);return data;
+  });
 }
