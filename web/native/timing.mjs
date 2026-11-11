@@ -17,7 +17,7 @@ export function createSchoolTimings({clock=()=>performance.now()}={}){
   recordStage(name,totalMs){stages.push({round,name,totalMs:positive(totalMs)});if(stages.length>120)stages.shift();},
   request(name,native,queueMs=0,elapsedMs=0){
    const measured=key=>Number.isFinite(native?.[key])&&native[key]>=0?native[key]:null;
-   const record={id:++sequence,round,name,queueMs:positive(queueMs)+positive(native?.queueMs),connectionMs:measured('connectionMs'),waitHeadersMs:measured('waitHeadersMs'),downloadMs:measured('downloadMs'),parseMs:0,totalMs:positive(elapsedMs)+positive(queueMs)};
+   const record={id:++sequence,round,name,queueMs:positive(queueMs)+positive(native?.queueMs),connectionMs:measured('connectionMs'),waitHeadersMs:measured('waitHeadersMs'),downloadMs:measured('downloadMs'),parseMs:0,totalMs:positive(elapsedMs)+positive(queueMs),sentAtMs:measured('sentAtMs'),headersAtMs:measured('headersAtMs')};
    requests.push(record);if(requests.length>400)requests.shift();return record;
   },
   parse(record,ms){if(record)record.parseMs+=positive(ms);},

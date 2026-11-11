@@ -22,17 +22,20 @@ export function createDiagnosticsPanel({document,api}){
   const status=host.querySelector('[data-diagnostics-status]'),results=host.querySelector('[data-diagnostics-results]'),notice=host.querySelector('[data-diagnostics-notice]'),button=host.querySelector('[data-diagnostics-refresh]');
   const timing=document.createElement('section'),timingTitle=document.createElement('h2'),timingCopy=document.createElement('p'),timingButton=document.createElement('button'),timingResult=document.createElement('p');
   timing.className='x-glass x-card';timingTitle.textContent='查询耗时';timingCopy.className='x-help';timingCopy.textContent='重新连接并查询三轮，只保存耗时，不记录账号、密码或 Cookie。';timingButton.type='button';timingButton.className='x-tbtn';timingButton.textContent='开始三轮测速';timingResult.className='x-help';timingResult.style.whiteSpace='pre-wrap';timing.append(timingTitle,timingCopy,timingButton,timingResult);host.querySelector('.diagnostics-content').append(timing);
-  timingButton.addEventListener('click',async()=>{
-    timingButton.disabled=true;button.disabled=true;timingResult.textContent='测速中，请保持页面打开…';
+  const keyButton=document.createElement('button');keyButton.type='button';keyButton.className='x-tbtn';keyButton.textContent='验证公钥并行（3轮）';timing.append(keyButton);
+  async function measure(parallelKeyTrial=false){
+    timingButton.disabled=true;keyButton.disabled=true;button.disabled=true;timingResult.textContent='测速中，请保持页面打开…';
     try{
-      const report=await api('/api/benchmark',{building:document.querySelector('#building')?.value});
+      const report=await api('/api/benchmark',{building:document.querySelector('#building')?.value,parallelKeyTrial});
       const ms=value=>Number.isFinite(value)?value.toFixed(1):'未测';
       timingResult.textContent=report.rounds.map(r=>`第${r.round}轮：登录 ${(r.loginMs/1000).toFixed(2)}秒 · 课表 ${(r.timetableMs/1000).toFixed(2)}秒 · 考试 ${(r.examsMs/1000).toFixed(2)}秒 · 空教室 ${(r.classroomsMs/1000).toFixed(2)}秒`).join('\n')+
         '\n\n登录分段（毫秒）\n'+report.stages.filter(r=>r.name.startsWith('登录/')).map(r=>`第${r.round}轮 ${r.name}：${ms(r.totalMs)}`).join('\n')+
-        '\n\n每个学校请求（毫秒；等待响应头为首字节近似）\n'+report.requests.map(r=>`第${r.round}轮 ${r.name}：排队 ${ms(r.queueMs)} / 连接 ${ms(r.connectionMs)} / 等待响应头 ${ms(r.waitHeadersMs)} / 下载 ${ms(r.downloadMs)} / JS解析 ${ms(r.parseMs)} / 合计 ${ms(r.totalMs)}`).join('\n')+'\n脱敏统计已保存。';
-    }catch{timingResult.textContent='测速未完成，请确认已登录且七天免登有效，再手动重试。';}
-    finally{timingButton.disabled=false;button.disabled=false;}
-  });
+        '\n\n每个学校请求（毫秒；等待响应头为首字节近似）\n'+report.requests.map(r=>`第${r.round}轮 ${r.name}：排队 ${ms(r.queueMs)} / 连接 ${ms(r.connectionMs)} / 等待响应头 ${ms(r.waitHeadersMs)} / 下载 ${ms(r.downloadMs)} / JS解析 ${ms(r.parseMs)} / 合计 ${ms(r.totalMs)}`).join('\n')+'\n脱敏统计已保存。'+
+        (parallelKeyTrial?`\n公钥并行验证${report.keyTrialPassed?'通过，待正式启用':'未通过，保持串行'}`:'');
+    }catch{timingResult.textContent=parallelKeyTrial?'公钥并行未通过，保持串行登录，统计已保存。':'测速未完成，请确认已登录且七天免登有效，再手动重试。';}
+    finally{timingButton.disabled=false;keyButton.disabled=false;button.disabled=false;}
+  }
+  timingButton.addEventListener('click',()=>measure());keyButton.addEventListener('click',()=>measure(true));
   let timer,revision=0,trigger;
   async function update(){
     clearTimeout(timer);const id=++revision;button.disabled=true;status.textContent='正在检测…';

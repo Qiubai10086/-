@@ -17,6 +17,8 @@ export function conditionsFor(body,config){
 }
 export function dayPeriods(body){const a=body.periods??Array.from({length:12},(_,i)=>i+1);if(!Array.isArray(a)||a.length<1||a.length>12||a.some(n=>!Number.isInteger(n)||n<1||n>12))throw new SchoolError('节次范围无效','INVALID_REQUEST');return [...new Set(a)].sort((a,b)=>a-b);}
 const elapsed=start=>Math.round((performance.now()-start)/10)/100;
+// S3 candidate stays off until the authorized physical-device trial proves independence.
+const PARALLEL_JW_KEY=false;
 export function createNativeApi(plugin){
   const timings=createSchoolTimings();
   const sessions=new Map(),progress=new Map();let active='',connecting=false;
@@ -51,12 +53,12 @@ export function createNativeApi(plugin){
           const next=message==='正在连接 VPN'?'登录/VPN':message==='VPN 已连接，正在连接教务系统'?'登录/教务':'登录/查询条件';
           if(next!==part){timings.recordStage(part,performance.now()-partStart);part=next;partStart=performance.now();}
           progress.set(body.loginId,message==='正在连接 VPN'?'连接 VPN…':message==='VPN 已连接，正在连接教务系统'?'登录教务…':'正在查询…');
-        });
+        },{parallelKey:PARALLEL_JW_KEY||body.parallelKeyTrial===true});
         if(signal?.aborted){await session.close();throw signal.reason;}
         if(previous?.stopped){await session.close();throw new SchoolError('查询已取消','CANCELLED');}
         for(const [key,state] of sessions)if(state.config.account===account){state.stopped=true;await state.session.close();sessions.delete(key);}
         const state={session,config:{...config,account,...(plugin.beginSession?{sessionReused:reused}:{})},route,stopped:false,day:null};sessions.set(route,state);active=route;return configValue(state);
-      }catch(error){await session.close();throw error;}
+      }catch(error){if(['PASSWORD_INVALID','CAPTCHA_REQUIRED'].includes(error.authReason))await plugin.forgetSession?.({account});await session.close();throw error;}
       finally{await session.end();timings.recordStage(part,performance.now()-partStart);connecting=false;progress.delete(body.loginId);}
     }
     if(name==='probe'){

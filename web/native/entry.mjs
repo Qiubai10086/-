@@ -9,8 +9,17 @@ export const backgroundRefresh=registerPlugin('BackgroundRefresh');
 const accountBook=createSecureAccountBook(registerPlugin('SecureVault'));
 export const createNativeAccountBook=()=>accountBook;
 export const createNativeApi=()=>{
-  const transport=registerPlugin('SchoolHttp'),api=createRememberedApi(createApi(transport),accountBook),accounts=new Map();let active='';
-  const benchmark=createNativeBenchmark(api,accountBook,report=>transport.exportTiming({report}));
+  const transport=registerPlugin('SchoolHttp'),raw=createApi(transport),api=createRememberedApi(raw,accountBook),accounts=new Map();let active='';
+  // An unapproved login experiment must not invalidate otherwise valid saved passwords.
+  const diagnosticApi=async(path,body,...args)=>{
+    if(!body?.parallelKeyTrial||path!=='/api/connect')return api(path,body,...args);
+    try{return await raw(path,body,...args);}catch(error){
+      await transport.forgetSession({account:body.account});
+      if(error.authReason==='CAPTCHA_REQUIRED'||error.code==='CAPTCHA_REQUIRED')await accountBook.block(body.account,'CAPTCHA_REQUIRED');
+      throw error;
+    }
+  };
+  const benchmark=createNativeBenchmark(diagnosticApi,accountBook,report=>transport.exportTiming({report}));
   return async(path,body,signal,base='')=>{
     const op=path.split('?')[0].split('/').at(-1);
     if(op==='benchmark')return benchmark(body);

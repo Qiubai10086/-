@@ -24,7 +24,7 @@ export async function validateSession(session){
   if([401,403,901].includes(response.status))throw authError('学校会话已失效');
   return readConfiguration(response);
 }
-export async function authenticate(session,account,vpnPassword,jwPassword,progress=()=>{}){
+export async function authenticate(session,account,vpnPassword,jwPassword,progress=()=>{},{parallelKey=false}={}){
   try{
     progress('正在连接 VPN');const url=VPN+'/users/sign_in';
     let response=ok(await session.request('GET',url));
@@ -36,13 +36,24 @@ export async function authenticate(session,account,vpnPassword,jwPassword,progre
     response=ok(await session.request('POST',action.href,{...form.fields,'user[login]':account,'user[password]':vpnPassword},{Origin:VPN,Referer:url}));
     if(authPage(response).forms.some(f=>'user[login]'in f.fields))throw authError('VPN 登录未成功，请核对 VPN 账号和密码；如需验证码，请先在学校页面处理',null,requiresCaptcha(authPage(response))?'CAPTCHA_REQUIRED':'PASSWORD_INVALID');
     progress('VPN 已连接，正在连接教务系统');
-    response=ok(await session.request('GET',ORIGIN+'/xtgl/login_slogin.html'));
+    const loginPage=session.request('GET',ORIGIN+'/xtgl/login_slogin.html');
+    const publicKey=parallelKey?session.request('GET',ORIGIN+'/xtgl/login_getPublicKey.html?time='+Date.now()):null;
+    // allSettled observes both failures; there is no password retry here.
+    let parallelResponse;
+    if(publicKey){
+      const [loginResult,keyResult]=await Promise.allSettled([loginPage,publicKey]);
+      if(loginResult.status==='rejected')throw loginResult.reason;
+      if(keyResult.status==='rejected')throw keyResult.reason;
+      response=ok(loginResult.value);parallelResponse=keyResult.value;
+    }else response=ok(await loginPage);
     if(new URL(response.url).hostname!=='jw.vpn.czjtu.edu.cn')throw authError('VPN 会话不可用，请重新连接');
     form=authPage(response).forms.find(f=>'yhm'in f.fields&&'mm'in f.fields);
     if(!form)throw authError('学校未返回教务登录表单');
     if(Object.keys(form.fields).some(k=>['yzm','captcha','kaptcha'].includes(k.toLowerCase())))throw authError('学校需要验证码，请先在官方页面完成验证',null,'CAPTCHA_REQUIRED');
-    const keyResponse=ok(await session.request('GET',ORIGIN+'/xtgl/login_getPublicKey.html?time='+Date.now()));
-    const key=parsed(keyResponse,()=>JSON.parse(keyResponse.text));
+    const keyResponse=ok(parallelResponse||await session.request('GET',ORIGIN+'/xtgl/login_getPublicKey.html?time='+Date.now()));
+    let key;
+    try{key=parsed(keyResponse,()=>JSON.parse(keyResponse.text));if(typeof key?.modulus!=='string'||!key.modulus||typeof key.exponent!=='string'||!key.exponent)throw Error('invalid public key');}
+    catch{throw new SchoolError('学校公钥无法读取，请稍后重试','UPSTREAM_HTTP');}
     action=new URL(form.attrs.action||'',response.url);
     if(action.hostname!=='jw.vpn.czjtu.edu.cn')throw authError('教务登录地址异常');
     response=ok(await session.request('POST',action.href,{...form.fields,yhm:account,mm:encryptPassword(jwPassword,key.modulus,key.exponent)},{Origin:ORIGIN,Referer:response.url}));
