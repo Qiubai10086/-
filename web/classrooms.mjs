@@ -44,6 +44,16 @@ export function createClassroomsView(){
   const $=id=>document.getElementById(id),favoriteKey='cev-favorite-rooms-v1';
   let saved=[];try{saved=JSON.parse(localStorage.getItem(favoriteKey)||'[]');}catch{}
   const favorites=new Set(Array.isArray(saved)?saved.filter(code=>typeof code==='string'):[]);
+  let favoriteStore=null,favoriteAccount='',favoriteNames=new Map(),favoritesOnly=false;
+  function favoriteObjects(){return [...favorites].map(code=>({code,name:rows.find(r=>r.code===code)?.name||favoriteNames.get(code)||code}));}
+  function saveNativeFavorites(){if(!favoriteStore||!favoriteAccount)return;const value=favoriteObjects();favoriteStore.save(favoriteAccount,value);document.dispatchEvent(new CustomEvent('room-favorites-changed',{detail:{account:favoriteAccount,favorites:value}}));}
+  document.addEventListener('reminder-favorites-restored',event=>{
+    if(!favoriteStore||!state||event.detail.account!==favoriteAccount)return;
+    const local=favoriteObjects(),incoming=event.detail.favorites||[];
+    if(!incoming.length&&local.length){saveNativeFavorites();return;}
+    if(JSON.stringify(local)===JSON.stringify(incoming))return;
+    favorites.clear();favoriteNames=new Map(incoming.map(r=>[r.code,r.name]));for(const r of incoming)favorites.add(r.code);favoriteStore.save(favoriteAccount,incoming);render();
+  });
   let detailCode='',clockState='',selectedMinute=null,drag=null,snapMotion=[];
   const freeNumbers=createOdometer();
   const panels=createTimetablePanels({focusFallback:()=>$('classroom-grid').querySelector(`[data-room-detail="${CSS.escape(detailCode)}"]`)||$('tab-classrooms')});
@@ -91,10 +101,14 @@ export function createClassroomsView(){
 
   function render(next=state){
     if(!next)return;
+    if(favoriteStore&&next.account&&next.account!==favoriteAccount){favoriteAccount=next.account;favoritesOnly=false;const value=favoriteStore.read(favoriteAccount);favorites.clear();favoriteNames=new Map(value.map(r=>[r.code,r.name]));for(const r of value)favorites.add(r.code);}
     if(state&&(state.date!==next.date||state.building!==next.building)){page=1;selectedMinute=null;finishDrag(true);}
     state=next;
     const clock=schoolClock(new Date(),next.date);clockState=`${clock.date}|${clock.phase}|${clock.period}|${clock.nextPeriod}`;
     rows=classroomRows(next.periods,{minimum:next.minimum,favorites,clock});
+    if(favoritesOnly)rows=rows.filter(room=>favorites.has(room.code));
+    document.querySelector('[data-room-favorites-filter]')?.remove();
+    if(favoritesOnly){const button=document.createElement('button');button.type='button';button.className='x-chip';button.dataset.roomFavoritesFilter='';button.textContent='只看常用 ×';button.setAttribute('aria-label','取消只看常用教室');button.addEventListener('click',()=>{favoritesOnly=false;render();});($('classroom-tools')||$('classroom-grid')).prepend(button);}
     let current=classroomPage(rows,page,desktop.matches?desktopColumns:4);page=current.page;
     if(desktop.matches){
       $('classroom-grid').innerHTML=classroomGridHtml(current,next.building,{columns:desktopColumns});
@@ -344,8 +358,9 @@ export function createClassroomsView(){
   function showRoom(code,trigger){
     const room=rows.find(row=>row.code===code);if(!room)return;detailCode=code;
     panels.openRoom({room,date:state.date,cacheMode:state.cacheMode,availabilityLabel:classroomStatusAt(room,inspectClock()).text,trigger,onFavorite:()=>{
+      if(favoriteStore&&!favorites.has(code)&&favorites.size>=8){const body=document.querySelector('.tt-panel-host[open] .tt-course-body');let hint=body.querySelector('[data-favorite-limit]');if(!hint){hint=document.createElement('p');hint.className='x-help';hint.dataset.favoriteLimit='';hint.setAttribute('role','alert');body.append(hint);}hint.textContent='最多收藏 8 间教室，请先取消一间收藏';return;}
       if(favorites.has(code))favorites.delete(code);else favorites.add(code);
-      try{localStorage.setItem(favoriteKey,JSON.stringify([...favorites]));}catch{/* Availability still works without local storage. */}
+      try{if(favoriteStore)saveNativeFavorites();else localStorage.setItem(favoriteKey,JSON.stringify([...favorites]));}catch{document.dispatchEvent(new Event('reminder-storage-error'));}
       render();showRoom(code,$('classroom-grid').querySelector(`[data-room-detail="${CSS.escape(code)}"]`));
     }});
   }
@@ -366,5 +381,5 @@ export function createClassroomsView(){
     const clock=schoolClock(new Date(),state.date);
     if(selectedMinute!==null||!clock.isToday)updateNow();else if(clockState!==`${clock.date}|${clock.phase}|${clock.period}|${clock.nextPeriod}`)render();else updateNow(clock);
   },60000);
-  return {render,cancel,refreshTime(replay=false){if(replay)freeNumbers.reset();updateNow();}};
+  return {render,cancel,setFavoriteStore(store){favoriteStore=store;if(state)render();},resetFavorites(){if(favoriteStore){favorites.clear();favoriteNames.clear();favoriteAccount='';favoritesOnly=false;}},onlyFavorites(value){favoritesOnly=Boolean(value);page=1;render();},refreshTime(replay=false){if(replay)freeNumbers.reset();updateNow();}};
 }

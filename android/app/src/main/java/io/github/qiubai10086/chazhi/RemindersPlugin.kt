@@ -38,6 +38,7 @@ class RemindersPlugin:Plugin() {
     }
     @PluginMethod fun update(call:PluginCall)=perform(call){
         val files=ReminderFiles(context);val account=files.meta().optString("account");require(account.isNotBlank())
+        call.getString("account")?.let{require(it==account)}
         val key=requireNotNull(call.getString("key"));val value=call.data.opt("value")
         files.write(account,"prefs",ReminderPreferences.update(files.preferences(account),key,value));ReminderCenter.replan(context);state()
     }

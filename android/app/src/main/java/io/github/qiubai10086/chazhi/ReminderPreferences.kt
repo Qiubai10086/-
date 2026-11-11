@@ -22,9 +22,10 @@ internal object ReminderPreferences {
             }
             else -> throw IllegalArgumentException("Unknown reminder preference")
         }
-        out.put(key,value);return out
+        val normalized=if(key=="favorites")JSONArray().apply{val a=value as JSONArray;for(i in 0 until a.length()){val r=a.getJSONObject(i);put(JSONObject().put("code",r.getString("code")).put("name",r.getString("name")))}}else value
+        out.put(key,normalized);return out
     }
     fun effective(preferences:JSONObject,permission:Boolean)=JSONObject(preferences.toString()).apply {
-        if(!permission)switches.forEach {put(it,false)}
+        if(!permission)(switches+"favoritesOnly").forEach {put(it,false)}
     }
 }

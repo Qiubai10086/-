@@ -64,7 +64,7 @@ internal class BackgroundJobs(private val context: Context) {
         if(record==null||!record.eligible(System.currentTimeMillis())) { cancel(account);return@synchronized }
         val key=files.key(account);val old=files.read(key,"plan")
         if(old==null||old.optString("building")!=building)files.write(key,"plan",JSONObject().put("account",account).put("building",building).put("generation",UUID.randomUUID().toString()))
-        reconcile(account)
+        reconcile(account);ReminderCenter.replan(context)
     }
     fun reconcile(account: String) = synchronized(AndroidAccounts.lock) {
         val record=AndroidAccounts.vault(context).list().find { it.account==account };val key=files.key(account)

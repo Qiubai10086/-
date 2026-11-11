@@ -389,7 +389,7 @@ function showCache(){
 }
 function saveCache(value,cacheKey=key()){try{const cache=readCache();cache[cacheKey]=value;const entries=Object.entries(cache).sort((a,b)=>b[1].completedAt.localeCompare(a[1].completedAt)).slice(0,8);appStorage.setItem(cacheStorageKey(config?.account),JSON.stringify(Object.fromEntries(entries)));}catch{/* Query remains valid if storage is unavailable. */}}
 function render(){
-  classrooms.render({periods,minimum,date:cacheMode&&lastComplete?.date?lastComplete.date:$('date').value,building:$('building').selectedOptions[0]?.textContent||'',cacheMode});
+  classrooms.render({periods,minimum,date:cacheMode&&lastComplete?.date?lastComplete.date:$('date').value,building:$('building').selectedOptions[0]?.textContent||'',cacheMode,account:config?.account});
   const rows=roomRows(periods,minimum),done=Object.keys(periods).length;
   $('filter-summary').textContent=`${cacheMode?'上次完整缓存 · ':''}${rows.length} 间教室${minimum>1?`有至少连续 ${minimum} 节空闲`:''}；按节次编号连续，可跨午休。`;
   if(!rows.length){$('results').innerHTML=`<p class="empty">${!done?'尚无可确认的空闲结果':done<12?'正在查询，未查到的节次保持未知':'当前完整结果中没有符合条件的教室'}</p>`;return;}
@@ -414,7 +414,7 @@ function setConfig(value,selectedDate,{cachedOnly=false}={}){
   mountAuthShell(Boolean(value.connected));route(value.connected?'/'+activeView:'/login');
   syncDesktopLayout();
   for(const view of views)$(`${view}-panel`).hidden=view!==activeView||!value.connected;
-  if(!value.connected){resultCache.deactivate();addingAccount=false;$('login-back').hidden=true;stopRooms();timetable.reset();exams.reset();$('status').textContent=value.message||'请先登录';if(nativeApi&&value.account){$('account').value=value.account;captchaPending=value.needsCaptcha===true;error(value.message||'请重新输入密码');$('login-button').textContent=captchaPending?'重新登录':'登录';}return;}
+  if(!value.connected){classrooms.resetFavorites?.();resultCache.deactivate();addingAccount=false;$('login-back').hidden=true;stopRooms();timetable.reset();exams.reset();$('status').textContent=value.message||'请先登录';if(nativeApi&&value.account){$('account').value=value.account;captchaPending=value.needsCaptcha===true;error(value.message||'请重新输入密码');$('login-button').textContent=captchaPending?'重新登录':'登录';}return;}
   $('status').textContent='';error('');timetable.configure({...value,connected:!cachedOnly});exams.configure({...value,connected:!cachedOnly});
   for(const id of ['date','building','refresh'])$(id).disabled=cachedOnly;
   $('date').min=value.minDate;$('date').max=value.maxDate;$('date').value=selectedDate&&value.minDate<=selectedDate&&selectedDate<=value.maxDate?selectedDate:today();
@@ -772,7 +772,8 @@ globalThis.addEventListener('popstate',()=>{
 });
 async function start(){
   if(nativeApi){
-    const {App,createBackHandler,createDiagnosticsPanel,createReminderUI,reminders}=await nativeModule();
+    const {App,createBackHandler,createDiagnosticsPanel,createReminderUI,createRoomFavorites,reminders}=await nativeModule();
+    if(createRoomFavorites)classrooms.setFavoriteStore(createRoomFavorites(appStorage));
     createReminderUI?.({document,plugin:reminders,panels:createTimetablePanels({}),App,beforeOpen:()=>accountSidebar.isOpen?accountSidebar.close():Promise.resolve()});
     const diagnostics=createDiagnosticsPanel({document,api:nativeApi});
     const back=createBackHandler({diagnostics,sidebar:accountSidebar,

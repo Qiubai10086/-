@@ -22,7 +22,7 @@ export function createSecureAccountBook(vault){
       catch(e){throw reenter(account,e.code==='CAPTCHA_REQUIRED');}
     },
     async block(account,reason){if(await this.info(account))await vault.save({account,autoLoginEnabled:false,invalidReason:reason});},
-    async forget(account){routes.delete(account);await vault.forget({account});},
+    async forget(account){routes.delete(account);await vault.forget({account});globalThis.localStorage?.removeItem('cev-room-favorites-v2:'+encodeURIComponent(account));},
     async clear(){routes.clear();await vault.clear();},
   };
 }

@@ -30,6 +30,7 @@ export function createReminderUI({document,plugin,panels,App,beforeOpen}){
   if(key==='examLead')return choices('examLeadMinutes','考前提前时间',examLeadChoices.map(n=>[n,`${n} 分钟`]));
   if(key==='examDayBefore')return '<p class="x-help">考试前一天 20:00 提醒，附完整时间和地点，并提醒带学生证。</p>';
   if(key==='examStudy')return '<p class="x-help">考试前 7 天提醒复习；未公布时间的考试不安排定时提醒。</p>';
+  if(key==='roomSummary')return `<label class="x-group"><span>摘要时间</span><input type="time" data-reminder-value="roomTime" value="${esc(state.preferences.roomTime)}"></label><p class="x-help">18:00 前发当天，18:00 起发明天；教学楼沿用后台刷新设置。</p>${switchHtml('favoritesOnly','只看常用教室')}<p class="x-help">${state.preferences.favoritesOnly&&!state.preferences.favorites.length?'还没有常用教室，请先在空教室页点星标收藏':'最多收藏 8 间教室'}。系统可能延迟几分钟</p>`;
   return '';
  }
  function render(){
@@ -44,14 +45,15 @@ export function createReminderUI({document,plugin,panels,App,beforeOpen}){
   if(current==='all'){const guide=document.createElement('section');guide.innerHTML='<h3 class="x-help">vivo 后台设置</h3><p class="x-help">允许查之发送通知；在后台耗电管理中选择允许后台耗电，并在自启动管理中允许查之自启动。系统可能延迟后台任务。</p><button type="button" class="x-tbtn" data-reminder-system>打开应用设置</button><button type="button" class="x-tbtn" data-reminder-notifications>通知设置</button>';body.append(guide);}
   body.scrollTop=scroll;if(focus)body.querySelector(`[data-reminder-key="${focus}"]`)?.focus({preventScroll:true});
  }
- async function refresh(){try{state=await plugin.state();render();}catch{failure='上次读取提醒设置未完成，请稍后重试';render();}}
+ async function refresh(){try{state=await plugin.state();document.dispatchEvent(new CustomEvent('reminder-favorites-restored',{detail:{account:state.account,favorites:state.preferences.favorites}}));render();}catch{failure='上次读取提醒设置未完成，请稍后重试';render();}}
  async function permission(){try{if(state?.asked&&!state.permission){await plugin.openSettings({notifications:true});return false;}state=await plugin.requestNotifications();render();return state.permission;}catch{failure='上次开启通知未完成，请稍后重试';render();return false;}}
  async function open(group,trigger){await refresh();if(!state?.account&&!failure)return;await beforeOpen?.();current=group;body=panels.openReminder({title:group==='all'?'通知与后台':groups[group].title,trigger:group==='all'?document.getElementById('account-toggle'):trigger});render();
-  body.addEventListener('change',async event=>{const key=event.target.dataset.reminderKey;if(!key)return;const value=event.target.checked;event.target.checked=Boolean(state.effective[key]);if(busy)return;busy=true;try{if(!state.permission&&!await permission())return;state=await plugin.update({key,value});render();}catch{failure='上次保存提醒设置未完成，请重试';render();}finally{busy=false;}});
-  body.addEventListener('click',async event=>{try{const choice=event.target.closest('[data-reminder-choice]');if(choice){state=await plugin.update({key:choice.dataset.reminderChoice,value:JSON.parse(choice.dataset.value)});render();}if(event.target.closest('[data-reminder-dismiss]')){failure='';render();}if(event.target.closest('[data-reminder-permission]'))await permission();if(event.target.closest('[data-reminder-system]'))await plugin.openSettings({notifications:false});if(event.target.closest('[data-reminder-notifications]'))await plugin.openSettings({notifications:true});}catch{failure='上次更新提醒设置未完成，请重试';render();}});
+  body.addEventListener('change',async event=>{const key=event.target.dataset.reminderKey||event.target.dataset.reminderValue;if(!key)return;const toggle=Boolean(event.target.dataset.reminderKey),value=toggle?event.target.checked:event.target.value;if(toggle)event.target.checked=Boolean(state.effective[key]);if(busy)return;busy=true;try{if(toggle&&!state.permission&&!await permission())return;state=await plugin.update({account:state.account,key,value});render();}catch{failure='上次保存提醒设置未完成，请重试';render();}finally{busy=false;}});
+  body.addEventListener('click',async event=>{try{const choice=event.target.closest('[data-reminder-choice]');if(choice){state=await plugin.update({account:state.account,key:choice.dataset.reminderChoice,value:JSON.parse(choice.dataset.value)});render();}if(event.target.closest('[data-reminder-dismiss]')){failure='';render();}if(event.target.closest('[data-reminder-permission]'))await permission();if(event.target.closest('[data-reminder-system]'))await plugin.openSettings({notifications:false});if(event.target.closest('[data-reminder-notifications]'))await plugin.openSettings({notifications:true});}catch{failure='上次更新提醒设置未完成，请重试';render();}});
  }
  document.addEventListener('appearance-controls-mounted',()=>{inject();void refresh();});
  document.addEventListener('classroom-controls-mounted',inject);
+ document.addEventListener('room-favorites-changed',async event=>{if(event.detail.account!==state?.account)return;try{state=await plugin.update({account:state.account,key:'favorites',value:event.detail.favorites});render();}catch{failure='上次保存常用教室未完成，请重试';render();}});
  globalThis.addEventListener('resize',inject);
  globalThis.addEventListener('reminder-storage-error',()=>{failure='上次保存提醒安排未完成，请重新查询后再试';render();});
  void App.addListener('appStateChange',event=>{if(event.isActive)void refresh();});

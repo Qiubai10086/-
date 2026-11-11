@@ -27,11 +27,11 @@ internal object ReminderCenter {
     private fun cancelStored(c:Context,a:String){val rows=stored(c,a);for(i in 0 until rows.length())alarms(c).cancel(pending(c,a,rows.getJSONObject(i).getString("key")))}
     fun activate(c:Context,a:String)=synchronized(ReminderState.lock){
         val f=ReminderFiles(c);val meta=f.meta();val old=meta.optString("account")
-        if(old!=a){if(old.isNotBlank()){cancelStored(c,old);f.write(old,"pending",JSONObject())};notifications(c).cancelAll();meta.put("generation",meta.optLong("generation")+1);meta.remove("tap");meta.remove("targets")}
+        if(old!=a){if(old.isNotBlank()){cancelStored(c,old);RoomSummaryJobs.cancel(c,old);f.write(old,"pending",JSONObject())};notifications(c).cancelAll();meta.put("generation",meta.optLong("generation")+1);meta.remove("tap");meta.remove("targets")}
         f.preferences(a);f.meta(meta.put("account",a));replan(c)
     }
     fun deactivate(c:Context,a:String,forget:Boolean=false)=synchronized(ReminderState.lock){
-        cancelStored(c,a);val f=ReminderFiles(c);f.write(a,"schedule",JSONObject().put("events",JSONArray()));f.write(a,"pending",JSONObject())
+        cancelStored(c,a);RoomSummaryJobs.cancel(c,a);val f=ReminderFiles(c);f.write(a,"schedule",JSONObject().put("events",JSONArray()));f.write(a,"pending",JSONObject())
         val meta=f.meta();if(meta.optString("account")==a){meta.remove("targets");f.meta(meta.put("account","").removeTap());notifications(c).cancelAll()};if(forget)f.forget(a)
     }
     private fun JSONObject.removeTap():JSONObject{remove("tap");return this}
@@ -56,11 +56,12 @@ internal object ReminderCenter {
         val f=ReminderFiles(c);val a=f.meta().optString("account");if(a.isBlank())return@synchronized
         cancelStored(c,a);val now=System.currentTimeMillis();val p=f.preferences(a);val events=if(permitted(c))ReminderPlan.fixed(p,f.read(a,"timetable"),f.read(a,"exams"),now,ZoneId.systemDefault()).toMutableList()else mutableListOf()
         val change=f.read(a,"pending");if(permitted(c)&&change?.optBoolean("ready")==true&&change.optJSONArray("messages")?.length()?.let{it>0}==true){val view=change.getString("view");if(p.optBoolean(if(view=="timetable")"classChanges" else "examChanges"))events.add(ReminderEvent("changes",if(view=="timetable")"change"else"exam",maxOf(now+1000,change.getLong("at")),"学校安排有更新",(0 until change.getJSONArray("messages").length()).map {change.getJSONArray("messages").getString(it)}.distinct().joinToString("\n"),JSONObject().put("view",view)))}
+        val room=change?.optJSONObject("roomEvent");if(permitted(c)&&p.optBoolean("roomSummary")&&(!p.optBoolean("favoritesOnly")||p.getJSONArray("favorites").length()>0)&&room!=null)events.add(ReminderEvent.from(room).copy(at=maxOf(now+1000,room.getLong("at"))))
         val rows=JSONArray();for(e in events){rows.put(e.json());val pi=pending(c,a,e.key)
             // APK distribution: USE_EXACT_ALARM. Before Play distribution switch to
             // SCHEDULE_EXACT_ALARM with a user-facing permission guide.
             try{if(Build.VERSION.SDK_INT<31||alarms(c).canScheduleExactAlarms())alarms(c).setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,e.at,pi)else alarms(c).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,e.at,pi)}catch(_:SecurityException){alarms(c).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,e.at,pi)}
-        };f.write(a,"schedule",JSONObject().put("events",rows))
+        };f.write(a,"schedule",JSONObject().put("events",rows));RoomSummaryJobs.configure(c,a)
     }
     fun deliver(c:Context,key:String,accountHash:String)=synchronized(ReminderState.lock){
         val f=ReminderFiles(c);val a=f.meta().optString("account");if(a.isBlank()||f.key(a)!=accountHash||!permitted(c))return@synchronized
@@ -72,13 +73,14 @@ internal object ReminderCenter {
         val tap=PendingIntent.getActivity(c,0,intent,PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val n=NotificationCompat.Builder(c,"chazhi-${e.channel}").setSmallIcon(io.github.qiubai10086.chazhi.R.drawable.chazhi_notification).setContentTitle(e.title).setContentText(e.body.lineSequence().firstOrNull()).setStyle(NotificationCompat.BigTextStyle().bigText(e.body)).setContentIntent(tap).setAutoCancel(true).build()
         try{notifications(c).notify(token.hashCode(),n)}catch(_:SecurityException){return@synchronized}
-        rows.remove(index);f.write(a,"schedule",JSONObject().put("events",rows));if(key=="changes")f.write(a,"pending",JSONObject())
+        rows.remove(index);f.write(a,"schedule",JSONObject().put("events",rows));val p=f.read(a,"pending")?:JSONObject();if(key=="changes")for(k in listOf("messages","ready","view","at"))p.remove(k);if(e.channel=="rooms")p.remove("roomEvent");f.write(a,"pending",p)
     }
     fun receiveTap(c:Context,intent:Intent?)=synchronized(ReminderState.lock){
         val token=intent?.getStringExtra("reminderToken")?:return@synchronized;intent.removeExtra("reminderToken");val f=ReminderFiles(c);val meta=f.meta();val target=meta.optJSONObject("targets")?.optJSONObject(token)?:return@synchronized
         if(target.optString("account")==meta.optString("account"))f.meta(meta.put("tap",target))
     }
     fun commitRefresh(c:Context)=synchronized(ReminderState.lock){val f=ReminderFiles(c);val a=f.meta().optString("account");if(a.isNotBlank()){f.read(a,"pending")?.let{f.write(a,"pending",it.put("ready",true))};replan(c)}}
+    fun summary(c:Context,a:String,event:ReminderEvent)=synchronized(ReminderState.lock){val f=ReminderFiles(c);if(f.meta().optString("account")==a){val p=f.read(a,"pending")?:JSONObject();f.write(a,"pending",p.put("roomEvent",event.json()));replan(c)}}
     fun consumeTap(c:Context):JSONObject?=synchronized(ReminderState.lock){val f=ReminderFiles(c);val meta=f.meta();val tap=meta.optJSONObject("tap");f.meta(meta.removeTap());if(tap?.optString("account")==meta.optString("account"))tap?.optJSONObject("target")else null}
 }
 class ReminderAlarmReceiver:BroadcastReceiver(){override fun onReceive(context:Context,intent:Intent){val pending=goAsync();ReminderCenter.async {try{intent.getStringExtra("key")?.let{ReminderCenter.deliver(context,it,intent.data?.pathSegments?.firstOrNull()?:"")}}catch(_:Exception){/* No private exception bodies in logcat; next data refresh replans. */}finally{pending.finish()}}}}
