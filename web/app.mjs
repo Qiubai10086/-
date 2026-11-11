@@ -755,7 +755,8 @@ globalThis.addEventListener('popstate',()=>{
 });
 async function start(){
   if(nativeApi){
-    const {App,createBackHandler,createDiagnosticsPanel}=await nativeModule();
+    const {App,createBackHandler,createDiagnosticsPanel,createReminderUI,reminders}=await nativeModule();
+    createReminderUI?.({document,plugin:reminders,panels:createTimetablePanels({}),App,beforeOpen:()=>accountSidebar.isOpen?accountSidebar.close():Promise.resolve()});
     const diagnostics=createDiagnosticsPanel({document,api:nativeApi});
     const back=createBackHandler({diagnostics,sidebar:accountSidebar,
       closeDialog(){const dialog=[...document.querySelectorAll('dialog[open]')].at(-1);if(!dialog)return false;const event=new Event('cancel',{cancelable:true});if(dialog.dispatchEvent(event))dialog.close();return true;},

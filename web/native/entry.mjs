@@ -1,11 +1,13 @@
 import {registerPlugin} from '@capacitor/core';
 export {App} from '@capacitor/app';
 export {createBackHandler,createDiagnosticsPanel} from './navigation.mjs';
+export {createReminderUI} from './reminders-ui.mjs';
 import {createNativeApi as createApi} from './api.mjs';
 import {createSecureAccountBook,createRememberedApi} from './vault.mjs';
 import {createNativeBenchmark} from './benchmark.mjs';
 export {mergeBackgroundResults} from './background.mjs';
 export const backgroundRefresh=registerPlugin('BackgroundRefresh');
+export const reminders=registerPlugin('Reminders');
 const accountBook=createSecureAccountBook(registerPlugin('SecureVault'));
 export const createNativeAccountBook=()=>accountBook;
 export const createNativeApi=()=>{
@@ -23,9 +25,9 @@ export const createNativeApi=()=>{
   return async(path,body,signal,base='')=>{
     const op=path.split('?')[0].split('/').at(-1);
     if(op==='benchmark')return benchmark(body);
-    if(op==='disconnect'){const account=accounts.get(base)||active;if(account)await backgroundRefresh.cancel({account});}
+    if(op==='disconnect'){const account=accounts.get(base)||active;if(account){await backgroundRefresh.cancel({account});await reminders.deactivate({account});}}
     const value=await api(path,body,signal,base);
-    if(value.connected&&value.account){accounts.set(value.accountRoute,value.account);active=value.account;}
+    if(value.connected&&value.account){accounts.set(value.accountRoute,value.account);active=value.account;await reminders.activate({account:value.account});}
     if(op==='disconnect'&&(!base||accounts.get(base)===active))active='';
     return value;
   };

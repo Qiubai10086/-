@@ -968,6 +968,12 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
     datePickerSelect=onSelect;
     host.querySelector('[aria-label="关闭日期选择"]').focus({preventScroll:true});
   }
+  function openReminder({title,trigger:newTrigger}){
+    begin('course',`<section class="tt-panel-sheet tt-course-sheet x-glass"><div class="tt-course-top"><div class="tt-course-heading"><h2 id="tt-reminder-title">${esc(title)}</h2><button type="button" class="tt-course-close" data-close-panel aria-label="关闭提醒设置"><span>×</span></button></div></div><div class="tt-course-body" tabindex="0" role="region" aria-label="${esc(title)}"></div></section>`,newTrigger);
+    host.setAttribute('aria-labelledby','tt-reminder-title');
+    host.querySelector('[aria-label="关闭提醒设置"]').focus({preventScroll:true});
+    return sheet.querySelector('.tt-course-body');
+  }
   function setDetent(level,{fromHeight,fromOffset=0}={}){
     if(kind!=='course'||!host.open||desktopCourse)return;
     const viewport=host.getBoundingClientRect().height;
@@ -1042,5 +1048,5 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
   motion.addEventListener('change',()=>{if(motion.matches)for(const animation of animations)animation.finish();});
   desktop.addEventListener('change',()=>closeAll({immediate:true}));
   polishDesktop.addEventListener('change',()=>closeAll({immediate:true}));
-  return {openWeeks,openInfo,openCourse,openCourseGroup,openRoom,openExam,openRoomList,openDatePicker,closeAll};
+  return {openWeeks,openInfo,openCourse,openCourseGroup,openRoom,openExam,openRoomList,openReminder,openDatePicker,closeAll};
 }

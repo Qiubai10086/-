@@ -8,6 +8,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SchoolHttpPlugin.class);
         registerPlugin(SecureVaultPlugin.class);
         registerPlugin(BackgroundRefreshPlugin.class);
+        registerPlugin(RemindersPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }
