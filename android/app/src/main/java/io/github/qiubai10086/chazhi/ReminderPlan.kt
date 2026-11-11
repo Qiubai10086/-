@@ -33,7 +33,8 @@ internal object ReminderPlan {
                 out.add(SchoolOccurrence(key,name,at,end,row.optString("location"),"第${periodsText}节 ${starts[periods.first()-1]}",JSONObject().put("view","timetable").put("date",date.toString()).put("week",week).put("course",row)))
             }
         }
-        return out.sortedBy {it.at}
+        val sequence=mutableMapOf<String,Int>()
+        return out.sortedBy {it.at}.map {row->val n=sequence.getOrDefault(row.key,0);sequence[row.key]=n+1;row.copy(key="${row.key}|$n")}
     }
     fun exams(snapshot:JSONObject?,now:Long):List<SchoolOccurrence> {
         val rows=snapshot?.optJSONObject("data")?.optJSONArray("exams")?:return emptyList();val out=mutableListOf<SchoolOccurrence>()
@@ -53,8 +54,12 @@ internal object ReminderPlan {
     fun compareAllowed(previous:JSONObject?,next:JSONObject)=previous!=null&&previous.optString("term")==next.optString("term")&&previous.optLong("generation",-1)==next.optLong("generation",-2)
     fun quietDelivery(now:Long,zone:ZoneId):Long {val time=Instant.ofEpochMilli(now).atZone(zone);return when {time.hour>=23->time.toLocalDate().plusDays(1).atTime(7,0).atZone(zone).toInstant().toEpochMilli();time.hour<7->time.toLocalDate().atTime(7,0).atZone(zone).toInstant().toEpochMilli();else->now+1000}}
     fun changes(old:List<SchoolOccurrence>,next:List<SchoolOccurrence>,now:Long):List<String> {
-        val before=old.filter{inWindow(it.at,now)}.associateBy{it.key};val after=next.filter{inWindow(it.at,now)}.associateBy{it.key}
-        val out=mutableListOf<String>();for((key,row) in after){val previous=before[key];if(previous==null)out.add("新增 ${row.name} · ${row.detail} · ${row.location}")else if(previous.at!=row.at||previous.location!=row.location||previous.end!=row.end)out.add("变动 ${row.name} · ${row.detail} · ${row.location}")};for((key,row) in before)if(key !in after)out.add("取消 ${row.name} · ${row.detail} · ${row.location}");return out
+        val before=old.associateBy{it.key};val after=next.associateBy{it.key}
+        val out=mutableListOf<String>();for(key in before.keys+after.keys){val previous=before[key];val row=after[key];if(previous?.let{inWindow(it.at,now)}!=true&&row?.let{inWindow(it.at,now)}!=true)continue
+            if(row==null&&previous!=null)out.add("取消 ${previous.name} · ${previous.detail} · ${previous.location}")
+            else if(row!=null&&previous==null)out.add("新增 ${row.name} · ${row.detail} · ${row.location}")
+            else if(row!=null&&previous!=null&&(previous.at!=row.at||previous.location!=row.location||previous.end!=row.end))out.add("变动 ${row.name} · ${row.detail} · ${row.location}")
+        };return out
     }
     fun fixed(p:JSONObject,tt:JSONObject?,ex:JSONObject?,now:Long,zone:ZoneId):List<ReminderEvent> {
         val out=mutableListOf<ReminderEvent>();val courses=courses(tt,now);val exams=exams(ex,now)

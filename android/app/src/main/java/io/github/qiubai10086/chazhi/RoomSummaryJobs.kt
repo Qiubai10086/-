@@ -53,7 +53,7 @@ class RoomSummaryWorker(c:Context,p:WorkerParameters):Worker(c,p){
                 val p=f.preferences(a);val titleBuilding=config.optJSONArray("buildings")?.let{rows->(0 until rows.length()).map{rows.getJSONObject(it)}.find{it.optString("value")==building}?.optString("text")}?:building
                 val paint=TextPaint().apply{textSize=14*c.resources.displayMetrics.scaledDensity};val width=c.resources.displayMetrics.widthPixels-64*c.resources.displayMetrics.density
                 val summary=RoomSummary.text(day,p,date,titleBuilding,date>Instant.ofEpochMilli(plan.getLong("delivery")).atZone(ZoneId.systemDefault()).toLocalDate().toString()){paint.measureText(it)<=width}
-                if(summary!=null)ReminderCenter.summary(c,a,ReminderEvent("room-summary|$date","rooms",maxOf(System.currentTimeMillis()+1000,plan.getLong("delivery")),summary.title,summary.lines.joinToString("\n"),summary.target))
+                if(summary!=null)ReminderCenter.summary(c,a,ReminderEvent("room-summary|$date","rooms",maxOf(System.currentTimeMillis()+1000,plan.getLong("delivery")),summary.title,summary.lines.joinToString("\n"),summary.target.put("building",building)))
             }
             return Result.success(workDataOf("outcome" to "COMPLETE"))
         }catch(e:BackgroundSchoolFailure){if(e.reason in listOf("PASSWORD_INVALID","CAPTCHA_REQUIRED")||e.code=="CAPTCHA_REQUIRED")synchronized(AndroidAccounts.lock){val vault=AndroidAccounts.vault(c);if(vault.list().any{it.account==a}){vault.save(a,invalidReason=e.reason?:"CAPTCHA_REQUIRED",autoLoginEnabled=false);AndroidSchoolSessions.pool(c).discard(a);BackgroundJobs(c).cancel(a);ReminderCenter.deactivate(c,a)}};return Result.success(workDataOf("outcome" to (e.reason?:e.code)))}

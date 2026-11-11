@@ -77,6 +77,7 @@ internal class BackgroundJobs(private val context: Context) {
     }
     fun cancel(account: String) = synchronized(AndroidAccounts.lock) {
         val key=files.key(account);WorkManager.getInstance(context).cancelUniqueWork(name(key));files.remove(key)
+        synchronized(ReminderState.lock){RoomSummaryJobs.cancel(context,account);ReminderCenter.replan(context)}
     }
     fun read(account: String): JSONObject? = synchronized(AndroidAccounts.lock) {
         val record=AndroidAccounts.vault(context).list().find { it.account==account }

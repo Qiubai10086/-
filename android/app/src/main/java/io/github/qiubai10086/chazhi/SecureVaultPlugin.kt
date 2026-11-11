@@ -94,8 +94,8 @@ class SecureVaultPlugin : Plugin() {
         val r = vault.save(requireNotNull(call.getString("account")), call.getString("vpnPassword"), call.getString("jwPassword"),
             call.getBoolean("manualLogin", false) == true, call.getString("invalidReason"), call.getBoolean("autoLoginEnabled"),
             call.getBoolean("preferred"), call.getString("name"))
-        if(r.eligible(System.currentTimeMillis()))AndroidSchoolSessions.pool(context).persist(r.account) else AndroidSchoolSessions.pool(context).discard(r.account)
-        BackgroundJobs(context).reconcile(r.account);if(!r.eligible(System.currentTimeMillis()))ReminderCenter.deactivate(context,r.account);metadata(r)
+        if(r.eligible(System.currentTimeMillis()))AndroidSchoolSessions.pool(context).persist(r.account) else if(r.invalid)AndroidSchoolSessions.pool(context).discard(r.account) else AndroidSchoolSessions.pool(context).forgetSaved(r.account)
+        BackgroundJobs(context).reconcile(r.account);if(r.invalid)ReminderCenter.deactivate(context,r.account);metadata(r)
     }
     @PluginMethod fun load(call: PluginCall) = perform(call) {
         val r = vault.load(requireNotNull(call.getString("account")), call.getBoolean("automatic", true) == true)

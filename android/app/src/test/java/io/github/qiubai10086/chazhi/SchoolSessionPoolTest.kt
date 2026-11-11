@@ -39,4 +39,7 @@ class SchoolSessionPoolTest {
  @Test fun foregroundAndBackgroundAuthenticationAreSerializedPerAccount() {
   val p=SchoolSessionPool(SchoolCookieStore(FakeCrypto(),Blobs())){true};p.begin("foreground","a",true);val executor=Executors.newSingleThreadExecutor();try{val bg=executor.submit<Boolean>{p.begin("background","a",true)};try{bg.get(100,TimeUnit.MILLISECONDS);fail("overlapping login accepted")}catch(_:TimeoutException){};p.finish("foreground");assertFalse(bg.get(2,TimeUnit.SECONDS));p.finish("background")}finally{executor.shutdownNow()}
  }
+ @Test fun disablingRememberClearsOnlyDiskAndStopsLatePersistenceButKeepsManualLoginUsable() {
+  val b=Blobs();var allowed=true;val p=SchoolSessionPool(SchoolCookieStore(FakeCrypto(),b)){allowed};p.begin("manual","a",false);val jar=p.client("a").cookieJar;jar.saveFromResponse(url,listOf(cookie()));p.finish("manual");assertFalse(b.rows.isEmpty());allowed=false;p.forgetSaved("a");assertEquals(1,jar.loadForRequest(url).size);jar.saveFromResponse(url,listOf(cookie("late")));assertTrue(b.rows.isEmpty());assertEquals("late",p.client("a").cookieJar.loadForRequest(url).single().value);allowed=true;p.persist("a");assertFalse(b.rows.isEmpty())
+ }
 }

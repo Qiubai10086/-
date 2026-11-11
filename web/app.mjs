@@ -63,11 +63,17 @@ async function readNativeReminder(){
   if(!nativeApi||!sessionConfirmed||!config?.connected)return;
   try{
     const module=await nativeModule();if(!module.reminders?.consumeTap)return;
+    await readNativeBackground(config);
     const {target}=await module.reminders.consumeTap();if(!target||!pageViews.includes(target.view))return;
-    await accountSidebar.close();selectView(target.view);
+    await accountSidebar.close();
+    for(const dialog of document.querySelectorAll('dialog[open]'))await new Promise(resolve=>{dialog.addEventListener('close',resolve,{once:true});const event=new Event('cancel',{cancelable:true});if(dialog.dispatchEvent(event))dialog.close();});
+    selectView(target.view);
     const panels=nativeReminderPanels??=createTimetablePanels({weekDates,termWeeks,shortLocation,coursePalette}),trigger=$(`tab-${target.view}`);
     if(target.view==='classrooms'){
-      if(target.date&&target.date>=config.minDate&&target.date<=config.maxDate){$('date').value=target.date;showCache();}
+      if(target.building&&config.buildings.some(b=>b.value===target.building))$('building').value=target.building;
+      if(target.date&&target.date>=config.minDate&&target.date<=config.maxDate){$('date').value=target.date;
+        if(validSnapshot(readCache()[key()]))showCache();else{lastComplete=null;periods={};cacheMode=false;setUpdatedCopy('该日期没有完整缓存');render();}
+      }
       if(target.favoritesOnly)classrooms.onlyFavorites?.(true);
     }else if(target.view==='timetable'&&target.course){
       const data=resultCache.get(config,'timetable');if(data){const course=data.courses.find(c=>c.name===target.course.name&&JSON.stringify(c.periods)===JSON.stringify(target.course.periods))||target.course;panels.openCourse({course,data,config,week:target.week||config.week,trigger});}

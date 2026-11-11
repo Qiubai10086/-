@@ -37,7 +37,7 @@ internal class SchoolCookieStore(private val crypto:VaultCrypto,private val blob
 
 /** Shared by foreground and WorkManager; login is serialized per account, queries retain four slots. */
 internal class SchoolSessionPool(private val saved:SchoolCookieStore,private val eligible:(String)->Boolean) {
-    private data class State(val jar:MemorySchoolCookies,val client:OkHttpClient)
+    private data class State(val jar:MemorySchoolCookies,val client:OkHttpClient,var persistAllowed:Boolean=false)
     private val lock=Any();private val states=mutableMapOf<String,State>()
     private val gates=ConcurrentHashMap<String,Semaphore>();private val leases=ConcurrentHashMap<String,Pair<String,Semaphore>>()
     private fun state(account:String,restore:Boolean=false):State = states.getOrPut(account) {
@@ -52,21 +52,22 @@ internal class SchoolSessionPool(private val saved:SchoolCookieStore,private val
         val gate=gates.getOrPut(account){Semaphore(1,true)};gate.acquire()
         try {
             check(leases.putIfAbsent(id,account to gate)==null)
-            val allow=restore&&eligible(account)
+            val mayPersist=eligible(account);val allow=restore&&mayPersist
             return synchronized(lock) {
                 if(!allow)discardLocked(account)
-                state(account,allow).jar.snapshot().isNotEmpty()
+                state(account,allow).apply{persistAllowed=mayPersist}.jar.snapshot().isNotEmpty()
             }
         }catch(e:Exception) {leases.remove(id);gate.release();throw e}
     }
     fun finish(id:String) {leases.remove(id)?.second?.release()}
     fun discard(account:String)=synchronized(lock) {discardLocked(account)}
+    fun forgetSaved(account:String)=synchronized(lock){states[account]?.persistAllowed=false;saved.forget(account)}
     private fun discardLocked(account:String) {
         saved.forget(account);states.remove(account)?.let { it.client.dispatcher.cancelAll();it.jar.clear();it.client.connectionPool.evictAll() }
     }
-    fun persist(account:String) {val value=synchronized(lock){states[account]}?:return;persist(account,value)}
+    fun persist(account:String) {val allowed=eligible(account);synchronized(lock){val value=states[account]?:return;value.persistAllowed=allowed;if(allowed)saved.write(account,value.jar.snapshot())else saved.forget(account)}}
     private fun persist(account:String,value:State) {
         if(!eligible(account))return
-        synchronized(lock) {if(states[account]===value)saved.write(account,value.jar.snapshot())}
+        synchronized(lock) {if(states[account]===value&&value.persistAllowed)saved.write(account,value.jar.snapshot())}
     }
 }
