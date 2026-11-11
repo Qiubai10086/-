@@ -34,3 +34,6 @@ test('background merge compares rooms and exams separately and survives reconstr
   const reconstructed=createQueryCache(storage);assert.equal(reconstructed.get(config,'exams').checkedAt,newer);
   const next=result();next.day.completedAt=older;next.exams.checkedAt='2026-11-08T04:00:00Z';assert.equal(mergeBackgroundResults(storage,reconstructed,config,next).exams,true);
 });
+test('background timetable only merges a newer complete matching-account result',()=>{
+ const {storage,cache}=setup(),value=result();value.timetable={complete:true,checkedAt:stamp,courses:[{name:'虚构课程'}],extraCourses:[]};mergeBackgroundResults(storage,cache,config,value);assert.equal(cache.get(config,'timetable').courses[0].name,'虚构课程');assert.equal(cache.get(config,'timetable').backgroundAt,stamp);value.timetable.checkedAt=older;value.timetable.courses=[];mergeBackgroundResults(storage,cache,config,value);assert.equal(cache.get(config,'timetable').courses.length,1);value.account='other';value.timetable.checkedAt=newer;mergeBackgroundResults(storage,cache,config,value);assert.equal(cache.get(config,'timetable').checkedAt,stamp);
+});

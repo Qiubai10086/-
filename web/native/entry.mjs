@@ -11,7 +11,7 @@ export const reminders=registerPlugin('Reminders');
 const accountBook=createSecureAccountBook(registerPlugin('SecureVault'));
 export const createNativeAccountBook=()=>accountBook;
 export const createNativeApi=()=>{
-  const transport=registerPlugin('SchoolHttp'),raw=createApi(transport),api=createRememberedApi(raw,accountBook),accounts=new Map();let active='';
+  const transport=registerPlugin('SchoolHttp'),raw=createApi(transport),api=createRememberedApi(raw,accountBook),accounts=new Map(),configs=new Map();let active='',queries=0;
   // An unapproved login experiment must not invalidate otherwise valid saved passwords.
   const diagnosticApi=async(path,body,...args)=>{
     if(!body?.parallelKeyTrial||path!=='/api/connect')return api(path,body,...args);
@@ -26,8 +26,18 @@ export const createNativeApi=()=>{
     const op=path.split('?')[0].split('/').at(-1);
     if(op==='benchmark')return benchmark(body);
     if(op==='disconnect'){const account=accounts.get(base)||active;if(account){await backgroundRefresh.cancel({account});await reminders.deactivate({account});}}
-    const value=await api(path,body,signal,base);
-    if(value.connected&&value.account){accounts.set(value.accountRoute,value.account);active=value.account;await reminders.activate({account:value.account});}
+    const query=['timetable','exams','day'].includes(op);if(query)queries++;
+    let value;
+    try{
+      value=await api(path,body,signal,base);
+      const account=accounts.get(base)||active,config=configs.get(account);
+      if(query&&config&&value.complete&&(op!=='day'||value.fullDay)){
+        const {profile,...data}=value;
+        // Existing query results only; reminders never initiate a foreground school request.
+        await reminders.record({account,kind:op==='day'?'rooms':op,config:{...config,...(op==='day'?{date:body.date,building:body.building}:{})},data}).catch(()=>{globalThis.dispatchEvent(new Event('reminder-storage-error'));});
+      }
+    }finally{if(query&&--queries===0)void reminders.commitRefresh().catch(()=>{globalThis.dispatchEvent(new Event('reminder-storage-error'));});}
+    if(value.connected&&value.account){accounts.set(value.accountRoute,value.account);active=value.account;const {defaults,schoolDate,week,weekday,minDate,maxDate,buildings}=value;configs.set(value.account,{defaults,schoolDate,week,weekday,minDate,maxDate,buildings});await reminders.activate({account:value.account});}
     if(op==='disconnect'&&(!base||accounts.get(base)===active))active='';
     return value;
   };

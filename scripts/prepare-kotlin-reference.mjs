@@ -2,7 +2,7 @@ import {cases} from '../tests/native/fixtures.mjs';
 import {spawnSync} from 'node:child_process';
 import {mkdir,writeFile,existsSync} from 'node:fs';
 import {promisify} from 'node:util';
-const selected=cases.filter(c=>['auth','configuration','rooms','exams'].includes(c.operation));
+const selected=cases.filter(c=>['auth','configuration','rooms','exams','timetable'].includes(c.operation));
 const python=process.env.CHAZHI_PYTHON||(existsSync('.local/tools/mise-data/installs/python/3.12.15/python.exe')?'.local/tools/mise-data/installs/python/3.12.15/python.exe':'python');
 const run=spawnSync(python,['-B','tests/native/python_reference.py'],{input:JSON.stringify(selected),encoding:'utf8',env:{...process.env,PYTHONIOENCODING:'utf-8'},maxBuffer:8*1024*1024});
 if(run.status!==0)throw Error('Kotlin reference generation failed: '+run.stderr);

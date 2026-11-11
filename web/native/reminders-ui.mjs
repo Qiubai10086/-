@@ -53,6 +53,7 @@ export function createReminderUI({document,plugin,panels,App,beforeOpen}){
  document.addEventListener('appearance-controls-mounted',()=>{inject();void refresh();});
  document.addEventListener('classroom-controls-mounted',inject);
  globalThis.addEventListener('resize',inject);
+ globalThis.addEventListener('reminder-storage-error',()=>{failure='上次保存提醒安排未完成，请重新查询后再试';render();});
  void App.addListener('appStateChange',event=>{if(event.isActive)void refresh();});
  void refresh();return {refresh,open};
 }

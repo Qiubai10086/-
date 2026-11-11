@@ -6,6 +6,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 class BackgroundPolicyTest {
+    @Test fun timetableIsAttemptedAtMostOnceInSixHours() {val t=100000L;assertTrue(BackgroundPolicy.timetableDue(0,t));assertFalse(BackgroundPolicy.timetableDue(t,t+6*3600000L-1));assertTrue(BackgroundPolicy.timetableDue(t,t+6*3600000L));assertFalse(BackgroundPolicy.timetableDue(t,t-1))}
     @Test fun foregroundAndBackgroundShareFourRequestSlots() {
         val active=java.util.concurrent.atomic.AtomicInteger();val maximum=java.util.concurrent.atomic.AtomicInteger()
         val pool=java.util.concurrent.Executors.newFixedThreadPool(8)

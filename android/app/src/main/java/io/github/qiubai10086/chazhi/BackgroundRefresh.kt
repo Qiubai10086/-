@@ -35,6 +35,7 @@ internal object AndroidAccounts {
 internal object BackgroundPolicy {
     fun inHours(hour: Int) = hour in 7 until 22
     fun allowed(record: VaultRecord, now: Long, hour: Int) = inHours(hour) && record.eligible(now)
+    fun timetableDue(last:Long,now:Long)=last<=0||now>=last&&now-last>=6*60*60*1000L
 }
 
 /** Only query results + account/building configuration; never passwords/cookies. */
@@ -121,15 +122,28 @@ class SchoolRefreshWorker(context: Context, params: WorkerParameters) : Worker(c
             val building=plan.getString("building")
             // Serial queries keep background concurrency at one; no extra retries.
             val day=client.day(currentConfig,building,date);val exams=client.exams(currentConfig)
+            val previous=synchronized(AndroidAccounts.lock){jobs.files.read(key,"result")}
+            val oldTimetable=previous?.optJSONObject("timetable").takeIf{previous?.optJSONObject("defaults")?.toString()==currentConfig.getJSONObject("defaults").toString()}
+            var timetableAttempt=previous?.optLong("timetableAttempt")?:0L
+            val timetable=if(BackgroundPolicy.timetableDue(timetableAttempt,System.currentTimeMillis())){
+                timetableAttempt=System.currentTimeMillis()
+                try{BackgroundTimetable(currentWire,System::currentTimeMillis,{Thread.sleep(200)},{isStopped||!BackgroundPolicy.inHours(Instant.now().atZone(ZoneId.systemDefault()).hour)}).fetch(currentConfig)}catch(e:BackgroundSchoolFailure){if(e.code in listOf("AUTH_REQUIRED","AUTH_EXPIRED","CAPTCHA_REQUIRED","CANCELLED"))throw e;oldTimetable}
+            }else oldTimetable
             synchronized(AndroidAccounts.lock) {
                 val latest=jobs.files.read(key,"plan")
                 val current=AndroidAccounts.vault(applicationContext).load(record.account)
                 if(!isStopped&&latest?.optString("generation")==plan.getString("generation")&&current.lastManualLogin==record.lastManualLogin&&BackgroundPolicy.allowed(current,System.currentTimeMillis(),Instant.now().atZone(ZoneId.systemDefault()).hour)) {
                     val value=JSONObject().put("account",record.account).put("defaults",currentConfig.getJSONObject("defaults"))
-                        .put("date",date).put("building",building).put("day",day).put("exams",exams).put("checkedAt",Instant.now().toString())
+                        .put("date",date).put("building",building).put("day",day).put("exams",exams).put("timetable",timetable).put("timetableAttempt",timetableAttempt).put("checkedAt",Instant.now().toString())
                     jobs.files.write(key,"result",value)
                     outcome="COMPLETE"
                 }
+            }
+            if(outcome=="COMPLETE"){
+                ReminderCenter.record(applicationContext,record.account,"rooms",JSONObject(currentConfig.toString()).put("date",date).put("building",building),day)
+                ReminderCenter.record(applicationContext,record.account,"exams",currentConfig,exams)
+                if(timetable!==oldTimetable&&timetable!=null)ReminderCenter.record(applicationContext,record.account,"timetable",currentConfig,timetable)
+                ReminderCenter.commitRefresh(applicationContext)
             }
         } catch(e: BackgroundSchoolFailure) {
             outcome=e.reason?:e.code
@@ -142,6 +156,7 @@ class SchoolRefreshWorker(context: Context, params: WorkerParameters) : Worker(c
                         if(vault.list().find { it.account==account }?.lastManualLogin==startedRecord?.lastManualLogin) {
                             vault.save(account,invalidReason=e.reason?:"CAPTCHA_REQUIRED",autoLoginEnabled=false)
                             AndroidSchoolSessions.pool(applicationContext).discard(account)
+                            ReminderCenter.deactivate(applicationContext,account)
                             jobs.cancel(account)
                         }
                     }

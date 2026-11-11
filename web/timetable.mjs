@@ -468,7 +468,8 @@ export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired,c
   });
   setInterval(()=>{if(!document.hidden&&config?.connected)updateNext();},60000);
   reset();
-  return {configure,load,cancel,reset,setConnected,refreshLocal(replay=false){if(replay)nextNumbers.reset();updateNext();},isBusy:()=>busy,completedAt:()=>data?.checkedAt};
+  function adoptCache(){const next=config&&cache?.get(config,'timetable');if(!busy&&next&&(!data||Date.parse(next.checkedAt)>Date.parse(data.checkedAt))){data=next;stale=true;render();}}
+  return {configure,load,cancel,reset,setConnected,adoptCache,refreshLocal(replay=false){if(replay)nextNumbers.reset();updateNext();},isBusy:()=>busy,completedAt:()=>data?.checkedAt};
 }
 
 

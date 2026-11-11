@@ -3,7 +3,7 @@ import {createScheduleAxis} from './schedule-axis.mjs';
 import {roomRows,roomLabel,QueryError,readJson} from './core.mjs';
 import {createAccountBook} from './account-book.mjs';
 import {createAccountSidebar,avatarHtml} from './account-sidebar.mjs';
-import {createTimetable,createTimetablePanels,sidebarTextHtml} from './timetable.mjs';
+import {createTimetable,createTimetablePanels,sidebarTextHtml,weekDates,termWeeks,shortLocation,coursePalette} from './timetable.mjs';
 import {createExams} from './exams.mjs';
 import {createQueryCache,cacheCopy} from './query-cache.mjs';
 import {createQueryRefresh,remainingPeriods} from './query-refresh.mjs';
@@ -51,11 +51,28 @@ async function readNativeBackground(expected=config){
     const merged=module.mergeBackgroundResults(appStorage,resultCache,expected,result);
     if(merged.rooms&&!roomBusy)showCache();
     if(merged.exams)exams.adoptCache();
+    timetable.adoptCache?.();
     if(merged.backgroundAt)$('status').textContent='后台更新于 '+new Date(merged.backgroundAt).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false});
   }catch{/* A missing background result cannot prevent foreground queries. */}
 }
 function configureNativeBackground(){
   if(nativeApi&&sessionConfirmed&&config?.account){const account=config.account,building=$('building').value;nativeModule().then(m=>m.backgroundRefresh.configure({account,building})).catch(()=>{});}
+}
+let nativeReminderPanels;
+async function readNativeReminder(){
+  if(!nativeApi||!sessionConfirmed||!config?.connected)return;
+  try{
+    const module=await nativeModule();if(!module.reminders?.consumeTap)return;
+    const {target}=await module.reminders.consumeTap();if(!target||!pageViews.includes(target.view))return;
+    await accountSidebar.close();selectView(target.view);
+    const panels=nativeReminderPanels??=createTimetablePanels({weekDates,termWeeks,shortLocation,coursePalette}),trigger=$(`tab-${target.view}`);
+    if(target.view==='classrooms'){
+      if(target.date&&target.date>=config.minDate&&target.date<=config.maxDate){$('date').value=target.date;showCache();}
+      if(target.favoritesOnly)classrooms.onlyFavorites?.(true);
+    }else if(target.view==='timetable'&&target.course){
+      const data=resultCache.get(config,'timetable');if(data){const course=data.courses.find(c=>c.name===target.course.name&&JSON.stringify(c.periods)===JSON.stringify(target.course.periods))||target.course;panels.openCourse({course,data,config,week:target.week||config.week,trigger});}
+    }else if(target.view==='exams'&&target.exam){const data=resultCache.get(config,'exams');const exam=data?.exams.find(e=>e.name===target.exam.name&&e.kind===target.exam.kind)||target.exam;panels.openExam({exam,date:target.date,weekday:'',label:'考试安排',trigger});}
+  }catch{error('上次打开提醒详情未完成，请从对应页面查看');}
 }
 const querySuccess=view=>queryRefresh?.success(view);
 const queryFailure=error=>queryRefresh?.failure(error);
@@ -406,7 +423,7 @@ function setConfig(value,selectedDate,{cachedOnly=false}={}){
   showCache();
   if(cachedOnly){$('status').textContent='正在确认学校连接 · 先显示本机缓存';readNativeBackground(value);return;}
   resultCache.activate(value);
-  configureNativeBackground();readNativeBackground(value);
+  configureNativeBackground();readNativeBackground(value);void readNativeReminder();
   queryRefresh.start({classrooms:lastComplete?.completedAt,timetable:timetable.completedAt(),exams:exams.completedAt()});
 }
 async function init(selectedDate){
@@ -763,6 +780,8 @@ async function start(){
       returnToAccount(){if(!$('login-back').hidden){$('login-back').click();return true;}return false;},
       view:()=>config?.connected&&$('login-section').hidden?activeView:'classrooms',home:()=>new Promise(resolve=>{selectView('classrooms');setTimeout(resolve,160);}),exit:()=>App.exitApp()});
     await App.addListener('backButton',back);
+    await App.addListener('appStateChange',event=>{if(event.isActive)void readNativeReminder();});
+    await reminders?.addListener?.('tapReady',()=>void readNativeReminder());
     document.addEventListener('click',event=>{
       const link=event.target.closest('a[href]');if(!link)return;
       if(new URL(link.href,location.href).pathname==='/diagnostics'){event.preventDefault();diagnostics.open(link);}
