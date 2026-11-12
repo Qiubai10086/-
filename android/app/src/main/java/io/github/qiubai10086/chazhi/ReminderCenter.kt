@@ -17,7 +17,7 @@ internal object ReminderCenter {
     private fun alarms(c:Context)=c.getSystemService(AlarmManager::class.java)
     private fun notifications(c:Context)=c.getSystemService(NotificationManager::class.java)
     fun permitted(c:Context)=notifications(c).areNotificationsEnabled()
-    private val channels=mapOf("class" to "上课提醒","change" to "调课换教室","exam" to "考试提醒","tomorrow" to "明日预告","rooms" to "空教室摘要")
+    private val channels=mapOf("class" to "上课提醒","change" to "调课换教室","exam" to "考试提醒","exam-new" to "有新考试","exam-change" to "考试时间地点变动","tomorrow" to "明日预告","rooms" to "空教室摘要")
     private fun pending(c:Context,a:String,key:String):PendingIntent {
         val files=ReminderFiles(c);val intent=Intent(c,ReminderAlarmReceiver::class.java).setAction("io.github.qiubai10086.chazhi.REMINDER")
             .setData(Uri.parse("chazhi://alarm/${files.key(a)}/${files.key(key)}")).putExtra("key",key)
@@ -39,23 +39,19 @@ internal object ReminderCenter {
         require(kind in listOf("timetable","exams","rooms"));val f=ReminderFiles(c);val meta=f.meta();if(meta.optString("account")!=a)return@synchronized
         require(data.optBoolean("complete"));val previous=f.read(a,kind);val term=config.getJSONObject("defaults").let {it.getString("xnm")+"|"+it.getString("xqm")}
         val snapshot=JSONObject().put("config",config).put("data",data).put("term",term).put("generation",meta.optLong("generation"))
-        if(kind!="rooms"&&ReminderPlan.compareAllowed(previous,snapshot)){
-            val p=f.preferences(a);val enabled=if(kind=="timetable")p.optBoolean("classChanges")else p.optBoolean("examChanges")
-            if(enabled&&permitted(c)){val now=System.currentTimeMillis();val before=if(kind=="timetable")ReminderPlan.courses(previous,now)else ReminderPlan.exams(previous,now);val next=if(kind=="timetable")ReminderPlan.courses(snapshot,now)else ReminderPlan.exams(snapshot,now)
-                val changes=ReminderPlan.changes(before,next,now)
-                if(changes.isNotEmpty()){
-                    // One pending digest for changes observed during the same refresh / quiet period.
-                    val pending=f.read(a,"pending")?:JSONObject();val messages=pending.optJSONArray("messages")?:JSONArray();changes.forEach {messages.put(it)}
-                    pending.put("messages",messages).put("ready",false).put("at",ReminderPlan.quietDelivery(now,ZoneId.systemDefault())).put("view",if(kind=="timetable")"timetable" else "exams");f.write(a,"pending",pending)
-                }
-            }
+        if(kind!="rooms"&&!ReminderPlan.compareAllowed(previous,snapshot))f.read(a,"pending")?.let{f.write(a,"pending",ReminderChanges.resetBaseline(it,kind))}
+        if(kind!="rooms"&&permitted(c)){
+            val now=System.currentTimeMillis();val changes=ReminderChanges.collect(kind,previous,snapshot,f.preferences(a),now)
+            if(changes.isNotEmpty())f.write(a,"pending",ReminderChanges.stage(f.read(a,"pending")?:JSONObject(),changes,now,ZoneId.systemDefault()))
         }
         f.write(a,kind,snapshot);replan(c)
     }
     fun replan(c:Context)=synchronized(ReminderState.lock){
         val f=ReminderFiles(c);val a=f.meta().optString("account");if(a.isBlank())return@synchronized
         cancelStored(c,a);val now=System.currentTimeMillis();val p=f.preferences(a);val events=if(permitted(c))ReminderPlan.fixed(p,f.read(a,"timetable"),f.read(a,"exams"),now,ZoneId.systemDefault()).toMutableList()else mutableListOf()
-        val change=f.read(a,"pending");if(permitted(c)&&change?.optBoolean("ready")==true&&change.optJSONArray("messages")?.length()?.let{it>0}==true){val view=change.getString("view");if(p.optBoolean(if(view=="timetable")"classChanges" else "examChanges"))events.add(ReminderEvent("changes",if(view=="timetable")"change"else"exam",maxOf(now+1000,change.getLong("at")),"学校安排有更新",(0 until change.getJSONArray("messages").length()).map {change.getJSONArray("messages").getString(it)}.distinct().joinToString("\n"),JSONObject().put("view",view)))}
+        // Preserve any already queued digest from the previous version until delivered.
+        val change=f.read(a,"pending");if(permitted(c)&&change?.optBoolean("ready")==true&&change.optJSONArray("messages")?.length()?.let{it>0}==true){val view=change.getString("view");if(p.optBoolean(if(view=="timetable")"classChanges" else "examChanges"))events.add(ReminderEvent("changes",if(view=="timetable")"change"else"exam-change",maxOf(now+1000,change.getLong("at")),"学校安排有更新",(0 until change.getJSONArray("messages").length()).map {change.getJSONArray("messages").getString(it)}.distinct().joinToString("\n"),JSONObject().put("view",view)))}
+        if(permitted(c))events.addAll(ReminderChanges.events(change,p,now))
         val room=change?.optJSONObject("roomEvent");if(permitted(c)&&p.optBoolean("roomSummary")&&(!p.optBoolean("favoritesOnly")||p.getJSONArray("favorites").length()>0)&&room!=null)events.add(ReminderEvent.from(room).copy(at=maxOf(now+1000,room.getLong("at"))))
         val rows=JSONArray();for(e in events){rows.put(e.json());val pi=pending(c,a,e.key)
             // APK distribution: USE_EXACT_ALARM. Before Play distribution switch to
@@ -73,13 +69,13 @@ internal object ReminderCenter {
         val tap=PendingIntent.getActivity(c,0,intent,PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val n=NotificationCompat.Builder(c,"chazhi-${e.channel}").setSmallIcon(io.github.qiubai10086.chazhi.R.drawable.chazhi_notification).setContentTitle(e.title).setContentText(e.body.lineSequence().firstOrNull()).setStyle(NotificationCompat.BigTextStyle().bigText(e.body)).setContentIntent(tap).setAutoCancel(true).build()
         try{notifications(c).notify(token.hashCode(),n)}catch(_:SecurityException){return@synchronized}
-        rows.remove(index);f.write(a,"schedule",JSONObject().put("events",rows));val p=f.read(a,"pending")?:JSONObject();if(key=="changes")for(k in listOf("messages","ready","view","at"))p.remove(k);if(e.channel=="rooms")p.remove("roomEvent");f.write(a,"pending",p)
+        rows.remove(index);f.write(a,"schedule",JSONObject().put("events",rows));val p=f.read(a,"pending")?:JSONObject();if(key=="changes")for(k in listOf("messages","ready","view","at"))p.remove(k);if(key.startsWith("digest:"))p.optJSONObject("digests")?.remove(key.removePrefix("digest:"));if(e.channel=="rooms")p.remove("roomEvent");f.write(a,"pending",p)
     }
     fun receiveTap(c:Context,intent:Intent?)=synchronized(ReminderState.lock){
         val token=intent?.getStringExtra("reminderToken")?:return@synchronized;intent.removeExtra("reminderToken");val f=ReminderFiles(c);val meta=f.meta();val target=meta.optJSONObject("targets")?.optJSONObject(token)?:return@synchronized
         if(target.optString("account")==meta.optString("account"))f.meta(meta.put("tap",target))
     }
-    fun commitRefresh(c:Context)=synchronized(ReminderState.lock){val f=ReminderFiles(c);val a=f.meta().optString("account");if(a.isNotBlank()){f.read(a,"pending")?.let{f.write(a,"pending",it.put("ready",true))};replan(c)}}
+    fun commitRefresh(c:Context)=synchronized(ReminderState.lock){val f=ReminderFiles(c);val a=f.meta().optString("account");if(a.isNotBlank()){f.read(a,"pending")?.let{f.write(a,"pending",ReminderChanges.ready(it))};replan(c)}}
     fun summary(c:Context,a:String,event:ReminderEvent)=synchronized(ReminderState.lock){val f=ReminderFiles(c);if(f.meta().optString("account")==a){val p=f.read(a,"pending")?:JSONObject();f.write(a,"pending",p.put("roomEvent",event.json()));replan(c)}}
     fun consumeTap(c:Context):JSONObject?=synchronized(ReminderState.lock){val f=ReminderFiles(c);val meta=f.meta();val tap=meta.optJSONObject("tap");f.meta(meta.removeTap());if(tap?.optString("account")==meta.optString("account"))tap?.optJSONObject("target")else null}
 }

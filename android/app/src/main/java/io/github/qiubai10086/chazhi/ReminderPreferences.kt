@@ -4,11 +4,12 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 internal object ReminderPreferences {
-    val switches=listOf("classes","classChanges","tomorrow","examChanges","examDayBefore","examLead","examStudy","roomSummary")
+    val switches=listOf("classes","classChanges","tomorrow","examNew","examChanges","examDayBefore","examLead","examStudy","roomSummary")
     fun defaults()=JSONObject().put("schema",1)
         .put("classes",true).put("classLead",15).put("firstOnly",false).put("classChanges",true).put("tomorrow",false)
-        .put("examChanges",true).put("examDayBefore",true).put("examLead",true).put("examLeadMinutes",60).put("examStudy",false)
+        .put("examNew",true).put("examChanges",true).put("examDayBefore",true).put("examLead",true).put("examLeadMinutes",60).put("examStudy",false)
         .put("roomSummary",false).put("roomTime","07:30").put("favoritesOnly",false).put("favorites",JSONArray())
+    fun withDefaults(saved:JSONObject)=defaults().apply{for(key in saved.keys())put(key,saved.get(key))}
     fun update(current:JSONObject,key:String,value:Any?):JSONObject {
         val out=JSONObject(current.toString())
         when(key) {

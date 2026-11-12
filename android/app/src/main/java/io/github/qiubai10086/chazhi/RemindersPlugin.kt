@@ -24,11 +24,18 @@ class RemindersPlugin:Plugin() {
     private fun state():JSObject=synchronized(ReminderState.lock) {
         val files=ReminderFiles(context);val meta=files.meta();val account=meta.optString("account","");val permitted=allowed()
         val preferences=if(account.isNotBlank())files.preferences(account)else ReminderPreferences.defaults()
-        JSObject().put("account",account).put("permission",permitted).put("asked",meta.optBoolean("permissionAsked"))
+        val seen=meta.optJSONArray("defaultsHintsSeen")?:org.json.JSONArray()
+        val pending=org.json.JSONArray();if(permitted)for(group in listOf("timetable","exams","classrooms"))if((0 until seen.length()).none{seen.getString(it)==group})pending.put(group)
+        JSObject().put("account",account).put("permission",permitted).put("asked",meta.optBoolean("permissionAsked")).put("defaultsHintPending",pending)
             .put("preferences",preferences).put("effective",ReminderPreferences.effective(preferences,permitted))
     }
     private fun perform(call:PluginCall,fn:()->JSObject){executor.execute {try{call.resolve(synchronized(ReminderState.lock){fn()})}catch(_:Exception){call.reject("无法读取本机提醒设置","REMINDERS_UNAVAILABLE")}}}
     @PluginMethod fun state(call:PluginCall)=perform(call){ReminderCenter.replan(context);state()}
+    @PluginMethod fun acknowledgeDefaults(call:PluginCall)=perform(call){
+        val groups=requireNotNull(call.getArray("groups"));val files=ReminderFiles(context);val meta=files.meta();val seen=meta.optJSONArray("defaultsHintsSeen")?:org.json.JSONArray()
+        for(i in 0 until groups.length()){val group=groups.getString(i);require(group in listOf("timetable","exams","classrooms"));if((0 until seen.length()).none{seen.getString(it)==group})seen.put(group)}
+        files.meta(meta.put("defaultsHintsSeen",seen));state()
+    }
     @PluginMethod fun activate(call:PluginCall)=perform(call){
         val account=requireNotNull(call.getString("account"));require(account.isNotBlank()&&account.length<=200)
         ReminderCenter.activate(context,account);state()

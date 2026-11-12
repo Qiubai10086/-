@@ -1,4 +1,5 @@
 /* Hark final reference. Geometry, colors and motion follow reference-mockup.html. */
+#timetable-mobile-sync{display:none}
 .diagnostics-panel{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;color:var(--t1);background:var(--bg);overflow:auto;overscroll-behavior:contain}
 .diagnostics-panel::backdrop{background:var(--bg)}
 .diagnostics-panel .x-bgl{z-index:0}
@@ -11,6 +12,7 @@
  --bg:#0E0B09;--glow-a:rgba(232,140,70,.38);--glow-b:rgba(190,90,70,.22);--glow-c:rgba(90,110,140,.18);
  --glass-bg:rgba(32,28,25,.58);--glass-blur:blur(30px) saturate(160%);--glass-border:1px solid transparent;--glass-shadow:inset 0 1px 0 rgba(255,255,255,.10),inset 0 -1px 0 rgba(0,0,0,.30),0 8px 24px -8px rgba(0,0,0,.45);
  --glass-edge:linear-gradient(180deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,.06) 40%,rgba(255,255,255,.02) 100%);--glass-slider-bg:rgba(255,255,255,.13);--glass-sheet-bg:rgba(28,24,22,.92);
+ --sheet-surface:#1C1816;
  --glass-highlight:rgba(255,255,255,.16);--glass-highlight-size:60px;--glass-highlight-in:120ms;--glass-highlight-out:200ms;
  --glass-frosted-bg:rgba(28,24,22,.82);
  --glass-btn-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 -1px 0 rgba(0,0,0,.30),0 4px 12px -4px rgba(0,0,0,.45);
@@ -992,6 +994,7 @@ button.primary,button.x-primary{box-shadow:var(--solid-btn-shadow)}
  --solid-btn-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 4px 12px -4px rgba(28,25,23,.28);
  --glass-slider-bg:rgba(255,255,255,.72);
  --glass-sheet-bg:rgba(250,248,244,.94);
+ --sheet-surface:#FAF8F4;
  --t1:#1C1917;
  --t2:rgba(28,25,23,.62);
  --t3:var(--t2);
@@ -1113,7 +1116,7 @@ html.account-modal-open{overflow:hidden}
  --font:"Geist Sans","PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;
  --t3:var(--t2);--solid:var(--t1);--on-solid:var(--bg);--control-line:var(--hair);--focus-ring:var(--t1);
  --glow-a:transparent;--glow-b:transparent;--glow-c:transparent;
- --glass-bg:var(--mono-surface);--glass-frosted-bg:var(--mono-surface);--glass-sheet-bg:var(--mono-surface);--glass-slider-bg:var(--solid);
+ --glass-bg:var(--mono-surface);--glass-frosted-bg:var(--mono-surface);--glass-sheet-bg:var(--mono-surface);--glass-slider-bg:var(--solid);--sheet-surface:var(--mono-surface);
  --glass-blur:none;--glass-border:1px solid var(--hair);--glass-edge:none;--glass-highlight:transparent;
  --glass-shadow:none;--glass-btn-shadow:none;--solid-btn-shadow:none;--tile-shadow:none;
  --surface-2:var(--mono-surface);--surface-3:var(--mono-surface);--surface-soft:var(--hair);--surface-subtle:var(--mono-surface);--surface-hover:var(--mono-surface);--surface-strong:var(--control-line);
@@ -1225,4 +1228,27 @@ body.desktop-timetable #timetable-results .tt-location-priority .desktop-course-
  .tt-day-time{font-size:12px;line-height:1.25;white-space:nowrap}
  .tt-day-course-name{font-size:14px;line-height:1.25;max-height:2.5em;overflow:hidden;text-overflow:clip;overflow-wrap:anywhere}
  .tt-day-location{grid-column:1/-1;font-size:12px;line-height:1.25;white-space:normal;overflow:visible;text-overflow:clip;word-break:normal;overflow-wrap:normal}
+}
+
+/* Hark 6819741035 / 6819961747: opaque bottom sheets, mobile toolbar only. */
+@media(max-width:899.98px){
+ .tt-panel-host.is-course-panel .tt-course-sheet,.tt-panel-host .tt-panel-sheet{background:var(--sheet-surface)}
+ #timetable-mobile-sync{display:flex;align-items:center;gap:4px;min-height:44px;margin:0 0 12px}
+ .tt-sync-copy{flex:1;min-width:0}
+ #timetable-mobile-sync #status{margin:0}
+ #timetable-mobile-status:has(#status:not(:empty))+#timetable-sync-stamp{display:none}
+ #timetable-mobile-actions{display:flex;align-items:center;gap:4px;flex:none}
+ #timetable-mobile-actions .x-ico svg{width:21px;height:21px}
+ #timetable-next:not([hidden]){margin-bottom:26px}
+ #timetable-tools>.x-bar{display:grid;grid-template-columns:44px minmax(0,1fr) 44px max-content;gap:0}
+ #week-prev{grid-column:1;grid-row:1}
+ #week-picker{grid-column:2;grid-row:1}
+ #week-next{grid-column:3;grid-row:1}
+ #week-current{grid-column:4;grid-row:1;white-space:nowrap;color:var(--free-fg);padding:0 4px;margin:0}
+ #week-picker.tt-week-isolated{width:100%;max-width:100%;margin:0;justify-self:stretch;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px}
+ #week-picker .tt-week-outgoing,.tt-week-measure-row{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px}
+ #week-picker.tt-hide-week-range small{display:none}
+ #timetable-mobile-actions .x-ico,#week-prev,#week-next,#week-picker,#week-current{background:none;border:0;box-shadow:none;border-radius:0;transform:none}
+ #timetable-mobile-actions .x-ico::after,#week-prev::after,#week-next::after,#week-picker::after,#week-current::after{content:none}
+ #week-progress{margin-top:10px;margin-bottom:16px}
 }

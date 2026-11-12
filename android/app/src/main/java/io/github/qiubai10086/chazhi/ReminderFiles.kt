@@ -24,7 +24,7 @@ internal class ReminderFiles(context:Context) {
     fun read(account:String,kind:String)=read(file(account,kind))
     fun write(account:String,kind:String,data:JSONObject)=write(file(account,kind),data)
     fun preferences(account:String):JSONObject {
-        read(account,"prefs")?.let {return it}
+        read(account,"prefs")?.let {saved->val merged=ReminderPreferences.withDefaults(saved);if(merged.toString()!=saved.toString())write(account,"prefs",merged);return merged}
         return ReminderPreferences.defaults().also {write(account,"prefs",it)}
     }
     fun meta()=read(AtomicFile(File(root,"device.json")))?:JSONObject()

@@ -293,7 +293,7 @@ export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired,c
     }
   }
   if(globalThis.ResizeObserver)new ResizeObserver(fitDesktopCourses).observe($('timetable-results'));
-  desktopPreference.addEventListener('change',()=>{fitDesktopCourses();updateNext();});
+  desktopPreference.addEventListener('change',()=>{fitDesktopCourses();updateNext();headingSizeKey='';controls();});
   const motionPreference=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
   const reduced=()=>motionPreference?.matches;
   motionPreference?.addEventListener('change',event=>{if(event.matches&&['running','paused'].includes(progressAnimation?.playState))progressAnimation.finish();});
@@ -323,23 +323,27 @@ export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired,c
   const shortStamp=value=>new Intl.DateTimeFormat('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(value));
   let headingAnimations=[],headingCopy;
   const navigationWeek=()=>data?pager.targetWeek:week;
-  let headingSizeKey='';
+  let headingSizeKey='',headingNaturalWidth=0;
+  const headingObserver=globalThis.ResizeObserver?new ResizeObserver(entries=>{for(const entry of entries){const width=entry.borderBoxSize?.[0]?.inlineSize??entry.contentRect.width;entry.target.classList.toggle('tt-hide-week-range',!desktopPreference.matches&&width+1<headingNaturalWidth);}}):null;
+  headingObserver?.observe($('week-picker'));
   function isolateWeekHeading(){
     if(!config||globalThis.__cevPreviewPerf==='u4b')return;
-    const key=JSON.stringify([weekDates(config,1),termWeeks(config)]);
+    const key=JSON.stringify([weekDates(config,1),termWeeks(config),desktopPreference.matches]);
     if(key===headingSizeKey)return;
     const picker=$('week-picker'),measure=picker.cloneNode(false);measure.removeAttribute('id');
     measure.style.cssText='position:fixed;left:-10000px;top:0;visibility:hidden;width:max-content;max-width:none;margin:0;contain:none';
     measure.innerHTML=Array.from({length:termWeeks(config)},(_,i)=>{
       const dates=weekDates(config,i+1);
-      return `<b>第 ${i+1} 周 ▾</b><small>${md(dates[0])}–${md(dates[6])}</small>`;
+      const content=`<b>第 ${i+1} 周 ▾</b><small>${md(dates[0])}–${md(dates[6])}</small>`;return desktopPreference.matches?content:`<span class="tt-week-measure-row">${content}</span>`;
     }).join('');
     document.body.append(measure);
-    const width=Math.ceil(measure.getBoundingClientRect().width);measure.remove();
+    const width=Math.ceil(measure.getBoundingClientRect().width);measure.remove();headingNaturalWidth=width;
     picker.style.setProperty('--week-picker-width',`${width}px`);
     picker.classList.add('tt-week-isolated');headingSizeKey=key;
   }
   function updateWeekHeading(value){
+    $('week-current').hidden=!desktopPreference.matches&&(!config||value===config.week);
+    $('week-current').textContent=desktopPreference.matches?'本周':'回本周';
     $('week').value=String(value);
     $('week-prev').disabled=!config||value<=1;
     $('week-next').disabled=!config||value>=termWeeks(config);
@@ -379,6 +383,7 @@ export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired,c
     const term=(data?.termLabel||'当前学期').replace('学年',' ');
     const summary=`${term}${data?` · ${stale?cacheLabel(data.checkedAt,{refreshing:busy||!config.connected,old:failed}):`${shortStamp(data.checkedAt)} 更新`}`:''}`;
     if(desktopPreference.matches)$('timetable-summary').innerHTML=sidebarTextHtml(summary);else $('timetable-summary').textContent=summary;
+    const syncStamp=$('timetable-sync-stamp');if(syncStamp)syncStamp.textContent=data?`更新于 ${new Intl.DateTimeFormat('zh-CN',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(data.checkedAt))}`:'正在读取课程表…';
     if(data){
       const parts=timetableParts(data,config,week,{desktop:desktopPreference.matches,skipGrid:pagerCommitted});if(!pagerCommitted)pager.set({week,maxWeek:termWeeks(config)});$('timetable-arrangements').innerHTML=parts.arrangements;
       globalThis.requestAnimationFrame?.(fitDesktopCourses);

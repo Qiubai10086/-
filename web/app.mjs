@@ -139,8 +139,29 @@ function syncDesktopLayout(){
   if(focus?.isConnected&&document.activeElement!==focus)focus.focus({preventScroll:true});
 }
 
-let mobileHeightReady=false,mobileViewport='';
+let mobileHeightReady=false,mobileViewport='',mobileStatusHome;
+function syncMobileTimetableToolbar(){
+  if(!document.body)return;
+  const enabled=!desktopPreference?.matches&&config?.connected&&$('login-section').hidden;
+  let row=$('timetable-mobile-sync');
+  if(enabled&&!row){
+    row=document.createElement('div');row.id='timetable-mobile-sync';
+    row.innerHTML='<div class="tt-sync-copy"><span id="timetable-mobile-status"></span><span id="timetable-sync-stamp" class="x-help"></span></div><div id="timetable-mobile-actions"></div>';
+    $('timetable-panel').insertBefore(row,$('timetable-next'));
+    document.dispatchEvent(new Event('timetable-controls-mounted'));
+  }
+  if(!row)return;
+  row.hidden=!enabled;
+  const bar=$('timetable-tools').querySelector('.x-bar'),refresh=$('timetable-refresh'),bell=document.querySelector('[data-reminder-bell="timetable"]');
+  if(enabled){$('timetable-mobile-actions').append(refresh);if(bell)$('timetable-mobile-actions').append(bell);}
+  else{if(bell?.parentElement!==bar)bar.append(refresh,...(bell?[bell]:[]));else bar.insertBefore(refresh,bell);}
+  if(enabled&&activeView==='timetable'){
+    mobileStatusHome??={parent:$('status').parentNode,next:$('status').nextSibling};
+    $('timetable-mobile-status').append($('status'));
+  }else if(mobileStatusHome){mobileStatusHome.parent.insertBefore($('status'),mobileStatusHome.next);mobileStatusHome=null;}
+}
 function syncMobileLayout(){
+  syncMobileTimetableToolbar();
   if(!document.body||desktopPreference?.matches)return;
   const connected=Boolean(config?.connected&&$('login-section').hidden);
   document.body.classList.toggle('mobile-connected',connected);
