@@ -9,6 +9,11 @@ import java.util.concurrent.Executors
 import org.json.JSONObject
 
 class RequestPriorityTest {
+    @Test fun completePriorityTableMatchesActualJsAll18Entries() {
+        val process=ProcessBuilder("node","tests/native/request-priority-jvm.mjs","table").directory(File(System.getProperty("chazhi.root"))).redirectErrorStream(true).start()
+        val text=process.inputStream.bufferedReader().readText();assertEquals(text,0,process.waitFor());val table=JSONObject(text);val queue=SchoolRequestQueue()
+        for(view in SchoolRequestQueue.views){queue.configure(view,true);for(kind in SchoolRequestQueue.kinds)assertEquals("$view/$kind",table.getJSONObject(view).getInt(kind),queue.priority(kind))}
+    }
     private fun verify(view:String,expected:String) {
         // Native gate: occupy three slots plus a fourth releasable slot. Only one
         // queued task can start, avoiding assertions on simultaneous thread order.

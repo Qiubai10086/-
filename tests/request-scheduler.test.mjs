@@ -5,6 +5,10 @@ import {createRequestScheduler,requestKind} from '../web/native/request-schedule
 import {createNativeApi} from '../web/native/api.mjs';
 import {configuration,ttPage,ttData,exPage,grid} from './native/fixtures.mjs';
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
+test('15 second fallback releases pending even when no caller settles',async()=>{
+ const timers=new Map();let sequence=0;const scheduler=createRequestScheduler({setTimer:(fn,ms)=>{assert.equal(ms,15000);timers.set(++sequence,fn);return sequence;},clearTimer:id=>timers.delete(id)});
+ await scheduler.begin(['timetable','exams']);assert.equal(scheduler.snapshot().primaryPending,true);for(const fn of [...timers.values()])fn();await flush();assert.equal(scheduler.snapshot().primaryPending,false);assert.equal(timers.size,0);
+});
 for(const view of ['classrooms','timetable','exams'])test(`actual foreground session prioritizes ${view}`,()=>{
  const result=spawnSync(process.execPath,['tests/native/request-priority-jvm.mjs',view],{encoding:'utf8'});
  assert.equal(result.status,0,result.stderr);const value=JSON.parse(result.stdout);

@@ -25,6 +25,8 @@ if (hasReleaseSigning) {
 }
 
 android {
+    buildFeatures { buildConfig true }
+    if (System.getenv('CHAZHI_S4_TEST_TOOLS') == '1') sourceSets.main.java.srcDir(rootProject.file('../tests/android-s4'))
     namespace = "io.github.qiubai10086.chazhi"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
@@ -33,6 +35,7 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode releaseVersionCode
         versionName "1.0.2"
+        buildConfigField 'boolean', 'S4_TEST_TOOLS', System.getenv('CHAZHI_S4_TEST_TOOLS') == '1' ? 'true' : 'false'
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

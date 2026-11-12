@@ -6,9 +6,10 @@ export function cacheCopy(checkedAt,{refreshing=false,old=false,now=Date.now()}=
   const outdated=old||!Number.isFinite(age)||age>dayMs;
   return `${outdated?'旧数据 · ':''}${minutes||0} 分钟前更新${refreshing?' · 正在刷新':''}`;
 }
-export function appCacheCopy(checkedAt,options){
-  const time=new Date(checkedAt),label=Number.isFinite(time.getTime())?new Intl.DateTimeFormat('zh-CN',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(time):'未知';
-  return `更新于 ${label} · ${cacheCopy(checkedAt,options)}`;
+export function appCacheCopy(checkedAt,{refreshing=false,now=Date.now()}={}){
+  const time=new Date(checkedAt),valid=Number.isFinite(time.getTime()),date=valid&&now-time.getTime()>dayMs?`${time.getMonth()+1}/${time.getDate()} `:'';
+  const clock=valid?new Intl.DateTimeFormat('zh-CN',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(time):'未知';
+  return `更新于 ${date}${clock}${refreshing?' · 正在刷新':''}`;
 }
 export function queryIdentity(config){return `${config?.account||''}|${config?.defaults?.xnm||''}|${config?.defaults?.xqm||''}`;}
 export function validQueryResult(kind,data){

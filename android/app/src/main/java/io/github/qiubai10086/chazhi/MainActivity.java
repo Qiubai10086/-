@@ -6,6 +6,11 @@ import android.content.Intent;
 
 public class MainActivity extends BridgeActivity {
     @Override public void onCreate(Bundle savedInstanceState) {
+        if (BuildConfig.S4_TEST_TOOLS) {
+            android.webkit.WebView.setWebContentsDebuggingEnabled(true);
+            try { registerPlugin((Class<? extends com.getcapacitor.Plugin>)Class.forName("io.github.qiubai10086.chazhi.S4ToolsPlugin")); }
+            catch (ClassNotFoundException error) { throw new IllegalStateException("Missing test-only tools",error); }
+        }
         registerPlugin(SchoolHttpPlugin.class);
         registerPlugin(SecureVaultPlugin.class);
         registerPlugin(BackgroundRefreshPlugin.class);

@@ -9,18 +9,19 @@ export function nextSchoolBoundary(ms){
   return Math.min(...boundaries.filter(time=>time>ms));
 }
 // One owner for automatic query cadence. Hidden pages never start school work.
-export function createQueryRefresh({load,beforeBurst,order=values=>values,now=()=>Date.now(),hidden=()=>document.hidden,setTimer=setTimeout,clearTimer=clearTimeout,onDayChange=()=>{},onBlocked=()=>{}}){
+export function createQueryRefresh({load,beforeBurst,onSettled,order=values=>values,now=()=>Date.now(),hidden=()=>document.hidden,setTimer=setTimeout,clearTimer=clearTimeout,onDayChange=()=>{},onBlocked=()=>{}}){
   let timer=null,active=false,blocked=false,epoch=0,day='',boundary=0,needsOpen=false;
   const updated={},busy=new Set(),preparing=new Set(),counts={day:0,timetable:0,exams:0},events=[];
   const intervals={classrooms:10*minute,timetable:6*60*minute,exams:6*60*minute};
   function clear(){if(timer!==null)clearTimer(timer);timer=null;}
+  function release(view){if(onSettled)Promise.resolve().then(()=>onSettled(view)).catch(error=>{if(active){blocked=true;clear();onBlocked(error);}});}
   function schedule(){
     clear();if(!active||blocked||hidden())return;
     const time=now(),due=Math.min(boundary,...Object.entries(intervals).map(([view,interval])=>(updated[view]??time)+interval));
     timer=setTimer(tick,Math.max(1000,due-time));
   }
   async function run(view,reason){
-    if(!active||hidden()||busy.has(view)||(blocked&&reason!=='open'))return;
+    if(!active||hidden()||busy.has(view)||(blocked&&reason!=='open')){release(view);return;}
     const id=epoch;busy.add(view);
     try{
       const result=await load(view,reason);
@@ -28,15 +29,15 @@ export function createQueryRefresh({load,beforeBurst,order=values=>values,now=()
       if(result?.ok)updated[view]=now();
       else if(result?.error){blocked=true;onBlocked(result.error);}
     }catch(error){if(id===epoch){blocked=true;onBlocked(error);}}
-    finally{if(id===epoch){busy.delete(view);schedule();}}
+    finally{if(id===epoch){release(view);busy.delete(view);schedule();}}
   }
   function launch(values,reason){
     if(!active||blocked||hidden())return;
     const selected=order(values.filter(view=>!busy.has(view)&&!preparing.has(view))),id=epoch;
     if(!selected.length)return;
     selected.forEach(view=>preparing.add(view));
-    const send=()=>{if(id!==epoch)return;selected.forEach(view=>preparing.delete(view));if(active&&!blocked&&!hidden())for(const view of selected)void run(view,typeof reason==='function'?reason(view):reason);};
-    if(beforeBurst)Promise.resolve().then(()=>beforeBurst(selected)).then(send,error=>{if(id===epoch){selected.forEach(view=>preparing.delete(view));blocked=true;clear();onBlocked(error);}});
+    const send=()=>{if(id!==epoch)return;selected.forEach(view=>preparing.delete(view));if(active&&!blocked&&!hidden())for(const view of selected)void run(view,typeof reason==='function'?reason(view):reason);else selected.forEach(release);};
+    if(beforeBurst)Promise.resolve().then(()=>id===epoch&&active?beforeBurst(selected):undefined).then(send,error=>{if(id===epoch){selected.forEach(view=>{preparing.delete(view);release(view);});blocked=true;clear();onBlocked(error);}});
     else send();
   }
   function tick(){
@@ -47,7 +48,7 @@ export function createQueryRefresh({load,beforeBurst,order=values=>values,now=()
     launch(['exams','timetable','classrooms'].filter(view=>(atBoundary&&view==='classrooms')||time-(updated[view]??time)>=intervals[view]),view=>atBoundary&&view==='classrooms'?'boundary':'interval');
     schedule();
   }
-  function stop(){epoch++;active=false;clear();busy.clear();preparing.clear();}
+  function stop(){for(const view of new Set([...busy,...preparing]))release(view);epoch++;active=false;clear();busy.clear();preparing.clear();}
   function start(values={}){
     stop();active=true;blocked=false;needsOpen=hidden();day=schoolDate(now());boundary=nextSchoolBoundary(now());
     for(const view of Object.keys(intervals))updated[view]=Number.isFinite(Date.parse(values[view]))?Date.parse(values[view]):now();

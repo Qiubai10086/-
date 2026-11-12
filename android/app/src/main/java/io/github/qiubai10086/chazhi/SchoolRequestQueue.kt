@@ -15,7 +15,7 @@ internal class SchoolRequestQueue {
     private var view="classrooms"
     private var primaryPending=false
     private fun room(kind:String)=kind=="room-focus"||kind=="room-bulk"
-    private fun priority(kind:String):Int = when {
+    internal fun priority(kind:String):Int = when {
         kind=="auth" -> -1
         view=="classrooms"&&kind=="room-focus" -> 0
         view!="classrooms"&&kind==view -> 0

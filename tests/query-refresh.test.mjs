@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createQueryRefresh,remainingPeriods,nextSchoolBoundary} from '../web/query-refresh.mjs';
+import {createRequestScheduler} from '../web/native/request-scheduler.mjs';
 import {createQueryCache,cacheCopy,appCacheCopy} from '../web/query-cache.mjs';
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 test('App prepares reservations before starting a current-page-first burst, stop cancels pending preparation',async()=>{
@@ -9,9 +10,14 @@ test('App prepares reservations before starting a current-page-first burst, stop
  h.refresh.start();await flush();assert.deepEqual(events,[['prepare','classrooms','timetable','exams']]);ready();await flush();assert.deepEqual(events.slice(1),[['load','classrooms'],['load','timetable'],['load','exams']]);
  h.refresh.start();await flush();h.refresh.stop();ready();await flush();assert.equal(events.filter(e=>e[0]==='load').length,3);
 });
-test('App cached copy retains old/refreshing label and adds visible clock time',()=>{
+test('App cached copy has one timestamp; over 24h adds month/day, never duplicate age',()=>{
  const time='2026-11-12T00:10:00Z',value=appCacheCopy(time,{now:Date.parse(time)+120000,refreshing:true});
- assert.match(value,/^更新于 \d{2}:\d{2} · 2 分钟前更新 · 正在刷新$/);assert.match(appCacheCopy(time,{old:true}),/旧数据/);
+ assert.match(value,/^更新于 \d{2}:\d{2} · 正在刷新$/);assert.match(appCacheCopy(time,{now:Date.parse(time)+25*3600000,refreshing:true}),/^更新于 11\/12 \d{2}:\d{2} · 正在刷新$/);assert.ok(!value.includes('分钟前'));
+});
+for(const outcome of ['skipped','throw','cancel'])test(`pending released when refresh load ${outcome}`,async()=>{
+ const scheduler=createRequestScheduler();const h=setup({beforeBurst:views=>scheduler.begin(views),onSettled:view=>scheduler.complete(view),load:async()=>{if(outcome==='throw')throw Error('fixture');if(outcome==='cancel')return new Promise(()=>{});return {skipped:true};}});
+ h.refresh.start();await flush();if(outcome==='cancel'){assert.equal(scheduler.snapshot().primaryPending,true);h.refresh.stop();await flush();}
+ assert.equal(scheduler.snapshot().primaryPending,false);h.refresh.stop();
 });
 function setup(extra={}){
   let ms=Date.parse('2026-11-07T03:40:00Z'),hidden=false,next=0;

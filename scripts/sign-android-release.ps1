@@ -1,4 +1,4 @@
-﻿param([string]$StoreFile, [string]$KeyAlias)
+﻿param([string]$StoreFile, [string]$KeyAlias, [switch]$PreparedS4Pair)
 $ErrorActionPreference = 'Stop'
 $projectRoot = [IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot)).TrimEnd('\','/')
 $defaultKey = Join-Path ([Environment]::GetFolderPath('MyDocuments')) '查之签名/chazhi-release.p12'
@@ -36,8 +36,22 @@ try {
     $env:CHAZHI_KEY_ALIAS = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($Matches[1]))
     $aliasInfo = $null
     Write-Host '已找到与 1.0.0 证书一致的密钥，开始签名。'
-    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'build-android.ps1') -Variant Release -VersionCode 8 -Offline
-    if ($LASTEXITCODE -ne 0) { throw '正式包构建失败，已停止。不要把完整终端内容发给 Codex，只告诉它错误类型。' }
+    if ($PreparedS4Pair) {
+        $signer = Join-Path $projectRoot '.local/tools/android-sdk/build-tools/36.0.0/lib/apksigner.jar'
+        foreach ($kind in @('test','final')) {
+            $inputApk = Join-Path $projectRoot ".local/artifacts/android-preflight/s4-$kind-unsigned.apk"
+            if (-not (Test-Path -LiteralPath $inputApk)) { throw '两个包尚未准备好，请先回聊天说明。' }
+            $outputName = if ($kind -eq 'test') { 's4-test.apk' } else { 'chazhi-1.0.2.apk' }
+            $outputApk = Join-Path $projectRoot ('.local/artifacts/android-release/'+$outputName)
+            & $javaExe @javaArgs -jar $signer sign --ks $StoreFile --ks-key-alias $env:CHAZHI_KEY_ALIAS --ks-pass env:CHAZHI_STORE_PASSWORD --key-pass env:CHAZHI_KEY_PASSWORD --v4-signing-enabled false --out $outputApk $inputApk
+            if ($LASTEXITCODE -ne 0) { throw '预备包签名失败；只告诉 Codex 错误类型。' }
+            & $javaExe @javaArgs -jar $signer verify $outputApk
+            if ($LASTEXITCODE -ne 0) { throw '签名验证失败；只告诉 Codex 错误类型。' }
+        }
+    } else {
+        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'build-android.ps1') -Variant Release -VersionCode 8 -Offline
+        if ($LASTEXITCODE -ne 0) { throw '正式包构建失败，已停止。不要把完整终端内容发给 Codex，只告诉它错误类型。' }
+    }
 } finally {
     foreach ($name in $names) { [Environment]::SetEnvironmentVariable($name,$previous[$name],'Process') }
     if ($pointer -ne [IntPtr]::Zero) { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer) }

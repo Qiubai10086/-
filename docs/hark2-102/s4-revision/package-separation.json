@@ -1,0 +1,16 @@
+{
+  "test": {
+    "bytes": 4427432,
+    "testEntry": true,
+    "testHook": true,
+    "testPlugin": true,
+    "defaultEntryClassrooms": true
+  },
+  "final": {
+    "bytes": 4419067,
+    "testEntry": false,
+    "testHook": false,
+    "testPlugin": false,
+    "defaultEntryClassrooms": true
+  }
+}

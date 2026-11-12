@@ -1,8 +1,9 @@
 // JVM drives the actual JS session queue with a fictional SchoolHttp boundary.
 import assert from 'node:assert/strict';
 import {createSession} from '../../web/native/protocol.mjs';
-import {createRequestScheduler} from '../../web/native/request-scheduler.mjs';
+import {createRequestScheduler,requestPriority} from '../../web/native/request-scheduler.mjs';
 const view=process.argv[2],flush=()=>new Promise(resolve=>setImmediate(resolve));
+if(view==='table'){console.log(JSON.stringify(Object.fromEntries(['classrooms','timetable','exams'].map(view=>[view,Object.fromEntries(['auth','timetable','exams','room-focus','room-bulk','background'].map(kind=>[kind,requestPriority(kind,view)]))]))));process.exit(0);}
 if(!['classrooms','timetable','exams'].includes(view))throw Error('Invalid fictional view');
 const starts=[],releases=[];
 const scheduler=createRequestScheduler();await scheduler.begin(['timetable','exams'],view);

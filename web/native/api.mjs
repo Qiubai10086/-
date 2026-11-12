@@ -75,6 +75,7 @@ export function createNativeApi(plugin){
       if(!state)throw new SchoolError('学校登录已失效，请重新连接学校','AUTH_REQUIRED');
       await state.scheduler.begin(body.views,body.view);currentView=body.view;return {ok:true};
     }
+    if(name==='query-complete'){state?.scheduler.complete(body?.view);return {ok:true};}
     if(state&&!['disconnect','stop'].includes(name)){
       const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date());
       if(state.config.schoolDate!==today){

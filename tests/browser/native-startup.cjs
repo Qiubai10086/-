@@ -38,7 +38,7 @@ try{for(const view of ['classrooms','timetable'])for(const width of [390,1280]){
  const started=Date.now();await page.goto('http://127.0.0.1:3047/'+view,{waitUntil:'domcontentloaded'});
  const cached=page.locator(view==='timetable'?'.tt-pager-current [data-course]':'#classroom-grid .room-window').first();await cached.waitFor({state:'visible',timeout:1500});
  const cachedMs=Date.now()-started;assert.equal(await page.evaluate(()=>window.__nativeReady),false);assert.deepEqual(await page.evaluate(()=>window.__requests),[]);
- const label=await page.locator('#status').textContent();assert.equal(await page.locator('#status').isVisible(),true);assert.match(label,/更新于 \d{2}:\d{2}/);assert.match(label,/2 分钟前更新 · 正在刷新/);
+ const label=await page.locator('#status').textContent();assert.equal(await page.locator('#status').isVisible(),true);assert.match(label,/更新于 \d{2}:\d{2} · 正在刷新/);assert.ok(!label.includes('分钟前'));
  const routeBefore=new URL(page.url()).pathname;assert.equal(routeBefore,'/'+view);await page.screenshot({path:`${out}/${view}-cached-${width}.jpg`,type:'jpeg',quality:75});
  release();await page.waitForFunction(()=>typeof window.__confirm==='function');assert.equal(await cached.isVisible(),true);
  await page.evaluate(()=>window.__confirm());await page.waitForFunction(()=>document.getElementById('room-status').dataset.phase==='complete'&&document.getElementById('timetable-status').textContent==='课程表已更新');
