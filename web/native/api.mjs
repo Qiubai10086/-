@@ -4,6 +4,7 @@ import {fetchAll} from './classrooms.mjs';
 import {fetchTimetable} from './timetable.mjs';
 import {fetchExams} from './exams.mjs';
 import {createSchoolTimings} from './timing.mjs';
+import {createRequestScheduler} from './request-scheduler.mjs';
 
 export function conditionsFor(body,config){
   const date=String(body.date||''),ms=Date.parse(date+'T00:00:00Z'),building=String(body.building||''),period=body.period;
@@ -21,7 +22,7 @@ const elapsed=start=>Math.round((performance.now()-start)/10)/100;
 const PARALLEL_JW_KEY=false;
 export function createNativeApi(plugin){
   const timings=createSchoolTimings();
-  const sessions=new Map(),progress=new Map();let active='',connecting=false;
+  const sessions=new Map(),progress=new Map();let active='',connecting=false,currentView='classrooms';
   const ready=plugin.clearAll();
   const configValue=state=>({...state.config,accountRoute:state.route,schoolToday:new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date())});
   async function api(path,body,signal,base=''){
@@ -36,7 +37,7 @@ export function createNativeApi(plugin){
       if(['account','vpnPassword','jwPassword'].some(k=>typeof body?.[k]!=='string'||!body[k]||body[k].length>200))throw new SchoolError('请填写学校账号和两套密码','INVALID_REQUEST');
       const previous=sessions.get(body.resumeRoute);
       if(previous&&previous.config.account!==body.account)throw new SchoolError('学校会话与账号不一致','AUTH_REQUIRED');
-      connecting=true;const id=crypto.randomUUID(),session=createSession(plugin,id,{timings}),account=body.account,route=previous?.route||'/api/accounts/'+crypto.randomUUID().replaceAll('-','')+'/'+crypto.randomUUID().replaceAll('-','');
+      connecting=true;const scheduler=createRequestScheduler({view:currentView,configure:value=>plugin.setRequestContext?.(value)}),id=crypto.randomUUID(),session=createSession(plugin,id,{timings,scheduler}),account=body.account,route=previous?.route||'/api/accounts/'+crypto.randomUUID().replaceAll('-','')+'/'+crypto.randomUUID().replaceAll('-','');
       let part='登录/VPN',partStart=performance.now();
       try{
         const restored=await session.begin(account,body.manualLogin===false&&body.forceLogin!==true);
@@ -57,7 +58,7 @@ export function createNativeApi(plugin){
         if(signal?.aborted){await session.close();throw signal.reason;}
         if(previous?.stopped){await session.close();throw new SchoolError('查询已取消','CANCELLED');}
         for(const [key,state] of sessions)if(state.config.account===account){state.stopped=true;await state.session.close();sessions.delete(key);}
-        const state={session,config:{...config,account,...(plugin.beginSession?{sessionReused:reused}:{})},route,stopped:false,day:null};sessions.set(route,state);active=route;return configValue(state);
+        const state={session,scheduler,config:{...config,account,...(plugin.beginSession?{sessionReused:reused}:{})},route,stopped:false,day:null};sessions.set(route,state);active=route;return configValue(state);
       }catch(error){if(['PASSWORD_INVALID','CAPTCHA_REQUIRED'].includes(error.authReason))await plugin.forgetSession?.({account});await session.close();throw error;}
       finally{await session.end();timings.recordStage(part,performance.now()-partStart);connecting=false;progress.delete(body.loginId);}
     }
@@ -66,6 +67,14 @@ export function createNativeApi(plugin){
       try{const results=[];for(const [label,url] of [['学校 VPN','https://vpn.czjtu.edu.cn/users/sign_in'],['教务系统','https://jw.vpn.czjtu.edu.cn/xtgl/login_slogin.html']]){const start=performance.now();try{const r=await session.request('GET',url);results.push({name:label,reachable:r.status>=200&&r.status<400,message:r.status===200?'入口可以连接；尚未验证登录或查询':'学校入口返回非正常状态',status:r.status,elapsedSeconds:elapsed(start),redirectHost:new URL(r.url).hostname});}catch{results.push({name:label,reachable:false,message:'无法连接学校入口，请检查网络'});}}return {state:'complete',results,checkedAt:stamp()};}finally{await session.close();}
     }
     const state=sessions.get(base||active);
+    if(name==='request-view'){
+      if(!['classrooms','timetable','exams'].includes(body?.view))throw new SchoolError('页面参数无效','INVALID_REQUEST');
+      currentView=body.view;if(state)await state.scheduler.setView(currentView);else await plugin.setRequestContext?.({view:currentView,primaryPending:false});return {ok:true};
+    }
+    if(name==='query-burst'){
+      if(!state)throw new SchoolError('学校登录已失效，请重新连接学校','AUTH_REQUIRED');
+      await state.scheduler.begin(body.views,body.view);currentView=body.view;return {ok:true};
+    }
     if(state&&!['disconnect','stop'].includes(name)){
       const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date());
       if(state.config.schoolDate!==today){
@@ -79,13 +88,15 @@ export function createNativeApi(plugin){
     if(name==='select'){active=state.route;return configValue(state);}
     if(name==='stop'){if(state.day?.id===body.queryId)state.day.stopped=true;return {stopped:true};}
     const cancelled=()=>state.stopped||signal?.aborted;
-    if(name==='timetable'){let profile;const value=await fetchTimetable(state.session,state.config,p=>{profile=p;state.config.name=p.name;});if(cancelled())throw new SchoolError('查询已取消','CANCELLED');return {...value,...(profile?{profile}:{})};}
-    if(name==='exams'){const value=await fetchExams(state.session,state.config);if(cancelled())throw new SchoolError('查询已取消','CANCELLED');return value;}
+    if(name==='timetable'){try{let profile;const value=await fetchTimetable(state.session,state.config,p=>{profile=p;state.config.name=p.name;});if(cancelled())throw new SchoolError('查询已取消','CANCELLED');return {...value,...(profile?{profile}:{})};}finally{state.scheduler.complete('timetable');}}
+    if(name==='exams'){try{const value=await fetchExams(state.session,state.config);if(cancelled())throw new SchoolError('查询已取消','CANCELLED');return value;}finally{state.scheduler.complete('exams');}}
     if(name==='period'||name==='day'){
       conditionsFor({...body,period:name==='day'?1:body.period},state.config);
       const start=performance.now(),day=name==='day'?{id:body.queryId,stopped:false}:null;
       if(day){if(typeof day.id!=='string'||day.id.length<1||day.id.length>80)throw new SchoolError('查询编号无效','INVALID_REQUEST');if(state.day)state.day.stopped=true;state.day=day;}
-      const requested=day?dayPeriods(body):[body.period],values={},queue=[...requested];
+      const requested=day?dayPeriods(body):[body.period],values={};
+      const focus=period=>state.scheduler.kind('POST','https://jw.vpn.czjtu.edu.cn/cdjy/cdjy_cxKxcdlb.html',conditionsFor({...body,period},state.config))==='room-focus';
+      const queue=[...requested].sort((a,b)=>Number(focus(b))-Number(focus(a)));
       const stopped=()=>{if(performance.now()-start>50000)throw new SchoolError(day?'教室查询超时，尚未查全所选节次':'本节次查询超过时间限制，尚未查全分页','UPSTREAM_TIMEOUT');return cancelled()||day?.stopped;};
       try{
         await Promise.all(Array.from({length:Math.min(4,queue.length)},async()=>{while(queue.length){const period=queue.shift(),tick=performance.now();const result=await fetchAll(state.session,conditionsFor({...body,period},state.config),{pageSize:100,cancelled:stopped});values[period]={...result,period,elapsedSeconds:elapsed(tick),checkedAt:stamp()};}}));

@@ -6,7 +6,6 @@ import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.Semaphore
 import okhttp3.Request
 import okhttp3.Response
 
@@ -36,11 +35,9 @@ internal class MemorySchoolCookies(private val changed: () -> Unit = {}) : Cooki
 
 internal class SchoolTransport(private val sharedClient: ((String)->OkHttpClient)? = null) {
     companion object {
-        private val upstreamSlots=Semaphore(4,true)
-        internal fun <T> bounded(action: () -> T): T {
-            upstreamSlots.acquire()
-            try { return action() } finally { upstreamSlots.release() }
-        }
+        private val upstreamSlots=SchoolRequestQueue()
+        internal fun <T> bounded(action: () -> T): T = upstreamSlots.run(action=action)
+        internal fun requestContext(view:String,pending:Boolean) {upstreamSlots.configure(view,pending)}
         internal fun buildClient(jar: MemorySchoolCookies): OkHttpClient = OkHttpClient.Builder().cookieJar(jar)
             .eventListenerFactory { call -> call.request().tag(RequestTiming::class.java) ?: okhttp3.EventListener.NONE }
             .followRedirects(false).followSslRedirects(false).retryOnConnectionFailure(false)
@@ -74,7 +71,7 @@ internal class SchoolTransport(private val sharedClient: ((String)->OkHttpClient
         accounts.remove(id)?.let { it.client.dispatcher.cancelAll(); it.jar.clear(); it.client.connectionPool.evictAll() }
     }
     @Synchronized fun clearAll() { (accounts.keys+bindings.keys).toSet().forEach { clear(it) } }
-    fun <T> exchange(id: String, request: Request, read: (Response) -> T): T = bounded {
+    fun <T> exchange(id: String, request: Request, read: (Response) -> T): T = upstreamSlots.run(request.tag(SchoolRequestKind::class.java)?.value?:"background") {
         val call=client(id).newCall(request);val owned=calls.getOrPut(id) { ConcurrentHashMap.newKeySet() };owned.add(call)
         try { if(closed.contains(id))call.cancel();call.execute().use(read) } finally { owned.remove(call) }
     }

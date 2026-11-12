@@ -1,8 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createQueryRefresh,remainingPeriods,nextSchoolBoundary} from '../web/query-refresh.mjs';
-import {createQueryCache,cacheCopy} from '../web/query-cache.mjs';
+import {createQueryCache,cacheCopy,appCacheCopy} from '../web/query-cache.mjs';
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
+test('App prepares reservations before starting a current-page-first burst, stop cancels pending preparation',async()=>{
+ const events=[];let ready;
+ const h=setup({beforeBurst:views=>{events.push(['prepare',...views]);return new Promise(resolve=>ready=resolve);},order:values=>['classrooms','timetable','exams'].filter(v=>values.includes(v)),load:async view=>(events.push(['load',view]),{ok:true})});
+ h.refresh.start();await flush();assert.deepEqual(events,[['prepare','classrooms','timetable','exams']]);ready();await flush();assert.deepEqual(events.slice(1),[['load','classrooms'],['load','timetable'],['load','exams']]);
+ h.refresh.start();await flush();h.refresh.stop();ready();await flush();assert.equal(events.filter(e=>e[0]==='load').length,3);
+});
+test('App cached copy retains old/refreshing label and adds visible clock time',()=>{
+ const time='2026-11-12T00:10:00Z',value=appCacheCopy(time,{now:Date.parse(time)+120000,refreshing:true});
+ assert.match(value,/^更新于 \d{2}:\d{2} · 2 分钟前更新 · 正在刷新$/);assert.match(appCacheCopy(time,{old:true}),/旧数据/);
+});
 function setup(extra={}){
   let ms=Date.parse('2026-11-07T03:40:00Z'),hidden=false,next=0;
   const tasks=new Map(),calls=[];

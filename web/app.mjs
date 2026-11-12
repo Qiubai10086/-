@@ -5,7 +5,7 @@ import {createAccountBook} from './account-book.mjs';
 import {createAccountSidebar,avatarHtml} from './account-sidebar.mjs';
 import {createTimetable,createTimetablePanels,sidebarTextHtml,weekDates,termWeeks,shortLocation,coursePalette} from './timetable.mjs';
 import {createExams} from './exams.mjs';
-import {createQueryCache,cacheCopy} from './query-cache.mjs';
+import {createQueryCache,cacheCopy as webCacheCopy,appCacheCopy} from './query-cache.mjs';
 import {createQueryRefresh,remainingPeriods} from './query-refresh.mjs';
 
 // Only the APK loads the native adapter; websites retain the existing /api path.
@@ -13,6 +13,7 @@ let nativeApiPromise,nativeModulePromise;
 const nativeModule=()=>nativeModulePromise??=import('./native/entry.mjs');
 let manualCredentialEntry=false,nativeAuthFailure=null,captchaPending=false;
 const nativeApi=globalThis.Capacitor?.isNativePlatform?.()?((...args)=>(nativeApiPromise??=nativeModule().then(module=>module.createNativeApi())).then(api=>api(...args))):null;
+const cacheCopy=nativeApi?appCacheCopy:webCacheCopy;
 // Query results and building preferences survive an App restart; credentials
 // use native SecureVault; SchoolHttp Cookie jars remain in memory.
 const appStorage=globalThis.localStorage;
@@ -85,10 +86,11 @@ const queryFailure=error=>queryRefresh?.failure(error);
 const manualRefresh=()=>{error('');queryRefresh?.manual();};
 let activeView=pageViews.includes(requestedView)?requestedView:'classrooms';
 let configGeneration=0,configController;
-const timetable=createTimetable({api,onAuthRequired:requireConnection,onReconnect:showLogin,cache:resultCache,onQuerySuccess:querySuccess,onQueryError:queryFailure,onManualRefresh:manualRefresh});
+const timetable=createTimetable({api,onAuthRequired:requireConnection,onReconnect:showLogin,cache:resultCache,cacheLabel:cacheCopy,onQuerySuccess:querySuccess,onQueryError:queryFailure,onManualRefresh:manualRefresh});
 const exams=createExams({api,onAuthRequired:requireConnection,cache:resultCache,onQuerySuccess:querySuccess,onQueryError:queryFailure,onManualRefresh:manualRefresh});
 const classrooms=createClassroomsView();
 queryRefresh=createQueryRefresh({
+  ...(nativeApi?{order:values=>[activeView,...['timetable','exams','classrooms'].filter(view=>view!==activeView)].filter(view=>values.includes(view)),beforeBurst:values=>nativeApi('/api/query-burst',{views:values,view:activeView},null,apiBase)}:{}),
   load:(view,reason)=>!sessionConfirmed||!$('login-section').hidden?{skipped:true}:view==='classrooms'?refresh({background:true,remaining:reason!=='open'}):view==='timetable'?timetable.load(true):exams.load(true),
   onDayChange:()=>init(),
   onBlocked:()=>{error('学校查询未完成，自动刷新已暂停。请查看对应页面的提示，处理后手动刷新。');},
@@ -306,6 +308,7 @@ function requireConnection(){
 }
 function selectView(view){
   if(!config?.connected||!$('login-section').hidden)return;
+  if(nativeApi)nativeApi('/api/request-view',{view},null,apiBase).catch(queryFailure);
   if(activeView===view){if(viewSwitchTimer!==null)clearViewMotion();return;}
   if(!desktopPreference?.matches&&config?.connected&&document.body){
     clearViewMotion();const previous=activeView;
@@ -427,7 +430,11 @@ function setConfig(value,selectedDate,{cachedOnly=false}={}){
   $('building').replaceChildren(...value.buildings.map(item=>{const option=document.createElement('option');option.value=item.value;option.textContent=item.text;return option;}));
   const favorite=appStorage.getItem('cev-building');if(value.buildings.some(b=>b.value===favorite))$('building').value=favorite;else if(value.buildings.some(b=>b.value==='11'))$('building').value='11';
   showCache();
-  if(cachedOnly){$('status').textContent='正在确认学校连接 · 先显示本机缓存';readNativeBackground(value);return;}
+  if(cachedOnly){
+    const checkedAt=activeView==='classrooms'?lastComplete?.completedAt:resultCache.get(value,activeView)?.checkedAt;
+    $('status').textContent=nativeApi&&checkedAt?appCacheCopy(checkedAt,{refreshing:true}):'正在确认学校连接 · 先显示本机缓存';
+    readNativeBackground(value);return;
+  }
   resultCache.activate(value);
   configureNativeBackground();readNativeBackground(value);void readNativeReminder();
   queryRefresh.start({classrooms:lastComplete?.completedAt,timetable:timetable.completedAt(),exams:exams.completedAt()});
@@ -777,6 +784,9 @@ globalThis.addEventListener('popstate',()=>{
   if(views.includes(view))selectView(view);else route('/'+activeView);
 });
 async function start(){
+  // Cached results render synchronously, before native module/listener setup.
+  // Authentication still has to be confirmed before any school query starts.
+  const cached=resultCache.active();if(cached)setConfig(cached,undefined,{cachedOnly:true});
   if(nativeApi){
     const {App,createBackHandler,createDiagnosticsPanel,createReminderUI,createRoomFavorites,reminders}=await nativeModule();
     if(createRoomFavorites)classrooms.setFavoriteStore(createRoomFavorites(appStorage));
@@ -794,9 +804,6 @@ async function start(){
       if(new URL(link.href,location.href).pathname==='/diagnostics'){event.preventDefault();diagnostics.open(link);}
     });
   }
-  // Restore only the last locally connected account. No school request is
-  // allowed until /config confirms its HttpOnly session; logout removes it.
-  const cached=resultCache.active();if(cached)setConfig(cached,undefined,{cachedOnly:true});
   await showAccounts();await init();
   if(config?.connected||nativeApi)return;
   try{

@@ -36,6 +36,12 @@ class SchoolHttpPlugin : Plugin() {
         try {AndroidSchoolSessions.pool(context).discard(requireNotNull(call.getString("account")));call.resolve()}
         catch(_:Exception){call.reject("无法清除学校会话","SESSION_UNAVAILABLE")}
     }
+    @PluginMethod fun setRequestContext(call:PluginCall) {
+        val view=call.getString("view")
+        if(view !in SchoolRequestQueue.views)return call.reject("页面参数无效","INVALID_REQUEST")
+        SchoolTransport.requestContext(requireNotNull(view),call.getBoolean("primaryPending",false)==true)
+        call.resolve()
+    }
     @PluginMethod fun request(call: PluginCall) {
         val timing = RequestTiming()
         fun measured(): JSObject = JSObject().also { result -> timing.values().forEach { (key,value) -> result.put(key,value?:org.json.JSONObject.NULL) } }
@@ -44,9 +50,11 @@ class SchoolHttpPlugin : Plugin() {
         if (!transport.allowed(url)) return call.reject("学校请求地址不在白名单内", "BLOCKED_URL")
         val method = call.getString("method") ?: "GET"
         if (method !in setOf("GET", "POST")) return call.reject("请求方法无效", "INVALID_REQUEST")
+        val kind=call.getString("requestKind")?:"auth"
+        if(kind !in SchoolRequestQueue.kinds)return call.reject("查询类型无效","INVALID_REQUEST")
         executor.execute {
             try {
-                val builder = Request.Builder().url(url).tag(RequestTiming::class.java,timing).header("User-Agent", "Chazhi/0.1 Android (personal use)")
+                val builder = Request.Builder().url(url).tag(RequestTiming::class.java,timing).tag(SchoolRequestKind::class.java,SchoolRequestKind(kind)).header("User-Agent", "Chazhi/0.1 Android (personal use)")
                 val headers = call.getObject("headers") ?: JSObject()
                 for (key in headers.keys()) {
                     // The in-memory jar exclusively owns cookies; JS cannot inject them.

@@ -203,7 +203,7 @@ export function nextLessonState(data,config,now=new Date()){
   return {visible:true,phase:spans.length&&weekday<=5?'done':'later',date,future};
 }
 
-export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired,cache,onQuerySuccess,onQueryError,onManualRefresh}){
+export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired,cache,cacheLabel=cacheCopy,onQuerySuccess,onQueryError,onManualRefresh}){
   const $=id=>document.getElementById(id);
   let config,data,week=1,identity='',generation=0,controller,busy=false,stale=false,failed=false,progressValue=0,progressAnimation,progressFrom=0,progressTo=0;
   const daySelections=new Map(),tinyPreference=globalThis.matchMedia('(max-width:339.98px)');
@@ -377,7 +377,7 @@ export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired,c
     updateNext();
     if(!config){$('timetable-results').innerHTML='<div class="x-empty">连接学校后，即可查看个人课程表。</div>';$('timetable-arrangements').innerHTML='';$('timetable-summary').textContent='';return;}
     const term=(data?.termLabel||'当前学期').replace('学年',' ');
-    const summary=`${term}${data?` · ${stale?cacheCopy(data.checkedAt,{refreshing:busy||!config.connected,old:failed}):`${shortStamp(data.checkedAt)} 更新`}`:''}`;
+    const summary=`${term}${data?` · ${stale?cacheLabel(data.checkedAt,{refreshing:busy||!config.connected,old:failed}):`${shortStamp(data.checkedAt)} 更新`}`:''}`;
     if(desktopPreference.matches)$('timetable-summary').innerHTML=sidebarTextHtml(summary);else $('timetable-summary').textContent=summary;
     if(data){
       const parts=timetableParts(data,config,week,{desktop:desktopPreference.matches,skipGrid:pagerCommitted});if(!pagerCommitted)pager.set({week,maxWeek:termWeeks(config)});$('timetable-arrangements').innerHTML=parts.arrangements;
@@ -385,7 +385,7 @@ export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired,c
       if(!reduced())$('timetable-arrangements').animate?.([{opacity:0},{opacity:1}],{duration:140,easing:'cubic-bezier(.32,.72,0,1)'});
     }
     else{$('timetable-results').innerHTML=busy?timetableLoadingHtml(config,week):failed?'<div class="x-empty tt-failed-empty"><h3>课程表未能读取</h3><p>尚未取得可用课表，请重新连接学校后再试。</p><button type="button" data-reconnect-school>重新连接</button></div>':'<div class="x-empty">尚未取得课程表。</div>';$('timetable-arrangements').innerHTML='';}
-    $('timetable-updated').textContent=data?(stale?cacheCopy(data.checkedAt,{refreshing:busy||!config.connected,old:failed}):`读取时间 ${stamp(data.checkedAt)}`):'';
+    $('timetable-updated').textContent=data?(stale?cacheLabel(data.checkedAt,{refreshing:busy||!config.connected,old:failed}):`读取时间 ${stamp(data.checkedAt)}`):'';
   }
   function cancel({query=true}={}){
     nextNumbers.settle();

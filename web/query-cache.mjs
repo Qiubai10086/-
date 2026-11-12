@@ -6,6 +6,10 @@ export function cacheCopy(checkedAt,{refreshing=false,old=false,now=Date.now()}=
   const outdated=old||!Number.isFinite(age)||age>dayMs;
   return `${outdated?'旧数据 · ':''}${minutes||0} 分钟前更新${refreshing?' · 正在刷新':''}`;
 }
+export function appCacheCopy(checkedAt,options){
+  const time=new Date(checkedAt),label=Number.isFinite(time.getTime())?new Intl.DateTimeFormat('zh-CN',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(time):'未知';
+  return `更新于 ${label} · ${cacheCopy(checkedAt,options)}`;
+}
 export function queryIdentity(config){return `${config?.account||''}|${config?.defaults?.xnm||''}|${config?.defaults?.xqm||''}`;}
 export function validQueryResult(kind,data){
   return data?.complete===true&&Number.isFinite(Date.parse(data.checkedAt))&&(kind==='timetable'?Array.isArray(data.courses)&&Array.isArray(data.extraCourses):Array.isArray(data.exams));

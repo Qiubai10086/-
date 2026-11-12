@@ -46,18 +46,20 @@ export const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 export const stamp=()=>new Date().toISOString();
 
 // One shared bound, matching the website's four upstream request slots.
-export function createSession(plugin,accountId,{limit=4,timings=null}={}){
+export function createSession(plugin,accountId,{limit=4,timings=null,scheduler=null}={}){
   let active=0,closed=false;const waiting=[];
   async function slot(fn){if(active>=limit)await new Promise(resolve=>waiting.push(resolve));else active++;try{if(closed)throw new SchoolError('学校登录已失效，请重新连接学校','AUTH_EXPIRED');return await fn();}finally{if(waiting.length)waiting.shift()();else active--;}}
   return {async request(method,url,data=null,headers={}){
     const queuedAt=performance.now();
-    return slot(async()=>{
+    const kind=scheduler?.kind(method,url,data),schedule=scheduler?fn=>scheduler.run(kind,fn):slot;
+    return schedule(async()=>{
+      if(closed)throw new SchoolError('学校登录已失效，请重新连接学校','AUTH_EXPIRED');
       const jsQueueMs=performance.now()-queuedAt;
       let current=allowedUrl(url),verb=method,body=data==null?undefined:new URLSearchParams(data).toString(),h={...headers};
       if(body!=null)h['Content-Type']='application/x-www-form-urlencoded';
       for(let hop=0;hop<=10;hop++){
         const started=performance.now();
-        let raw;try{raw=await plugin.request({accountId,url:current.href,method:verb,headers:h,...(body!=null?{body}:{})});}catch(e){
+        let raw;try{const response=plugin.request({accountId,url:current.href,method:verb,headers:h,...(scheduler?{requestKind:kind}:{}),...(body!=null?{body}:{})});scheduler?.sent(verb,current.href);raw=await response;}catch(e){
           const failed=timings?.request(requestName(verb,current.href),e.data?.timing,hop?0:jsQueueMs,performance.now()-started);if(failed)failed.failed=true;
           throw new SchoolError(e.code==='UPSTREAM_TIMEOUT'?'学校连接超时，请稍后重试':'暂时无法连接学校，请稍后重试',e.code==='UPSTREAM_TIMEOUT'?'UPSTREAM_TIMEOUT':'UPSTREAM_NETWORK');
         }
@@ -72,7 +74,8 @@ export function createSession(plugin,accountId,{limit=4,timings=null}={}){
         current=next;
       }
     });
-  },async begin(account,restore=true){return plugin.beginSession?(await plugin.beginSession({accountId,account,restore})).restored:false;},
+  },expectPrimary(kind,urls){scheduler?.expect(kind,urls);},
+  async begin(account,restore=true){return plugin.beginSession?(await plugin.beginSession({accountId,account,restore})).restored:false;},
   async end(){if(plugin.endSession)await plugin.endSession({accountId});},
   async discard(){if(plugin.discardSession)await plugin.discardSession({accountId});},
   async close(){closed=true;await plugin.clearAccount({accountId});}};

@@ -9,9 +9,9 @@ export function nextSchoolBoundary(ms){
   return Math.min(...boundaries.filter(time=>time>ms));
 }
 // One owner for automatic query cadence. Hidden pages never start school work.
-export function createQueryRefresh({load,now=()=>Date.now(),hidden=()=>document.hidden,setTimer=setTimeout,clearTimer=clearTimeout,onDayChange=()=>{},onBlocked=()=>{}}){
+export function createQueryRefresh({load,beforeBurst,order=values=>values,now=()=>Date.now(),hidden=()=>document.hidden,setTimer=setTimeout,clearTimer=clearTimeout,onDayChange=()=>{},onBlocked=()=>{}}){
   let timer=null,active=false,blocked=false,epoch=0,day='',boundary=0,needsOpen=false;
-  const updated={},busy=new Set(),counts={day:0,timetable:0,exams:0},events=[];
+  const updated={},busy=new Set(),preparing=new Set(),counts={day:0,timetable:0,exams:0},events=[];
   const intervals={classrooms:10*minute,timetable:6*60*minute,exams:6*60*minute};
   function clear(){if(timer!==null)clearTimer(timer);timer=null;}
   function schedule(){
@@ -30,20 +30,29 @@ export function createQueryRefresh({load,now=()=>Date.now(),hidden=()=>document.
     }catch(error){if(id===epoch){blocked=true;onBlocked(error);}}
     finally{if(id===epoch){busy.delete(view);schedule();}}
   }
+  function launch(values,reason){
+    if(!active||blocked||hidden())return;
+    const selected=order(values.filter(view=>!busy.has(view)&&!preparing.has(view))),id=epoch;
+    if(!selected.length)return;
+    selected.forEach(view=>preparing.add(view));
+    const send=()=>{if(id!==epoch)return;selected.forEach(view=>preparing.delete(view));if(active&&!blocked&&!hidden())for(const view of selected)void run(view,typeof reason==='function'?reason(view):reason);};
+    if(beforeBurst)Promise.resolve().then(()=>beforeBurst(selected)).then(send,error=>{if(id===epoch){selected.forEach(view=>preparing.delete(view));blocked=true;clear();onBlocked(error);}});
+    else send();
+  }
   function tick(){
     clear();if(!active||blocked||hidden())return;
     const time=now();
     if(schoolDate(time)!==day){stop();onDayChange();return;}
     const atBoundary=time>=boundary;if(atBoundary)boundary=nextSchoolBoundary(time);
-    for(const view of ['exams','timetable','classrooms'])if((atBoundary&&view==='classrooms')||time-(updated[view]??time)>=intervals[view])void run(view,atBoundary&&view==='classrooms'?'boundary':'interval');
+    launch(['exams','timetable','classrooms'].filter(view=>(atBoundary&&view==='classrooms')||time-(updated[view]??time)>=intervals[view]),view=>atBoundary&&view==='classrooms'?'boundary':'interval');
     schedule();
   }
-  function stop(){epoch++;active=false;clear();busy.clear();}
+  function stop(){epoch++;active=false;clear();busy.clear();preparing.clear();}
   function start(values={}){
     stop();active=true;blocked=false;needsOpen=hidden();day=schoolDate(now());boundary=nextSchoolBoundary(now());
     for(const view of Object.keys(intervals))updated[view]=Number.isFinite(Date.parse(values[view]))?Date.parse(values[view]):now();
-    // Fast endpoint first; all three promises start without waiting on a sibling.
-    for(const view of ['exams','timetable','classrooms'])void run(view,'open');
+    // Website keeps its existing order; the App reserves current-page slots first.
+    launch(['exams','timetable','classrooms'],'open');
     schedule();
   }
   return {start,stop,
@@ -52,8 +61,8 @@ export function createQueryRefresh({load,now=()=>Date.now(),hidden=()=>document.
       clear();if(!active||blocked||hidden())return;
       if(schoolDate(now())!==day){stop();onDayChange();return;}
       boundary=nextSchoolBoundary(now());
-      if(needsOpen){needsOpen=false;for(const view of ['exams','timetable','classrooms'])void run(view,'open');schedule();return;}
-      for(const view of ['exams','timetable','classrooms'])if(now()-(updated[view]??0)>5*minute)void run(view,'resume');
+      if(needsOpen){needsOpen=false;launch(['exams','timetable','classrooms'],'open');schedule();return;}
+      launch(['exams','timetable','classrooms'].filter(view=>now()-(updated[view]??0)>5*minute),'resume');
       schedule();
     },
     success(view){updated[view]=now();schedule();},

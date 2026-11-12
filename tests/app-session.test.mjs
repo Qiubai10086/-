@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
-import {createQueryCache,cacheCopy} from '../web/query-cache.mjs';
+import {createQueryCache,cacheCopy,appCacheCopy} from '../web/query-cache.mjs';
 import {createQueryRefresh,remainingPeriods} from '../web/query-refresh.mjs';
 
 const source=(await readFile(new URL('../web/app.mjs',import.meta.url),'utf8')).replace(/^import .+\r?\n/gm,'');
@@ -33,7 +33,7 @@ async function app(){
   const context=vm.createContext({
     document:{hidden:false,getElementById:element,createElement:()=>element('created-'+elements.size),querySelectorAll:()=>[],addEventListener:(name,cb)=>events[name]=cb},
     localStorage,
-    createQueryCache:()=>createQueryCache(localStorage),cacheCopy,remainingPeriods,
+    createQueryCache:()=>createQueryCache(localStorage),webCacheCopy:cacheCopy,appCacheCopy,remainingPeriods,
     createQueryRefresh:options=>createQueryRefresh({...options,hidden:()=>context.document.hidden,
       setTimer(callback,delay){const timer=setTimeout(callback,delay);timer.unref();return timer;}}),
     createAccountSidebar:()=>({close:async()=>{},open(){}}),avatarHtml:()=>'',

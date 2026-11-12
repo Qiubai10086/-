@@ -38,6 +38,7 @@ export async function fetchTimetable(session,config,onProfile=null,{pause=sleep}
   const deadline=Date.now()+50000,p=await queryRequest(session,'课表',INDEX_URL,INDEX_URL,null,deadline);
   const payload={xnm:String(config.defaults.xnm),xqm:String(config.defaults.xqm),kzlx:'ck',xsdm:p.fields.xsdm||''};
   const enabled=LABS.filter(([grid])=>p.ids.has(grid));let stopped=false;
+  session.expectPrimary?.('timetable',[QUERY_URL,...enabled.map(([,url])=>ORIGIN+url)]);
   const [data,...laboratories]=await Promise.all([
     queryRequest(session,'课表',INDEX_URL,QUERY_URL,payload,deadline),
     ...enabled.map(([,url,,identity])=>labs(session,url,payload,identity,deadline,pause,()=>stopped)),
