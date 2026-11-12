@@ -1,0 +1,134 @@
+{
+  "date": "2026-11-12 JST",
+  "device": "vivo V2359A",
+  "build": {
+    "source": "416388bafe7760f16dda805aaa2f71ac834246e7",
+    "patchSha256": "64f0efdf84915b23f7c0f1b6befb8ab4e26659b739c8a8c57f8769a7c78cc189",
+    "candidate": true,
+    "sha256": "d58f204a0ff6fb193052617ce117b2aa624b1545753892834ddb93b527a3cd9f",
+    "bytes": 4422883
+  },
+  "stages": {
+    "loginMs": {
+      "baselineMs": 17654.399999976158,
+      "medianMs": 10372.600000023842,
+      "changePercent": -41.24637484118492
+    },
+    "timetableMs": {
+      "baselineMs": 16233.199999928474,
+      "medianMs": 17748.800000071526,
+      "changePercent": 9.336421655309678
+    },
+    "examsMs": {
+      "baselineMs": 10991.899999976158,
+      "medianMs": 10591.100000023842,
+      "changePercent": -3.646321381682749
+    },
+    "classroomsMs": {
+      "baselineMs": 15978,
+      "medianMs": 16369.800000071526,
+      "changePercent": 2.4521216677401814
+    },
+    "allMs": {
+      "baselineMs": 30380.899999976158,
+      "medianMs": 26339.400000095367,
+      "changePercent": -13.302765882129764
+    }
+  },
+  "cold": {
+    "runs": [
+      {
+        "case": "valid",
+        "round": 1,
+        "success": true,
+        "latestObservedLowerMs": 18327.987,
+        "latestObservedUpperMs": 23133.655300000002,
+        "scope": "App launch to fresh timetable visible, including native UI polling and tab selection"
+      },
+      {
+        "case": "valid",
+        "round": 2,
+        "success": true,
+        "latestObservedLowerMs": 17257.83,
+        "latestObservedUpperMs": 21858.46,
+        "scope": "App launch to fresh timetable visible, including native UI polling and tab selection"
+      },
+      {
+        "case": "valid",
+        "round": 3,
+        "success": true,
+        "latestObservedLowerMs": 17977.6218,
+        "latestObservedUpperMs": 22722.607599999996,
+        "scope": "App launch to fresh timetable visible, including native UI polling and tab selection"
+      }
+    ],
+    "medianLowerMs": 17977.6218,
+    "medianUpperMs": 22722.607599999996,
+    "targetMs": 6000,
+    "passed": false,
+    "limits": "External launch to fresh timetable status observed with native accessibility polling and tab selection. Interval brackets are approximate; no exact 22.7s claim."
+  },
+  "recovery": {
+    "missing": [
+      {
+        "case": "missing",
+        "round": 1,
+        "success": true,
+        "latestObservedLowerMs": 25382.5687,
+        "latestObservedUpperMs": 30121.2733,
+        "scope": "App launch to fresh timetable visible, including native UI polling and tab selection"
+      }
+    ],
+    "damaged": [
+      {
+        "case": "damaged",
+        "round": 1,
+        "success": true,
+        "latestObservedLowerMs": 23763.0654,
+        "latestObservedUpperMs": 28655.1989,
+        "scope": "App launch to fresh timetable visible, including native UI polling and tab selection"
+      }
+    ],
+    "faultInjectionPrepared": true,
+    "invalidAttemptExcluded": "The first missing-session reader was interrupted by a second UiAutomator reader (137); no timing was retained. Repeated once with confirmed preparation and a single reader."
+  },
+  "S3": {
+    "enabled": false,
+    "accepted": false,
+    "reason": "VPN-stage trial ended before a public-key request; initial foreground queries were still in flight. This is not clean performance evidence, nor proof of a public-key Cookie dependency. No S3 retry; normal login remains serial."
+  },
+  "notifications": {
+    "explicitPermissionAction": true,
+    "systemPermissionGranted": true,
+    "threeSyntheticNotificationsPosted": true,
+    "classFullRoom": true,
+    "classTapDetail": true,
+    "changeFullRoom": true,
+    "summaryCollapsedStats": true,
+    "summaryExpandedRoom": "unmeasured",
+    "summaryTargetDate": "unmeasured",
+    "summaryFavoritesFilter": "unmeasured",
+    "summaryTapOpenedClassroomPage": true,
+    "limits": "The system grouped the notifications. Only synthetic target-card matches were emitted, no notification shade screenshots. Expanded summary text and selected date/filter were not confirmed before the user reclaimed the phone; locator false is not proof of clipping/navigation failure."
+  },
+  "acceptance": {
+    "singleQueryRegressionWithin10Percent": true,
+    "forcedLoginNotSlower": true,
+    "timetable30PercentImprovement": false,
+    "coldStartWithin6Seconds": false,
+    "entireRoundPassed": false
+  },
+  "phone": {
+    "stoppedAtUserRequest": true,
+    "uninstalled": false,
+    "dataCleared": false,
+    "displaySettingsChanged": false,
+    "notificationsPermissionNowEnabled": true
+  },
+  "pending": [
+    "Hark review of cold-start target miss and school wait times",
+    "Confirm N5 expanded summary room text and actual selected date/filter when user authorizes phone again",
+    "Final original-key signing and overwrite verification",
+    "Draft Release only; do not merge or publish"
+  ]
+}
