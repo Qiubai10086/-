@@ -1,0 +1,213 @@
+{
+  "panels": [
+    {
+      "stage": "before",
+      "theme": "dark",
+      "bg": "rgb(28, 24, 22)",
+      "blur": "none",
+      "opacity": "1"
+    },
+    {
+      "stage": "before",
+      "theme": "light",
+      "bg": "rgb(250, 248, 244)",
+      "blur": "none",
+      "opacity": "1"
+    },
+    {
+      "stage": "week",
+      "style": "warm",
+      "theme": "dark",
+      "glass": "clear",
+      "bg": "rgb(28, 24, 22)",
+      "blur": "none",
+      "opacity": "1"
+    },
+    {
+      "stage": "week",
+      "style": "warm",
+      "theme": "dark",
+      "glass": "frosted",
+      "bg": "rgb(28, 24, 22)",
+      "blur": "none",
+      "opacity": "1"
+    },
+    {
+      "stage": "week",
+      "style": "warm",
+      "theme": "light",
+      "glass": "clear",
+      "bg": "rgb(250, 248, 244)",
+      "blur": "none",
+      "opacity": "1"
+    },
+    {
+      "stage": "week",
+      "style": "warm",
+      "theme": "light",
+      "glass": "frosted",
+      "bg": "rgb(250, 248, 244)",
+      "blur": "none",
+      "opacity": "1"
+    },
+    {
+      "stage": "week",
+      "style": "mono",
+      "theme": "dark",
+      "glass": "clear",
+      "bg": "rgb(17, 17, 17)",
+      "blur": "none",
+      "opacity": "1"
+    },
+    {
+      "stage": "week",
+      "style": "mono",
+      "theme": "dark",
+      "glass": "frosted",
+      "bg": "rgb(17, 17, 17)",
+      "blur": "none",
+      "opacity": "1"
+    },
+    {
+      "stage": "week",
+      "style": "mono",
+      "theme": "light",
+      "glass": "clear",
+      "bg": "rgb(250, 250, 250)",
+      "blur": "none",
+      "opacity": "1"
+    },
+    {
+      "stage": "week",
+      "style": "mono",
+      "theme": "light",
+      "glass": "frosted",
+      "bg": "rgb(250, 250, 250)",
+      "blur": "none",
+      "opacity": "1"
+    },
+    {
+      "stage": "course",
+      "theme": "dark",
+      "bg": "rgb(28, 24, 22)",
+      "blur": "none",
+      "opacity": "1"
+    },
+    {
+      "stage": "course",
+      "theme": "light",
+      "bg": "rgb(250, 248, 244)",
+      "blur": "none",
+      "opacity": "1"
+    }
+  ],
+  "toolbar": [
+    {
+      "width": 280,
+      "overflow": false,
+      "rangeVisible": false,
+      "labelFits": true,
+      "rangeFits": true,
+      "titleSize": "16px",
+      "rangeSize": "12px",
+      "iconSize": 21,
+      "hit": 44,
+      "actionsGap": "4px",
+      "nextToWeek": 27,
+      "weekToProgress": 10,
+      "progressToHeader": 16,
+      "background": "rgba(0, 0, 0, 0)",
+      "shadow": "none"
+    },
+    {
+      "width": 320,
+      "overflow": false,
+      "rangeVisible": false,
+      "labelFits": true,
+      "rangeFits": true,
+      "titleSize": "16px",
+      "rangeSize": "12px",
+      "iconSize": 21,
+      "hit": 44,
+      "actionsGap": "4px",
+      "nextToWeek": 27,
+      "weekToProgress": 10,
+      "progressToHeader": 16,
+      "background": "rgba(0, 0, 0, 0)",
+      "shadow": "none"
+    },
+    {
+      "width": 360,
+      "overflow": false,
+      "rangeVisible": true,
+      "labelFits": true,
+      "rangeFits": true,
+      "titleSize": "16px",
+      "rangeSize": "12px",
+      "iconSize": 21,
+      "hit": 44,
+      "actionsGap": "4px",
+      "nextToWeek": 27,
+      "weekToProgress": 10,
+      "progressToHeader": 16,
+      "background": "rgba(0, 0, 0, 0)",
+      "shadow": "none"
+    },
+    {
+      "width": 390,
+      "overflow": false,
+      "rangeVisible": true,
+      "labelFits": true,
+      "rangeFits": true,
+      "titleSize": "16px",
+      "rangeSize": "12px",
+      "iconSize": 21,
+      "hit": 44,
+      "actionsGap": "4px",
+      "nextToWeek": 27,
+      "weekToProgress": 10,
+      "progressToHeader": 16,
+      "background": "rgba(0, 0, 0, 0)",
+      "shadow": "none"
+    }
+  ],
+  "desktop": [
+    {
+      "view": "classrooms",
+      "width": 900,
+      "differentPixels": 0
+    },
+    {
+      "view": "timetable",
+      "width": 900,
+      "differentPixels": 0
+    },
+    {
+      "view": "exams",
+      "width": 900,
+      "differentPixels": 0
+    },
+    {
+      "view": "classrooms",
+      "width": 1280,
+      "differentPixels": 0
+    },
+    {
+      "view": "timetable",
+      "width": 1280,
+      "differentPixels": 0
+    },
+    {
+      "view": "exams",
+      "width": 1280,
+      "differentPixels": 0
+    },
+    {
+      "view": "timetable after resize from 360; same entry path before/after",
+      "width": 1280,
+      "differentPixels": 0
+    }
+  ],
+  "browser": "Playwright/Edge fallback: ego-browser CLI missing; Browser plugin absent",
+  "errors": []
+}
