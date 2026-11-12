@@ -1,0 +1,106 @@
+{
+  "schema": 1,
+  "unit": "ms",
+  "device": "vivo V2359A",
+  "rounds": [
+    {
+      "view": "classrooms",
+      "round": 1,
+      "cacheMs": 1216,
+      "latestTimetableApproxMs": 15368,
+      "mainQueueMs": 0.7430770715255737,
+      "schoolWaitHeadersMs": 12174.555001,
+      "loginRequests": 0,
+      "cacheVisible": true,
+      "freshTimetable": true,
+      "measurement": "device wall clock before am start to second rAF after visible cache; latest timing polled <=250ms"
+    },
+    {
+      "view": "classrooms",
+      "round": 2,
+      "cacheMs": 889,
+      "latestTimetableApproxMs": 15575,
+      "mainQueueMs": 2.0799229523162843,
+      "schoolWaitHeadersMs": 12803.080693,
+      "loginRequests": 0,
+      "cacheVisible": true,
+      "freshTimetable": true,
+      "measurement": "device wall clock before am start to second rAF after visible cache; latest timing polled <=250ms"
+    },
+    {
+      "view": "classrooms",
+      "round": 3,
+      "cacheMs": 894,
+      "latestTimetableApproxMs": 15258,
+      "mainQueueMs": 2.784845976158142,
+      "schoolWaitHeadersMs": 11836.979078,
+      "loginRequests": 0,
+      "cacheVisible": true,
+      "freshTimetable": true,
+      "measurement": "device wall clock before am start to second rAF after visible cache; latest timing polled <=250ms"
+    },
+    {
+      "view": "timetable",
+      "round": 1,
+      "cacheMs": 769,
+      "latestTimetableApproxMs": 17083,
+      "mainQueueMs": 1.0489999523162843,
+      "schoolWaitHeadersMs": 12270.968308,
+      "loginRequests": 0,
+      "cacheVisible": true,
+      "freshTimetable": true,
+      "measurement": "device wall clock before am start to second rAF after visible cache; latest timing polled <=250ms"
+    },
+    {
+      "view": "timetable",
+      "round": 2,
+      "cacheMs": 764,
+      "latestTimetableApproxMs": 20872,
+      "mainQueueMs": 1.2970000000000002,
+      "schoolWaitHeadersMs": 12064.104231,
+      "loginRequests": 0,
+      "cacheVisible": true,
+      "freshTimetable": true,
+      "measurement": "device wall clock before am start to second rAF after visible cache; latest timing polled <=250ms"
+    },
+    {
+      "view": "timetable",
+      "round": 3,
+      "cacheMs": 786,
+      "latestTimetableApproxMs": 15225,
+      "mainQueueMs": 1.825846,
+      "schoolWaitHeadersMs": 12204.532847,
+      "loginRequests": 0,
+      "cacheVisible": true,
+      "freshTimetable": true,
+      "measurement": "device wall clock before am start to second rAF after visible cache; latest timing polled <=250ms"
+    }
+  ],
+  "medians": {
+    "classrooms": {
+      "cacheMs": 894,
+      "mainQueueMs": 2.0799229523162843,
+      "latestTimetableApproxMs": 15368,
+      "schoolWaitHeadersMs": 12174.555001,
+      "cacheAllUnder1500": true,
+      "mainQueueAllUnder500": true,
+      "loginRequests": 0
+    },
+    "timetable": {
+      "cacheMs": 769,
+      "mainQueueMs": 1.2970000000000002,
+      "latestTimetableApproxMs": 17083,
+      "schoolWaitHeadersMs": 12204.532847,
+      "cacheAllUnder1500": true,
+      "mainQueueAllUnder500": true,
+      "loginRequests": 0
+    }
+  },
+  "phoneSettingsChanged": false,
+  "notes": [
+    "Before-device-am-start wall clock to second rAF after visible cache, includes adb launch overhead.",
+    "Latest timetable is polled at <=250ms; main POST response-header waiting is an approximate subset, not total critical-path wait.",
+    "First pre-fix test attempt could not connect because Bridge reset debugging; excluded, no valid measurement recorded.",
+    "No fresh baseline or other endpoint speed tests were run; no claim of validating the historical <=10% per-endpoint regression budget."
+  ]
+}
