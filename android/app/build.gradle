@@ -73,6 +73,7 @@ android {
     kotlinOptions { jvmTarget = '21' }
     testOptions.unitTests.all {
         systemProperty 'chazhi.reference', rootProject.file('../.local/tmp/a3-kotlin-reference.json').absolutePath
+        systemProperty 'chazhi.root', rootProject.projectDir.parentFile.absolutePath
     }
     applicationVariants.all { variant ->
         if (variant.buildType.name == 'release') variant.outputs.all { outputFileName = 'chazhi-1.0.2.apk' }
