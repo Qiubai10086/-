@@ -1,0 +1,46 @@
+{
+  "issueComment": "6821401736",
+  "openingComment": "6821456451",
+  "branch": "codex/hark2-102",
+  "base": "c261b5b",
+  "tests": {
+    "javascript": {
+      "passed": 255,
+      "command": "npm test"
+    },
+    "python": {
+      "passed": 56,
+      "website": 52,
+      "shared": 4,
+      "commands": [
+        "python -B -m unittest discover -s tests/web",
+        "python -B -m unittest discover -s tests"
+      ]
+    },
+    "android": {
+      "passed": 116,
+      "command": "scripts/build-android.ps1 -Variant Release -VersionCode 8 -UnsignedRelease -Offline",
+      "relatedFirst": 30
+    },
+    "browser": [
+      "102-custom-reminders.cjs",
+      "native-reminders.cjs",
+      "102-reminders-toolbar.cjs",
+      "design-preview.cjs"
+    ]
+  },
+  "coverage": [
+    "schema 1→2: all combinations of old exam child switches; saved booleans, minutes and old roomTime preserved; migration idempotent",
+    "Master off preserves chosen children, times and minutes; effective child alarms stop; clearing both children automatically disables master",
+    "Empty child selection reopened by master restores two default checked choices and retains chosen times/minutes",
+    "All editable clock keys validate 06:00–23:30 inclusive; exam minutes 30/60/90/120/180; study days 1/3/5/7/14",
+    "JVM scheduling: new study days/clocks, exam lead 180 minutes at 05:00, 23:30 day-before and tomorrow preview, 06:00/23:30 room summary, no quiet delay",
+    "Browser: all three panels collapse disabled options, contain reactive descriptions, expose clock inputs, keep permission and once-only hint behavior",
+    "D1 preview: 6 widths × 8 appearances, no overflow or errors"
+  ],
+  "limits": [
+    "Computer and mocked upstream validation only; no phone, real notification delivery or timing measurement this round",
+    "No signing, release changes, merge or deployment; 1.0.1 draft 440498227 unchanged",
+    "Only unsigned local preflight APK built; not uploaded"
+  ]
+}

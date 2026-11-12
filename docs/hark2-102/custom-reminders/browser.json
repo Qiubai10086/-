@@ -1,0 +1,112 @@
+{
+  "checks": [
+    {
+      "name": "permission button is styled; no unsolicited permission or hidden options",
+      "background": "rgb(28, 25, 23)",
+      "height": 44
+    },
+    {
+      "name": "descriptions inside cards below title; all cards fit 360",
+      "geometry": [
+        {
+          "key": "examNew",
+          "noteInside": true,
+          "noteBelow": true,
+          "overflow": false,
+          "inside": true
+        },
+        {
+          "key": "examChanges",
+          "noteInside": true,
+          "noteBelow": true,
+          "overflow": false,
+          "inside": true
+        },
+        {
+          "key": "examBefore",
+          "noteInside": true,
+          "noteBelow": true,
+          "overflow": false,
+          "inside": true
+        },
+        {
+          "key": "examStudy",
+          "noteInside": true,
+          "noteBelow": true,
+          "overflow": false,
+          "inside": true
+        }
+      ]
+    },
+    {
+      "name": "both children off disables master; manual off/on preserves selections and clocks; reopen empty restores two defaults",
+      "pass": true
+    },
+    {
+      "name": "native time input 06:00–23:30, rejects 05:59; accepted endpoint clocks",
+      "pass": true
+    },
+    {
+      "name": "study days and clock persist through collapsed/off state; description tracks choices",
+      "pass": true
+    },
+    {
+      "name": "tomorrow and classroom summary clocks editable, descriptions reactive, off hides options while preserving values",
+      "pass": true
+    },
+    {
+      "name": "no extra school requests or page errors; permission hint acknowledged once",
+      "pass": true
+    }
+  ],
+  "browser": "Playwright/Edge fallback: ego-browser CLI missing; Browser plugin absent",
+  "errors": [],
+  "viewport": {
+    "width": 360,
+    "height": 1000
+  },
+  "screenshots": [
+    "exam-default-light-360.jpg",
+    "exam-study-light-360.jpg",
+    "exam-default-dark-360.jpg",
+    "timetable-tomorrow-light-360.jpg"
+  ],
+  "desktopRegression": [
+    {
+      "view": "classrooms",
+      "width": 900,
+      "differentPixels": 0
+    },
+    {
+      "view": "timetable",
+      "width": 900,
+      "differentPixels": 0
+    },
+    {
+      "view": "exams",
+      "width": 900,
+      "differentPixels": 0
+    },
+    {
+      "view": "classrooms",
+      "width": 1280,
+      "differentPixels": 0
+    },
+    {
+      "view": "timetable",
+      "width": 1280,
+      "differentPixels": 0
+    },
+    {
+      "view": "exams",
+      "width": 1280,
+      "differentPixels": 0
+    },
+    {
+      "view": "timetable after resize from 360; same entry path before/after",
+      "width": 1280,
+      "differentPixels": 0
+    }
+  ],
+  "desktopBaseline": "55c47c1 (previous accepted toolbar fixture; default pages only, before opening reminder panels)"
+}

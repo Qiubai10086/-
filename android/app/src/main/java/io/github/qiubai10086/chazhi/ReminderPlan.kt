@@ -66,11 +66,11 @@ internal object ReminderPlan {
         fun add(key:String,channel:String,at:Long,title:String,body:String,target:JSONObject){if(inWindow(at,now))out.add(ReminderEvent(key,channel,at,title,body,target))}
         val selected=if(p.optBoolean("firstOnly"))courses.groupBy {it.target.getString("date")}.values.map {it.first()}else courses
         if(p.optBoolean("classes"))for(c in selected){val lead=p.getInt("classLead");add("class|${c.key}","class",c.at-lead*60000L,"${lead} 分钟后 · ${c.name}","${c.location} · ${c.detail}",c.target)}
-        if(p.optBoolean("tomorrow"))for((date,rows) in courses.groupBy {it.target.getString("date")}){val at=LocalDate.parse(date).minusDays(1).atTime(21,0).atZone(zone).toInstant().toEpochMilli();add("tomorrow|$date","tomorrow",at,"明天 ${rows.size} 门课",rows.joinToString("\n"){"${it.name} · ${it.detail} · ${it.location}"},rows.first().target)}
+        if(p.optBoolean("tomorrow"))for((date,rows) in courses.groupBy {it.target.getString("date")}){val at=LocalDate.parse(date).minusDays(1).atTime(LocalTime.parse(p.optString("tomorrowTime","21:00"))).atZone(zone).toInstant().toEpochMilli();add("tomorrow|$date","tomorrow",at,"明天 ${rows.size} 门课",rows.joinToString("\n"){"${it.name} · ${it.detail} · ${it.location}"},rows.first().target)}
         for(e in exams){val date=Instant.ofEpochMilli(e.at).atZone(schoolZone).toLocalDate();val body="${e.detail} · ${e.location} · 记得带学生证"
-            if(p.optBoolean("examDayBefore"))add("exam-day|${e.key}","exam",date.minusDays(1).atTime(20,0).atZone(schoolZone).toInstant().toEpochMilli(),"明天考试 · ${e.name}",body,e.target)
-            if(p.optBoolean("examLead")){val lead=p.getInt("examLeadMinutes");add("exam-lead|${e.key}","exam",e.at-lead*60000L,"${lead} 分钟后考试 · ${e.name}",body,e.target)}
-            if(p.optBoolean("examStudy"))add("exam-study|${e.key}","exam",date.minusDays(7).atTime(20,0).atZone(schoolZone).toInstant().toEpochMilli(),"考前一周 · ${e.name}","开始复习吧 · $body",e.target)
+            if(p.optBoolean("examBefore",p.optBoolean("examDayBefore")||p.optBoolean("examLead"))&&p.optBoolean("examDayBefore"))add("exam-day|${e.key}","exam",date.minusDays(1).atTime(LocalTime.parse(p.optString("examDayBeforeTime","20:00"))).atZone(schoolZone).toInstant().toEpochMilli(),"明天考试 · ${e.name}",body,e.target)
+            if(p.optBoolean("examBefore",p.optBoolean("examDayBefore")||p.optBoolean("examLead"))&&p.optBoolean("examLead")){val lead=p.getInt("examLeadMinutes");add("exam-lead|${e.key}","exam",e.at-lead*60000L,"${lead} 分钟后考试 · ${e.name}",body,e.target)}
+            if(p.optBoolean("examStudy")){val days=p.optInt("examStudyDays",7);add("exam-study|${e.key}","exam",date.minusDays(days.toLong()).atTime(LocalTime.parse(p.optString("examStudyTime","20:00"))).atZone(schoolZone).toInstant().toEpochMilli(),"考前${days}天 · ${e.name}","开始复习吧 · $body",e.target)}
         };return out.sortedBy {it.at}
     }
 }
