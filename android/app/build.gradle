@@ -26,7 +26,10 @@ if (hasReleaseSigning) {
 
 android {
     buildFeatures { buildConfig true }
-    if (System.getenv('CHAZHI_S4_TEST_TOOLS') == '1') sourceSets.main.java.srcDir(rootProject.file('../tests/android-s4'))
+    if (System.getenv('CHAZHI_S4_TEST_TOOLS') == '1') {
+        sourceSets.main.java.srcDir(rootProject.file('../tests/android-s4'))
+        sourceSets.test.java.srcDir(rootProject.file('../tests/android-s4-jvm'))
+    }
     namespace = "io.github.qiubai10086.chazhi"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {

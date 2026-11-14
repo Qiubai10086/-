@@ -1,0 +1,38 @@
+{
+  "apk": "s4-test-unsigned.apk",
+  "bytes": 4475884,
+  "testPackage": true,
+  "S4_TEST_TOOLS": true,
+  "buildConfigDebug": false,
+  "manifestDebuggable": false,
+  "dexCount": 3,
+  "testClasses": [
+    "Lio/github/qiubai10086/chazhi/S4FixtureContext;",
+    "Lio/github/qiubai10086/chazhi/S4FixtureStorage$$ExternalSyntheticLambda3;",
+    "Lio/github/qiubai10086/chazhi/S4FixtureStorage$$ExternalSyntheticLambda4;",
+    "Lio/github/qiubai10086/chazhi/S4FixtureStorage;",
+    "Lio/github/qiubai10086/chazhi/S4ReminderSamples;",
+    "Lio/github/qiubai10086/chazhi/S4ToolsPlugin$$ExternalSyntheticLambda0;",
+    "Lio/github/qiubai10086/chazhi/S4ToolsPlugin$$ExternalSyntheticLambda10;",
+    "Lio/github/qiubai10086/chazhi/S4ToolsPlugin$$ExternalSyntheticLambda11;",
+    "Lio/github/qiubai10086/chazhi/S4ToolsPlugin$$ExternalSyntheticLambda12;",
+    "Lio/github/qiubai10086/chazhi/S4ToolsPlugin$$ExternalSyntheticLambda13;",
+    "Lio/github/qiubai10086/chazhi/S4ToolsPlugin$$ExternalSyntheticLambda14;",
+    "Lio/github/qiubai10086/chazhi/S4ToolsPlugin$$ExternalSyntheticLambda1;",
+    "Lio/github/qiubai10086/chazhi/S4ToolsPlugin$$ExternalSyntheticLambda2;",
+    "Lio/github/qiubai10086/chazhi/S4ToolsPlugin$$ExternalSyntheticLambda3;",
+    "Lio/github/qiubai10086/chazhi/S4ToolsPlugin$$ExternalSyntheticLambda4;",
+    "Lio/github/qiubai10086/chazhi/S4ToolsPlugin$$ExternalSyntheticLambda5;",
+    "Lio/github/qiubai10086/chazhi/S4ToolsPlugin$$ExternalSyntheticLambda6;",
+    "Lio/github/qiubai10086/chazhi/S4ToolsPlugin$$ExternalSyntheticLambda7;",
+    "Lio/github/qiubai10086/chazhi/S4ToolsPlugin$$ExternalSyntheticLambda8;",
+    "Lio/github/qiubai10086/chazhi/S4ToolsPlugin$$ExternalSyntheticLambda9;",
+    "Lio/github/qiubai10086/chazhi/S4ToolsPlugin$Companion;",
+    "Lio/github/qiubai10086/chazhi/S4ToolsPlugin;"
+  ],
+  "testAssets": [
+    "assets/public/app.mjs",
+    "assets/public/s4-test-tools.mjs"
+  ],
+  "passed": true
+}
