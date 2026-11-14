@@ -1,0 +1,6 @@
+{
+  "before": false,
+  "afterTogglePersisted": true,
+  "onFill": "currentColor",
+  "offFill": "none"
+}

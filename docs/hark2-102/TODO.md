@@ -20,14 +20,14 @@
 ## 提醒
 | # | 需求 | 来源 | 状态 | 证据 |
 |---|---|---|---|---|
-| N1a | 课表页、考试页、空教室页各有铃铛 | 用户 2026-11-11 | 🟡 | 空教室页铃铛待核 |
+| N1a | 课表页、考试页、空教室页各有铃铛 | 用户 2026-11-11 | ✅ | device/n1.json：vivo空教室铃铛打开、开启实心/保存、关闭空心；源码9b22861 |
 | N1b | 侧栏「通知与后台」总入口 | 用户 2026-11-11 | ✅ | fbe9b6a |
 | N1c | 未授权时开关全显示为关，第一次点开关才申请权限 | 6797221803 | ✅ | ac5673f；native-reminders.cjs 拒绝/撤销回归；reminders-toolbar/exam-reminders-before-360.jpg |
 | N1d | 默认开启的项要明确告诉用户（授权后提示一次，每项加说明） | 用户 2026-11-12 | ✅ | ac5673f；6821401736 本轮提示随合并卡更新；native-reminders-ui.test.mjs + 102-custom-reminders.cjs：授权后准确列项、每页只提示一次；custom-reminders/360图 |
 | N2a | 上课提醒（默认开，提前 15 分钟，每节课） | 6797221803 | ✅ | ac5673f；allDefaultsMatch6797221803PlusExamNewInOneTable：开/15分钟/每节课；旧送达证据不变 |
 | N2b | 调课与换教室 | 6795671277 | ✅ | fbe9b6a 送达 |
-| N2c | 明日预告（默认关，21:00，明天没课不发） | 6795671277 | 🟡 | 未真机验证 |
-| N3a | **有新考试**单独开关（默认开），独立渠道，首次/换学期/换账号不提醒 | 用户 2026-11-12 / 6817330416 | ✅ | ac5673f；ReminderChangesTest：独立开关/渠道、待定文案、首次/换学期/换账号抑制、合并及静默时段；360图（电脑验证，未真机送达） |
+| N2c | 明日预告（默认关，21:00，明天没课不发） | 6795671277 | 🟡 | device/result.json：本次TOM可见送达未完整核实；后台读数超时，不判未送达 |
+| N3a | **有新考试**单独开关（默认开），独立渠道，首次/换学期/换账号不提醒 | 用户 2026-11-12 / 6817330416 | ✅ | ac5673f代码证据保留；9b22861虚构NEW在vivo通知界面可见（device/visible-notifications.json），独立exam-new排程；首次/切换抑制仍有原JVM证据 |
 | N3b | 考试时间地点变动（默认开） | 6817330416 | ✅ | ac5673f；已改名「考试时间地点变动」；newAndChangedExamsHaveIndependentSwitchesAndChannels |
 | N3c | 考前一天 20:00（默认开） | 6795671277 | ✅ | 并入 N3f 已完成（6821401736）；前一天默认勾选，时间默认20:00、可调；ReminderPlanTest + exam-default-light-360.jpg |
 | N3d | 考前提醒（默认开，60 分钟） | 6797221803 | ✅ | 并入 N3f 已完成（6821401736）；默认开/60分钟不变，schema 1迁移保留关闭和分钟数；ReminderPreferencesTest |
@@ -36,7 +36,7 @@
 | N3g | 「复习提醒」（默认关）：提前天数 1/3/5/7/14（默认 7），时间可调（默认 20:00） | 用户 2026-11-12 / Hark 回复 | ✅ | 6821401736；everyStudyDayChoiceAndClockProducesTheChosenAlarm 覆盖5种天数与3个时刻；102-custom-reminders.cjs：折叠保留选择；custom-reminders/exam-study-light-360.jpg |
 | N2d | 明日预告时间可调（默认 21:00）；空教室摘要时间可调（已有 roomTime，核对界面有入口） | 用户 2026-11-12「让用户自己调整」 | ✅ | 6821401736；tomorrowPreviewUsesItsSelectedClockAndMasterOffStopsBothExamChildren + chosenSummaryTimesAreNotQuietDelayed；浏览器确认tomorrowTime和roomTime修改入口、说明联动；custom-reminders/timetable-tomorrow-light-360.jpg |
 | N4b | 用户自己选时间的提醒按所选时间发，不做夜间推迟；时间选择范围 06:00–23:30 | Hark 回复 | ✅ | 6821401736；editableClocksAndDayMinuteChoicesAreValidatedWithoutChangingOtherPreferences：06:00–23:30；selectedClocksAreNotQuietDelayedAndExamLeadMayBeBeforeSix：05:00仍照发；RoomSummaryTest：自选时刻不推迟；仅电脑/JVM，未新增真机送达验证 |
-| N4 | 精确闹钟；只排 14 天；重排；夜间推迟到 07:00；分渠道 | 6795671277 | 🟡 | 只跑过单元测试 |
+| N4 | 精确闹钟；只排 14 天；重排；夜间推迟到 07:00；分渠道 | 6795671277 | 🟡 | device/prepare.json、move.json：exact可用/实际分支true、14天过滤、MOVE重排；后台读取超时，完整送达/关闭撤销等未核完 |
 | N5 | 空教室每日摘要（常用 ≤8 间，3 行，教室号完整） | 6795744053 / 6798182218 | ✅ | 981cb56 |
 | N5b | 0 间时查询区也能打开 | 6818513128 | ✅ | 981cb56 |
 
@@ -53,7 +53,7 @@
 ## 发布
 | # | 需求 | 来源 | 状态 | 证据 |
 |---|---|---|---|---|
-| R1 | 用户本人用原密钥签名，覆盖安装验证 | 计划 | ❌ | |
+| R1 | 用户本人用原密钥签名，覆盖安装验证 | 计划 | 🟡 | device/final-install.json：原证书两包覆盖成功、最终APK哈希匹配无入口包，夹具已清；恢复账号/缓存/外观已见；收藏和最终重启免登未核完 |
 | R2 | 建 1.0.2 草稿 Release（不发布） | 计划 | ❌ | |
 | R3 | 是否发布 1.0.1 草稿 440498227 | 用户 | ❓ | |
 
