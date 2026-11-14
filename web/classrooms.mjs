@@ -253,7 +253,7 @@ export function createClassroomsView(){
     const bar=$('classroom-time-bar');
     if(bar){
       if(!bar.querySelector('.room-bar-clock')){
-        bar.innerHTML='<span class="tt-next-copy"><i class="tt-course-dot" aria-hidden="true"></i><span class="room-bar-clock"></span><span>· 空闲 </span><span class="tt-next-minutes room-bar-count"></span><span> 间</span></span><button type="button" class="room-return-now" hidden>回到现在</button>';
+        bar.innerHTML='<span class="tt-next-copy"><i class="tt-course-dot" aria-hidden="true"></i><span class="room-bar-clock"></span><span>· 空闲 </span><span class="tt-next-minutes room-bar-count"></span><span> 间</span></span><button type="button" class="room-return-now x-chip" hidden>回到现在</button>';
         bar.querySelector('.room-return-now').addEventListener('click',()=>{selectedMinute=null;stopSnap();render();});
         document.dispatchEvent(new Event('classroom-controls-mounted'));
       }
@@ -290,14 +290,16 @@ export function createClassroomsView(){
     const y=yAtMinute(clock.minute,g),now=schoolClock(new Date(),state?.date),inspecting=selectedMinute!==null||!clock.isToday,lineVisible=Boolean(clock.line)||inspecting;
     for(const schedule of schedules){
       const line=schedule.querySelector('.room-now');line.hidden=!lineVisible;line.style.top=`${y}px`;
-      line.querySelector('span').textContent=inspecting?classroomTimeLabel(clock.minute):`现在 ${classroomTimeLabel(clock.minute)}`;
+      const timeTag=line.querySelector('span');
+      timeTag.textContent=inspecting?classroomTimeLabel(clock.minute):`现在 ${classroomTimeLabel(clock.minute)}`;
+      const clearance=timeTag.offsetHeight/2+6;
       for(const block of schedule.querySelectorAll('.room-window')){
         const r=block.getBoundingClientRect(),root=schedule.getBoundingClientRect(),cut=Math.max(0,Math.min(r.height,y-(r.top-root.top))),label=block.querySelector('.n');
         block.style.opacity=lineVisible?'1':['past','after'].includes(now.phase)?'.3':'1';
         block.style.maskImage=lineVisible?`linear-gradient(to bottom,rgba(0,0,0,.3) 0px,rgba(0,0,0,.3) ${cut}px,#000 ${cut}px,#000 100%)`:'none';
         if(block.classList.contains('room-free')||block.classList.contains('room-short')){
-          const crossing=cut>0&&cut<r.height;label.hidden=lineVisible&&(cut>=r.height||(crossing&&r.height-cut<28));
-          label.style.position=crossing?'absolute':'';label.style.top=crossing?`${cut+6}px`:'';label.style.left=crossing?'0':'';label.style.right=crossing?'0':'';
+          const crossing=cut>0&&cut<r.height;label.hidden=lineVisible&&(cut>=r.height||(crossing&&r.height-cut<clearance+parseFloat(getComputedStyle(label).lineHeight)));
+          label.style.position=crossing?'absolute':'';label.style.top=crossing?`${cut+clearance}px`:'';label.style.left=crossing?'0':'';label.style.right=crossing?'0':'';
         }
       }
     }
@@ -309,7 +311,7 @@ export function createClassroomsView(){
     }
     const bar=$('classroom-time-bar');
     if(!bar.querySelector('.room-bar-clock')){
-      bar.innerHTML='<span class="tt-next-copy"><i class="tt-course-dot" aria-hidden="true"></i><span class="room-bar-clock"></span><span>· 空闲 </span><span class="tt-next-minutes room-bar-count"></span><span> 间</span></span><button type="button" class="room-return-now" hidden>回到现在</button>';
+      bar.innerHTML='<span class="tt-next-copy"><i class="tt-course-dot" aria-hidden="true"></i><span class="room-bar-clock"></span><span>· 空闲 </span><span class="tt-next-minutes room-bar-count"></span><span> 间</span></span><button type="button" class="room-return-now x-chip" hidden>回到现在</button>';
       bar.querySelector('.room-return-now').addEventListener('click',()=>{selectedMinute=null;stopSnap();render();});
     }
     bar.querySelector('.room-bar-clock').textContent=clock.phase==='after'?'今天课已结束':clock.phase==='break'?`${classroomTimeLabel(clock.minute)} ${clock.nextPeriod===5?'午休':'课间'} · 按第${clock.nextPeriod}节`:`${inspecting?'':'现在 '}${classroomTimeLabel(clock.minute)}`;

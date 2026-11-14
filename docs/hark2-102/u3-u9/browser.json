@@ -1,0 +1,222 @@
+{
+  "browser": "Playwright/Edge fallback: ego-browser CLI missing; Browser plugin absent",
+  "items": [
+    {
+      "item": "U3",
+      "location": {
+        "text": "示例楼-A101",
+        "ellipsis": "clip",
+        "fits": true
+      },
+      "details": "铁路站场与枢纽\n×\n时间\n2026-10-27 星期二\n08:00–09:35 · 第1–2节\n周次\n7–10周\n地点\n示例楼-A101\n\n老师\n\n示例教师\n\n本周这门课 · 2 次\n星期二 第1–2节\n08:00–09:35 · 示例楼-A101\n当前\n星期四 第3–4节\n10:00–11:35 · 示例楼-A101\n剩余\n\n还有 2 周，第 10 周结课"
+    },
+    {
+      "item": "U4",
+      "icons": [
+        {
+          "label": "刷新课程表",
+          "width": 44,
+          "height": 44,
+          "svg": 21,
+          "dx": 0,
+          "dy": 0,
+          "bg": "rgba(32, 28, 25, 0.58)",
+          "shadow": "rgba(255, 255, 255, 0.12) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.3) 0px -1px 0px 0px inset, rgba(0, 0, 0, 0.45) 0px 4px 12px -4px",
+          "ring": "\"\""
+        },
+        {
+          "label": "课表提醒",
+          "width": 44,
+          "height": 44,
+          "svg": 21,
+          "dx": 0,
+          "dy": 0,
+          "bg": "rgba(32, 28, 25, 0.58)",
+          "shadow": "rgba(255, 255, 255, 0.12) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.3) 0px -1px 0px 0px inset, rgba(0, 0, 0, 0.45) 0px 4px 12px -4px",
+          "ring": "\"\""
+        }
+      ]
+    },
+    {
+      "item": "U6",
+      "before": {
+        "week-prev": {
+          "x": 17,
+          "width": 44
+        },
+        "week-picker": {
+          "x": 61,
+          "width": 172
+        },
+        "week-label": {
+          "x": 70,
+          "width": 76
+        },
+        "week-next": {
+          "x": 233,
+          "width": 44
+        }
+      },
+      "after": {
+        "week-prev": {
+          "x": 17,
+          "width": 44
+        },
+        "week-picker": {
+          "x": 61,
+          "width": 172
+        },
+        "week-label": {
+          "x": 70,
+          "width": 76
+        },
+        "week-next": {
+          "x": 233,
+          "width": 44
+        }
+      },
+      "pill": {
+        "padding": "14px",
+        "radius": "999px",
+        "shadow": "rgba(255, 255, 255, 0.9) 0px 1px 0px 0px inset, rgba(28, 25, 23, 0.1) 0px -1px 0px 0px inset, rgba(28, 25, 23, 0.18) 0px 4px 12px -4px"
+      }
+    },
+    {
+      "item": "U5",
+      "centers": [
+        {
+          "view": "classrooms",
+          "width": 44,
+          "height": 44,
+          "svg": 20,
+          "dx": 0,
+          "dy": 0
+        },
+        {
+          "view": "exams",
+          "width": 44,
+          "height": 44,
+          "svg": 20,
+          "dx": 0,
+          "dy": 0
+        }
+      ]
+    },
+    {
+      "item": "U7",
+      "pill": {
+        "width": 78,
+        "height": 44,
+        "padding": "14px",
+        "shadow": "rgba(255, 255, 255, 0.9) 0px 1px 0px 0px inset, rgba(28, 25, 23, 0.1) 0px -1px 0px 0px inset, rgba(28, 25, 23, 0.18) 0px 4px 12px -4px",
+        "text": "回到现在",
+        "overflow": false
+      }
+    },
+    {
+      "item": "U9",
+      "layers": {
+        "safeCoverHeight": "28px",
+        "coverPosition": "fixed",
+        "coverZ": "21",
+        "tabsTop": 28,
+        "scrollY": 295
+      },
+      "labels": {
+        "time": {
+          "top": 361.625,
+          "bottom": 376.625
+        },
+        "label": {
+          "top": 382.625,
+          "bottom": 397.625,
+          "text": "1–12节",
+          "hidden": false
+        },
+        "blockBottom": 776.5
+      }
+    },
+    {
+      "item": "U8",
+      "copy": "教务新发布考试时提醒你\n\n考试时间或地点变化时提醒你\n\n前一天 23:30、提前 180 分钟提醒你\n\n考前 14 天 06:00 提醒你复习\n\n点右上角铃铛调整"
+    }
+  ],
+  "responsive": [
+    {
+      "view": "timetable",
+      "width": 280,
+      "scrollWidth": 280
+    },
+    {
+      "view": "classrooms",
+      "width": 280,
+      "scrollWidth": 280
+    },
+    {
+      "view": "exams",
+      "width": 280,
+      "scrollWidth": 280
+    },
+    {
+      "view": "timetable",
+      "width": 320,
+      "scrollWidth": 320
+    },
+    {
+      "view": "classrooms",
+      "width": 320,
+      "scrollWidth": 320
+    },
+    {
+      "view": "exams",
+      "width": 320,
+      "scrollWidth": 320
+    },
+    {
+      "view": "timetable",
+      "width": 390,
+      "scrollWidth": 390
+    },
+    {
+      "view": "classrooms",
+      "width": 390,
+      "scrollWidth": 390
+    },
+    {
+      "view": "exams",
+      "width": 390,
+      "scrollWidth": 390
+    },
+    {
+      "view": "timetable",
+      "width": 900,
+      "scrollWidth": 885
+    },
+    {
+      "view": "classrooms",
+      "width": 900,
+      "scrollWidth": 885
+    },
+    {
+      "view": "exams",
+      "width": 900,
+      "scrollWidth": 885
+    },
+    {
+      "view": "timetable",
+      "width": 1280,
+      "scrollWidth": 1265
+    },
+    {
+      "view": "classrooms",
+      "width": 1280,
+      "scrollWidth": 1265
+    },
+    {
+      "view": "exams",
+      "width": 1280,
+      "scrollWidth": 1265
+    }
+  ],
+  "errors": []
+}

@@ -191,14 +191,14 @@ export function nextLessonState(data,config,now=new Date()){
   const forDay=(day,w)=>lessonGroups(weekCourses(data,w).placed.filter(c=>c.weekday===day)).flatMap(group=>group.spans.map(span=>({...span,group,startMinute:clock(periodStarts[span.start-1]),endMinute:clock(periodEnds[span.end-1])}))).sort((a,b)=>a.startMinute-b.startMinute);
   const spans=forDay(weekday,actualWeek),minute=Number(parts.hour)*60+Number(parts.minute);
   const current=spans.find(span=>span.startMinute<=minute&&span.endMinute>minute),next=current||spans.find(span=>span.startMinute>minute);
-  if(next)return {visible:true,phase:current?'current':'next',date,course:next.course,firstCourse:next.group.courses[0],overlapCount:next.group.courses.length,start:periodStarts[next.start-1],minutes:(current?next.endMinute:next.startMinute)-minute,progress:current?(minute-next.startMinute)/(next.endMinute-next.startMinute):0};
+  if(next)return {visible:true,phase:current?'current':'next',date,week:actualWeek,course:next.course,firstCourse:next.group.courses[0],overlapCount:next.group.courses.length,start:periodStarts[next.start-1],minutes:(current?next.endMinute:next.startMinute)-minute,progress:current?(minute-next.startMinute)/(next.endMinute-next.startMinute):0};
   // The revised P10 always reserves its slot, including days without a lesson.
   let future=null;
   const end=Math.max(0,Math.ceil((dateValue(config.maxDate||date)-dateValue(date))/dayMs));
   for(let delta=1;delta<=end&&!future;delta++){
     const futureDate=new Date(dateValue(date)+delta*dayMs).toISOString().slice(0,10),day=new Date(`${futureDate}T00:00:00Z`).getUTCDay()||7;
     const w=actualWeek+Math.floor((weekday-1+delta)/7),span=forDay(day,w)[0];
-    if(span)future={course:span.course,firstCourse:span.group.courses[0],overlapCount:span.group.courses.length,period:span.start,date:futureDate,day:dayNames[day-1],tomorrow:delta===1};
+    if(span)future={course:span.course,firstCourse:span.group.courses[0],overlapCount:span.group.courses.length,period:span.start,week:w,date:futureDate,day:dayNames[day-1],tomorrow:delta===1};
   }
   return {visible:true,phase:spans.length&&weekday<=5?'done':'later',date,future};
 }
@@ -208,19 +208,23 @@ export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired,c
   let config,data,week=1,identity='',generation=0,controller,busy=false,stale=false,failed=false,progressValue=0,progressAnimation,progressFrom=0,progressTo=0;
   const daySelections=new Map(),tinyPreference=globalThis.matchMedia('(max-width:339.98px)');
   const desktopPreference=globalThis.matchMedia('(min-width:900px)');
-  const nextNumbers=createOdometer();let nextSignature='';
+  const nextNumbers=createOdometer();let nextSignature='',nextDetail=null;
   function updateNext(){
     const bar=$('timetable-next');if(!bar)return;
     const state=config?.connected?nextLessonState(data,config):{visible:false};
     if(!desktopPreference.matches&&state.overlapCount>1)state.course=state.firstCourse;
     const visible=Boolean(config?.connected);
     bar.hidden=!visible;
-    if(!visible){nextSignature='';return;}
+    if(!visible){nextSignature='';nextDetail=null;return;}
+    const future=state.future,course=state.course||(future&&(!desktopPreference.matches&&future.overlapCount>1?future.firstCourse:future.course));
+    nextDetail=course?{course,week:state.course?state.week:future.week}:null;
+    if(course){bar.setAttribute('role','button');bar.tabIndex=0;bar.setAttribute('aria-haspopup','dialog');bar.setAttribute('aria-label',`查看课程详情：${course.name}，${course.location||'地点待公布'}`);}
+    else{for(const attr of ['role','tabindex','aria-haspopup','aria-label'])bar.removeAttribute(attr);}
     const signature=JSON.stringify([state.phase,state.date,state.course?.name,state.course?.location,state.overlapCount,state.minutes,state.future,desktopPreference.matches]);
     if(signature!==nextSignature){
-      const future=state.future,following=future?`${future.tomorrow?'明天':future.day} 第${future.period}节 ${shortCourseName(future.course.name)}${!desktopPreference.matches&&future.overlapCount>1?' 等 '+future.overlapCount+' 门':''}`:'下一节待公布';
+      const following=future?`${future.tomorrow?'明天':future.day} 第${future.period}节 ${shortCourseName(course.name)}${!desktopPreference.matches&&future.overlapCount>1?' 等 '+future.overlapCount+' 门':''}`:'下一节待公布';
       const plain=state.phase==='done'?`今天的课上完了 · ${following}`:state.phase==='later'?`下一节 · ${following}`:'下一节 · 正在读取课程表…';
-      bar.innerHTML=!state.course?`<span>${esc(plain)}</span>`:`<span class="tt-next-copy"><span class="tt-next-course"><i class="tt-course-dot" aria-hidden="true"></i>${state.phase==='current'?'正在上课':'下一节'} · ${esc(shortCourseName(state.course.name))}${!desktopPreference.matches&&state.overlapCount>1?' 等 '+state.overlapCount+' 门':''}</span><span class="tt-next-place"><span class="tt-next-separator"> · </span><span class="tt-next-location">${locationHtml(state.course.location)}</span>${state.phase==='next'?`<span class="tt-next-separator"> · </span><span class="tt-next-start">${state.start}</span>`:''}</span></span><span class="tt-next-minutes">${state.phase==='current'?'还剩 ':''}${odometerHtml(state.minutes,'timetable-next-minutes')}<span>${state.phase==='current'?' 分钟':' 分钟后'}</span></span>`;
+      bar.innerHTML=!course?`<span>${esc(plain)}</span>`:`<span class="tt-next-copy"><span class="tt-next-course"><i class="tt-course-dot" aria-hidden="true"></i>${state.course?`${state.phase==='current'?'正在上课':'下一节'} · ${esc(shortCourseName(course.name))}${!desktopPreference.matches&&state.overlapCount>1?' 等 '+state.overlapCount+' 门':''}`:esc(plain)}</span><span class="tt-next-place"><span class="tt-next-separator"> · </span><span class="tt-next-location">${locationHtml(course.location)}</span>${state.phase==='next'?`<span class="tt-next-separator"> · </span><span class="tt-next-start">${state.start}</span>`:''}</span></span>${state.course?`<span class="tt-next-minutes">${state.phase==='current'?'还剩 ':''}${odometerHtml(state.minutes,'timetable-next-minutes')}<span>${state.phase==='current'?' 分钟':' 分钟后'}</span></span>`:''}`;
       nextSignature=signature;
     }
     bar.style.setProperty('--lesson-progress',state.progress||0);
@@ -298,6 +302,9 @@ export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired,c
   const reduced=()=>motionPreference?.matches;
   motionPreference?.addEventListener('change',event=>{if(event.matches&&['running','paused'].includes(progressAnimation?.playState))progressAnimation.finish();});
   const panels=createTimetablePanels({weekDates,termWeeks,shortLocation,coursePalette,onWeekSelect:next=>changeWeek(next)});
+  const openNext=()=>{if(nextDetail)panels.openCourse({...nextDetail,data,config,trigger:$('timetable-next')});};
+  $('timetable-next').addEventListener('click',openNext);
+  $('timetable-next').addEventListener('keydown',event=>{if(nextDetail&&['Enter',' '].includes(event.key)){event.preventDefault();openNext();}});
   const pager=createWeekPager({viewport:$('timetable-results'),renderPage:next=>{const html=timetableParts(data,config,next,{selectedDay:daySelections.get(next),tiny:tinyPreference.matches}).grid;globalThis.requestAnimationFrame?.(fitDesktopCourses);return html;},onTarget:next=>{if(config){updateProgress(next,termWeeks(config));updateWeekHeading(next);}},onCommit:next=>{week=next;render({pagerCommitted:!desktopPreference.matches});}});
   tinyPreference.addEventListener('change',()=>{if(config&&data)render();});
   function updateProgress(value,max){
@@ -337,7 +344,12 @@ export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired,c
       const content=`<b>第 ${i+1} 周 ▾</b><small>${md(dates[0])}–${md(dates[6])}</small>`;return desktopPreference.matches?content:`<span class="tt-week-measure-row">${content}</span>`;
     }).join('');
     document.body.append(measure);
-    const width=Math.ceil(measure.getBoundingClientRect().width);measure.remove();headingNaturalWidth=width;
+    const width=Math.ceil(measure.getBoundingClientRect().width);
+    if(!desktopPreference.matches){
+      picker.style.setProperty('--week-title-width',`${Math.ceil(Math.max(...[...measure.querySelectorAll('b')].map(el=>el.getBoundingClientRect().width)))}px`);
+      picker.style.setProperty('--week-range-width',`${Math.ceil(Math.max(...[...measure.querySelectorAll('small')].map(el=>el.getBoundingClientRect().width)))}px`);
+    }
+    measure.remove();headingNaturalWidth=width;
     picker.style.setProperty('--week-picker-width',`${width}px`);
     picker.classList.add('tt-week-isolated');headingSizeKey=key;
   }

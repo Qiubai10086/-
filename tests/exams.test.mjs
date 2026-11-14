@@ -39,7 +39,7 @@ test('desktop exam view keeps unpublished dates honest and retains full text saf
   const next=examNextHtml(rows[0]);
   assert.doesNotMatch(next,/<img>|<b>0<\/b>|天后/);assert.match(next,/&lt;img&gt;/);assert.match(next,/待公布/);
   assert.match(examMonthListHtml(rows),/时间待公布/);
-  assert.match(examNextHtml(null),/暂时没有考试安排，教务一发布 Hark 就告诉你/);
+  assert.match(examNextHtml(null),/暂时没有考试安排，教务发布后可刷新查看/);
   assert.equal((examDistributionHtml(rows,8).match(/<li class="exam-week/g)||[]).length,20);
 });
 

@@ -185,3 +185,11 @@ test('tiny day lists select today only on a teaching day, otherwise Monday, and 
  assert.match(timetableDayListHtml(data,{...c,schoolDate:'2026-10-25',weekday:7},7),/data-tiny-day="1" aria-pressed="true"/);
  assert.match(timetableDayListHtml(data,c,7,3),/data-tiny-day="3" aria-pressed="true"/);
 });
+
+test('future next lesson retains full room and actual teaching week for the shared details panel',()=>{
+ const future={...course,name:'虚构未来课',location:'本部知行楼-C1203-智慧教室',weekday:1,weeks:[9],periods:[1,2]};
+ const value=nextLessonState({courses:[future]},{...config,maxDate:'2026-12-31'},new Date('2026-10-30T14:00:00Z'));
+ assert.equal(value.phase,'later');assert.equal(value.future.week,9);assert.equal(value.future.date,'2026-11-02');assert.equal(value.future.course.location,future.location);
+ const current=nextLessonState({courses:[{...future,weeks:[8]}]},config,new Date('2026-10-26T00:20:00Z'));
+ assert.equal(current.week,8);
+});

@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {reminderEnabled,reminderDefaultsHint,reminderDescriptions,reminderDescription,examBeforeParts,examLeadChoices,examStudyDayChoices} from '../web/native/reminders-ui.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {examReminderCopy,reminderEnabled,reminderDefaultsHint,reminderDescriptions,reminderDescription,examBeforeParts,examLeadChoices,examStudyDayChoices} from '../web/native/reminders-ui.mjs';
 const preferences={classLead:15,firstOnly:false,examBefore:true,examDayBefore:true,examDayBeforeTime:'20:00',examLead:true,examLeadMinutes:60,examStudyDays:7,examStudyTime:'20:00',tomorrowTime:'21:00',roomTime:'07:30',favoritesOnly:false};
 test('new exams retain their own description; granted hints list the combined card and actual enabled choices only',()=>{
  const state={permission:true,defaultsHintPending:['exams','timetable','classrooms'],preferences,effective:{classes:true,classChanges:true,examNew:true,examChanges:true,examBefore:true}};
@@ -22,3 +22,15 @@ test('descriptions track saved choices, including hidden options, without resett
  assert.deepEqual(examLeadChoices,[30,60,90,120,180]);assert.deepEqual(examStudyDayChoices,[1,3,5,7,14]);
 });
 test('bells reflect granted and enabled main reminders for their own page only',()=>{const state={permission:true,effective:{classes:true,classChanges:false,tomorrow:false,examChanges:false,examBefore:false,examDayBefore:true,examLead:true,examStudy:false,roomSummary:true}};assert.equal(reminderEnabled(state,'timetable'),true);assert.equal(reminderEnabled(state,'exams'),false);assert.equal(reminderEnabled(state,'classrooms'),true);assert.equal(reminderEnabled({...state,permission:false},'timetable'),false);assert.equal(reminderEnabled(null,'timetable'),false);});
+
+test('exam page copy follows actual permission, enabled children and customized times',()=>{
+ const p={...preferences,examDayBeforeTime:'23:30',examLeadMinutes:180,examStudyDays:14,examStudyTime:'06:00'};
+ const s={permission:true,preferences:p,effective:{examNew:true,examChanges:false,examBefore:true,examDayBefore:true,examLead:false,examStudy:true}};
+ const copy=examReminderCopy(s);
+ assert.equal(copy.title,'查之考试提醒');
+ assert.deepEqual(copy.lines,['教务新发布考试时提醒你','前一天 23:30提醒你','考前 14 天 06:00 提醒你复习','点右上角铃铛调整']);
+ assert.deepEqual(examReminderCopy({...s,effective:{}}).lines,['考试提醒已关闭','点右上角铃铛调整']);
+ assert.deepEqual(examReminderCopy({...s,permission:false}).lines,['通知未开启，考试提醒暂不发送','点右上角铃铛调整']);
+ assert.doesNotMatch(JSON.stringify(copy),/Hark|提前 7 天|1–2/);
+ assert.match(examReminderCopy(null).lines[0],/正在读取/);
+});

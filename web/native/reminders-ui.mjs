@@ -11,6 +11,17 @@ export const examLeadChoices=[30,60,90,120,180];
 export const examStudyDayChoices=[1,3,5,7,14];
 export const reminderDescriptions={classChanges:'课程调课或更换教室时提醒你',examNew:'教务新发布考试时提醒你',examChanges:'已有考试改时间或换教室时提醒你',favoritesOnly:'摘要只统计已收藏的常用教室'};
 export function examBeforeParts(p){return [p.examDayBefore?`前一天 ${p.examDayBeforeTime}`:'',p.examLead?`提前 ${p.examLeadMinutes} 分钟`:''].filter(Boolean).join('、');}
+export function examReminderCopy(state){
+ const title='查之考试提醒',adjust='点右上角铃铛调整';
+ if(!state)return {title,lines:['正在读取本机提醒设置…',adjust]};
+ if(!state.permission)return {title,lines:['通知未开启，考试提醒暂不发送',adjust]};
+ const p=state.preferences,e=state.effective,lines=[];
+ if(e.examNew)lines.push('教务新发布考试时提醒你');
+ if(e.examChanges)lines.push('考试时间或地点变化时提醒你');
+ if(e.examBefore){const parts=examBeforeParts({...p,examDayBefore:p.examDayBefore&&e.examDayBefore,examLead:p.examLead&&e.examLead});if(parts)lines.push(`${parts}提醒你`);}
+ if(e.examStudy)lines.push(`考前 ${p.examStudyDays} 天 ${p.examStudyTime} 提醒你复习`);
+ return {title,lines:[...(lines.length?lines:['考试提醒已关闭']),adjust]};
+}
 export function reminderDescription(key,p){
  if(key==='classes')return `提前 ${p.classLead} 分钟，${p.firstOnly?'只提醒每天第一节':'每节课都提醒'}`;
  if(key==='tomorrow')return `每晚 ${p.tomorrowTime} 预告明天的课，没课不发送`;
@@ -29,6 +40,9 @@ export function createReminderUI({document,plugin,panels,App,beforeOpen}){
  let state,current='',body,busy=false,failure='';const buttons=new Map(),shownHints=new Set();
  const bell=active=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="${active?'currentColor':'none'}" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z"/><path d="M10 21h4"/></svg>`;
  function inject(){
+  const copy=examReminderCopy(state),title=document.querySelector('[data-exam-reminder-title]'),content=document.querySelector('[data-exam-reminder-copy]');
+  if(title)title.textContent=copy.title;
+  if(content){const signature=JSON.stringify(copy.lines);if(content.dataset.copy!==signature){content.replaceChildren(...copy.lines.map(line=>{const p=document.createElement('p');p.textContent=line;return p;}));content.dataset.copy=signature;}}
   const desktop=matchMedia('(min-width:900px)').matches;
   for(const group of Object.keys(groups)){
    const target=group==='timetable'?document.querySelector(desktop?'#timetable-tools>.x-bar':'#timetable-mobile-actions')||document.querySelector('#timetable-tools>.x-bar'):group==='exams'?document.querySelector(desktop?'#exam-heading':'#exam-mobile-heading'):document.querySelector(desktop?'#classroom-time-bar:has(.room-bar-clock)':'.mobile-room-title');
