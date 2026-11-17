@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createQueryRefresh,remainingPeriods,nextSchoolBoundary} from '../web/query-refresh.mjs';
+import {createQueryRefresh,remainingPeriods,nextSchoolBoundary,freshQuery} from '../web/query-refresh.mjs';
 import {createRequestScheduler} from '../web/native/request-scheduler.mjs';
 import {createQueryCache,cacheCopy,appCacheCopy} from '../web/query-cache.mjs';
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
@@ -10,9 +10,9 @@ test('App prepares reservations before starting a current-page-first burst, stop
  h.refresh.start();await flush();assert.deepEqual(events,[['prepare','classrooms','timetable','exams']]);ready();await flush();assert.deepEqual(events.slice(1),[['load','classrooms'],['load','timetable'],['load','exams']]);
  h.refresh.start();await flush();h.refresh.stop();ready();await flush();assert.equal(events.filter(e=>e[0]==='load').length,3);
 });
-test('App cached copy has one timestamp; over 24h adds month/day, never duplicate age',()=>{
+test('App cached copy always identifies the school date, never duplicates age',()=>{
  const time='2026-11-12T00:10:00Z',value=appCacheCopy(time,{now:Date.parse(time)+120000,refreshing:true});
- assert.match(value,/^更新于 \d{2}:\d{2} · 正在刷新$/);assert.match(appCacheCopy(time,{now:Date.parse(time)+25*3600000,refreshing:true}),/^更新于 11\/12 \d{2}:\d{2} · 正在刷新$/);assert.ok(!value.includes('分钟前'));
+ assert.match(value,/^更新于 今天 \d{2}:\d{2} · 正在刷新$/);assert.match(appCacheCopy(time,{now:Date.parse(time)+25*3600000,refreshing:true}),/^更新于 昨天 \d{2}:\d{2} · 正在刷新$/);assert.ok(!value.includes('分钟前'));
 });
 for(const outcome of ['skipped','throw','cancel'])test(`pending released when refresh load ${outcome}`,async()=>{
  const scheduler=createRequestScheduler();const h=setup({beforeBurst:views=>scheduler.begin(views),onSettled:view=>scheduler.complete(view),load:async()=>{if(outcome==='throw')throw Error('fixture');if(outcome==='cancel')return new Promise(()=>{});return {skipped:true};}});
@@ -42,20 +42,20 @@ test('10 minute classroom refresh and 6 hour timetable/exams cadence',async()=>{
   await h.advance(6*3600000-10*60000);
   assert.equal(h.calls.filter(c=>c.view==='timetable').length,2);assert.equal(h.calls.filter(c=>c.view==='exams').length,2);
 });
-test('class boundaries add classroom refresh, remaining periods exclude finished classes',async()=>{
+test('class boundaries do not bypass the ten-minute TTL; remaining periods exclude finished classes',async()=>{
   const calls=[];
   let now=Date.parse('2026-11-07T00:44:59Z'),callback;
   const r=createQueryRefresh({now:()=>now,hidden:()=>false,setTimer:fn=>(callback=fn,1),clearTimer:()=>{},load:async(view,reason)=>(calls.push({view,reason}),{ok:true})});
   r.start();await flush();now+=1000;callback();await flush();
-  assert.equal(calls.at(-1).reason,'boundary');assert.equal(calls.at(-1).view,'classrooms');
+  assert.equal(calls.length,3);assert.equal(calls.at(-1).reason,'open');
   assert.deepEqual(remainingPeriods(now),[2,3,4,5,6,7,8,9,10,11,12]);
   assert.deepEqual(remainingPeriods(Date.parse('2026-11-07T14:00:00Z')),[]);
   assert.ok(nextSchoolBoundary(now)>now);
 });
-test('hidden/locked pauses requests; resume refreshes all results older than 5 minutes',async()=>{
+test('hidden/locked pauses requests; resume honours each view TTL',async()=>{
   const h=setup();h.refresh.start();await flush();h.setHidden(true);await h.advance(11*60000);assert.equal(h.calls.length,3);
-  h.setHidden(false);await flush();assert.equal(h.calls.length,6);assert.ok(h.calls.slice(3).every(c=>c.reason==='resume'));
-  h.setHidden(true);await h.advance(60000);h.setHidden(false);await flush();assert.equal(h.calls.length,6);
+  h.setHidden(false);await flush();assert.equal(h.calls.length,4);assert.ok(h.calls.slice(3).every(c=>c.reason==='resume'));
+  h.setHidden(true);await h.advance(60000);h.setHidden(false);await flush();assert.equal(h.calls.length,4);
 });
 test('opening hidden waits until visible, even when less than 5 minutes old',async()=>{
   const h=setup();h.setHidden(true);h.refresh.start();await flush();assert.equal(h.calls.length,0);h.setHidden(false);await flush();assert.equal(h.calls.length,3);
@@ -87,4 +87,19 @@ test('stale copy always labels >24h or non-today rooms as old, refreshing is exp
   const now=Date.parse('2026-11-07T00:00:00Z');assert.equal(cacheCopy(new Date(now-120000).toISOString(),{now,refreshing:true}),'2 分钟前更新 · 正在刷新');
   assert.match(cacheCopy(new Date(now-25*3600000).toISOString(),{now}),/^旧数据/);
   assert.match(cacheCopy(new Date(now).toISOString(),{now,old:true}),/^旧数据/);
+});
+
+test('U10 fresh caches produce no school burst on open or resume; exact TTL boundaries expire',async()=>{
+ const time=Date.parse('2026-11-07T03:40:00Z'),recent=new Date(time-60000).toISOString();const h=setup();
+ h.refresh.start({classrooms:recent,timetable:recent,exams:recent});await flush();assert.equal(h.calls.length,0);
+ h.setHidden(true);await h.advance(60000);h.setHidden(false);await flush();assert.equal(h.calls.length,0);
+ assert.equal(freshQuery('classrooms',recent,time+9*60000),false);assert.equal(freshQuery('timetable',recent,time+6*3600000-60001),true);
+ assert.equal(freshQuery('exams',recent,time+6*3600000-60000),false);assert.equal(freshQuery('classrooms','invalid',time),false);
+ h.refresh.stop();
+});
+
+test('U10 newer background caches update cadence before foreground resume without pretending stale data is fresh',async()=>{
+ const h=setup();h.refresh.start();await flush();h.setHidden(true);await h.advance(11*60000);
+ h.refresh.adopt({classrooms:new Date(Date.parse('2026-11-07T03:40:00Z')+10*60000).toISOString(),exams:'invalid'});h.setHidden(false);await flush();assert.equal(h.calls.length,3);
+ await h.advance(9*60000);assert.equal(h.calls.filter(x=>x.view==='classrooms').length,2);h.refresh.stop();
 });

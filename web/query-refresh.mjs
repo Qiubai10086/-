@@ -1,5 +1,7 @@
 import {periodStarts,periodEnds} from './schedule-axis.mjs';
 const minute=60000;
+export const queryIntervals={classrooms:10*minute,timetable:6*60*minute,exams:6*60*minute};
+export function freshQuery(view,stamp,now=Date.now()){const time=typeof stamp==='number'?stamp:Date.parse(stamp);return Number.isFinite(time)&&now>=time&&now-time<queryIntervals[view];}
 export const schoolDate=ms=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(ms));
 const clock=ms=>new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(ms));
 export function remainingPeriods(ms){const time=clock(ms);return periodEnds.flatMap((end,i)=>end>time?[i+1]:[]);}
@@ -12,7 +14,7 @@ export function nextSchoolBoundary(ms){
 export function createQueryRefresh({load,beforeBurst,onSettled,order=values=>values,now=()=>Date.now(),hidden=()=>document.hidden,setTimer=setTimeout,clearTimer=clearTimeout,onDayChange=()=>{},onBlocked=()=>{}}){
   let timer=null,active=false,blocked=false,epoch=0,day='',boundary=0,needsOpen=false;
   const updated={},busy=new Set(),preparing=new Set(),counts={day:0,timetable:0,exams:0},events=[];
-  const intervals={classrooms:10*minute,timetable:6*60*minute,exams:6*60*minute};
+  const intervals=queryIntervals;
   function clear(){if(timer!==null)clearTimer(timer);timer=null;}
   function release(view){if(onSettled)Promise.resolve().then(()=>onSettled(view)).catch(error=>{if(active){blocked=true;clear();onBlocked(error);}});}
   function schedule(){
@@ -45,15 +47,15 @@ export function createQueryRefresh({load,beforeBurst,onSettled,order=values=>val
     const time=now();
     if(schoolDate(time)!==day){stop();onDayChange();return;}
     const atBoundary=time>=boundary;if(atBoundary)boundary=nextSchoolBoundary(time);
-    launch(['exams','timetable','classrooms'].filter(view=>(atBoundary&&view==='classrooms')||time-(updated[view]??time)>=intervals[view]),view=>atBoundary&&view==='classrooms'?'boundary':'interval');
+    launch(['exams','timetable','classrooms'].filter(view=>!freshQuery(view,updated[view],time)),view=>atBoundary&&view==='classrooms'?'boundary':'interval');
     schedule();
   }
   function stop(){for(const view of new Set([...busy,...preparing]))release(view);epoch++;active=false;clear();busy.clear();preparing.clear();}
   function start(values={}){
     stop();active=true;blocked=false;needsOpen=hidden();day=schoolDate(now());boundary=nextSchoolBoundary(now());
-    for(const view of Object.keys(intervals))updated[view]=Number.isFinite(Date.parse(values[view]))?Date.parse(values[view]):now();
+    for(const view of Object.keys(intervals))updated[view]=Number.isFinite(Date.parse(values[view]))?Date.parse(values[view]):0;
     // Website keeps its existing order; the App reserves current-page slots first.
-    launch(['exams','timetable','classrooms'],'open');
+    launch(['exams','timetable','classrooms'].filter(view=>!freshQuery(view,updated[view],now())),'open');
     schedule();
   }
   return {start,stop,
@@ -62,10 +64,11 @@ export function createQueryRefresh({load,beforeBurst,onSettled,order=values=>val
       clear();if(!active||blocked||hidden())return;
       if(schoolDate(now())!==day){stop();onDayChange();return;}
       boundary=nextSchoolBoundary(now());
-      if(needsOpen){needsOpen=false;launch(['exams','timetable','classrooms'],'open');schedule();return;}
-      launch(['exams','timetable','classrooms'].filter(view=>now()-(updated[view]??0)>5*minute),'resume');
+      if(needsOpen){needsOpen=false;launch(['exams','timetable','classrooms'].filter(view=>!freshQuery(view,updated[view],now())),'open');schedule();return;}
+      launch(['exams','timetable','classrooms'].filter(view=>!freshQuery(view,updated[view],now())),'resume');
       schedule();
     },
+    adopt(values){for(const [view,stamp] of Object.entries(values)){const time=Date.parse(stamp);if(view in intervals&&Number.isFinite(time)&&time<=now()&&time>(updated[view]??0))updated[view]=time;}schedule();},
     success(view){updated[view]=now();schedule();},
     failure(error){if(active){blocked=true;clear();onBlocked(error);}},
     manual(){if(active){blocked=false;schedule();}},

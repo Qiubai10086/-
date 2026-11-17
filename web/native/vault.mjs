@@ -29,7 +29,7 @@ export function createSecureAccountBook(vault){
 
 // The raw API owns RAM Cookie sessions. This wrapper retries an expired query
 // once, deduplicates simultaneous renewal, and never changes lastManualLogin.
-export function createRememberedApi(raw,book,{now=Date.now}={}){
+export function createRememberedApi(raw,book,{now=Date.now,onRenew=()=>{}}={}){
   let active=null,startupAttempted=false;const routes=new Map(),versions=new Map(),renewing=new Map();
   const authFailure=e=>['AUTH_REQUIRED','AUTH_EXPIRED','CAPTCHA_REQUIRED'].includes(e.code);
   const captcha=e=>e.code==='CAPTCHA_REQUIRED'||e.authReason==='CAPTCHA_REQUIRED'||e.needsCaptcha===true;
@@ -42,6 +42,7 @@ export function createRememberedApi(raw,book,{now=Date.now}={}){
   async function renew(account,base,signal){
     const record=await book.info(account);
     if(!eligible(record,now()))throw reenter(account,record?.invalidReason==='CAPTCHA_REQUIRED');
+    onRenew();
     let credentials;
     try{
       credentials=await book.load(account,{automatic:true});
@@ -69,6 +70,11 @@ export function createRememberedApi(raw,book,{now=Date.now}={}){
   }
   return async(path,body,signal,base='')=>{
     const operation=path.split('?')[0].split('/').at(-1);
+    if(operation==='restore'){
+      startupAttempted=true;const account=body?.config?.account,preferred=await book.preferred(),record=account&&await book.info(account);
+      if(account!==preferred||!eligible(record,now()))return {connected:false,account,message:'请重新输入密码'};
+      return connected(await raw(path,body,signal,base));
+    }
     if(operation==='connect'){
       try{return connected(await raw(path,body,signal,base));}
       catch(e){

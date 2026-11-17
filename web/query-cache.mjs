@@ -6,11 +6,13 @@ export function cacheCopy(checkedAt,{refreshing=false,old=false,now=Date.now()}=
   const outdated=old||!Number.isFinite(age)||age>dayMs;
   return `${outdated?'旧数据 · ':''}${minutes||0} 分钟前更新${refreshing?' · 正在刷新':''}`;
 }
-export function appCacheCopy(checkedAt,{refreshing=false,now=Date.now()}={}){
-  const time=new Date(checkedAt),valid=Number.isFinite(time.getTime()),date=valid&&now-time.getTime()>dayMs?`${time.getMonth()+1}/${time.getDate()} `:'';
-  const clock=valid?new Intl.DateTimeFormat('zh-CN',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(time):'未知';
-  return `更新于 ${date}${clock}${refreshing?' · 正在刷新':''}`;
+export function datedCacheTime(checkedAt,now=Date.now()){
+ const time=new Date(checkedAt);if(!Number.isFinite(time.getTime()))return '未知';
+ const date=value=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(value));
+ const day=date(time),today=date(now),yesterday=date(now-86400000),label=day===today?'今天':day===yesterday?'昨天':day.slice(5).replace('-','/');
+ return `${label} ${new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(time)}`;
 }
+export function appCacheCopy(checkedAt,{refreshing=false,now=Date.now()}={}){return `更新于 ${datedCacheTime(checkedAt,now)}${refreshing?' · 正在刷新':''}`;}
 export function queryIdentity(config){return `${config?.account||''}|${config?.defaults?.xnm||''}|${config?.defaults?.xqm||''}`;}
 export function validQueryResult(kind,data){
   return data?.complete===true&&Number.isFinite(Date.parse(data.checkedAt))&&(kind==='timetable'?Array.isArray(data.courses)&&Array.isArray(data.extraCourses):Array.isArray(data.exams));

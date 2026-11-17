@@ -175,7 +175,7 @@ export function createExams({api,onAuthRequired,cache,onQuerySuccess,onQueryErro
     $('exams-refresh').textContent=busy?'读取中…':'刷新';
     $('exams-summary').textContent=data?.termLabel||'当前学期';
     $('exams-results').innerHTML=data?examsHtml(data):`<p class="empty">${config?.connected?'点击刷新，查看学校公布的考试安排。':'连接学校后查看考试安排。'}</p>`;
-    const updateText=data?(stale?`${cacheCopy(data.checkedAt,{refreshing:busy||!config.connected,old:!$('exams-error').hidden})}${!$('exams-error').hidden?' · 尚未更新成功':''}`:`更新于 ${new Date(data.checkedAt).toLocaleString('zh-CN',{hour12:false})}`):'';
+    const updateText=data?(stale?`${cacheCopy(data.checkedAt,{refreshing:busy||(!config.connected&&!config.cacheOnly),old:!$('exams-error').hidden})}${!$('exams-error').hidden?' · 尚未更新成功':''}`:`更新于 ${new Date(data.checkedAt).toLocaleString('zh-CN',{hour12:false})}`):'';
     if(globalThis.matchMedia?.('(min-width:900px)').matches)$('exams-updated').innerHTML=sidebarTextHtml(updateText);else $('exams-updated').textContent=updateText;
     const now=new Date();renderedDay=examSchoolDate(now);
     rows=data?examSchedule(data,config,now):[];

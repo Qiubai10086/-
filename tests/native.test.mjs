@@ -132,3 +132,11 @@ test('native abort rejects promptly without waiting for the pending school respo
   const api=createNativeApi(p),controller=new AbortController(),request=api('/api/config',undefined,controller.signal);
   controller.abort();await assert.rejects(request,e=>e.name==='AbortError');release();
 });
+
+test('U10 native cold restore performs zero school requests, then uses the saved query configuration',async()=>{
+ const c={connected:true,account:'synthetic-a',accountRoute:'/api/accounts/a/session',defaults:{xnm:'2026',xqm:'3'},week:8,weekday:1,schoolDate:'2026-10-26',minDate:'2026-09-07',maxDate:'2027-01-24',buildings:[{value:'11',text:'示例楼'}]};
+ let school=0,begins=0,ends=0;
+ const api=createNativeApi({clearAll:async()=>{},clearAccount:async()=>{},beginSession:async({account,restore})=>{assert.equal(account,'synthetic-a');assert.equal(restore,true);begins++;return {restored:true};},endSession:async()=>{ends++;},request:async()=>{school++;throw Error('fixture forbids an eager school request');}});
+ const restored=await api('/api/restore',{config:c});assert.equal(restored.connected,true);assert.equal(restored.accountRoute,c.accountRoute);assert.equal(school,0);assert.equal(begins,1);assert.equal(ends,1);
+ assert.equal((await api('/api/query-burst',{views:['classrooms'],view:'classrooms'},null,c.accountRoute)).ok,true);assert.equal(school,0);
+});

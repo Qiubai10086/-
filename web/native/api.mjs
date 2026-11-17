@@ -32,6 +32,20 @@ export function createNativeApi(plugin){
     if(name==='timing-reset'){timings.reset();return {ok:true};}
     if(name==='timing-round'){timings.round(body.round);return {ok:true};}
     if(name==='login-progress')return {step:progress.get(new URL('https://localhost'+path).searchParams.get('request'))||null};
+    if(name==='restore'){
+      // Local bootstrap only: the vault wrapper has checked the account's seven-day eligibility.
+      // Do not validate cookies here; the first real query owns AUTH_EXPIRED and its single retry.
+      const cached=body?.config;
+      if(!cached?.account||!cached.defaults||!Array.isArray(cached.buildings)||!Number.isInteger(cached.week)||!cached.schoolDate)throw new SchoolError('本机查询条件无效','INVALID_REQUEST');
+      const {account,name:studentName,defaults,week,weekday,schoolDate,minDate,maxDate,buildings}=cached;
+      const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date());
+      const offset=(week-1)*7+weekday-1+(Date.parse(today)-Date.parse(schoolDate))/86400000;
+      const route=cached.accountRoute||'/api/accounts/'+crypto.randomUUID().replaceAll('-','')+'/'+crypto.randomUUID().replaceAll('-','');
+      const scheduler=createRequestScheduler({view:currentView,configure:value=>plugin.setRequestContext?.(value)}),session=createSession(plugin,crypto.randomUUID(),{timings,scheduler});
+      try{await session.begin(account,true);}catch(error){await session.close();throw error;}finally{await session.end();}
+      const state={session,scheduler,route,stopped:false,day:null,restored:true,config:{connected:true,account,name:studentName,defaults,schoolDate:today,week:Math.floor(offset/7)+1,weekday:offset%7+1,minDate,maxDate,buildings}};
+      sessions.set(route,state);active=route;return configValue(state);
+    }
     if(name==='connect'){
       if(connecting)throw new SchoolError('已有学校登录请求，请稍后重试','BUSY');
       if(['account','vpnPassword','jwPassword'].some(k=>typeof body?.[k]!=='string'||!body[k]||body[k].length>200))throw new SchoolError('请填写学校账号和两套密码','INVALID_REQUEST');
@@ -111,7 +125,11 @@ export function createNativeApi(plugin){
   // may finish, but cancelled day workers stop and their results cannot commit.
   return (path,body,signal,base)=>{
     const op=path.split('?')[0].split('/').at(-1),label={connect:'登录',timetable:'课表',exams:'考试',day:'空教室'}[op];
-    const invoke=()=>label?timings.stage(label,()=>api(path,body,signal,base)):api(path,body,signal,base);
+    const invoke=async()=>{
+      const value=await (label?timings.stage(label,()=>api(path,body,signal,base)):api(path,body,signal,base));
+      const state=sessions.get(base||active);
+      return state?.restored&&['timetable','exams','day'].includes(op)?{...value,configuration:configValue(state)}:value;
+    };
     if(!signal)return invoke();
     if(signal.aborted)return Promise.reject(signal.reason);
     return new Promise((resolve,reject)=>{

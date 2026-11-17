@@ -285,21 +285,52 @@ export function createClassroomsView(){
     }
   }
   function updateMobileNow(clock=inspectClock()){
-    const grid=$('classroom-grid'),schedules=[...grid.querySelectorAll('.room-schedule')],handle=ensureHandle(),g=geometry();
+    const grid=$('classroom-grid'),schedules=[...grid.querySelectorAll('.room-schedule')],handle=ensureHandle();
+    const inspecting=selectedMinute!==null||!clock.isToday;
+    const bar=$('classroom-time-bar');
+    if(!bar.querySelector('.room-bar-clock')){
+      bar.innerHTML='<span class="tt-next-copy"><i class="tt-course-dot" aria-hidden="true"></i><span class="room-bar-clock"></span><span class="room-bar-total"><span>· 空闲 </span><span class="tt-next-minutes room-bar-count"></span><span> 间</span></span></span><button type="button" class="room-return-now x-chip" hidden>回到现在</button>';
+      bar.querySelector('.room-return-now').addEventListener('click',()=>{selectedMinute=null;stopSnap();render();});
+    }
+    const clockCopy=bar.querySelector('.room-bar-clock');
+    const base=clock.phase==='after'?'今天课已结束':clock.phase==='break'?`${classroomTimeLabel(clock.minute)} ${clock.nextPeriod===5?'午休':'课间'}`:`${inspecting?'':'现在 '}${classroomTimeLabel(clock.minute)}`;
+    clockCopy.textContent=base+(clock.phase==='break'?` · 按第${clock.nextPeriod}节`:'');
+    const known=clock.phase==='after'||state?.periods?.[clock.period??clock.nextPeriod]?.complete===true;
+    const count=known?rows.filter(room=>classroomStatusAt(room,clock).state==='free').length:null,number=bar.querySelector('.room-bar-count');
+    if(number.dataset.count!==String(count)){number.innerHTML=count===null?'—':odometerHtml(count,'room-free-count');number.dataset.count=String(count);}
+    bar.querySelector('.room-return-now').hidden=selectedMinute===null;bar.hidden=false;freeNumbers.mount(bar,{active:active()});
+    bar.classList.remove('room-bar-wrap');
+    const copy=bar.querySelector('.tt-next-copy');
+    if(copy.scrollWidth>copy.clientWidth){clockCopy.textContent=base;if(copy.scrollWidth>copy.clientWidth)bar.classList.add('room-bar-wrap');}
+    const g=geometry();
     if(!schedules.length||!g){if(handle)handle.hidden=true;return;}
-    const y=yAtMinute(clock.minute,g),now=schoolClock(new Date(),state?.date),inspecting=selectedMinute!==null||!clock.isToday,lineVisible=Boolean(clock.line)||inspecting;
+    const y=yAtMinute(clock.minute,g),now=schoolClock(new Date(),state?.date),lineVisible=Boolean(clock.line)||inspecting;
+    const bands=[...document.querySelectorAll('#shared-schedule-axis .x-band')].map(el=>({el,rect:el.getBoundingClientRect()}));
     for(const schedule of schedules){
       const line=schedule.querySelector('.room-now');line.hidden=!lineVisible;line.style.top=`${y}px`;
       const timeTag=line.querySelector('span');
       timeTag.textContent=inspecting?classroomTimeLabel(clock.minute):`现在 ${classroomTimeLabel(clock.minute)}`;
-      const clearance=timeTag.offsetHeight/2+6;
+      const root=schedule.getBoundingClientRect(),half=timeTag.offsetHeight/2;
+      let tagCenter=Math.max(half+6,Math.min(root.height-half-6,y));
+      for(const {rect} of bands)if(root.top+tagCenter+half>=rect.top-6&&root.top+tagCenter-half<=rect.bottom+6)tagCenter=rect.bottom-root.top+6+half;
+      timeTag.style.top=`${tagCenter-y}px`;
+      // Keep the line at the true time, but leave a gap under a rest-band's text.
+      line.classList.remove('has-rest-gap');
+      for(const {el,rect} of bands)if(root.top+y>=rect.top&&root.top+y<=rect.bottom){const range=document.createRange();range.selectNodeContents(el);const text=range.getBoundingClientRect(),left=Math.max(0,text.left-root.left-38-6),right=Math.max(left,text.right-root.left-38+6);line.style.setProperty('--line-gap-left',`${left}px`);line.style.setProperty('--line-gap-right',`${right}px`);line.classList.add('has-rest-gap');}
+      const clearance=tagCenter-y+half+6;
       for(const block of schedule.querySelectorAll('.room-window')){
         const r=block.getBoundingClientRect(),root=schedule.getBoundingClientRect(),cut=Math.max(0,Math.min(r.height,y-(r.top-root.top))),label=block.querySelector('.n');
         block.style.opacity=lineVisible?'1':['past','after'].includes(now.phase)?'.3':'1';
         block.style.maskImage=lineVisible?`linear-gradient(to bottom,rgba(0,0,0,.3) 0px,rgba(0,0,0,.3) ${cut}px,#000 ${cut}px,#000 100%)`:'none';
-        if(block.classList.contains('room-free')||block.classList.contains('room-short')){
-          const crossing=cut>0&&cut<r.height;label.hidden=lineVisible&&(cut>=r.height||(crossing&&r.height-cut<clearance+parseFloat(getComputedStyle(label).lineHeight)));
-          label.style.position=crossing?'absolute':'';label.style.top=crossing?`${cut+clearance}px`:'';label.style.left=crossing?'0':'';label.style.right=crossing?'0':'';
+        label.hidden=false;label.style.position='';label.style.top='';label.style.left='';label.style.right='';
+        if(lineVisible&&label.textContent){
+          const height=parseFloat(getComputedStyle(label).lineHeight),labelRect=label.getBoundingClientRect();
+          let top=labelRect.top-root.top;
+          const intersectsTime=labelRect.bottom>=root.top+tagCenter-half-6&&labelRect.top<=root.top+tagCenter+half+6;
+          if(cut>0||intersectsTime)top=Math.max(top,y+clearance);
+          for(const {rect} of bands)if(root.top+top+height>=rect.top-6&&root.top+top<=rect.bottom+6)top=rect.bottom-root.top+6;
+          if(top+height>r.bottom-root.top){label.hidden=true;}
+          else{label.style.position='absolute';label.style.top=`${top-(r.top-root.top)}px`;label.style.left='0';label.style.right='0';}
         }
       }
     }
@@ -309,15 +340,6 @@ export function createClassroomsView(){
       if(label)handle.style.left=`${label.getBoundingClientRect().right-root.left}px`;
       handle.setAttribute('aria-label',`上下拖动查看教室时间，${classroomTimeLabel(clock.minute)}`);
     }
-    const bar=$('classroom-time-bar');
-    if(!bar.querySelector('.room-bar-clock')){
-      bar.innerHTML='<span class="tt-next-copy"><i class="tt-course-dot" aria-hidden="true"></i><span class="room-bar-clock"></span><span>· 空闲 </span><span class="tt-next-minutes room-bar-count"></span><span> 间</span></span><button type="button" class="room-return-now x-chip" hidden>回到现在</button>';
-      bar.querySelector('.room-return-now').addEventListener('click',()=>{selectedMinute=null;stopSnap();render();});
-    }
-    bar.querySelector('.room-bar-clock').textContent=clock.phase==='after'?'今天课已结束':clock.phase==='break'?`${classroomTimeLabel(clock.minute)} ${clock.nextPeriod===5?'午休':'课间'} · 按第${clock.nextPeriod}节`:`${inspecting?'':'现在 '}${classroomTimeLabel(clock.minute)}`;
-    const count=rows.filter(room=>classroomStatusAt(room,clock).state==='free').length,number=bar.querySelector('.room-bar-count');
-    if(number.dataset.count!==String(count)){number.innerHTML=odometerHtml(count,'room-free-count');number.dataset.count=String(count);}
-    bar.querySelector('.room-return-now').hidden=selectedMinute===null;bar.hidden=false;freeNumbers.mount(bar,{active:active()});
     for(const header of grid.querySelectorAll('[data-room-header]')){
       const room=rows.find(row=>row.code===header.dataset.roomHeader);if(!room)continue;
       const status=classroomStatusAt(room,clock),text=header.querySelector('.room-time-status');

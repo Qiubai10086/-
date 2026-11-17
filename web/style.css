@@ -1271,7 +1271,7 @@ body.desktop-timetable #timetable-results .tt-location-priority .desktop-course-
 .x-ico[data-reminder-bell]{padding:0;display:grid;place-items:center;flex:none}
 .x-ico[data-reminder-bell] svg{display:block}
 @media(max-width:899.98px){
- body:has(#login-section[hidden])::before{content:'';position:fixed;inset:0 0 auto;height:var(--safe-area-inset-top, env(safe-area-inset-top, 0px));background:var(--bg);z-index:21;pointer-events:none}
+ .mobile-connected #app-safe-area{display:block;position:fixed;inset:0 0 auto;height:var(--safe-area-inset-top, env(safe-area-inset-top, 0px));background:var(--bg);z-index:21;pointer-events:none}
  #timetable-mobile-actions .x-ico{padding:0}
  :is(#week-current,.room-return-now).x-chip{display:inline-flex;align-items:center;justify-content:center;width:auto;min-height:44px;padding:0 14px;border:1px solid transparent;border-radius:var(--r-full)}
  #timetable-tools>.x-bar::after{content:'回本周';visibility:hidden;grid-column:4;grid-row:1;box-sizing:border-box;min-height:44px;padding:0 14px;border:1px solid transparent;font-size:12px;white-space:nowrap}
@@ -1282,4 +1282,30 @@ body.desktop-timetable #timetable-results .tt-location-priority .desktop-course-
 @media(max-width:899.98px){
  #week-picker :is(#week-label,.tt-week-outgoing b){width:var(--week-title-width);flex:none;text-align:center}
  #week-picker :is(#week-range,.tt-week-outgoing small){width:var(--week-range-width);flex:none;text-align:center}
+}
+
+/* U7/U9/U10/U11, 6875553259 / 6890767221 / 6910066182. */
+#app-safe-area{display:none}
+@media(max-width:899.98px){
+ .mobile-connected #app-safe-area{display:block}
+ #classroom-time-bar .tt-next-copy{min-width:0}
+ .room-bar-clock{min-width:0;flex:none;white-space:nowrap}
+ .room-bar-total{display:inline-flex;align-items:baseline;gap:4px;flex:none;white-space:nowrap}
+ #classroom-time-bar{display:grid;grid-template-columns:minmax(0,1fr) max-content;height:auto;min-height:44px}
+ #classroom-time-bar .tt-next-copy{grid-column:1;grid-row:1}
+ #classroom-time-bar .room-return-now{grid-column:2;grid-row:1}
+ #classroom-time-bar::after{content:'回到现在';visibility:hidden;grid-column:2;grid-row:1;padding:0 14px;border:1px solid transparent;font-size:12px;min-height:44px;white-space:nowrap}
+ #classroom-time-bar.room-bar-wrap .tt-next-copy{flex-wrap:wrap;gap:4px;align-content:center}
+ #mobile-room-feedback:has(#status:not(:empty)){display:block}
+ #mobile-room-feedback #status{position:static;margin:0 0 12px;white-space:normal;overflow-wrap:anywhere}
+ #background-limit-hint{display:block;min-height:44px;padding:0;color:var(--t2);white-space:normal}
+ .mobile-room-page .x-grid{height:calc(12 * var(--mobile-period-height) + 40px);flex:none}
+ .mobile-room-page .room-window{margin-block:0}
+}
+
+@media(max-width:899.98px){
+ .mobile-room-page .room-now.has-rest-gap{background:none}
+ .mobile-room-page .room-now.has-rest-gap::before,.mobile-room-page .room-now.has-rest-gap::after{content:'';position:absolute;top:0;height:1px;background:var(--free-fg)}
+ .mobile-room-page .room-now.has-rest-gap::before{left:0;width:var(--line-gap-left)}
+ .mobile-room-page .room-now.has-rest-gap::after{left:var(--line-gap-right);right:0}
 }

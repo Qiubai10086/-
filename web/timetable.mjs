@@ -393,7 +393,7 @@ export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired,c
     updateNext();
     if(!config){$('timetable-results').innerHTML='<div class="x-empty">连接学校后，即可查看个人课程表。</div>';$('timetable-arrangements').innerHTML='';$('timetable-summary').textContent='';return;}
     const term=(data?.termLabel||'当前学期').replace('学年',' ');
-    const summary=`${term}${data?` · ${stale?cacheLabel(data.checkedAt,{refreshing:busy||!config.connected,old:failed}):`${shortStamp(data.checkedAt)} 更新`}`:''}`;
+    const summary=`${term}${data?` · ${stale?cacheLabel(data.checkedAt,{refreshing:busy||(!config.connected&&!config.cacheOnly),old:failed}):`${shortStamp(data.checkedAt)} 更新`}`:''}`;
     if(desktopPreference.matches)$('timetable-summary').innerHTML=sidebarTextHtml(summary);else $('timetable-summary').textContent=summary;
     const syncStamp=$('timetable-sync-stamp');if(syncStamp)syncStamp.textContent=data?`更新于 ${new Intl.DateTimeFormat('zh-CN',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(data.checkedAt))}`:'正在读取课程表…';
     if(data){
@@ -402,7 +402,7 @@ export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired,c
       if(!reduced())$('timetable-arrangements').animate?.([{opacity:0},{opacity:1}],{duration:140,easing:'cubic-bezier(.32,.72,0,1)'});
     }
     else{$('timetable-results').innerHTML=busy?timetableLoadingHtml(config,week):failed?'<div class="x-empty tt-failed-empty"><h3>课程表未能读取</h3><p>尚未取得可用课表，请重新连接学校后再试。</p><button type="button" data-reconnect-school>重新连接</button></div>':'<div class="x-empty">尚未取得课程表。</div>';$('timetable-arrangements').innerHTML='';}
-    $('timetable-updated').textContent=data?(stale?cacheLabel(data.checkedAt,{refreshing:busy||!config.connected,old:failed}):`读取时间 ${stamp(data.checkedAt)}`):'';
+    $('timetable-updated').textContent=data?(stale?cacheLabel(data.checkedAt,{refreshing:busy||(!config.connected&&!config.cacheOnly),old:failed}):`读取时间 ${stamp(data.checkedAt)}`):'';
   }
   function cancel({query=true}={}){
     nextNumbers.settle();

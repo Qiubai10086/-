@@ -12,7 +12,7 @@ export const reminders=registerPlugin('Reminders');
 const accountBook=createSecureAccountBook(registerPlugin('SecureVault'));
 export const createNativeAccountBook=()=>accountBook;
 export const createNativeApi=()=>{
-  const transport=registerPlugin('SchoolHttp'),raw=createApi(transport),api=createRememberedApi(raw,accountBook),accounts=new Map(),configs=new Map();let active='',queries=0;
+  const transport=registerPlugin('SchoolHttp'),raw=createApi(transport),api=createRememberedApi(raw,accountBook,{onRenew:()=>globalThis.dispatchEvent(new Event('school-login-confirming'))}),accounts=new Map(),configs=new Map();let active='',queries=0;
   // An unapproved login experiment must not invalidate otherwise valid saved passwords.
   const diagnosticApi=async(path,body,...args)=>{
     if(!body?.parallelKeyTrial||path!=='/api/connect')return api(path,body,...args);
@@ -33,7 +33,7 @@ export const createNativeApi=()=>{
       value=await api(path,body,signal,base);
       const account=accounts.get(base)||active,config=configs.get(account);
       if(query&&config&&value.complete&&(op!=='day'||value.fullDay)){
-        const {profile,...data}=value;
+        const {profile,configuration,...data}=value;
         // Existing query results only; reminders never initiate a foreground school request.
         await reminders.record({account,kind:op==='day'?'rooms':op,config:{...config,...(op==='day'?{date:body.date,building:body.building}:{})},data}).catch(()=>{globalThis.dispatchEvent(new Event('reminder-storage-error'));});
       }
