@@ -60,3 +60,15 @@ export function createDiagnosticsPanel({document,api}){
   button.addEventListener('click',update);
   return {get isOpen(){return host.open;},open(from){if(host.open)return;trigger=from;host.showModal();host.scrollTop=0;update();},close};
 }
+export function syncStatusBarTheme(document,systemBars){
+  const root=document.documentElement;
+  let applied;
+  const apply=()=>{
+    const style=root.dataset.theme==='dark'?'DARK':'LIGHT';
+    if(style===applied)return;
+    applied=style;
+    void systemBars.setStyle({bar:'StatusBar',style}).catch(()=>{});
+  };
+  apply();
+  new MutationObserver(apply).observe(root,{attributes:true,attributeFilter:['data-theme']});
+}

@@ -611,7 +611,7 @@ body:has(#tab-exams[aria-selected=true]) .x-bgl .a{--glow-x:30vw}
  .tt-next-copy>span{overflow:hidden;text-overflow:ellipsis}
  .tt-next-copy .tt-course-dot{background:var(--free-fg)}
  .tt-next-minutes{display:inline-flex;align-items:baseline;white-space:nowrap;flex:none;color:var(--free-fg)}
- .tt-next-minutes .odo{font-size:22px;font-weight:600}
+ .tt-next-minutes .odo,.room-bar-count.is-static{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.25}
  #timetable-next.is-current .tt-next-copy::after{content:'';position:absolute;left:0;bottom:0;width:calc(var(--lesson-progress)*100%);height:2px;background:var(--free-fg);border-radius:2px}
 }
 @media(min-width:900px) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
@@ -727,7 +727,7 @@ body:has(#tab-exams[aria-selected=true]) .x-bgl .a{--glow-x:30vw}
  #timetable-next>span:only-child:not(.tt-next-copy){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  #exams-source a{display:inline-flex;min-height:44px;min-width:44px;align-items:center}
  .tt-next-minutes{display:inline-flex;align-items:baseline;white-space:nowrap;flex:none;color:var(--free-fg);font-size:12px}
- .tt-next-minutes .odo{font-size:22px;font-weight:600}
+ .tt-next-minutes .odo,.room-bar-count.is-static{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.25}
  #classroom-time-bar .tt-next-copy{gap:4px;font-size:12px}
  #classroom-time-bar .tt-next-copy .tt-course-dot{margin:0}
  .room-return-now{background:none;border:0;color:var(--free-fg);padding:0;min-width:44px;min-height:44px;white-space:nowrap;font-size:12px;flex:none}
@@ -803,12 +803,12 @@ body:has(#tab-exams[aria-selected=true]) .x-bgl .a{--glow-x:30vw}
  .mobile-room-page .room-free .n,.mobile-room-page .room-short .n{color:var(--free-fg)}
  .mobile-room-page .room-unknown{background:var(--surface-3)}
  .mobile-room-page .room-window .n{font-size:12px;line-height:1.25}
- .mobile-room-page .room-now{position:absolute;left:var(--mobile-axis-width);right:2px;height:1px;background:var(--free-fg);pointer-events:none;z-index:1}
+ .mobile-room-page .room-now{position:absolute;top:0;left:var(--mobile-axis-width);right:2px;height:1px;background:var(--free-fg);pointer-events:none;z-index:1}
  .mobile-room-page .room-now span{position:absolute;right:0;top:0;transform:translateY(-50%);background:var(--free-fg);color:var(--on-solid);font-size:12px;line-height:1.25}
  .mobile-room-page .room-divider{pointer-events:none;border-left:1px solid var(--hair)}
  .mobile-room-page .room-separator{border-left:1px solid var(--hair)}
  .mobile-room-page .room-col-0{grid-column:2}.mobile-room-page .room-col-1{grid-column:3}.mobile-room-page .room-col-2{grid-column:4}.mobile-room-page .room-col-3{grid-column:5}
- .room-axis-time-handle{position:absolute;transform:translateY(-50%);width:44px;min-width:44px;height:44px;min-height:44px;pointer-events:auto;touch-action:none;cursor:ns-resize;z-index:3;padding:0;border:0;background:none;display:flex;align-items:center;justify-content:flex-start}
+ .room-axis-time-handle{position:absolute;top:0;transform:translateY(-50%);width:44px;min-width:44px;height:44px;min-height:44px;pointer-events:auto;touch-action:none;cursor:ns-resize;z-index:3;padding:0;border:0;background:none;display:flex;align-items:center;justify-content:flex-start}
  #shared-schedule-axis .room-axis-time-handle:active{transform:translateY(-50%)}
  .room-axis-time-handle>span{display:flex;align-items:center;justify-content:center;width:18px;height:18px;flex:none;background:var(--free-fg);color:var(--on-solid);border-radius:999px;font-size:12px;line-height:1.25}
  .mobile-room-list-row{width:100%;min-height:44px;min-width:44px;text-align:left;font-size:12px;line-height:1.25}
@@ -1040,7 +1040,7 @@ button.primary,button.x-primary{box-shadow:var(--solid-btn-shadow)}
 }
 :root[data-theme=light] .x-c :is(.r,.tt-full-room,.tt-full-teacher){color:var(--course-fg);opacity:.86}
 /* Hark2 6625211947: ink numerals, terracotta accents; dark rules stay intact. */
-:root[data-theme=light] :is(.exam-countdown b,.room-status-copy .odo,.room-bar-count .odo){color:var(--t1)}
+:root[data-theme=light] :is(.exam-countdown b,.room-status-copy .odo,.room-bar-count .odo,.room-bar-count.is-static){color:var(--t1)}
 :root[data-theme=light] .room-bar-count+span{color:var(--free-fg)}
 :root[data-theme=light] .exam-countdown small{color:var(--free-fg)}
 :root[data-theme=light] .exam-row-card.is-next{border-color:var(--exam-next-border)}
@@ -1271,7 +1271,7 @@ body.desktop-timetable #timetable-results .tt-location-priority .desktop-course-
 .x-ico[data-reminder-bell]{padding:0;display:grid;place-items:center;flex:none}
 .x-ico[data-reminder-bell] svg{display:block}
 @media(max-width:899.98px){
- .mobile-connected #app-safe-area{display:block;position:fixed;inset:0 0 auto;height:var(--safe-area-inset-top, env(safe-area-inset-top, 0px));background:var(--bg);z-index:21;pointer-events:none}
+ .mobile-connected #app-safe-area.is-scrolled{display:block;position:fixed;inset:0 0 auto;--status-inset:var(--safe-area-inset-top, env(safe-area-inset-top, 0px));height:calc(var(--status-inset) + 16px);z-index:21;pointer-events:none;background-image:linear-gradient(to bottom,var(--bg) var(--status-inset),transparent)!important}
  #timetable-mobile-actions .x-ico{padding:0}
  :is(#week-current,.room-return-now).x-chip{display:inline-flex;align-items:center;justify-content:center;width:auto;min-height:44px;padding:0 14px;border:1px solid transparent;border-radius:var(--r-full)}
  #timetable-tools>.x-bar::after{content:'回本周';visibility:hidden;grid-column:4;grid-row:1;box-sizing:border-box;min-height:44px;padding:0 14px;border:1px solid transparent;font-size:12px;white-space:nowrap}
@@ -1287,7 +1287,6 @@ body.desktop-timetable #timetable-results .tt-location-priority .desktop-course-
 /* U7/U9/U10/U11, 6875553259 / 6890767221 / 6910066182. */
 #app-safe-area{display:none}
 @media(max-width:899.98px){
- .mobile-connected #app-safe-area{display:block}
  #classroom-time-bar .tt-next-copy{min-width:0}
  .room-bar-clock{min-width:0;flex:none;white-space:nowrap}
  .room-bar-total{display:inline-flex;align-items:baseline;gap:4px;flex:none;white-space:nowrap}

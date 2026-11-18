@@ -1,4 +1,4 @@
-import {registerPlugin} from '@capacitor/core';
+import {registerPlugin,SystemBars} from '@capacitor/core';
 export {App} from '@capacitor/app';
 export {createBackHandler,createDiagnosticsPanel} from './navigation.mjs';
 export {createReminderUI} from './reminders-ui.mjs';
@@ -7,6 +7,8 @@ import {createNativeApi as createApi} from './api.mjs';
 import {createSecureAccountBook,createRememberedApi} from './vault.mjs';
 import {createNativeBenchmark} from './benchmark.mjs';
 export {mergeBackgroundResults} from './background.mjs';
+import {syncStatusBarTheme} from './navigation.mjs';
+syncStatusBarTheme(document,SystemBars);
 export const backgroundRefresh=registerPlugin('BackgroundRefresh');
 export const reminders=registerPlugin('Reminders');
 const accountBook=createSecureAccountBook(registerPlugin('SecureVault'));

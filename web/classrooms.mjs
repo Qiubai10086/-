@@ -54,7 +54,7 @@ export function createClassroomsView(){
     if(JSON.stringify(local)===JSON.stringify(incoming))return;
     favorites.clear();favoriteNames=new Map(incoming.map(r=>[r.code,r.name]));for(const r of incoming)favorites.add(r.code);favoriteStore.save(favoriteAccount,incoming);render();
   });
-  let detailCode='',clockState='',selectedMinute=null,drag=null,snapMotion=[];
+  let detailCode='',clockState='',selectedMinute=null,drag=null,dragFrame=null,snapMotion=[];
   const freeNumbers=createOdometer();
   const panels=createTimetablePanels({focusFallback:()=>$('classroom-grid').querySelector(`[data-room-detail="${CSS.escape(detailCode)}"]`)||$('tab-classrooms')});
   let state,rows=[],page=1,jumpFrame=null,jumpAnimation=null,highlightAnimation=null,desktopColumns=10,labelCanvas;
@@ -68,7 +68,7 @@ export function createClassroomsView(){
     if(!host)return null;
     let handle=axisHandle();
     if(!handle){handle=document.createElement('button');handle.type='button';handle.className='tt-course-tag room-axis-time-handle';handle.dataset.roomTimeHandle='';handle.textContent='↕';handle.setAttribute('aria-label','上下拖动查看教室时间');handle.hidden=true;host.append(handle);}
-    if(!desktop.matches&&!handle.querySelector('span'))handle.innerHTML='<span aria-hidden="true">↕</span>';
+    if(!desktop.matches&&!handle.querySelector('span')){handle.style.removeProperty('top');handle.innerHTML='<span aria-hidden="true">↕</span>';}
     else if(desktop.matches&&handle.querySelector('span'))handle.textContent='↕';
     return handle;
   }
@@ -101,6 +101,7 @@ export function createClassroomsView(){
 
   function render(next=state){
     if(!next)return;
+    if(drag&&!desktop.matches)finishDrag(true);
     if(favoriteStore&&next.account&&next.account!==favoriteAccount){favoriteAccount=next.account;favoritesOnly=false;const value=favoriteStore.read(favoriteAccount);favorites.clear();favoriteNames=new Map(value.map(r=>[r.code,r.name]));for(const r of value)favorites.add(r.code);}
     if(state&&(state.date!==next.date||state.building!==next.building)){page=1;selectedMinute=null;finishDrag(true);}
     state=next;
@@ -133,7 +134,8 @@ export function createClassroomsView(){
     const viewport=$('classroom-grid').querySelector('.mobile-room-pages'),track=$('classroom-grid').querySelector('.mobile-room-head-track');
     if(!viewport||!track)return;
     track.style.transform=`translateX(${-viewport.scrollLeft}px)`;
-    page=Math.max(1,Math.round(viewport.scrollLeft/Math.max(1,viewport.clientWidth))+1);
+    const nextPage=Math.max(1,Math.round(viewport.scrollLeft/Math.max(1,viewport.clientWidth))+1);
+    page=nextPage;
     $('rooms-page').textContent=`${page} / ${Math.max(1,Math.ceil(rows.length/4))}`;
   }
   function stopRoomJump(){
@@ -226,8 +228,7 @@ export function createClassroomsView(){
     for(let i=1;i<points.length;i++)if(minute<=points[i].minute){const a=points[i-1],b=points[i];return a.y+(b.y-a.y)*(minute-a.minute)/(b.minute-a.minute);}
     return points.at(-1).y;
   }
-  function minuteAtPointer(clientY){
-    const g=geometry();if(!g)return null;
+  function minuteAtPointer(clientY,g=geometry()){if(!g)return null;
     const y=clientY-g.root.top,points=g.anchors;if(y<=points[0].y)return points[0].minute;
     for(let i=1;i<points.length;i++)if(y<=points[i].y){const a=points[i-1],b=points[i];return Math.round(a.minute+(b.minute-a.minute)*(y-a.y)/(b.y-a.y));}
     return points.at(-1).minute;
@@ -240,12 +241,12 @@ export function createClassroomsView(){
     const y=yAtMinute(clock.minute),g=geometry();if(!g||y===null)return;
     const now=schoolClock(new Date(),state?.date);
     const lineVisible=Boolean(clock.line)||inspecting;
-    line.hidden=!lineVisible;line.style.top=`${y}px`;
+    line.style.removeProperty('transform');line.hidden=!lineVisible;line.style.top=`${y}px`;
     line.querySelector('span').textContent=inspecting?classroomTimeLabel(clock.minute):`现在 ${classroomTimeLabel(clock.minute)}`;
     line.setAttribute('aria-label',`上下拖动查看教室时间，${classroomTimeLabel(clock.minute)}`);
     if(handle){
       const handleRoot=handle.parentElement.getBoundingClientRect();
-      handle.hidden=!active();handle.style.top=`${g.root.top+y-handleRoot.top}px`;
+      handle.style.removeProperty('transform');handle.hidden=!active();handle.style.top=`${g.root.top+y-handleRoot.top}px`;
       const labels=document.querySelector('#shared-schedule-axis .x-p b');
       if(labels)handle.style.left=`${labels.getBoundingClientRect().right-handleRoot.left}px`;
       handle.setAttribute('aria-label',`上下拖动查看教室时间，${classroomTimeLabel(clock.minute)}`);
@@ -284,73 +285,218 @@ export function createClassroomsView(){
       header.dataset.timeState=status.state;header.classList.add('room-has-time-status');
     }
   }
-  function updateMobileNow(clock=inspectClock()){
-    const grid=$('classroom-grid'),schedules=[...grid.querySelectorAll('.room-schedule')],handle=ensureHandle();
-    const inspecting=selectedMinute!==null||!clock.isToday;
+  function mobileSummary(){
     const bar=$('classroom-time-bar');
     if(!bar.querySelector('.room-bar-clock')){
       bar.innerHTML='<span class="tt-next-copy"><i class="tt-course-dot" aria-hidden="true"></i><span class="room-bar-clock"></span><span class="room-bar-total"><span>· 空闲 </span><span class="tt-next-minutes room-bar-count"></span><span> 间</span></span></span><button type="button" class="room-return-now x-chip" hidden>回到现在</button>';
       bar.querySelector('.room-return-now').addEventListener('click',()=>{selectedMinute=null;stopSnap();render();});
     }
-    const clockCopy=bar.querySelector('.room-bar-clock');
-    const base=clock.phase==='after'?'今天课已结束':clock.phase==='break'?`${classroomTimeLabel(clock.minute)} ${clock.nextPeriod===5?'午休':'课间'}`:`${inspecting?'':'现在 '}${classroomTimeLabel(clock.minute)}`;
-    clockCopy.textContent=base+(clock.phase==='break'?` · 按第${clock.nextPeriod}节`:'');
+    return {bar,copy:bar.querySelector('.tt-next-copy'),clock:bar.querySelector('.room-bar-clock'),
+      total:bar.querySelector('.room-bar-total'),number:bar.querySelector('.room-bar-count'),button:bar.querySelector('.room-return-now')};
+  }
+
+  // Read the visible grid once. Rows and bands share the same y coordinates on
+  // every horizontally snapped page; only the page being displayed moves.
+  function measureMobileTimeline(summary,handle,{pageIndex=page-1,g=geometry(),dragging=false}={}){
+    if(!g)return null;
+    const grid=$('classroom-grid'),schedule=grid.querySelectorAll('.room-schedule')[pageIndex];
+    if(!schedule)return null;
+    const root=schedule.getBoundingClientRect(),line=schedule.querySelector('.room-now'),tag=line.querySelector('span');
+    const spanSize=getComputedStyle(tag),half=parseFloat(spanSize.lineHeight)/2;
+    const axis=handle?.parentElement.getBoundingClientRect(),axisNumber=document.querySelector('#shared-schedule-axis .x-p b')?.getBoundingClientRect();
+    const lineInset=parseFloat(getComputedStyle(line).left),gridLeft=grid.getBoundingClientRect().left;
+    const bands=[...document.querySelectorAll('#shared-schedule-axis .x-band')].map(el=>{
+      const rect=el.getBoundingClientRect(),range=document.createRange();
+      range.selectNodeContents(el);
+      const text=range.getBoundingClientRect();
+      const left=Math.max(0,text.left-gridLeft-lineInset-6);
+      return {top:rect.top-root.top,bottom:rect.bottom-root.top,left,right:Math.max(left,text.right-gridLeft-lineInset+6)};
+    });
+    const blocks=[...schedule.querySelectorAll('.room-window')].map(el=>{
+      const r=el.getBoundingClientRect(),label=el.querySelector('.n');
+      const height=parseFloat(getComputedStyle(label).lineHeight);
+      return {el,label,height,hasText:Boolean(label.textContent),top:r.top-root.top,bottom:r.bottom-root.top};
+    });
+    const byCode=new Map(rows.map(room=>[room.code,room]));
+    const headers=[...grid.querySelectorAll('.mobile-room-head-page')][pageIndex];
+    const targets=[...(headers?.querySelectorAll('[data-room-header]')||[])].flatMap(el=>{
+      const room=byCode.get(el.dataset.roomHeader);
+      return room?[{el,room,label:el.querySelector('.room-time-status')}]:[];
+    });
+    const measured={g,root,line,tag,half,bands,blocks,targets,handle,handleOffset:axis?root.top-axis.top:0,
+      handleLeft:axis&&axisNumber?axisNumber.right-axis.left:0,summary,scroll:scrollY};
+    if(!dragging)return measured;
+    const canvas=document.createElement('canvas').getContext('2d');
+    const font=getComputedStyle(summary.clock).font;
+    canvas.font=font;
+    const copyStyle=getComputedStyle(summary.copy),gap=parseFloat(copyStyle.columnGap)||4;
+    const countText=summary.number.dataset.count;
+    const countWidth=summary.number.getBoundingClientRect().width;
+    const digitStyle=getComputedStyle(summary.number.querySelector('.odo')||summary.number);
+    // Measure the finite set of glyphs once. The drag only adds cached widths.
+    const clockWidths=new Map([...new Set('0123456789: 正在午休课间·按第节今天课已结束')].map(char=>[char,canvas.measureText(char).width]));
+    canvas.font=digitStyle.font;
+    const digitWidths=new Map([...('0123456789—')].map(char=>[char,canvas.measureText(char).width]));
+    const summaryWidth=summary.copy.clientWidth;
+    const fixedWidth=(summary.copy.querySelector('i')?.getBoundingClientRect().width||0)+2*gap+
+      summary.total.getBoundingClientRect().width-countWidth;
+    return {...measured,summaryWidth,fixedWidth,clockWidths,digitWidths,countText,countWidth};
+  }
+
+  function mobileCount(clock){
     const known=clock.phase==='after'||state?.periods?.[clock.period??clock.nextPeriod]?.complete===true;
-    const count=known?rows.filter(room=>classroomStatusAt(room,clock).state==='free').length:null,number=bar.querySelector('.room-bar-count');
-    if(number.dataset.count!==String(count)){number.innerHTML=count===null?'—':odometerHtml(count,'room-free-count');number.dataset.count=String(count);}
-    bar.querySelector('.room-return-now').hidden=selectedMinute===null;bar.hidden=false;freeNumbers.mount(bar,{active:active()});
+    return known?rows.filter(room=>classroomStatusAt(room,clock).state==='free').length:null;
+  }
+
+  function writeMobileSummary(clock,summary,inspecting,{measured=null,settle=false}={}){
+    const {bar,copy,clock:clockCopy,number,button}=summary;
+    const time=classroomTimeLabel(clock.minute),atBreak=clock.phase==='break';
+    const base=clock.phase==='after'?'今天课已结束':atBreak?`${time} ${clock.nextPeriod===5?'午休':'课间'}`:`${inspecting?'':'现在 '}${time}`;
+    const full=base+(atBreak?` · 按第${clock.nextPeriod}节`:'');
+    const count=mobileCount(clock),key=String(count);
+    if(number.dataset.count!==key||settle&&number.classList.contains('is-static')){
+      if(measured){
+        number.classList.toggle('is-static',count!==null);
+        number.textContent=count??'—';
+      }else{
+        number.classList.remove('is-static');
+        number.innerHTML=count===null?'—':odometerHtml(count,'room-free-count');
+      }
+      number.dataset.count=key;
+    }
+    button.hidden=selectedMinute===null;
+    bar.hidden=false;
+    if(measured){
+      const width=(text,glyphs)=>Array.from(text).reduce((total,char)=>total+(glyphs.get(char)??0),0);
+      const digitWidth=key===measured.countText?measured.countWidth:width(String(count??'—'),measured.digitWidths);
+      const fits=text=>measured.fixedWidth+digitWidth+width(text,measured.clockWidths)<=measured.summaryWidth;
+      const text=fits(full)?full:base;
+      if(clockCopy.textContent!==text)clockCopy.textContent=text;
+      bar.classList.toggle('room-bar-wrap',!fits(text));
+      return;
+    }
+    if(clockCopy.textContent!==full)clockCopy.textContent=full;
+    freeNumbers.mount(bar,{active:active()});
     bar.classList.remove('room-bar-wrap');
-    const copy=bar.querySelector('.tt-next-copy');
-    if(copy.scrollWidth>copy.clientWidth){clockCopy.textContent=base;if(copy.scrollWidth>copy.clientWidth)bar.classList.add('room-bar-wrap');}
-    const g=geometry();
-    if(!schedules.length||!g){if(handle)handle.hidden=true;return;}
-    const y=yAtMinute(clock.minute,g),now=schoolClock(new Date(),state?.date),lineVisible=Boolean(clock.line)||inspecting;
-    const bands=[...document.querySelectorAll('#shared-schedule-axis .x-band')].map(el=>({el,rect:el.getBoundingClientRect()}));
-    for(const schedule of schedules){
-      const line=schedule.querySelector('.room-now');line.hidden=!lineVisible;line.style.top=`${y}px`;
-      const timeTag=line.querySelector('span');
-      timeTag.textContent=inspecting?classroomTimeLabel(clock.minute):`现在 ${classroomTimeLabel(clock.minute)}`;
-      const root=schedule.getBoundingClientRect(),half=timeTag.offsetHeight/2;
-      let tagCenter=Math.max(half+6,Math.min(root.height-half-6,y));
-      for(const {rect} of bands)if(root.top+tagCenter+half>=rect.top-6&&root.top+tagCenter-half<=rect.bottom+6)tagCenter=rect.bottom-root.top+6+half;
-      timeTag.style.top=`${tagCenter-y}px`;
-      // Keep the line at the true time, but leave a gap under a rest-band's text.
-      line.classList.remove('has-rest-gap');
-      for(const {el,rect} of bands)if(root.top+y>=rect.top&&root.top+y<=rect.bottom){const range=document.createRange();range.selectNodeContents(el);const text=range.getBoundingClientRect(),left=Math.max(0,text.left-root.left-38-6),right=Math.max(left,text.right-root.left-38+6);line.style.setProperty('--line-gap-left',`${left}px`);line.style.setProperty('--line-gap-right',`${right}px`);line.classList.add('has-rest-gap');}
-      const clearance=tagCenter-y+half+6;
-      for(const block of schedule.querySelectorAll('.room-window')){
-        const r=block.getBoundingClientRect(),root=schedule.getBoundingClientRect(),cut=Math.max(0,Math.min(r.height,y-(r.top-root.top))),label=block.querySelector('.n');
-        block.style.opacity=lineVisible?'1':['past','after'].includes(now.phase)?'.3':'1';
-        block.style.maskImage=lineVisible?`linear-gradient(to bottom,rgba(0,0,0,.3) 0px,rgba(0,0,0,.3) ${cut}px,#000 ${cut}px,#000 100%)`:'none';
-        label.hidden=false;label.style.position='';label.style.top='';label.style.left='';label.style.right='';
-        if(lineVisible&&label.textContent){
-          const height=parseFloat(getComputedStyle(label).lineHeight),labelRect=label.getBoundingClientRect();
-          let top=labelRect.top-root.top;
-          const intersectsTime=labelRect.bottom>=root.top+tagCenter-half-6&&labelRect.top<=root.top+tagCenter+half+6;
-          if(cut>0||intersectsTime)top=Math.max(top,y+clearance);
-          for(const {rect} of bands)if(root.top+top+height>=rect.top-6&&root.top+top<=rect.bottom+6)top=rect.bottom-root.top+6;
-          if(top+height>r.bottom-root.top){label.hidden=true;}
-          else{label.style.position='absolute';label.style.top=`${top-(r.top-root.top)}px`;label.style.left='0';label.style.right='0';}
-        }
+    if(copy.scrollWidth>copy.clientWidth){
+      clockCopy.textContent=base;
+      bar.classList.toggle('room-bar-wrap',copy.scrollWidth>copy.clientWidth);
+    }
+  }
+
+  function paintMobileTimeline(clock,measured,inspecting,{dragging=false,dimAll=false}={}){
+    const {g,root,line,tag,half,bands,blocks,targets,handle,handleOffset,handleLeft}=measured;
+    const y=yAtMinute(clock.minute,g),visible=Boolean(clock.line)||inspecting;
+    line.hidden=!visible;
+    line.style.transform=`translateY(${y}px)`;
+    const time=classroomTimeLabel(clock.minute),tagText=inspecting?time:`现在 ${time}`;
+    if(tag.textContent!==tagText)tag.textContent=tagText;
+    let center=Math.max(half+6,Math.min(root.height-half-6,y));
+    for(const band of bands)if(center+half>=band.top-6&&center-half<=band.bottom+6)center=band.bottom+6+half;
+    tag.style.transform=`translateY(${center-y-half}px)`;
+    const gap=bands.find(band=>y>=band.top&&y<=band.bottom);
+    line.classList.toggle('has-rest-gap',Boolean(gap));
+    if(gap){
+      line.style.setProperty('--line-gap-left',`${gap.left}px`);
+      line.style.setProperty('--line-gap-right',`${gap.right}px`);
+    }
+    // Snap the fade to the last completed lesson while moving. A boundary
+    // change can repaint blocks; intermediate frames only move the labels.
+    const boundary=g.anchors.filter((_,i)=>i%2===1).findLast(anchor=>anchor.minute<=clock.minute);
+    const fadeY=dragging?(boundary?.y??0):y;
+    const fadeKey=`${visible}|${dimAll}|${fadeY}|${dragging}`;
+    const updateShade=measured.fadeKey!==fadeKey;
+    measured.fadeKey=fadeKey;
+    for(const block of blocks){
+      const {el,label,height,hasText,top,bottom}=block;
+      const cut=Math.max(0,Math.min(bottom-top,fadeY-top));
+      if(updateShade){
+        el.style.opacity=visible?'1':dimAll?'.3':'1';
+        el.style.maskImage=visible?`linear-gradient(to bottom,rgba(0,0,0,.3) 0px,rgba(0,0,0,.3) ${cut}px,#000 ${cut}px,#000 100%)`:'none';
+      }
+      if(!hasText)continue;
+      const natural=(top+bottom-height)/2;
+      let labelTop=natural;
+      if(visible){
+        const intersects=natural+height>=center-half-6&&natural<=center+half+6;
+        if(y>top||intersects)labelTop=Math.max(labelTop,center+half+6);
+        for(const band of bands)if(labelTop+height>=band.top-6&&labelTop<=band.bottom+6)labelTop=band.bottom+6;
+      }
+      const hide=visible&&labelTop+height>bottom;
+      if(label.hidden!==hide)label.hidden=hide;
+      const displacement=labelTop-natural;
+      if(block.displacement!==displacement){
+        block.displacement=displacement;
+        label.style.transform=displacement?`translateY(${displacement}px)`:'';
       }
     }
     if(handle){
-      const root=handle.parentElement.getBoundingClientRect(),label=document.querySelector('#shared-schedule-axis .x-p b');
-      handle.hidden=!active()||!lineVisible;handle.style.top=`${g.root.top+y-root.top}px`;
-      if(label)handle.style.left=`${label.getBoundingClientRect().right-root.left}px`;
-      handle.setAttribute('aria-label',`上下拖动查看教室时间，${classroomTimeLabel(clock.minute)}`);
+      handle.hidden=!active()||!visible;
+      handle.style.transform=`translateY(calc(${handleOffset+y}px - 50%))`;
+      handle.style.left=`${handleLeft}px`;
+      const aria=`上下拖动查看教室时间，${time}`;
+      if(handle.getAttribute('aria-label')!==aria)handle.setAttribute('aria-label',aria);
     }
-    for(const header of grid.querySelectorAll('[data-room-header]')){
-      const room=rows.find(row=>row.code===header.dataset.roomHeader);if(!room)continue;
-      const status=classroomStatusAt(room,clock),text=header.querySelector('.room-time-status');
-      text.hidden=false;text.textContent=status.state==='free'?status.text.replace(/^空闲至\s*/, '至'):status.text;header.title=status.text;header.dataset.timeState=status.state;
+    const statusKey=clock.period??clock.nextPeriod;
+    if(measured.statusKey!==statusKey){
+      measured.statusKey=statusKey;
+      for(const {el,room,label} of targets){
+        const status=classroomStatusAt(room,clock),text=status.state==='free'?status.text.replace(/^空闲至\s*/,'至'):status.text;
+        label.hidden=false;
+        if(label.textContent!==text)label.textContent=text;
+        if(el.title!==status.text)el.title=status.text;
+        if(el.dataset.timeState!==status.state)el.dataset.timeState=status.state;
+      }
     }
-    const list=document.querySelector('.room-list-sheet');if(list)for(const mini of list.querySelectorAll('.mobile-room-mini'))mini.style.setProperty('--mini-now',Math.max(0,Math.min(12,clock.position??(clock.phase==='after'?12:0)))/12);
   }
+
+  function updateMobileNow(clock=inspectClock(),settle=false){
+    if(drag)return;
+    const summary=mobileSummary(),handle=ensureHandle(),inspecting=selectedMinute!==null||!clock.isToday;
+    writeMobileSummary(clock,summary,inspecting,{settle});
+    const g=geometry();
+    const pages=g?[...$('classroom-grid').querySelectorAll('.room-schedule')].map((_,pageIndex)=>
+      measureMobileTimeline(summary,pageIndex===page-1?handle:null,{pageIndex,g})).filter(Boolean):[];
+    const dimAll=['past','after'].includes(schoolClock(new Date(),state?.date).phase);
+    for(const measured of pages)paintMobileTimeline(clock,measured,inspecting,{dimAll});
+    if(!pages.length&&handle)handle.hidden=true;
+    const list=document.querySelector('.room-list-sheet');
+    if(list)for(const mini of list.querySelectorAll('.mobile-room-mini'))mini.style.setProperty('--mini-now',Math.max(0,Math.min(12,clock.position??(clock.phase==='after'?12:0)))/12);
+  }
+
+  function paintDraggedTime(current){
+    const minute=minuteAtPointer(current.clientY+current.scroll-current.measured.scroll,current.measured.g);
+    if(minute===null||minute===selectedMinute)return;
+    selectedMinute=minute;
+    const clock=classroomClockAtMinute(minute,state?.date);
+    writeMobileSummary(clock,current.measured.summary,true,{measured:current.measured});
+    paintMobileTimeline(clock,current.measured,true,{dragging:true});
+  }
+
   function finishDrag(cancelled=false){
     if(!drag)return;
     const currentDrag=drag;drag=null;
     try{currentDrag.target.releasePointerCapture(currentDrag.id);}catch{}
+    if(dragFrame!==null){cancelAnimationFrame(dragFrame);dragFrame=null;}
+    if(currentDrag.measured&&currentDrag.moved){
+      const {measured}=currentDrag;
+      const oldY=yAtMinute(currentDrag.paintedMinute??(currentDrag.initialMinute??inspectClock().minute),measured.g);
+      if(cancelled)selectedMinute=currentDrag.initialMinute;
+      else{paintDraggedTime(currentDrag);selectedMinute=snapClassroomMinute(selectedMinute);}
+      updateMobileNow(inspectClock(),true);
+      if(!cancelled){
+        navigator.vibrate?.(8);
+        if(!reducedMotion.matches){
+          const offset=oldY-yAtMinute(selectedMinute,measured.g);
+          for(const el of [measured.line,measured.handle]){
+            const base=el.style.transform;
+            const animation=el.animate([{transform:`translateY(${offset}px) ${base}`},{transform:base}],{duration:200,easing:'cubic-bezier(.32,.72,0,1)'});
+            animation.finished.catch(()=>{});snapMotion.push(animation);
+          }
+        }
+      }
+      return;
+    }
     if(cancelled||(!desktop.matches&&!currentDrag.moved))return;
     if(!desktop.matches&&typeof navigator.vibrate==='function')navigator.vibrate(8);
     const line=$('classroom-grid').querySelector('.room-now'),handle=axisHandle();
@@ -369,14 +515,36 @@ export function createClassroomsView(){
     const target=event.target.closest('[data-room-time-handle]');
     if(!target||!active()||event.button!==0||event.isPrimary===false)return;
     if(!desktop.matches&&!target.classList.contains('room-axis-time-handle'))return;
+    if(!desktop.matches){
+      stopSnap();
+      const measured=measureMobileTimeline(mobileSummary(),target,{dragging:true});
+      if(!measured)return;
+      event.preventDefault();
+      target.setPointerCapture(event.pointerId);
+      freeNumbers.settle();
+      drag={id:event.pointerId,target,startY:event.clientY,clientY:event.clientY,
+        initialMinute:selectedMinute,moved:false,measured,scroll:measured.scroll};
+      return;
+    }
     const minute=minuteAtPointer(event.clientY);if(minute===null)return;
     event.preventDefault();stopSnap();if(desktop.matches)selectedMinute=minute;drag={id:event.pointerId,target,startY:event.clientY,moved:false};target.setPointerCapture(event.pointerId);updateNow();
   });
   document.addEventListener('pointermove',event=>{
     if(!drag||drag.id!==event.pointerId)return;
     if(event.clientY===drag.startY&&!drag.moved)return;drag.moved=true;
+    if(drag.measured){
+      drag.clientY=event.clientY;
+      if(dragFrame===null)dragFrame=requestAnimationFrame(()=>{
+        dragFrame=null;
+        if(!drag?.measured)return;
+        paintDraggedTime(drag);
+        drag.paintedMinute=selectedMinute;
+      });
+      return;
+    }
     const minute=minuteAtPointer(event.clientY);if(minute!==null){selectedMinute=minute;updateNow();}
   });
+  globalThis.addEventListener('scroll',()=>{if(drag?.measured)drag.scroll=scrollY;},{passive:true});
   document.addEventListener('pointerup',event=>{if(drag?.id===event.pointerId)finishDrag();});
   document.addEventListener('pointercancel',event=>{if(drag?.id===event.pointerId)finishDrag(true);});
   function showRoom(code,trigger){
@@ -401,7 +569,7 @@ export function createClassroomsView(){
   document.fonts?.addEventListener('loadingdone',fitDesktopColumns);
   // Update only the visible foreground view; school data is never polled here.
   setInterval(()=>{
-    if(document.hidden||$('classrooms-panel').hidden||!state)return;
+    if(document.hidden||$('classrooms-panel').hidden||!state||drag)return;
     const clock=schoolClock(new Date(),state.date);
     if(selectedMinute!==null||!clock.isToday)updateNow();else if(clockState!==`${clock.date}|${clock.phase}|${clock.period}|${clock.nextPeriod}`)render();else updateNow(clock);
   },60000);
