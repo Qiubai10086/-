@@ -19,4 +19,4 @@
 
 用户可见文案核对了网页和 App 的 HTML、JS 模块与 Android 资源。当前分支此前已经移除了用户提到的两句 Hark 文案，本轮改写网页考试提醒卡；其余用户可见文本未发现残留，代码注释和历史文档保留。
 
-手机 Android Chrome、Via 和 iOS Safari 下载待实测。
+vivo Chrome 和 Via 均已实际下载并核对文件，见 [真机回执](../u15/device/README.md)。iOS Safari 未测。

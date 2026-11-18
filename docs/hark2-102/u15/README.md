@@ -21,4 +21,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/sign-android-release
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/sign-android-release.ps1 -PreparedRelease -StoreFile "D:/替换为原密钥库文件的完整路径.p12"
 ```
 
-电脑端用虚构插件状态验证首次显示、再次开启不弹、设置入口、回前台读状态、手动确认和测试排程调用。Android JVM 119 项通过，包括品牌映射、顺序尝试、详情页兜底和全失败。vivo 实际跳转、声音、U14 联验以及 U10/R1 补测等用户签名和授权后进行。
+电脑端用虚构插件状态验证首次显示、再次开启不弹、设置入口、回前台读状态、手动确认和测试排程调用。Android JVM 119 项通过，包括品牌映射、顺序尝试、详情页兜底和全失败。[vivo 联验](device/README.md)记录了覆盖安装、自启动跳转、通知送达及 U14、U10、R1 补测。系统已授权后台耗电，手机为静音，确认框和响铃未复测。
