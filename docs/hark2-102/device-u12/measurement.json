@@ -1,0 +1,199 @@
+{
+  "testedCommit": "d0b9778dca3d0518e7329d2d68f631c86b1247d8",
+  "baselineCommit": "da4165c36033db46823c1b052c65ac49b2be3023",
+  "package": {
+    "versionName": "1.0.2",
+    "versionCode": 8,
+    "sha256": "8ec498f2f13e24a38ca79931f6e786b0cabac3127d3900dea39294de5bf0357d",
+    "certificateSha256": "90505d2be97ea46b50839b2be2c79accfc335a73c70cc9e6837b8dc855b045b4"
+  },
+  "nonDebuggable": true,
+  "s4TestTools": false,
+  "installedHashesVerified": true,
+  "device": {
+    "model": "vivo V2359A",
+    "physicalWidth": 1260,
+    "physicalHeight": 2800,
+    "densityDpi": 560,
+    "statusBarPhysicalPx": 126
+  },
+  "session": {
+    "startJST": "2026-11-18T16:37:23.163879+09:00",
+    "endJST": "2026-11-18T16:50:23.145445+09:00",
+    "elapsedSeconds": 780.0
+  },
+  "R1": {
+    "install": "adb install -r success",
+    "accounts": [
+      1,
+      1
+    ],
+    "visibleStarredClassroomColumns": [
+      2,
+      2
+    ],
+    "favoriteScope": "Visible columns only; global total not measured",
+    "appearance": [
+      "light",
+      "light"
+    ],
+    "style": [
+      "warm",
+      "warm"
+    ],
+    "glass": [
+      "clear",
+      "clear"
+    ],
+    "cachedRooms": [
+      27,
+      27
+    ],
+    "backgroundStatus": [
+      "后台更新于 今天 14:02",
+      "后台更新于 今天 14:02"
+    ],
+    "passwordRequired": false
+  },
+  "U12": {
+    "coordsPhysicalPx": [
+      267,
+      2535,
+      1900
+    ],
+    "swipeMs": 1500,
+    "upAndDownPairsPerBuild": 3,
+    "source": "Android app HWUI gfxinfo counters; p50/p90/p99 in ms",
+    "baseline": {
+      "rows": [
+        {
+          "total": 290,
+          "janky": 31,
+          "p50": 10,
+          "p90": 15,
+          "p99": 24,
+          "jankyRatePct": 10.6897
+        },
+        {
+          "total": 286,
+          "janky": 37,
+          "p50": 10,
+          "p90": 16,
+          "p99": 19,
+          "jankyRatePct": 12.9371
+        },
+        {
+          "total": 278,
+          "janky": 31,
+          "p50": 10,
+          "p90": 16,
+          "p99": 24,
+          "jankyRatePct": 11.1511
+        }
+      ],
+      "median": {
+        "total": 286,
+        "janky": 31,
+        "p50": 10,
+        "p90": 16,
+        "p99": 24,
+        "jankyRatePct": 11.1511
+      }
+    },
+    "candidate": {
+      "rows": [
+        {
+          "total": 802,
+          "janky": 1,
+          "p50": 9,
+          "p90": 11,
+          "p99": 14,
+          "jankyRatePct": 0.1247
+        },
+        {
+          "total": 798,
+          "janky": 1,
+          "p50": 10,
+          "p90": 12,
+          "p99": 20,
+          "jankyRatePct": 0.1253
+        },
+        {
+          "total": 802,
+          "janky": 2,
+          "p50": 9,
+          "p90": 12,
+          "p99": 17,
+          "jankyRatePct": 0.2494
+        }
+      ],
+      "median": {
+        "total": 802,
+        "janky": 1,
+        "p50": 9,
+        "p90": 12,
+        "p99": 17,
+        "jankyRatePct": 0.1253
+      }
+    },
+    "user": "拖过了，跟手，松手只滚一次"
+  },
+  "U9": {
+    "safeBelowStatusBarWhenScrolled": true,
+    "lunchBandY": [
+      1043,
+      1095
+    ],
+    "lunchTagY": [
+      1124,
+      1176
+    ],
+    "eveningBandY": [
+      1785,
+      1837
+    ],
+    "eveningTagY": [
+      1866,
+      1918
+    ],
+    "nextRoomTextY": 1960,
+    "currentTimeTagOverlaps": false
+  },
+  "U13": {
+    "staticFirstControlTopY": 140,
+    "minClickableAtScrollY": 129,
+    "statusAreaY": [
+      0,
+      125
+    ],
+    "fadeEndApproximatelyY": 182,
+    "fadeCssPx": 16,
+    "maxRgbChannelChangeAcrossRestBoundary": 1,
+    "statusIconMedianLuma": {
+      "light": 48,
+      "dark": 237
+    },
+    "scrollDisplacementPhysicalPx": 1067,
+    "scrollDisplacementCssPx": 304.9,
+    "scrollReachedBottom": true
+  },
+  "U10": {
+    "datedStatus": "后台更新于 今天 14:02",
+    "observedRemainingPeriodQuery": "正在获取剩余 6 节",
+    "observedDelay": null,
+    "recordingGuard": "Starts after app window has focus; room display could not be verified at stream end so original clips were discarded and not analysed",
+    "attemptTimeLimitsSeconds": [
+      4,
+      10,
+      18
+    ],
+    "amStartTotalTimeMs": [
+      null,
+      288,
+      287
+    ],
+    "coldCacheFrameSamplesMs": [],
+    "spinnerAndLoginCheck": "Unverified before cache frame",
+    "rawRecordingsRemoved": true
+  }
+}
