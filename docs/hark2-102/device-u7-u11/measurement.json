@@ -1,0 +1,102 @@
+{
+  "sourceCommit": "da4165c36033db46823c1b052c65ac49b2be3023",
+  "package": "io.github.qiubai10086.chazhi",
+  "versionName": "1.0.2",
+  "versionCode": 8,
+  "certificateSha256": "90505d2be97ea46b50839b2be2c79accfc335a73c70cc9e6837b8dc855b045b4",
+  "apkSha256": "909a5c3f19a6a94e83b719fb685267221409b18754a89e3a0eb0143c601de563",
+  "installedApkMatches": true,
+  "phone": "vivo V2359A",
+  "startedJST": "2026-11-18T12:59:37.283047+09:00",
+  "endedJST": "2026-11-18T13:08:13.982869+09:00",
+  "phoneSeconds": 516.7,
+  "install": "first interrupted; retried after explicit user request; install -r succeeded",
+  "U7": {
+    "status": "pass",
+    "observedCount": 14,
+    "countUnitAndPillOverlap": false
+  },
+  "U9": {
+    "status": "incomplete",
+    "lunchAndEveningLabels": "visually separated",
+    "statusBarPaint": "not conclusively verified; saved screenshots exclude OS bars/profile",
+    "cssCustomInsetActual": null,
+    "cssEnvInsetActual": null,
+    "reason": "clean release has no WebView debug socket; debugging was not enabled"
+  },
+  "U10": {
+    "status": "incomplete",
+    "cachedRoomsBeforeAndAfter": [
+      27,
+      27
+    ],
+    "loginPromptAfterUpgrade": false,
+    "firstReadableAccessibilitySampleSeconds": 12.225,
+    "sampleIsFirstPaint": false,
+    "backgroundDate": "not visible during visit; unmeasured"
+  },
+  "U11": {
+    "status": "pass",
+    "method": "lossless App-only raster sampling, not DOM; tolerance 1 physical pixel",
+    "samples": [
+      {
+        "boundary": "period7",
+        "axisRuleRowsPhysicalPx": [
+          1436,
+          1437,
+          1438
+        ],
+        "blockPaintTransitionPhysicalPx": 1439,
+        "transitionRgbDistance": 31.89,
+        "measuredOffsetPhysicalPx": 0,
+        "readingTolerancePhysicalPx": 1
+      },
+      {
+        "boundary": "period11",
+        "axisRuleRowsPhysicalPx": [
+          2178,
+          2179,
+          2180
+        ],
+        "blockPaintTransitionPhysicalPx": 2181,
+        "transitionRgbDistance": 13.964,
+        "measuredOffsetPhysicalPx": 0,
+        "readingTolerancePhysicalPx": 1
+      },
+      {
+        "boundary": "period12end",
+        "axisRuleRowsPhysicalPx": [
+          2514,
+          2515,
+          2516
+        ],
+        "blockPaintTransitionPhysicalPx": 2517,
+        "transitionRgbDistance": 78.842,
+        "measuredOffsetPhysicalPx": 0,
+        "readingTolerancePhysicalPx": 1
+      }
+    ],
+    "period12PaintEndPhysicalPx": 2516,
+    "cardBottomPhysicalPx": 2520,
+    "period12InsideCard": true
+  },
+  "R1": {
+    "status": "incomplete",
+    "accountsBeforeAndAfter": [
+      1,
+      1
+    ],
+    "cacheRetained": true,
+    "askedForPassword": false,
+    "completeFavoriteCountBeforeAndAfter": null,
+    "appearanceBeforeAfter": "before image write failed; no exact comparison; did not reinstall old version"
+  },
+  "boundaries": {
+    "appSourceChanged": false,
+    "uninstalled": false,
+    "clearedData": false,
+    "systemSettingsChanged": false,
+    "candidateLeftInstalled": true,
+    "releasePublished": false
+  }
+}
