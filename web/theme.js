@@ -55,11 +55,5 @@
   reducedMotion.addEventListener('change',()=>{if(reducedMotion.matches)transition?.skipTransition();});
   document.addEventListener('DOMContentLoaded',()=>{
     painted=true;document.addEventListener('click',event=>{if(event.target.closest('#appearance-settings'))choose(event);});syncControls();
-    const safeArea=document.getElementById('app-safe-area');
-    if(safeArea){
-      const sync=()=>safeArea.classList.toggle('is-scrolled',scrollY>0);
-      sync();
-      addEventListener('scroll',sync,{passive:true});
-    }
   },{once:true});
 })();

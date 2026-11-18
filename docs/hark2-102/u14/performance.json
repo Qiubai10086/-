@@ -1,0 +1,112 @@
+{
+  "browser": "157.0.4341.60",
+  "cpuThrottle": 6,
+  "baseline": "d0b9778",
+  "dragBefore": {
+    "dropped": 73,
+    "maxTaskMs": 27.58,
+    "forcedLayouts": 0
+  },
+  "dragAfter": {
+    "dropped": 59,
+    "maxTaskMs": 26.043,
+    "forcedLayouts": 0
+  },
+  "dragRuns": [
+    {
+      "before": {
+        "durationMs": 3000,
+        "actualTimerEndMs": 2999.933,
+        "inputEvents": 534,
+        "inputBursts": 178,
+        "observedFrameSlots": 103,
+        "dropped": 77,
+        "maxTaskMs": 27.58,
+        "forcedLayouts": 0,
+        "totalLayouts": 76
+      },
+      "after": {
+        "durationMs": 3000,
+        "actualTimerEndMs": 3033.152,
+        "inputEvents": 537,
+        "inputBursts": 179,
+        "observedFrameSlots": 109,
+        "dropped": 71,
+        "maxTaskMs": 26.043,
+        "forcedLayouts": 0,
+        "totalLayouts": 80
+      }
+    },
+    {
+      "before": {
+        "durationMs": 3000,
+        "actualTimerEndMs": 3026.929,
+        "inputEvents": 537,
+        "inputBursts": 179,
+        "observedFrameSlots": 107,
+        "dropped": 73,
+        "maxTaskMs": 24.202,
+        "forcedLayouts": 0,
+        "totalLayouts": 75
+      },
+      "after": {
+        "durationMs": 3000,
+        "actualTimerEndMs": 3016.898,
+        "inputEvents": 537,
+        "inputBursts": 179,
+        "observedFrameSlots": 126,
+        "dropped": 54,
+        "maxTaskMs": 27.265,
+        "forcedLayouts": 0,
+        "totalLayouts": 85
+      }
+    },
+    {
+      "before": {
+        "durationMs": 3000,
+        "actualTimerEndMs": 3000.832,
+        "inputEvents": 531,
+        "inputBursts": 177,
+        "observedFrameSlots": 113,
+        "dropped": 67,
+        "maxTaskMs": 29.697,
+        "forcedLayouts": 0,
+        "totalLayouts": 78
+      },
+      "after": {
+        "durationMs": 3000,
+        "actualTimerEndMs": 3001.888,
+        "inputEvents": 534,
+        "inputBursts": 178,
+        "observedFrameSlots": 121,
+        "dropped": 59,
+        "maxTaskMs": 23.47,
+        "forcedLayouts": 0,
+        "totalLayouts": 80
+      }
+    }
+  ],
+  "drag": {
+    "sameCountDomMutations": 0,
+    "animationDuringDrag": 0,
+    "animationsAfterRelease": 1
+  },
+  "scrollBefore": {
+    "durationMs": 3000,
+    "scrollRangePx": 340,
+    "inputBursts": 40,
+    "observedFrameSlots": 151,
+    "dropped": 29,
+    "maxTaskMs": 9.62,
+    "forcedLayouts": 0
+  },
+  "scrollAfter": {
+    "durationMs": 3000,
+    "scrollRangePx": 340,
+    "inputBursts": 40,
+    "observedFrameSlots": 150,
+    "dropped": 30,
+    "maxTaskMs": 9.981,
+    "forcedLayouts": 0
+  }
+}

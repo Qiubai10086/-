@@ -24,7 +24,7 @@ async function app(){
       const classes=new Set();
       elements.set(id,{id,value:'',textContent:'',innerHTML:'',disabled:false,hidden:true,checked:false,selectedOptions:[],handlers:{},dataset:{},
         classList:{add:name=>classes.add(name),remove:name=>classes.delete(name),contains:name=>classes.has(name)},
-        content:{textContent:'',querySelectorAll(){return [];}},append(){},addEventListener(name,callback){this.handlers[name]=callback;},querySelector(){return null;},querySelectorAll(){return [];},getBoundingClientRect(){return {left:0,top:0,width:0,height:0};},replaceChildren(){},setAttribute(){},removeAttribute(){},focus(){},scrollIntoView(){}});
+        content:{textContent:'',querySelectorAll(){return [];}},append(){},addEventListener(name,callback){this.handlers[name]=callback;},querySelector(selector){return id==='app-navigation'&&selector==='.x-tabs'?element('tab-list'):null;},querySelectorAll(){return [];},getBoundingClientRect(){return {left:0,top:0,width:0,height:0};},replaceChildren(){},setAttribute(){},removeAttribute(){},focus(){},scrollIntoView(){}});
     }
     return elements.get(id);
   }
@@ -33,7 +33,7 @@ async function app(){
   const harness={response:async path=>path==='/api/config'?{connected:false}:path==='/api/day'?day:{}};
   const book={list:async()=>[],profile:async()=>({}),updateProfile:async()=>{},preferred:async()=>null,setPreferred:async()=>{}};
   const context=vm.createContext({
-    document:{hidden:false,getElementById:element,createElement:()=>element('created-'+elements.size),querySelectorAll:()=>[],addEventListener:(name,cb)=>events[name]=cb},
+    document:{hidden:false,getElementById:element,createElement:()=>element('created-'+elements.size),querySelectorAll:()=>[],addEventListener:(name,cb)=>events[name]=cb,removeEventListener:(name,cb)=>{if(events[name]===cb)delete events[name];}},
     localStorage,
     createQueryCache:()=>createQueryCache(localStorage),webCacheCopy:cacheCopy,appCacheCopy,datedCacheTime,remainingPeriods,freshQuery,Date:FixedDate,
     createQueryRefresh:options=>createQueryRefresh({...options,now:()=>fixedTime,hidden:()=>context.document.hidden,

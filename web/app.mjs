@@ -109,6 +109,87 @@ const views=['classrooms','timetable','exams'];
 // Keep the approved blur fallback; do not equate CSS.supports with visibility.
 const glassIndicator=$('app-navigation').querySelector('.x-ind');
 const desktopPreference=globalThis.matchMedia?.('(min-width:900px)');
+const mobileTabs=$('app-navigation').querySelector('.x-tabs');
+const safeArea=$('app-safe-area');
+const mobileTabHeight=44,mobileTabDuration=240;
+let mobileChromeFrame=null,lastMobileY=0,tabRevealY=0,mobileTabMotion,mobileTabEasing,roomChrome;
+function mobileTabOffset(){
+  if(!mobileTabMotion)return document.body.classList.contains('mobile-tabs-collapsed')?0:mobileTabHeight;
+  const {animation,from,to}=mobileTabMotion;
+  if(animation.playState==='finished')return to;
+  return from+(to-from)*(animation.effect.getComputedTiming().progress??0);
+}
+function setMobileTabsCollapsed(collapsed,{animate=true}={}){
+  const body=document.body;
+  if(body.classList.contains('mobile-tabs-collapsed')===collapsed&&(animate||!mobileTabMotion))return;
+  const from=mobileTabOffset(),to=collapsed?0:mobileTabHeight;
+  mobileTabMotion?.room?.animation.cancel();
+  mobileTabMotion?.animation.cancel();mobileTabMotion=null;
+  body.classList.toggle('mobile-tabs-collapsed',collapsed);
+  if(!animate||viewMotionPreference?.matches||!mobileTabEasing||from===to)return;
+  const frame=height=>({transform:`translateY(${height-mobileTabHeight}px)`,opacity:height/mobileTabHeight});
+  const animation=mobileTabs.animate([frame(from),frame(to)],{duration:mobileTabDuration,easing:mobileTabEasing});
+  mobileTabMotion={animation,from,to};
+  animation.onfinish=()=>{
+    if(mobileTabMotion?.animation!==animation)return;
+    mobileTabMotion=null;scheduleMobileChrome();
+  };
+}
+function followMobileTabs(y){
+  if(!roomChrome)return;
+  // The layout pass caches the sticky bounds. Scrolling only offsets the painted block.
+  const {sticky,top,bottom,height,safe}=roomChrome;
+  const stickAt=offset=>Math.min(Math.max(top-y,safe+offset),bottom-y-height);
+  const translate=offset=>offset?`translateY(${offset}px)`:'';
+  const motion=mobileTabMotion;
+  let transform;
+  if(motion&&stickAt(mobileTabHeight)-stickAt(0)===mobileTabHeight){
+    if(motion.room?.sticky!==sticky){
+      motion.room?.animation.cancel();
+      const animation=sticky.animate({transform:[translate(motion.from)||'none',translate(motion.to)||'none']},
+        {duration:mobileTabDuration,easing:mobileTabEasing});
+      if(motion.animation.startTime!==null)animation.startTime=motion.animation.startTime;
+      motion.room={sticky,animation};
+    }
+    transform=translate(motion.to);
+  }else{
+    if(motion?.room){motion.room.animation.cancel();motion.room=null;}
+    transform=translate(stickAt(mobileTabOffset())-stickAt(0));
+  }
+  if(sticky.style.transform!==transform)sticky.style.transform=transform;
+}
+function syncMobileChrome(){
+  const body=document.body;
+  const mobile=!desktopPreference?.matches&&body.classList.contains('mobile-connected');
+  const y=mobile?Math.max(0,scrollY):0;
+  safeArea.classList.toggle('is-scrolled',y>0);
+  if(mobile&&classrooms.isDraggingTime()){
+    tabRevealY=y;
+  }else if(!y){
+    setMobileTabsCollapsed(false,{animate:mobile});
+    tabRevealY=0;
+  }else if(y<lastMobileY){
+    setMobileTabsCollapsed(false);
+    tabRevealY=y;
+  }else if(y-tabRevealY>8&&!mobileTabs.querySelector(':focus-visible')){
+    setMobileTabsCollapsed(true);
+  }
+  lastMobileY=y;
+  if(mobile){followMobileTabs(y);if(mobileTabMotion)scheduleMobileChrome();}
+}
+function scheduleMobileChrome(){
+  if(mobileChromeFrame!==null)return;
+  mobileChromeFrame=requestAnimationFrame(()=>{
+    mobileChromeFrame=null;
+    syncMobileChrome();
+  });
+}
+globalThis.addEventListener('scroll',scheduleMobileChrome,{passive:true});
+mobileTabs.addEventListener('focusin',()=>{
+  if(!document.body.classList.contains('mobile-tabs-collapsed'))return;
+  tabRevealY=lastMobileY=Math.max(0,scrollY);
+  setMobileTabsCollapsed(false);scheduleMobileChrome();
+});
 let desktopLayout=false,desktopView='';
 const scheduleAxis=createScheduleAxis();
 function syncDesktopLayout(){
@@ -171,8 +252,12 @@ function syncMobileLayout(){
   syncMobileTimetableToolbar();
   if(!document.body||desktopPreference?.matches)return;
   const connected=Boolean(config?.connected&&$('login-section').hidden);
-  document.body.classList.toggle('mobile-connected',connected);
+  if(connected!==document.body.classList.contains('mobile-connected')){
+    document.body.classList.toggle('mobile-connected',connected);
+    scheduleMobileChrome();
+  }
   if(!connected)return;
+  mobileTabEasing??=getComputedStyle(document.documentElement).getPropertyValue('--ez').trim();
   const workspace=$('workspace');let query=$('mobile-room-query');
   if(!query){
     query=document.createElement('details');query.id='mobile-room-query';
@@ -207,21 +292,40 @@ function syncMobileLayout(){
   }
   const host=$('shared-schedule-axis'),panel=$(`${activeView}-panel`);
   const grid=panel?.querySelector('.tt-pager-current .x-grid,.mobile-room-page .x-grid');
+  roomChrome=null;
   if(grid&&!host.hidden){
     const root=document.querySelector('.x-panes').getBoundingClientRect(),r=grid.getBoundingClientRect();
     const heading=activeView==='classrooms'?44:0;
     host.style.top=`${r.top-root.top-heading}px`;
+    if(activeView==='classrooms'){
+      const sticky=$('classroom-grid').querySelector('.mobile-room-sticky');
+      if(sticky){
+        const bounds=$('classroom-grid').getBoundingClientRect(),y=scrollY;
+        roomChrome={sticky,top:bounds.top+y,bottom:bounds.bottom+y,height:sticky.getBoundingClientRect().height,
+          safe:parseFloat(getComputedStyle(document.querySelector('main')).paddingTop)||0};
+        scheduleMobileChrome();
+      }
+    }
   }
 }
 function restoreMobileLayout(){
   if(!document.body||!desktopPreference?.matches)return;
   document.body?.classList.remove('mobile-connected');document.body?.style.removeProperty('--mobile-period-height');
+  roomChrome=null;
+  scheduleMobileChrome();
   const tools=$('classroom-tools');if($('room-status').parentElement!==tools){tools.prepend($('room-status'),$('room-error'));}
   $('shared-schedule-axis').style.removeProperty('top');mobileHeightReady=false;
 }
 desktopPreference?.addEventListener('change',()=>{restoreMobileLayout();syncMobileLayout();});
 globalThis.addEventListener?.('resize',()=>{if(!desktopPreference?.matches){mobileHeightReady=false;syncMobileLayout();timetable.refreshLocal();exams.refreshLocal?.();classrooms.refreshTime();}});
-if(globalThis.ResizeObserver){const mobileObserver=new ResizeObserver(()=>syncMobileLayout());mobileObserver.observe($('timetable-results'));mobileObserver.observe($('classroom-grid'));}
+if(globalThis.ResizeObserver){
+  const mobileObserver=new ResizeObserver(()=>{if(!classrooms.isDraggingTime())syncMobileLayout();});
+  mobileObserver.observe($('timetable-results'));mobileObserver.observe($('classroom-grid'));
+  mobileObserver.observe(document.querySelector('main'),{box:'border-box'});
+  document.addEventListener('lostpointercapture',event=>{
+    if(!desktopPreference?.matches&&event.target.matches('#shared-schedule-axis [data-room-time-handle]'))syncMobileLayout();
+  },{passive:true});
+}
 desktopPreference?.addEventListener('change',syncDesktopLayout);
 function showLogin(){
   if(loginBusy)return;
@@ -391,17 +495,22 @@ function commitView(view,previous){
 const edgePreference=globalThis.matchMedia?.('(min-width:900px) and (hover:hover) and (pointer:fine)');
 let edgeCard;
 function clearEdgeLight(){edgeCard?.classList.remove('has-edge-light');edgeCard=null;}
-document.addEventListener('pointermove',event=>{
-  if(!edgePreference?.matches||viewMotionPreference?.matches){clearEdgeLight();return;}
+function moveEdgeLight(event){
+  if(viewMotionPreference?.matches){clearEdgeLight();return;}
   const card=event.target.closest('.x-glass');
   if(card!==edgeCard){clearEdgeLight();edgeCard=card;}
   if(!card)return;
   if(getComputedStyle(card).position==='static')card.style.position='relative';
   card.classList.add('has-edge-light');const rect=card.getBoundingClientRect();
   card.style.setProperty('--edge-x',`${event.clientX-rect.left}px`);card.style.setProperty('--edge-y',`${event.clientY-rect.top}px`);
-});
+}
+function syncEdgeLight(){
+  if(edgePreference?.matches)document.addEventListener('pointermove',moveEdgeLight);
+  else{document.removeEventListener('pointermove',moveEdgeLight);clearEdgeLight();}
+}
 document.addEventListener('pointerout',event=>{if(!event.relatedTarget)clearEdgeLight();});
-edgePreference?.addEventListener('change',clearEdgeLight);
+edgePreference?.addEventListener('change',syncEdgeLight);
+syncEdgeLight();
 viewMotionPreference?.addEventListener('change',clearEdgeLight);
 function accountNotice(message){$('account-notice').textContent=message;$('account-notice').hidden=!message;}
 function syncAccountChips(){document.querySelectorAll('[data-account]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.account===$('saved-account').value)));}

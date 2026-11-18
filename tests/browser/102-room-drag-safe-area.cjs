@@ -2,7 +2,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const {setup}=require('./102-cache-room-regressions.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs');
 const out=process.env.ROOM_MOTION_OUT||'docs/hark2-102/u12-u13';
-async function traceDrag(browser,revision){
+async function traceDrag(browser,revision,traceOut='.local/artifacts/hark2-102/u12-u13'){
   const {p,c}=await setup(browser,{revision,dragFixture:true,motion:'no-preference'});
   const client=await c.newCDPSession(p);
   await client.send('Emulation.setCPUThrottlingRate',{rate:6});
@@ -45,8 +45,8 @@ async function traceDrag(browser,revision){
   const {stream}=await complete;let raw='';
   for(;;){const chunk=await client.send('IO.read',{handle:stream});raw+=chunk.data;if(chunk.eof)break;}
   await client.send('IO.close',{handle:stream});
-  fs.mkdirSync('.local/artifacts/hark2-102/u12-u13',{recursive:true});
-  fs.writeFileSync('.local/artifacts/hark2-102/u12-u13/'+(revision?'before':'after')+'.trace.json',raw);
+  fs.mkdirSync(traceOut,{recursive:true});
+  fs.writeFileSync(traceOut+'/'+(revision?'before':'after')+'.trace.json',raw);
   const events=JSON.parse(raw).traceEvents,lo=events.find(e=>e.args?.data?.message==='u12-start'),hi=events.find(e=>e.args?.data?.message==='u12-end');
   assert.ok(lo&&hi,JSON.stringify({marks:events.filter(e=>e.name.includes('u12')).slice(0,8),moves:sample.moves}));
   assert.ok(sample.moves>0);
@@ -122,7 +122,7 @@ async function safeAreaScreenshots(browser){
     const props=await cover.evaluate(el=>{
       const css=getComputedStyle(el);
       return {height:el.getBoundingClientRect().height,gradient:css.backgroundImage,blur:css.backdropFilter,
-        top:document.querySelector('.x-tabs').getBoundingClientRect().top};
+        top:document.querySelector('.mobile-room-sticky').getBoundingClientRect().top};
     });
     assert.equal(props.height,44);
     assert.equal(props.blur,'none');
@@ -136,7 +136,8 @@ async function safeAreaScreenshots(browser){
   await c.close();
   return entries;
 }
-(async()=>{
+module.exports={traceDrag,dragBehavior};
+if(require.main===module)(async()=>{
   fs.mkdirSync(out,{recursive:true});
   const browser=await chromium.launch({channel:'msedge',headless:true,args:['--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']});
   try{

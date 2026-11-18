@@ -32,7 +32,7 @@ export function classroomMobilePagesHtml(rows,building){
     const headings=html.slice(html.indexOf('<div class="tt-corner">'),html.indexOf('<div class="x-p '));
     return {html,headings:`<div class="mobile-room-head-page" data-mobile-head-page="${i+1}">${headings}</div>`};
   });
-  return `<div class="mobile-room-headings" aria-label="教室列头"><div class="mobile-room-head-track">${pages.map(p=>p.headings).join('')}</div></div><div class="mobile-room-pages" role="region" aria-label="左右滑动查看每页四间教室">${pages.map(p=>p.html).join('')}</div>`;
+  return `<div class="mobile-room-sticky"><div class="mobile-room-headings" aria-label="教室列头"><div class="mobile-room-head-track">${pages.map(p=>p.headings).join('')}</div></div></div><div class="mobile-room-pages" role="region" aria-label="左右滑动查看每页四间教室">${pages.map(p=>p.html).join('')}</div>`;
 }
 
 export function classroomRoomListHtml(rows,clock,building=''){
@@ -111,14 +111,19 @@ export function createClassroomsView(){
     document.querySelector('[data-room-favorites-filter]')?.remove();
     if(favoritesOnly){const button=document.createElement('button');button.type='button';button.className='x-chip';button.dataset.roomFavoritesFilter='';button.textContent='只看常用 ×';button.setAttribute('aria-label','取消只看常用教室');button.addEventListener('click',()=>{favoritesOnly=false;render();});($('classroom-tools')||$('classroom-grid')).prepend(button);}
     let current=classroomPage(rows,page,desktop.matches?desktopColumns:4);page=current.page;
+    const grid=$('classroom-grid'),bar=$('classroom-time-bar');
     if(desktop.matches){
-      $('classroom-grid').innerHTML=classroomGridHtml(current,next.building,{columns:desktopColumns});
+      if(grid.contains(bar))$('classroom-grid-card').before(bar);
+      grid.innerHTML=classroomGridHtml(current,next.building,{columns:desktopColumns});
       const count=measuredColumns();
       if(count!==desktopColumns){desktopColumns=count;current=classroomPage(rows,page,count);page=current.page;$('classroom-grid').innerHTML=classroomGridHtml(current,next.building,{columns:count});}
     }
     else{
-      $('classroom-grid').innerHTML=classroomMobilePagesHtml(rows,next.building);
-      const viewport=$('classroom-grid').querySelector('.mobile-room-pages');
+      const focused=bar.contains(document.activeElement)?document.activeElement:null;
+      grid.innerHTML=classroomMobilePagesHtml(rows,next.building);
+      grid.querySelector('.mobile-room-sticky').prepend(bar);
+      focused?.focus({preventScroll:true});
+      const viewport=grid.querySelector('.mobile-room-pages');
       viewport.scrollLeft=(page-1)*viewport.clientWidth;syncMobilePage();
       viewport.addEventListener('scroll',syncMobilePage,{passive:true});
       viewport.addEventListener('pointerdown',stopRoomJump,{passive:true});
@@ -173,7 +178,7 @@ export function createClassroomsView(){
     if(!controls){
       controls=document.createElement('div');controls.id='mobile-classroom-controls';
       controls.innerHTML='<div class="mobile-room-title"><h2>空教室</h2><button type="button" class="x-chip mobile-all-rooms">全部 0 间</button></div><div class="mobile-room-dates" role="group" aria-label="教室查询日期"></div>';
-      $('classroom-time-bar').before(controls);
+      ($('mobile-room-feedback')||$('classroom-grid-card')).before(controls);
       controls.querySelector('.mobile-all-rooms').addEventListener('click',event=>{
         panels.openRoomList({html:classroomRoomListHtml(rows,inspectClock(),state.building),title:`全部 ${rows.length} 间教室`,trigger:event.currentTarget,onSelect:code=>{
           const index=rows.findIndex(room=>room.code===code);if(index<0)return;
@@ -353,7 +358,11 @@ export function createClassroomsView(){
     const time=classroomTimeLabel(clock.minute),atBreak=clock.phase==='break';
     const base=clock.phase==='after'?'今天课已结束':atBreak?`${time} ${clock.nextPeriod===5?'午休':'课间'}`:`${inspecting?'':'现在 '}${time}`;
     const full=base+(atBreak?` · 按第${clock.nextPeriod}节`:'');
-    const count=mobileCount(clock),key=String(count);
+    const period=clock.period??clock.nextPeriod;
+    if(measured&&measured.countPeriod!==period){
+      measured.countPeriod=period;measured.count=mobileCount(clock);
+    }
+    const count=measured?measured.count:mobileCount(clock),key=String(count);
     if(number.dataset.count!==key||settle&&number.classList.contains('is-static')){
       if(measured){
         number.classList.toggle('is-static',count!==null);
@@ -364,15 +373,18 @@ export function createClassroomsView(){
       }
       number.dataset.count=key;
     }
-    button.hidden=selectedMinute===null;
-    bar.hidden=false;
+    const hideReturn=selectedMinute===null;
+    if(button.hidden!==hideReturn)button.hidden=hideReturn;
+    if(bar.hidden)bar.hidden=false;
     if(measured){
       const width=(text,glyphs)=>Array.from(text).reduce((total,char)=>total+(glyphs.get(char)??0),0);
       const digitWidth=key===measured.countText?measured.countWidth:width(String(count??'—'),measured.digitWidths);
       const fits=text=>measured.fixedWidth+digitWidth+width(text,measured.clockWidths)<=measured.summaryWidth;
-      const text=fits(full)?full:base;
-      if(clockCopy.textContent!==text)clockCopy.textContent=text;
-      bar.classList.toggle('room-bar-wrap',!fits(text));
+      const showFull=fits(full),text=showFull?full:base;
+      const clockText=clockCopy.firstChild;
+      if(!clockText)clockCopy.textContent=text;
+      else if(clockText.data!==text)clockText.data=text;
+      bar.classList.toggle('room-bar-wrap',!showFull&&(text===full||!fits(text)));
       return;
     }
     if(clockCopy.textContent!==full)clockCopy.textContent=full;
@@ -387,10 +399,10 @@ export function createClassroomsView(){
   function paintMobileTimeline(clock,measured,inspecting,{dragging=false,dimAll=false}={}){
     const {g,root,line,tag,half,bands,blocks,targets,handle,handleOffset,handleLeft}=measured;
     const y=yAtMinute(clock.minute,g),visible=Boolean(clock.line)||inspecting;
-    line.hidden=!visible;
+    if(line.hidden===visible)line.hidden=!visible;
     line.style.transform=`translateY(${y}px)`;
     const time=classroomTimeLabel(clock.minute),tagText=inspecting?time:`现在 ${time}`;
-    if(tag.textContent!==tagText)tag.textContent=tagText;
+    if(tag.firstChild.data!==tagText)tag.firstChild.data=tagText;
     let center=Math.max(half+6,Math.min(root.height-half-6,y));
     for(const band of bands)if(center+half>=band.top-6&&center-half<=band.bottom+6)center=band.bottom+6+half;
     tag.style.transform=`translateY(${center-y-half}px)`;
@@ -431,9 +443,11 @@ export function createClassroomsView(){
       }
     }
     if(handle){
-      handle.hidden=!active()||!visible;
+      const hideHandle=!active()||!visible;
+      if(handle.hidden!==hideHandle)handle.hidden=hideHandle;
       handle.style.transform=`translateY(calc(${handleOffset+y}px - 50%))`;
-      handle.style.left=`${handleLeft}px`;
+      const left=`${handleLeft}px`;
+      if(handle.style.left!==left)handle.style.left=left;
       const aria=`上下拖动查看教室时间，${time}`;
       if(handle.getAttribute('aria-label')!==aria)handle.setAttribute('aria-label',aria);
     }
@@ -573,5 +587,5 @@ export function createClassroomsView(){
     const clock=schoolClock(new Date(),state.date);
     if(selectedMinute!==null||!clock.isToday)updateNow();else if(clockState!==`${clock.date}|${clock.phase}|${clock.period}|${clock.nextPeriod}`)render();else updateNow(clock);
   },60000);
-  return {render,cancel,setFavoriteStore(store){favoriteStore=store;if(state)render();},resetFavorites(){if(favoriteStore){favorites.clear();favoriteNames.clear();favoriteAccount='';favoritesOnly=false;}},onlyFavorites(value){favoritesOnly=Boolean(value);page=1;render();},refreshTime(replay=false){if(replay)freeNumbers.reset();updateNow();}};
+  return {render,cancel,isDraggingTime:()=>Boolean(drag?.measured),setFavoriteStore(store){favoriteStore=store;if(state)render();},resetFavorites(){if(favoriteStore){favorites.clear();favoriteNames.clear();favoriteAccount='';favoritesOnly=false;}},onlyFavorites(value){favoritesOnly=Boolean(value);page=1;render();},refreshTime(replay=false){if(replay)freeNumbers.reset();updateNow();}};
 }

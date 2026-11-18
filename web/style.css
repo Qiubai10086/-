@@ -782,7 +782,7 @@ body:has(#tab-exams[aria-selected=true]) .x-bgl .a{--glow-x:30vw}
  #classroom-grid-card{display:block;padding:0;min-width:0}
  #classroom-grid-card .room-pages{display:none}
  #classroom-grid{min-width:0}
- .mobile-room-headings{position:sticky;top:var(--mobile-sticky-top,calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 44px));overflow:hidden;z-index:2;background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);border-radius:22px 22px 0 0}
+ .mobile-room-headings{overflow:hidden}
  .mobile-room-head-track{display:flex}
  .mobile-room-head-page{display:grid;grid-template-columns:var(--mobile-axis-width) repeat(4,minmax(0,1fr));flex:0 0 100%;min-width:0}
  .mobile-room-head-page .x-dh{height:44px;min-width:0;position:relative;padding:0;border-bottom:1px solid var(--hair)}
@@ -1286,6 +1286,15 @@ body.desktop-timetable #timetable-results .tt-location-priority .desktop-course-
 
 /* U7/U9/U10/U11, 6875553259 / 6890767221 / 6910066182. */
 #app-safe-area{display:none}
+@media(max-width:899.98px){
+ .mobile-tabs-collapsed #app-navigation .x-tabs{transform:translateY(-100%);opacity:0;pointer-events:none}
+ .mobile-room-sticky{position:sticky;top:var(--safe-area-inset-top, env(safe-area-inset-top, 0px));z-index:4;background:var(--sheet-surface);border-radius:22px 22px 0 0;contain:layout paint;will-change:transform}
+ :root[data-style=mono] .mobile-room-sticky{border-radius:var(--mono-card-radius) var(--mono-card-radius) 0 0}
+ .mobile-room-sticky #classroom-time-bar{margin:0;border:0;border-radius:0;background:none;box-shadow:none}
+ .mobile-room-sticky #classroom-time-bar::before{content:none}
+ .mobile-room-headings .tt-corner{border-bottom:1px solid var(--hair)}
+ .mobile-tabs-collapsed :is(.tt-week-glass,.exam-filter-card){top:var(--safe-area-inset-top, env(safe-area-inset-top, 0px))}
+}
 @media(max-width:899.98px){
  #classroom-time-bar .tt-next-copy{min-width:0}
  .room-bar-clock{min-width:0;flex:none;white-space:nowrap}
