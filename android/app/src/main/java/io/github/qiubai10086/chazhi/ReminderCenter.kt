@@ -17,10 +17,47 @@ internal object ReminderCenter {
     private fun alarms(c:Context)=c.getSystemService(AlarmManager::class.java)
     private fun notifications(c:Context)=c.getSystemService(NotificationManager::class.java)
     fun permitted(c:Context)=notifications(c).areNotificationsEnabled()
+    fun canScheduleExactly(c: Context) = Build.VERSION.SDK_INT < 31 || alarms(c).canScheduleExactAlarms()
     // Constant-false in clean APKs; test implementation/classes are a separate source set.
     internal fun intentContext(c:Context,intent:Intent?):Context = if(BuildConfig.S4_TEST_TOOLS)
         Class.forName("io.github.qiubai10086.chazhi.S4ToolsPlugin").getMethod("contextForIntent",Context::class.java,Intent::class.java).invoke(null,c,intent) as Context else c
     private val channels=mapOf("class" to "上课提醒","change" to "调课换教室","exam" to "考试提醒","exam-new" to "有新考试","exam-change" to "考试时间地点变动","tomorrow" to "明日预告","rooms" to "空教室摘要")
+    internal const val GUIDE_TEST_ACTION = "io.github.qiubai10086.chazhi.GUIDE_TEST"
+    private const val GUIDE_TEST_CHANNEL = "chazhi-guide-test"
+
+    private fun schedule(c: Context, at: Long, intent: PendingIntent): Boolean {
+        if (canScheduleExactly(c)) {
+            try {
+                alarms(c).setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)
+                return true
+            } catch (_: SecurityException) { /* Permission can change after the check. */ }
+        }
+        alarms(c).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)
+        return false
+    }
+
+    fun scheduleGuideTest(c: Context): Boolean {
+        val intent = Intent(c, ReminderAlarmReceiver::class.java).setAction(GUIDE_TEST_ACTION)
+        val pending = PendingIntent.getBroadcast(c, 0, intent, PendingIntent.FLAG_IMMUTABLE)
+        return schedule(c, System.currentTimeMillis() + 10_000, pending)
+    }
+
+    fun deliverGuideTest(c: Context) {
+        if (!permitted(c)) return
+        if (Build.VERSION.SDK_INT >= 26) {
+            notifications(c).createNotificationChannel(NotificationChannel(
+                GUIDE_TEST_CHANNEL, "测试提醒", NotificationManager.IMPORTANCE_DEFAULT
+            ))
+        }
+        val notification = NotificationCompat.Builder(c, GUIDE_TEST_CHANNEL)
+            .setSmallIcon(R.drawable.chazhi_notification)
+            .setContentTitle("查之测试提醒")
+            .setContentText("如果你收到这条消息，通知已能送达。")
+            .setDefaults(Notification.DEFAULT_SOUND)
+            .setAutoCancel(true)
+            .build()
+        try { notifications(c).notify("guide-test", 1, notification) } catch (_: SecurityException) {}
+    }
     private fun pending(c:Context,a:String,key:String):PendingIntent {
         val files=ReminderFiles(c);val intent=Intent(c,ReminderAlarmReceiver::class.java).setAction("io.github.qiubai10086.chazhi.REMINDER")
             .setData(Uri.parse("chazhi://alarm/${files.key(a)}/${files.key(key)}")).putExtra("key",key)
@@ -59,7 +96,7 @@ internal object ReminderCenter {
         val rows=JSONArray();for(e in events){rows.put(e.json());val pi=pending(c,a,e.key)
             // APK distribution: USE_EXACT_ALARM. Before Play distribution switch to
             // SCHEDULE_EXACT_ALARM with a user-facing permission guide.
-            val exact=try{if(Build.VERSION.SDK_INT<31||alarms(c).canScheduleExactAlarms()){alarms(c).setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,e.at,pi);true}else{alarms(c).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,e.at,pi);false}}catch(_:SecurityException){alarms(c).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,e.at,pi);false}
+            val exact=schedule(c,e.at,pi)
             if(BuildConfig.S4_TEST_TOOLS)Class.forName("io.github.qiubai10086.chazhi.S4ToolsPlugin").getMethod("onScheduled",Context::class.java,Any::class.java,Boolean::class.javaPrimitiveType).invoke(null,c,e,exact)
         };f.write(a,"schedule",JSONObject().put("events",rows));RoomSummaryJobs.configure(c,a)
     }
@@ -86,5 +123,18 @@ internal object ReminderCenter {
     fun summary(c:Context,a:String,event:ReminderEvent)=synchronized(ReminderState.lock){val f=ReminderFiles(c);if(f.meta().optString("account")==a){val p=f.read(a,"pending")?:JSONObject();f.write(a,"pending",p.put("roomEvent",event.json()));replan(c)}}
     fun consumeTap(c:Context):JSONObject?=synchronized(ReminderState.lock){val f=ReminderFiles(c);val meta=f.meta();val tap=meta.optJSONObject("tap");f.meta(meta.removeTap());if(tap?.optString("account")==meta.optString("account"))tap?.optJSONObject("target")else null}
 }
-class ReminderAlarmReceiver:BroadcastReceiver(){override fun onReceive(context:Context,intent:Intent){val pending=goAsync();ReminderCenter.async {try{intent.getStringExtra("key")?.let{ReminderCenter.deliver(ReminderCenter.intentContext(context,intent),it,intent.data?.pathSegments?.firstOrNull()?:"")}}catch(_:Exception){/* No private exception bodies in logcat; next data refresh replans. */}finally{pending.finish()}}}}
+class ReminderAlarmReceiver: BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val pending = goAsync()
+        ReminderCenter.async {
+            try {
+                if (intent.action == ReminderCenter.GUIDE_TEST_ACTION) ReminderCenter.deliverGuideTest(context)
+                else intent.getStringExtra("key")?.let {
+                    ReminderCenter.deliver(ReminderCenter.intentContext(context, intent), it, intent.data?.pathSegments?.firstOrNull().orEmpty())
+                }
+            } catch (_: Exception) { /* Next refresh replans; keep the log free of private data. */ }
+            finally { pending.finish() }
+        }
+    }
+}
 class ReminderSystemReceiver:BroadcastReceiver(){override fun onReceive(context:Context,intent:Intent){val pending=goAsync();ReminderCenter.async {try{ReminderCenter.replan(context)}catch(_:Exception){/* Retain snapshots for next foreground replan, never log private data. */}finally{pending.finish()}}}}

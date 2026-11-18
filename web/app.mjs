@@ -57,9 +57,10 @@ async function readNativeBackground(expected=config){
     if(merged.backgroundAt){const text='后台更新于 '+datedCacheTime(merged.backgroundAt);if($('status').textContent!=='正在确认登录')$('status').textContent=text;showBackgroundHint(merged.backgroundAt);syncMobileLayout();classrooms.refreshTime?.();}
   }catch{/* A missing background result cannot prevent foreground queries. */}
 }
+let nativeReminderUI;
 function showBackgroundHint(checkedAt){
  let hint=$('background-limit-hint');
- if(!hint){hint=document.createElement('button');hint.id='background-limit-hint';hint.type='button';hint.className='x-tbtn x-help';hint.textContent='后台可能被系统限制';hint.addEventListener('click',async event=>{await accountSidebar.close();(nativeReminderPanels??=createTimetablePanels({})).openInfo({title:'vivo 后台设置',text:'允许查之发送通知；在后台耗电管理中选择允许后台耗电，并在自启动管理中允许查之自启动。系统可能延迟后台任务。',trigger:event.currentTarget});});$('status').after(hint);}
+ if(!hint){hint=document.createElement('button');hint.id='background-limit-hint';hint.type='button';hint.className='x-tbtn x-help';hint.textContent='后台可能被系统限制';hint.addEventListener('click',event=>{void nativeReminderUI?.openGuide(event.currentTarget).catch(()=>{});});$('status').after(hint);}
  hint.hidden=Date.now()-Date.parse(checkedAt)<=3*3600000;
 }
 globalThis.addEventListener('school-login-confirming',()=>{if(config?.connected){$('status').textContent='正在确认登录';$('status').setAttribute('aria-busy','true');}});
@@ -94,7 +95,7 @@ const manualRefresh=()=>{error('');queryRefresh?.manual();};
 let activeView=pageViews.includes(requestedView)?requestedView:'classrooms';
 let configGeneration=0,configController;
 const timetable=createTimetable({api,onAuthRequired:requireConnection,onReconnect:showLogin,cache:resultCache,cacheLabel:cacheCopy,onQuerySuccess:querySuccess,onQueryError:queryFailure,onManualRefresh:manualRefresh});
-const exams=createExams({api,onAuthRequired:requireConnection,cache:resultCache,onQuerySuccess:querySuccess,onQueryError:queryFailure,onManualRefresh:manualRefresh});
+const exams=createExams({api,onAuthRequired:requireConnection,cache:resultCache,onQuerySuccess:querySuccess,onQueryError:queryFailure,onManualRefresh:manualRefresh,calendar:!nativeApi});
 const classrooms=createClassroomsView();
 queryRefresh=createQueryRefresh({
   ...(nativeApi?{order:values=>[activeView,...['timetable','exams','classrooms'].filter(view=>view!==activeView)].filter(view=>values.includes(view)),beforeBurst:values=>nativeApi('/api/query-burst',{views:values,view:activeView},null,apiBase),onSettled:view=>nativeApi('/api/query-complete',{view},null,apiBase)}:{}),
@@ -952,7 +953,7 @@ async function start(){
   if(nativeApi){
     const {App,createBackHandler,createDiagnosticsPanel,createReminderUI,createRoomFavorites,reminders}=await nativeModule();
     if(createRoomFavorites)classrooms.setFavoriteStore(createRoomFavorites(appStorage));
-    createReminderUI?.({document,plugin:reminders,panels:createTimetablePanels({}),App,beforeOpen:()=>accountSidebar.isOpen?accountSidebar.close():Promise.resolve()});
+    nativeReminderUI=createReminderUI?.({document,plugin:reminders,panels:createTimetablePanels({}),App,beforeOpen:()=>accountSidebar.isOpen?accountSidebar.close():Promise.resolve()});
     const diagnostics=createDiagnosticsPanel({document,api:nativeApi});
     const back=createBackHandler({diagnostics,sidebar:accountSidebar,
       closeDialog(){const dialog=[...document.querySelectorAll('dialog[open]')].at(-1);if(!dialog)return false;const event=new Event('cancel',{cancelable:true});if(dialog.dispatchEvent(event))dialog.close();return true;},

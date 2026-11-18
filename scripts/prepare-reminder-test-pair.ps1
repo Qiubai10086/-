@@ -10,12 +10,12 @@ New-Item -ItemType Directory -Force $artifactDir,$reportDir | Out-Null
 try {
     foreach($kind in @('test','clean')) {
         $env:CHAZHI_S4_TEST_TOOLS=if($kind -eq 'test'){'1'}else{'0'}
-        $arguments=@('-NoProfile','-ExecutionPolicy','Bypass','-File',(Join-Path $PSScriptRoot 'build-android.ps1'),'-Variant','Release','-VersionCode','8','-UnsignedRelease')
+        $arguments=@('-NoProfile','-ExecutionPolicy','Bypass','-File',(Join-Path $PSScriptRoot 'build-android.ps1'),'-Variant','Release','-VersionCode','9','-UnsignedRelease')
         if($Offline){$arguments+='-Offline'}
         & powershell.exe @arguments
         if($LASTEXITCODE -ne 0){throw "Failed $kind build; signing has not started."}
-        $output=Join-Path $artifactDir $(if($kind -eq 'test'){'s4-test-unsigned.apk'}else{'s4-final-unsigned.apk'})
-        Copy-Item -LiteralPath (Join-Path $artifactDir 'chazhi-1.0.2-unsigned.apk') -Destination $output -Force
+        $output=Join-Path $artifactDir $(if($kind -eq 'test'){'s4-test-1.0.3-unsigned.apk'}else{'s4-final-1.0.3-unsigned.apk'})
+        Copy-Item -LiteralPath (Join-Path $artifactDir 'chazhi-1.0.3-unsigned.apk') -Destination $output -Force
         & $python -B (Join-Path $PSScriptRoot 'check-android-test-package.py') --apk $output --expect $kind --report (Join-Path $reportDir "$kind-package.json")
         if($LASTEXITCODE -ne 0){throw "Failed $kind package boundary check; do not sign."}
         # Keep the two source-set test results separate; the clean build omits fixture tests.
@@ -29,4 +29,4 @@ try {
     [Environment]::SetEnvironmentVariable('CHAZHI_S4_TEST_TOOLS',$previous,'Process')
 }
 Write-Host 'Both unsigned packages passed boundary checks. No signing or device operation performed.'
-Write-Host 'User signing command: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/sign-android-release.ps1 -StoreFile C:\Users\L\powershell -PreparedS4Pair'
+Write-Host 'User signing command: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/sign-android-release.ps1 -PreparedS4Pair'

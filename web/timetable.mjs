@@ -852,7 +852,7 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
       if(Math.abs(event.deltaY)>4){event.preventDefault();setDetent(Math.max(0,Math.min(2,detent+(event.deltaY>0?1:-1))));}
     },{passive:false});
   }
-  function begin(type,html,newTrigger){
+  function begin(type,html,newTrigger,{initialDetent=0}={}){
     clearExamSelection();
     if(type==='course'&&desktop.matches&&desktopCourse&&host?.open&&kind==='course'){
       const from=getComputedStyle(sheet),transform=from.transform,opacity=from.opacity;
@@ -875,16 +875,17 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
       return;
     }
     closeAll({immediate:true});ensureHost();
-    generation++;closing=false;kind=type;trigger=newTrigger;desktopCourse=type==='course'&&desktop.matches;expanded=desktopCourse;detent=0;roomListSelect=null;datePickerSelect=null;
+    generation++;closing=false;kind=type;trigger=newTrigger;desktopCourse=type==='course'&&desktop.matches;detent=initialDetent;expanded=desktopCourse||detent>0;roomListSelect=null;datePickerSelect=null;
     host.classList.toggle('is-course-panel',type==='course');
     host.classList.toggle('is-desktop-panel',desktopCourse);host.setAttribute('aria-modal',String(!desktopCourse));
     host.setAttribute('aria-labelledby',type==='course'?'tt-course-title':'tt-week-title');
     host.innerHTML=`<div class="tt-panel-scrim" data-close-panel></div>${html}`;
     scrim=host.querySelector('.tt-panel-scrim');sheet=host.querySelector('.tt-panel-sheet');
     if(type==='course'&&!desktopCourse){
-      sheet.dataset.detent='0';
+      sheet.dataset.detent=String(detent);
+      if(expanded)sheet.classList.add('is-expanded');
       if(!sheet.querySelector('[data-detail-handle]')){
-        const handle=document.createElement('button');handle.type='button';handle.className='tt-detail-handle';handle.dataset.detailHandle='';handle.setAttribute('aria-label','展开详情');handle.setAttribute('aria-expanded','false');handle.innerHTML='<span class="tt-sheet-handle" aria-hidden="true"></span>';
+        const handle=document.createElement('button');handle.type='button';handle.className='tt-detail-handle';handle.dataset.detailHandle='';handle.setAttribute('aria-label',detent===2?'收起详情':'展开详情');handle.setAttribute('aria-expanded',String(expanded));handle.innerHTML='<span class="tt-sheet-handle" aria-hidden="true"></span>';
         sheet.querySelector('.tt-course-top').prepend(handle);
       }
       sheet.querySelector('.tt-course-body').tabIndex=0;
@@ -894,7 +895,7 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
       sheet.querySelector('.tt-course-body').tabIndex=0;
     }else{host.showModal();document.documentElement.classList.add('tt-modal-open');}
     const duration=type==='week'?360:320;
-    const settled=type==='course'&&!desktopCourse?'translateY(58dvh)':'translate(0)';
+    const settled=type==='course'&&!desktopCourse&&!expanded?'translateY(58dvh)':'translate(0)';
     const entry=animate(sheet,[{transform:desktopCourse?'translateX(calc(100% + 24px))':'translateY(calc(100% + 16px))',opacity:0},{transform:settled,opacity:1}],duration);
     const shade=animate(scrim,[{opacity:0},{opacity:1}],duration);
     Promise.all([entry.finished,shade.finished]).then(()=>{entry.cancel();shade.cancel();},()=>{});
@@ -986,8 +987,8 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
     datePickerSelect=onSelect;
     host.querySelector('[aria-label="关闭日期选择"]').focus({preventScroll:true});
   }
-  function openReminder({title,trigger:newTrigger}){
-    begin('course',`<section class="tt-panel-sheet tt-course-sheet x-glass"><div class="tt-course-top"><div class="tt-course-heading"><h2 id="tt-reminder-title">${esc(title)}</h2><button type="button" class="tt-course-close" data-close-panel aria-label="关闭提醒设置"><span>×</span></button></div></div><div class="tt-course-body" tabindex="0" role="region" aria-label="${esc(title)}"></div></section>`,newTrigger);
+  function openReminder({title,trigger:newTrigger,full=false}){
+    begin('course',`<section class="tt-panel-sheet tt-course-sheet x-glass"><div class="tt-course-top"><div class="tt-course-heading"><h2 id="tt-reminder-title">${esc(title)}</h2><button type="button" class="tt-course-close" data-close-panel aria-label="关闭提醒设置"><span>×</span></button></div></div><div class="tt-course-body" tabindex="0" role="region" aria-label="${esc(title)}"></div></section>`,newTrigger,{initialDetent:full?2:0});
     host.setAttribute('aria-labelledby','tt-reminder-title');
     host.querySelector('[aria-label="关闭提醒设置"]').focus({preventScroll:true});
     return sheet.querySelector('.tt-course-body');

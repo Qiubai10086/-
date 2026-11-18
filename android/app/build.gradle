@@ -1,8 +1,9 @@
 apply plugin: 'com.android.application'
 apply plugin: 'org.jetbrains.kotlin.android'
 
-def releaseVersionCode = (project.findProperty('chazhiVersionCode') ?: '8').toString().toInteger()
-if (releaseVersionCode < 8) throw new GradleException('versionCode must be at least 8; consumed codes must never be reused.')
+def releaseVersionName = '1.0.3'
+def releaseVersionCode = (project.findProperty('chazhiVersionCode') ?: '9').toString().toInteger()
+if (releaseVersionCode < 9) throw new GradleException('versionCode must be at least 9; consumed codes must never be reused.')
 def unsignedProbe = project.findProperty('chazhiUnsigned') == 'true'
 def releaseSecrets = new Properties()
 def secretFile = rootProject.file('keystore.properties')
@@ -37,7 +38,7 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode releaseVersionCode
-        versionName "1.0.2"
+        versionName releaseVersionName
         buildConfigField 'boolean', 'S4_TEST_TOOLS', System.getenv('CHAZHI_S4_TEST_TOOLS') == '1' ? 'true' : 'false'
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -82,7 +83,7 @@ android {
         systemProperty 'chazhi.root', rootProject.projectDir.parentFile.absolutePath
     }
     applicationVariants.all { variant ->
-        if (variant.buildType.name == 'release') variant.outputs.all { outputFileName = 'chazhi-1.0.2.apk' }
+        if (variant.buildType.name == 'release') variant.outputs.all { outputFileName = "chazhi-${releaseVersionName}.apk" }
     }
 }
 

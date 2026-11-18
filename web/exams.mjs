@@ -1,6 +1,7 @@
 import {createTimetablePanels,sidebarTextHtml,locationHtml} from './timetable.mjs';
 import {createOdometer,odometerHtml} from './odometer.mjs';
 import {cacheCopy} from './query-cache.mjs';
+import {calendarExamRows,makeExamCalendar,downloadExamCalendar} from './exam-calendar.mjs';
 const EXAM_DAY_MS=86400000;
 const examDateValue=value=>{
   const ms=Date.parse(`${value}T00:00:00Z`);
@@ -135,12 +136,33 @@ export function examsHtml(data){
   return `<ol class="exam-list">${data.exams.map((exam,i)=>`<li class="exam-card"><div class="exam-card-top"><span class="exam-number" aria-hidden="true">${String(i+1).padStart(2,'0')}</span><div><p class="exam-kind">${esc(exam.kind||'考试安排')}</p><h3>${esc(exam.name)}</h3></div></div><dl><div><dt>时间</dt><dd>${esc(exam.time||'学校尚未公布')}</dd></div><div><dt>地点</dt><dd>${locationHtml(exam.location||'学校尚未公布',{short:false})}</dd></div>${exam.seat?`<div><dt>座位</dt><dd>${esc(exam.seat)}</dd></div>`:''}</dl>${exam.note?`<p class="exam-note">${esc(exam.note)}</p>`:''}</li>`).join('')}</ol>`;
 }
 
-export function createExams({api,onAuthRequired,cache,onQuerySuccess,onQueryError,onManualRefresh}){
+export function createExams({api,onAuthRequired,cache,onQuerySuccess,onQueryError,onManualRefresh,calendar=false}){
   const $=id=>document.getElementById(id);
   let config,data,identity='',generation=0,controller,busy=false,stale=false,mode='upcoming',rows=[],changes=new Set(),panels,listMotion,detailIndex,renderedDay='',loadedAt=0,weekCentered=false;
   const odometer=createOdometer();
   const mountNumbers=(container,animate=true)=>odometer.mount(container,{active:!$('exams-panel').hidden,animate});
   const desktop=globalThis.matchMedia?.('(min-width:900px)');
+  const reminder=calendar?document.querySelector('.exam-reminder'):null;
+  if(reminder){
+    reminder.dataset.calendarCard='';
+    reminder.dataset.calendarEmpty='';
+    const legacy=document.createElement('div');
+    legacy.className='exam-reminder-layout';
+    legacy.setAttribute('aria-hidden','true');
+    legacy.append(...reminder.children);
+    const copy=document.createElement('div');
+    copy.className='exam-calendar-copy';
+    copy.innerHTML='<h3><span class="tt-course-dot" aria-hidden="true"></span>考试提醒</h3><div><p>加到手机日历，考前一天和开考前 1 小时会响铃。</p><p><small>安卓 App 可以自动提醒，时间也能自己调。</small></p></div><button type="button" class="x-chip exam-calendar-button">加到日历</button>';
+    copy.querySelector('button').addEventListener('click',()=>{
+      if(!data)return;
+      const now=new Date(),term=`${config?.defaults?.xnm||''}|${config?.defaults?.xqm||''}`;
+      const freshRows=examSchedule(data,config,now);
+      const file=makeExamCalendar(freshRows,{term,now});
+      if(file)downloadExamCalendar(file);
+      else reminder.dataset.calendarEmpty='';
+    });
+    reminder.append(legacy,copy);
+  }
   // Sample the marker only at the sticky boundary, not on every scroll frame.
   // The sticky shell itself owns the backdrop so child contexts cannot isolate it.
   let stickyObserver;
@@ -179,6 +201,7 @@ export function createExams({api,onAuthRequired,cache,onQuerySuccess,onQueryErro
     if(globalThis.matchMedia?.('(min-width:900px)').matches)$('exams-updated').innerHTML=sidebarTextHtml(updateText);else $('exams-updated').textContent=updateText;
     const now=new Date();renderedDay=examSchoolDate(now);
     rows=data?examSchedule(data,config,now):[];
+    reminder?.toggleAttribute('data-calendar-empty',!calendarExamRows(rows).length);
     const currentWeek=examCurrentWeek(config||{},now);
     $('exam-desktop-subtitle').textContent=data?`${examTermLabel(data.termLabel)} · ${filterExamRows(rows).length} 场未考`:'正在读取考试安排';
     $('exam-current-week').textContent=currentWeek&&currentWeek>0?`现在第 ${currentWeek} 周`:'';

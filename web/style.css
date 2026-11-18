@@ -238,6 +238,14 @@ td{background:var(--surface-2)}td.free{background:var(--success-soft);color:var(
 .reminder-card-heading{margin-bottom:0}
 .reminder-card-copy{display:flex;flex-direction:column;gap:8px;min-width:0;padding:8px 0}
 .reminder-card-copy .x-help{display:block;margin:0;color:var(--t2);line-height:1.6}
+.reminder-guide-step{padding:12px;margin:0 0 12px}
+.reminder-guide-step h3{margin:0;font-size:14px;font-weight:600}
+.reminder-guide-step .x-help{color:var(--t2)}
+.reminder-guide-copy{display:flex;align-items:center;gap:8px}
+.reminder-guide-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.reminder-guide-actions :is(button,span){min-height:44px;display:inline-flex;align-items:center}
+.reminder-guide-lock{display:block;flex:none;color:var(--t2)}
+[data-guide-message]:empty{display:none}
 .reminder-options{padding:0 14px 12px}
 .reminder-options:empty{display:none}
 .reminder-options .segments{margin:8px 0 16px}
@@ -936,6 +944,18 @@ body:has(#tab-exams[aria-selected=true]) .x-bgl .a{--glow-x:30vw}
 @property --tt-x{syntax:'<length-percentage>';inherits:true;initial-value:-100%}
 @property --tt-alpha{syntax:'<number>';inherits:true;initial-value:1}
 .exam-sticky-marker{position:absolute;top:-2px;left:0;width:1px;height:1px;pointer-events:none;visibility:hidden}
+.exam-calendar-copy small{font-size:12px}
+.exam-reminder .exam-calendar-button{min-height:44px;margin-top:8px;padding:0 12px}
+@media(min-width:900px){
+ .exam-reminder[data-calendar-card]{position:relative}
+ .exam-reminder[data-calendar-empty],.exam-reminder-layout{visibility:hidden}
+ .exam-calendar-copy{position:absolute;inset:0;padding:inherit}
+ .exam-calendar-copy p:first-child{letter-spacing:-.025em}
+ .exam-reminder .exam-calendar-button{position:absolute;top:8px;right:20px;margin:0}
+}
+@media(max-width:899.98px){
+ .exam-reminder[data-calendar-empty],.exam-reminder-layout{display:none}
+}
 .x-tabs{touch-action:pan-y}
 .x-ind::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(var(--glass-highlight-size) circle at var(--px) var(--py),var(--glass-highlight),transparent);opacity:0;transition:opacity var(--glass-highlight-out) var(--ez)}
 .x-ind.is-slider-held::after{opacity:1;transition-duration:var(--glass-highlight-in)}
