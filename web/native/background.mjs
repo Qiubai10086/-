@@ -12,7 +12,7 @@ export function mergeBackgroundResults(storage,cache,config,result){
   const day=result.day;let rooms=false,exams=false;
   if(fullDay(day)&&/^\d{4}-\d{2}-\d{2}$/.test(result.date)&&typeof result.building==='string'&&config.buildings.some(b=>b.value===result.building)&&newer(day.completedAt,snapshots[key]?.completedAt)){
     snapshots[key]={periods:day.periods,date:result.date,building:result.building,completedAt:day.completedAt,firstCheckedAt:Object.values(day.periods).map(p=>p.checkedAt).sort()[0],partialRefresh:false,backgroundAt:result.checkedAt};
-    const kept=Object.entries(snapshots).sort((a,b)=>Date.parse(b[1].completedAt)-Date.parse(a[1].completedAt)).slice(0,8);
+    const kept=Object.entries(snapshots).sort((a,b)=>Date.parse(b[1].completedAt)-Date.parse(a[1].completedAt)).slice(0,Math.max(8,config.buildings.length*8));
     storage.setItem(roomKey,JSON.stringify(Object.fromEntries(kept)));rooms=true;
   }
   const exam=result.exams;

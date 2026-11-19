@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createQueryRefresh,remainingPeriods,nextSchoolBoundary,freshQuery} from '../web/query-refresh.mjs';
+import {createQueryRefresh,remainingPeriods,nextSchoolBoundary,freshQuery,createRoomRefreshQueue,roomWeekDates} from '../web/query-refresh.mjs';
 import {createRequestScheduler} from '../web/native/request-scheduler.mjs';
 import {createQueryCache,cacheCopy,appCacheCopy} from '../web/query-cache.mjs';
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
@@ -35,14 +35,16 @@ test('open starts all three independently, fast exams do not wait for slow day',
   h.refresh.start();await flush();assert.deepEqual(finished,['exams']);assert.equal(pending.length,2);
   for(const p of pending)p.resolve({ok:true});await flush();assert.equal(h.refresh.stats().blocked,false);
 });
-test('10 minute classroom refresh and 6 hour timetable/exams cadence',async()=>{
-  const h=setup();h.refresh.start();await flush();await h.advance(10*60000);
+test('U17 hourly classrooms and exams; timetable remains six hours',async()=>{
+  const h=setup();h.refresh.start();await flush();await h.advance(60*60000-1);
+  assert.equal(h.calls.length,3);await h.advance(1);
   assert.equal(h.calls.filter(c=>c.view==='classrooms').length,2);
+  assert.equal(h.calls.filter(c=>c.view==='exams').length,2);
   assert.equal(h.calls.filter(c=>c.view==='timetable').length,1);
-  await h.advance(6*3600000-10*60000);
-  assert.equal(h.calls.filter(c=>c.view==='timetable').length,2);assert.equal(h.calls.filter(c=>c.view==='exams').length,2);
+  await h.advance(5*3600000);
+  assert.equal(h.calls.filter(c=>c.view==='timetable').length,2);assert.equal(h.calls.filter(c=>c.view==='exams').length,7);
 });
-test('class boundaries do not bypass the ten-minute TTL; remaining periods exclude finished classes',async()=>{
+test('class boundaries do not bypass the one-hour TTL; remaining periods exclude finished classes',async()=>{
   const calls=[];
   let now=Date.parse('2026-11-07T00:44:59Z'),callback;
   const r=createQueryRefresh({now:()=>now,hidden:()=>false,setTimer:fn=>(callback=fn,1),clearTimer:()=>{},load:async(view,reason)=>(calls.push({view,reason}),{ok:true})});
@@ -53,9 +55,9 @@ test('class boundaries do not bypass the ten-minute TTL; remaining periods exclu
   assert.ok(nextSchoolBoundary(now)>now);
 });
 test('hidden/locked pauses requests; resume honours each view TTL',async()=>{
-  const h=setup();h.refresh.start();await flush();h.setHidden(true);await h.advance(11*60000);assert.equal(h.calls.length,3);
-  h.setHidden(false);await flush();assert.equal(h.calls.length,4);assert.ok(h.calls.slice(3).every(c=>c.reason==='resume'));
-  h.setHidden(true);await h.advance(60000);h.setHidden(false);await flush();assert.equal(h.calls.length,4);
+  const h=setup();h.refresh.start();await flush();h.setHidden(true);await h.advance(61*60000);assert.equal(h.calls.length,3);
+  h.setHidden(false);await flush();assert.equal(h.calls.length,5);assert.ok(h.calls.slice(3).every(c=>c.reason==='resume'));
+  h.setHidden(true);await h.advance(60000);h.setHidden(false);await flush();assert.equal(h.calls.length,5);
 });
 test('opening hidden waits until visible, even when less than 5 minutes old',async()=>{
   const h=setup();h.setHidden(true);h.refresh.start();await flush();assert.equal(h.calls.length,0);h.setHidden(false);await flush();assert.equal(h.calls.length,3);
@@ -72,7 +74,7 @@ test('stop prevents background work and stale completions do not restart it',asy
 });
 test('failed logout/switch can resume the previous cadence without a duplicate full query',async()=>{
   const h=setup();h.refresh.start();await flush();h.refresh.stop();h.refresh.resume();await flush();assert.equal(h.calls.length,3);
-  await h.advance(10*60000);assert.equal(h.calls.filter(c=>c.view==='classrooms').length,2);
+  await h.advance(60*60000);assert.equal(h.calls.filter(c=>c.view==='classrooms').length,2);
 });
 test('per-account/per-term local results; logout clears only current account and active pointer; excludes profile/secrets',()=>{
   const map=new Map(),storage={getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k),key:i=>[...map.keys()][i],get length(){return map.size;}};
@@ -93,13 +95,32 @@ test('U10 fresh caches produce no school burst on open or resume; exact TTL boun
  const time=Date.parse('2026-11-07T03:40:00Z'),recent=new Date(time-60000).toISOString();const h=setup();
  h.refresh.start({classrooms:recent,timetable:recent,exams:recent});await flush();assert.equal(h.calls.length,0);
  h.setHidden(true);await h.advance(60000);h.setHidden(false);await flush();assert.equal(h.calls.length,0);
- assert.equal(freshQuery('classrooms',recent,time+9*60000),false);assert.equal(freshQuery('timetable',recent,time+6*3600000-60001),true);
- assert.equal(freshQuery('exams',recent,time+6*3600000-60000),false);assert.equal(freshQuery('classrooms','invalid',time),false);
+ assert.equal(freshQuery('classrooms',recent,time+59*60000),false);assert.equal(freshQuery('timetable',recent,time+6*3600000-60001),true);
+ assert.equal(freshQuery('exams',recent,time+59*60000),false);assert.equal(freshQuery('classrooms','invalid',time),false);
  h.refresh.stop();
 });
 
 test('U10 newer background caches update cadence before foreground resume without pretending stale data is fresh',async()=>{
  const h=setup();h.refresh.start();await flush();h.setHidden(true);await h.advance(11*60000);
  h.refresh.adopt({classrooms:new Date(Date.parse('2026-11-07T03:40:00Z')+10*60000).toISOString(),exams:'invalid'});h.setHidden(false);await flush();assert.equal(h.calls.length,3);
- await h.advance(9*60000);assert.equal(h.calls.filter(x=>x.view==='classrooms').length,2);h.refresh.stop();
+ await h.advance(59*60000);assert.equal(h.calls.filter(x=>x.view==='classrooms').length,2);h.refresh.stop();
+});
+
+
+test('U17 prioritizes the new building, coalesces a duplicate date and retains queued days after a failure',async()=>{
+  const queue=createRoomRefreshQueue(),dates=roomWeekDates('2026-11-18','2026-11-24');
+  assert.equal(dates.length,7);
+  assert.deepEqual(roomWeekDates('2026-11-23','2026-11-24'),dates.slice(-2));
+  const calls=[];let finish;
+  queue.prioritize('zhixing');
+  const first=queue.add('zhixing',dates[0],()=>{calls.push('zhixing0');return new Promise(resolve=>finish=resolve);});
+  const otherDay=queue.add('zhixing',dates[1],()=>{calls.push('zhixing1');return true;});
+  assert.equal(queue.add('zhixing',dates[1],()=>assert.fail('duplicate')),otherDay);
+  queue.prioritize('siyuan');
+  const next=queue.add('siyuan',dates[0],()=>{calls.push('siyuan0');throw Error('pagination incomplete');});
+  const check=assert.rejects(next,/pagination/);
+  const following=queue.add('siyuan',dates[1],()=>{calls.push('siyuan1');return true;});
+  finish(true);
+  await Promise.all([first,otherDay,check,following]);
+  assert.deepEqual(calls,['zhixing0','siyuan0','siyuan1','zhixing1']);
 });

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 import {createQueryCache,cacheCopy,appCacheCopy,datedCacheTime} from '../web/query-cache.mjs';
-import {createQueryRefresh,remainingPeriods,freshQuery} from '../web/query-refresh.mjs';
+import {createQueryRefresh,createRoomRefreshQueue,roomWeekDates,remainingPeriods,freshQuery} from '../web/query-refresh.mjs';
 
 const source=(await readFile(new URL('../web/app.mjs',import.meta.url),'utf8')).replace(/^import .+\r?\n/gm,'');
 const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
@@ -35,7 +35,7 @@ async function app(){
   const context=vm.createContext({
     document:{hidden:false,getElementById:element,createElement:()=>element('created-'+elements.size),querySelectorAll:()=>[],addEventListener:(name,cb)=>events[name]=cb,removeEventListener:(name,cb)=>{if(events[name]===cb)delete events[name];}},
     localStorage,
-    createQueryCache:()=>createQueryCache(localStorage),webCacheCopy:cacheCopy,appCacheCopy,datedCacheTime,remainingPeriods,freshQuery,Date:FixedDate,
+    createQueryCache:()=>createQueryCache(localStorage),webCacheCopy:cacheCopy,appCacheCopy,datedCacheTime,createRoomRefreshQueue,roomWeekDates,remainingPeriods,freshQuery,setRefreshButton(){},cleanLocation:value=>value,Date:FixedDate,
     createQueryRefresh:options=>createQueryRefresh({...options,now:()=>fixedTime,hidden:()=>context.document.hidden,
       setTimer(callback,delay){const timer=setTimeout(callback,delay);timer.unref();return timer;}}),
     createAccountSidebar:()=>({close:async()=>{},open(){}}),avatarHtml:()=>'',
@@ -163,7 +163,7 @@ test('B2 a new school configuration supersedes an unfinished day query instead o
   await vm.runInContext('init()',state.context);await new Promise(resolve=>setImmediate(resolve));
   const old=state.calls.findLast(call=>call.path==='/api/day');
   await vm.runInContext('init()',state.context);await new Promise(resolve=>setImmediate(resolve));
-  assert.equal(old.options.signal.aborted,true);assert.equal(dayCalls,3);
+  assert.equal(old.options.signal.aborted,true);assert.equal(dayCalls,2);
   releaseOld({...state.day,completedAt:'2000-01-01T00:00:00Z'});await new Promise(resolve=>setImmediate(resolve));
   assert.equal(vm.runInContext('lastComplete.completedAt',state.context),state.day.completedAt);
   vm.runInContext('queryRefresh.stop()',state.context);
@@ -345,9 +345,9 @@ test('U10 simultaneous final authentication failures return to login only once',
 });
 
 test('U10 a fresh focus batch cannot make stale or missing remaining periods count as fresh',async()=>{
- const state=await app();state.element('building').value='11';const snapshot={...state.day,date:today,building:'11'};
+ const state=await app();state.element('building').value='11';state.element('date').value=today;const snapshot={...state.day,date:today,building:'11'};
  snapshot.periods[12].checkedAt=new Date(fixedTime-11*60000).toISOString();
- vm.runInContext(`lastComplete=${JSON.stringify(snapshot)}`,state.context);
+ state.storage.set('cev-complete-v1',JSON.stringify({[today+'|11']:snapshot}));
  assert.equal(vm.runInContext('roomCacheTime()',state.context),snapshot.periods[12].checkedAt);
- delete snapshot.periods[12];vm.runInContext(`lastComplete=${JSON.stringify(snapshot)}`,state.context);assert.equal(vm.runInContext('roomCacheTime()',state.context),undefined);
+ delete snapshot.periods[12];state.storage.set('cev-complete-v1',JSON.stringify({[today+'|11']:snapshot}));assert.equal(vm.runInContext('roomCacheTime()',state.context),undefined);
 });

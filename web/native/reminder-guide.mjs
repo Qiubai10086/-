@@ -18,7 +18,7 @@ function stepCard({title,copy,actions,illustration=''}) {
   return `<section class="x-group reminder-guide-step"><h3>${title}</h3><div class="reminder-guide-copy"><p class="x-help">${copy}</p>${illustration}</div><div class="reminder-guide-actions">${actions}</div></section>`;
 }
 const action=(key,label)=>`<button type="button" class="x-tbtn" data-guide-settings="${key}">${label}</button>`;
-const confirm=(key,done)=>`<button type="button" class="x-tbtn" data-guide-confirm="${key}" aria-pressed="${Boolean(done)}">${done?'✓ 已完成':'标为已完成'}</button>`;
+const confirm=(key,done,label='标为已完成',doneLabel='已完成')=>`<button type="button" class="x-tbtn" data-guide-confirm="${key}" aria-pressed="${Boolean(done)}">${done?'✓ '+doneLabel:label}</button>`;
 
 export function reminderGuideHtml(state) {
   const brand=brands[state.brand]||brands.other;
@@ -28,7 +28,7 @@ export function reminderGuideHtml(state) {
   const permissions=stepCard({title:'提醒权限',copy:'通知负责显示提醒，精确闹钟让系统尽量按设定时间送到。',
     actions:(state.notifications?'<span>✓ 通知已开启</span>':action('notifications','开启通知'))+
       (state.exact?'<span>✓ 精确闹钟可用</span>':action('exact','开启精确闹钟'))});
-  return `<p class="x-help">${brand.name} · 做完下面几项，让系统尽量准时送出提醒。各机型的设置名称可能略有不同。</p>${battery}${start}${lock}${permissions}<button type="button" class="x-primary" data-guide-test${state.notifications?'':' disabled'}>发一条测试提醒</button>`;
+  return `<p class="x-help">${brand.name} · 做完下面几项，让系统尽量准时送出提醒。各机型的设置名称可能略有不同。</p>${battery}${start}${lock}${permissions}${confirm('configured',state.configured,'已设置','已设置')}<button type="button" class="x-primary" data-guide-test${state.notifications?'':' disabled'}>发一条测试提醒</button>`;
 }
 
 export function createReminderGuide({plugin,panels,beforeOpen}) {
@@ -71,6 +71,7 @@ export function createReminderGuide({plugin,panels,beforeOpen}) {
           }else if(button.dataset.guideConfirm){
             const step=button.dataset.guideConfirm;
             state=await plugin.confirmGuideStep({step,done:!state[step]});
+            if(step==='configured')globalThis.dispatchEvent(new Event('reminder-guide-configured'));
           }else if(button.hasAttribute('data-guide-test')){
             const {exact}=await plugin.sendGuideTest();
             message=exact?'已安排，约 10 秒后查看通知。':'已安排，最快约 10 秒。系统可能稍晚送达。';

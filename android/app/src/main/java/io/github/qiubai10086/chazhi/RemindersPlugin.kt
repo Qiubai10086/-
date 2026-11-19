@@ -80,6 +80,7 @@ class RemindersPlugin:Plugin() {
         .put("exact", ReminderCenter.canScheduleExactly(context))
         .put("autoStart", meta.optBoolean("guideAutoStart"))
         .put("lockTask", meta.optBoolean("guideLockTask"))
+        .put("configured", meta.optBoolean("guideConfigured"))
 
     @PluginMethod fun guideStatus(call: PluginCall) = perform(call) { guide(ReminderFiles(context).meta()) }
 
@@ -101,6 +102,7 @@ class RemindersPlugin:Plugin() {
         val key = when (call.getString("step")) {
             "autoStart" -> "guideAutoStart"
             "lockTask" -> "guideLockTask"
+            "configured" -> "guideConfigured"
             else -> error("Unknown reminder guide step")
         }
         val files = ReminderFiles(context)

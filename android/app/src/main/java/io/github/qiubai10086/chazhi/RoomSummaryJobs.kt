@@ -42,7 +42,7 @@ class RoomSummaryWorker(c:Context,p:WorkerParameters):Worker(c,p){
                 val sessions=AndroidSchoolSessions.pool(c);val w=TransportSchoolWire(SchoolTransport(sessions::client),sessions,a);wire=w
                 val client=BackgroundSchoolClient(w,stopped={isStopped||!record.eligible(System.currentTimeMillis())});var value:JSONObject?=null
                 try{if(w.beginSession())try{value=client.validateSession()}catch(e:BackgroundSchoolFailure){if(e.reason=="CAPTCHA_REQUIRED"||e.code !in listOf("AUTH_REQUIRED","AUTH_EXPIRED"))throw e;w.discardSession()};if(value==null)value=client.authenticate(a,record.vpnPassword,record.jwPassword)}finally{w.finishSession()}
-                config=requireNotNull(value).put("account",a).put("date",date).put("building",building);day=client.day(config,building,date)
+                config=requireNotNull(value).put("account",a).put("date",date).put("building",building);day=RoomDayRequests.day(a,building,date){client.day(config,building,date)}?:return Result.success()
             }
             // Vault eligibility is checked outside ReminderState.lock (global lock ordering).
             val current=synchronized(AndroidAccounts.lock){AndroidAccounts.vault(c).load(a)};if(!current.eligible(System.currentTimeMillis())||current.lastManualLogin!=record.lastManualLogin||isStopped)return Result.success()

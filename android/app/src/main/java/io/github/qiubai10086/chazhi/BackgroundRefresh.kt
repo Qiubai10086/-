@@ -20,6 +20,7 @@ import java.security.MessageDigest
 import java.time.Instant
 import java.time.ZoneId
 import java.util.UUID
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
@@ -35,6 +36,19 @@ internal object AndroidAccounts {
 internal object BackgroundPolicy {
     fun inHours(hour: Int) = hour in 7 until 22
     fun allowed(record: VaultRecord, now: Long, hour: Int) = inHours(hour) && record.eligible(now)
+    fun missedRuns(configuredAt:Long,lastRun:Long,now:Long,zone:ZoneId):Int {
+        val hourMs=TimeUnit.HOURS.toMillis(1)
+        val anchor=maxOf(configuredAt,lastRun)
+        if(anchor<=0||anchor>now)return 0
+        // Only complete hourly slots inside the configured local-time window.
+        var due=anchor+hourMs
+        var missed=0
+        while(due<=now && missed<3){
+            if(inHours(Instant.ofEpochMilli(due).atZone(zone).hour))missed++
+            due+=hourMs
+        }
+        return missed
+    }
     fun timetableDue(last:Long,now:Long)=last<=0||now>=last&&now-last>=6*60*60*1000L
 }
 
@@ -55,6 +69,33 @@ internal class BackgroundFiles(directory: File) {
     fun remove(key: String) { path(key,"plan").delete();path(key,"result").delete() }
 }
 
+// Foreground, hourly worker and reminder digest share an in-flight day.
+internal object RoomDayRequests {
+    private data class Key(val account:String,val building:String,val date:String)
+    class Request(val id:String=UUID.randomUUID().toString(),val result:CompletableFuture<JSONObject?> = CompletableFuture())
+    private val pending=mutableMapOf<Key,Request>()
+
+    fun claim(account:String,building:String,date:String):Pair<Request,Boolean> = synchronized(pending) {
+        val key=Key(account,building,date)
+        pending[key]?.let { return@synchronized it to false }
+        Request().also { pending[key]=it } to true
+    }
+    fun finish(account:String,building:String,date:String,id:String,value:JSONObject?) {
+        val request=synchronized(pending) {
+            val key=Key(account,building,date)
+            if(pending[key]?.id==id)pending.remove(key)else null
+        }
+        request?.result?.complete(value)
+    }
+    fun day(account:String,building:String,date:String,load:()->JSONObject):JSONObject? {
+        val (request,owner)=claim(account,building,date)
+        if(!owner)return request.result.get(105,TimeUnit.SECONDS)?.takeIf { it.optBoolean("fullDay") }
+        var value:JSONObject?=null
+        try { value=load();return value }
+        finally { finish(account,building,date,request.id,value) }
+    }
+}
+
 internal class BackgroundJobs(private val context: Context) {
     val files=BackgroundFiles(File(context.noBackupFilesDir,"background-refresh"))
     private fun name(key: String)="school-refresh-$key"
@@ -63,7 +104,12 @@ internal class BackgroundJobs(private val context: Context) {
         val record=AndroidAccounts.vault(context).list().find { it.account==account }
         if(record==null||!record.eligible(System.currentTimeMillis())) { cancel(account);return@synchronized }
         val key=files.key(account);val old=files.read(key,"plan")
-        if(old==null||old.optString("building")!=building)files.write(key,"plan",JSONObject().put("account",account).put("building",building).put("generation",UUID.randomUUID().toString()))
+        val plan=old?:JSONObject().put("account",account)
+        if(old==null||old.optString("building")!=building||old.optLong("configuredAt")<=0){
+            plan.put("building",building).put("generation",UUID.randomUUID().toString())
+            if(plan.optLong("configuredAt")<=0)plan.put("configuredAt",System.currentTimeMillis())
+            files.write(key,"plan",plan)
+        }
         reconcile(account);ReminderCenter.replan(context)
     }
     fun reconcile(account: String) = synchronized(AndroidAccounts.lock) {
@@ -84,6 +130,15 @@ internal class BackgroundJobs(private val context: Context) {
         if(record==null||!record.eligible(System.currentTimeMillis()))return@synchronized null
         files.read(files.key(account),"result")
     }
+    fun health(account:String):JSONObject = synchronized(AndroidAccounts.lock) {
+        val now=System.currentTimeMillis()
+        val record=AndroidAccounts.vault(context).list().find { it.account==account }
+        val plan=files.read(files.key(account),"plan")
+        val enabled=record?.eligible(now)==true && plan!=null
+        if(enabled&&plan!=null&&plan.optLong("configuredAt")<=0)files.write(files.key(account),"plan",plan.put("configuredAt",now))
+        val missed=if(enabled && plan!=null)BackgroundPolicy.missedRuns(plan.optLong("configuredAt"),plan.optLong("lastRun"),now,ZoneId.systemDefault())else 0
+        JSONObject().put("enabled",enabled).put("missedRuns",missed)
+    }
     fun status(account: String): JSONObject? {
         val records=WorkManager.getInstance(context).getWorkInfosForUniqueWork(name(files.key(account))).get()
         val work=records.firstOrNull { !it.state.isFinished }?:records.lastOrNull()?:return null
@@ -102,7 +157,9 @@ class SchoolRefreshWorker(context: Context, params: WorkerParameters) : Worker(c
             val snapshot=synchronized(AndroidAccounts.lock) {
                 val plan=jobs.files.read(key,"plan")?:return Result.success()
                 val record=AndroidAccounts.vault(applicationContext).load(plan.getString("account"))
-                if(!BackgroundPolicy.allowed(record,System.currentTimeMillis(),Instant.now().atZone(ZoneId.systemDefault()).hour))return Result.success()
+                val now=System.currentTimeMillis()
+                if(!BackgroundPolicy.allowed(record,now,Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).hour))return Result.success()
+                jobs.files.write(key,"plan",plan.put("lastRun",now))
                 record to plan
             }
             val (record,plan)=snapshot
@@ -122,7 +179,8 @@ class SchoolRefreshWorker(context: Context, params: WorkerParameters) : Worker(c
             val date=Instant.now().atZone(ZoneId.of("Asia/Shanghai")).toLocalDate().toString()
             val building=plan.getString("building")
             // Serial queries keep background concurrency at one; no extra retries.
-            val day=client.day(currentConfig,building,date);val exams=client.exams(currentConfig)
+            val day=RoomDayRequests.day(record.account,building,date){client.day(currentConfig,building,date)}
+            val exams=client.exams(currentConfig)
             val previous=synchronized(AndroidAccounts.lock){jobs.files.read(key,"result")}
             val oldTimetable=previous?.optJSONObject("timetable").takeIf{previous?.optJSONObject("defaults")?.toString()==currentConfig.getJSONObject("defaults").toString()}
             var timetableAttempt=previous?.optLong("timetableAttempt")?:0L
@@ -141,7 +199,7 @@ class SchoolRefreshWorker(context: Context, params: WorkerParameters) : Worker(c
                 }
             }
             if(outcome=="COMPLETE"){
-                ReminderCenter.record(applicationContext,record.account,"rooms",JSONObject(currentConfig.toString()).put("date",date).put("building",building),day)
+                if(day!=null)ReminderCenter.record(applicationContext,record.account,"rooms",JSONObject(currentConfig.toString()).put("date",date).put("building",building),day)
                 ReminderCenter.record(applicationContext,record.account,"exams",currentConfig,exams)
                 if(timetable!==oldTimetable&&timetable!=null)ReminderCenter.record(applicationContext,record.account,"timetable",currentConfig,timetable)
                 ReminderCenter.commitRefresh(applicationContext)
@@ -181,13 +239,29 @@ class BackgroundRefreshPlugin : Plugin() {
     private fun perform(call: PluginCall, action: () -> JSObject) { executor.execute {
         try { call.resolve(action()) } catch(_:Exception) { call.reject("无法读取本机后台更新","BACKGROUND_UNAVAILABLE") }
     } }
+    @PluginMethod fun claimRoomDay(call:PluginCall) {
+        val account=call.getString("account")?:return call.reject("缺少账号","INVALID_REQUEST")
+        val building=call.getString("building")?:return call.reject("缺少教学楼","INVALID_REQUEST")
+        val date=call.getString("date")?:return call.reject("缺少日期","INVALID_REQUEST")
+        val (request,owner)=RoomDayRequests.claim(account,building,date)
+        if(owner)call.resolve(JSObject().put("ticket",request.id))
+        else request.result.whenComplete { value,error ->
+            if(error==null)call.resolve(JSObject().put("day",value?:JSONObject.NULL))
+            else call.reject("同一日期查询未完成","BACKGROUND_UNAVAILABLE")
+        }
+    }
+    @PluginMethod fun finishRoomDay(call:PluginCall)=perform(call) {
+        RoomDayRequests.finish(requireNotNull(call.getString("account")),requireNotNull(call.getString("building")),
+            requireNotNull(call.getString("date")),requireNotNull(call.getString("ticket")),call.getObject("day"))
+        JSObject().put("ok",true)
+    }
     @PluginMethod fun configure(call: PluginCall) = perform(call) {
         BackgroundJobs(context).configure(requireNotNull(call.getString("account")),requireNotNull(call.getString("building")));JSObject().put("ok",true)
     }
     @PluginMethod fun read(call: PluginCall) = perform(call) {
         val jobs=BackgroundJobs(context);val account=requireNotNull(call.getString("account"))
         val result=jobs.read(account)
-        JSObject().put("result",result?:JSONObject.NULL).put("job",jobs.status(account)?:JSONObject.NULL)
+        JSObject().put("result",result?:JSONObject.NULL).put("job",jobs.status(account)?:JSONObject.NULL).put("health",jobs.health(account))
     }
     @PluginMethod fun cancel(call: PluginCall) = perform(call) { BackgroundJobs(context).cancel(requireNotNull(call.getString("account")));JSObject().put("ok",true) }
     override fun handleOnDestroy() { executor.shutdown();super.handleOnDestroy() }

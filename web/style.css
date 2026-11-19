@@ -690,7 +690,6 @@ body:has(#tab-exams[aria-selected=true]) .x-bgl .a{--glow-x:30vw}
 }
 
 /* M1–M6: all additions are below the accepted desktop breakpoint. */
-#mobile-room-query,#mobile-room-feedback{display:none}
 @media(max-width:899px){
  :root{--free-bg:var(--free-fill);--mobile-period-height:58px;--mobile-axis-width:38px;--mobile-sticky-top:calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 44px)}
  html{scrollbar-gutter:auto;scrollbar-width:none;overflow-x:clip}
@@ -710,19 +709,6 @@ body:has(#tab-exams[aria-selected=true]) .x-bgl .a{--glow-x:30vw}
  #classrooms-panel,#exams-panel{font-size:14px;line-height:1.25}
  :is(#classrooms-panel,#exams-panel)>:first-child{padding-top:0}
  #workspace{min-width:0}
- #mobile-room-query{display:none;margin:0 0 12px;min-width:0}
- .room-list-sheet #mobile-room-query{display:block}
- #mobile-room-query>summary{min-height:44px;display:flex;align-items:center;font-size:14px;cursor:pointer;color:var(--t2)}
- #mobile-room-query #classroom-tools{padding:0;min-width:0}
- #mobile-room-query #classroom-tools h2{display:none}
- #mobile-room-query #filters .fields label:first-child{display:none}
- #mobile-room-query #filters .fields{display:block}
- #mobile-room-feedback{display:none;min-width:0}
- #mobile-room-feedback:has(#room-status[data-phase="loading"]),#mobile-room-feedback:has(#room-status[data-phase="failed"]),#mobile-room-feedback:has(#room-error:not([hidden])){display:block}
- #mobile-room-feedback :is(#room-status,#room-error){font-size:12px;color:var(--t3);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- #mobile-room-feedback #room-status[data-phase="complete"],#mobile-room-feedback:has(#room-error:not([hidden])) #room-status{display:none}
- #mobile-room-feedback:has(#room-status:not(:empty)) #mobile-room-empty-status{display:none}
- #mobile-room-empty-status{font-size:12px;line-height:1.25;color:var(--t2);margin:8px 0}
  #classroom-tools .segments{display:flex;flex-wrap:wrap;gap:8px}
  #classroom-tools .segments button{min-height:44px;min-width:44px}
  #classrooms-panel :is(#results,.legend,#workspace>.note){display:none}
@@ -774,7 +760,6 @@ body:has(#tab-exams[aria-selected=true]) .x-bgl .a{--glow-x:30vw}
  #shared-schedule-axis .x-p{display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
  #account-actions{margin-top:24px}
  :is(.x-chip,.x-now,.x-tbtn,.x-ico,.tt-week-chip){min-height:44px;min-width:44px}
- #mobile-room-query .sidebar-nowrap{white-space:nowrap}
 }
 
 /* Mobile M7/M8 only; desktop selectors and markup remain unchanged. */
@@ -831,14 +816,13 @@ body:has(#tab-exams[aria-selected=true]) .x-bgl .a{--glow-x:30vw}
 /* M9: phone exam composition; desktop markup/styles remain untouched. */
 @media(max-width:899px){
  #exams-panel:not([hidden]){display:flex;flex-direction:column;gap:24px;font-size:14px;line-height:1.25;min-width:0}
- #exams-panel #exam-desktop,#exams-panel #exams-tools,#exams-panel #exam-mobile-heading{display:contents}
- #exam-mobile-heading>div,#exams-results,#exam-heading{display:none}
+ #exams-panel #exam-desktop,#exams-panel #exams-tools{display:contents}
+ #exams-results,#exam-heading{display:none}
  #exam-next{order:0;min-width:0}
  #exam-distribution{order:1;width:100%;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;padding-block:3px;-webkit-mask-image:linear-gradient(to right,transparent,#000 16px,#000 calc(100% - 16px),transparent);mask-image:linear-gradient(to right,transparent,#000 16px,#000 calc(100% - 16px),transparent)}
  .exam-filter-card{order:2;padding:0;margin:0;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:999px}
  #exam-months{order:3;min-width:0}
  .exam-reminder{order:4;padding:20px;margin:0}
- #exams-refresh{order:5;align-self:flex-start}
  #exams-query-status{order:6}
  #exam-source-slot{order:7}
  #exams-source{order:8;margin:0}
@@ -1270,8 +1254,6 @@ body.desktop-timetable #timetable-results .tt-location-priority .desktop-course-
  .tt-sync-copy{flex:1;min-width:0}
  #timetable-mobile-sync #status{margin:0}
  #timetable-mobile-status:has(#status:not(:empty))+#timetable-sync-stamp{display:none}
- #timetable-mobile-actions{display:flex;align-items:center;gap:4px;flex:none}
- #timetable-mobile-actions .x-ico svg{width:21px;height:21px}
  #timetable-next:not([hidden]){margin-bottom:26px}
  #timetable-tools>.x-bar{display:grid;grid-template-columns:44px minmax(0,1fr) 44px max-content;gap:0}
  #week-prev{grid-column:1;grid-row:1}
@@ -1292,7 +1274,6 @@ body.desktop-timetable #timetable-results .tt-location-priority .desktop-course-
 .x-ico[data-reminder-bell] svg{display:block}
 @media(max-width:899.98px){
  .mobile-connected #app-safe-area.is-scrolled{display:block;position:fixed;inset:0 0 auto;--status-inset:var(--safe-area-inset-top, env(safe-area-inset-top, 0px));height:calc(var(--status-inset) + 16px);z-index:21;pointer-events:none;background-image:linear-gradient(to bottom,var(--bg) var(--status-inset),transparent)!important}
- #timetable-mobile-actions .x-ico{padding:0}
  :is(#week-current,.room-return-now).x-chip{display:inline-flex;align-items:center;justify-content:center;width:auto;min-height:44px;padding:0 14px;border:1px solid transparent;border-radius:var(--r-full)}
  #timetable-tools>.x-bar::after{content:'回本周';visibility:hidden;grid-column:4;grid-row:1;box-sizing:border-box;min-height:44px;padding:0 14px;border:1px solid transparent;font-size:12px;white-space:nowrap}
 }
@@ -1324,9 +1305,6 @@ body.desktop-timetable #timetable-results .tt-location-priority .desktop-course-
  #classroom-time-bar .room-return-now{grid-column:2;grid-row:1}
  #classroom-time-bar::after{content:'回到现在';visibility:hidden;grid-column:2;grid-row:1;padding:0 14px;border:1px solid transparent;font-size:12px;min-height:44px;white-space:nowrap}
  #classroom-time-bar.room-bar-wrap .tt-next-copy{flex-wrap:wrap;gap:4px;align-content:center}
- #mobile-room-feedback:has(#status:not(:empty)){display:block}
- #mobile-room-feedback #status{position:static;margin:0 0 12px;white-space:normal;overflow-wrap:anywhere}
- #background-limit-hint{display:block;min-height:44px;padding:0;color:var(--t2);white-space:normal}
  .mobile-room-page .x-grid{height:calc(12 * var(--mobile-period-height) + 40px);flex:none}
  .mobile-room-page .room-window{margin-block:0}
 }
@@ -1336,4 +1314,30 @@ body.desktop-timetable #timetable-results .tt-location-priority .desktop-course-
  .mobile-room-page .room-now.has-rest-gap::before,.mobile-room-page .room-now.has-rest-gap::after{content:'';position:absolute;top:0;height:1px;background:var(--free-fg)}
  .mobile-room-page .room-now.has-rest-gap::before{left:0;width:var(--line-gap-left)}
  .mobile-room-page .room-now.has-rest-gap::after{left:var(--line-gap-right);right:0}
+}
+
+
+/* U17: one compact header and one fixed status row on phones. */
+.room-update-desktop:has(#background-limit-hint:not([hidden])){display:flex;gap:4px;align-items:center}
+#mobile-room-feedback{display:none}
+@media(max-width:899.98px){
+ #workspace>#classroom-tools,#exam-mobile-heading #exams-summary{display:none}
+ #exams-panel #exam-mobile-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;order:-1;min-height:44px;margin:0 0 -12px}
+ #exam-mobile-heading h2{margin:0}
+ .mobile-room-title .mobile-all-rooms{flex:none;max-width:100%;white-space:normal;text-align:left}
+ :is(#mobile-room-actions,#timetable-mobile-actions,#exam-mobile-actions){display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:none}
+ :is(#mobile-room-actions,#timetable-mobile-actions,#exam-mobile-actions) .x-ico{padding:0;display:grid;place-items:center;flex:none}
+ :is(#mobile-room-actions,#timetable-mobile-actions,#exam-mobile-actions) [data-reminder-bell]{order:1}
+ :is(#mobile-room-actions,#timetable-mobile-actions,#exam-mobile-actions) .x-ico[hidden]{display:none}
+ :is(#mobile-room-actions,#timetable-mobile-actions,#exam-mobile-actions) .x-ico svg{width:21px;height:21px;display:block}
+ .room-building-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:1px;margin-bottom:12px}
+ .room-list-controls{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+ .room-list-controls:empty{display:none}
+ .room-list-controls .segments{flex:1;min-width:0;margin:0}
+ .room-list-controls button{min-height:44px}
+ .room-building-chips button{flex:none;white-space:nowrap;min-height:44px}
+ #mobile-room-update{display:flex;align-items:center;gap:4px;height:24px;margin-top:4px;white-space:nowrap;font-size:12px;color:var(--t2)}
+ #background-limit-hint{font-size:inherit;min-height:24px;padding-inline:0;color:var(--t2);text-decoration:underline}
+ #mobile-room-update #background-limit-hint[hidden]{display:none}
+ #mobile-room-feedback{display:block;position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 }

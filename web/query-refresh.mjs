@@ -1,6 +1,6 @@
 import {periodStarts,periodEnds} from './schedule-axis.mjs';
 const minute=60000;
-export const queryIntervals={classrooms:10*minute,timetable:6*60*minute,exams:6*60*minute};
+export const queryIntervals={classrooms:60*minute,timetable:6*60*minute,exams:60*minute};
 export function freshQuery(view,stamp,now=Date.now()){const time=typeof stamp==='number'?stamp:Date.parse(stamp);return Number.isFinite(time)&&now>=time&&now-time<queryIntervals[view];}
 export const schoolDate=ms=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(ms));
 const clock=ms=>new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(ms));
@@ -28,7 +28,7 @@ export function createQueryRefresh({load,beforeBurst,onSettled,order=values=>val
     try{
       const result=await load(view,reason);
       if(id!==epoch)return;
-      if(result?.ok)updated[view]=now();
+      if(result?.ok||result?.skipped)updated[view]=now();
       else if(result?.error){blocked=true;onBlocked(result.error);}
     }catch(error){if(id===epoch){blocked=true;onBlocked(error);}}
     finally{if(id===epoch){release(view);busy.delete(view);schedule();}}
@@ -74,5 +74,54 @@ export function createQueryRefresh({load,beforeBurst,onSettled,order=values=>val
     manual(){if(active){blocked=false;schedule();}},
     record(endpoint){if(endpoint in counts){counts[endpoint]++;events.push({endpoint,at:now()});if(events.length>30)events.shift();}},
     stats:()=>({active,blocked,hidden:hidden(),counts:{...counts},events:[...events],updated:{...updated}}),
+  };
+}
+
+const dayMs=86400000;
+
+export function roomWeekDates(today,maxDate){
+  const first=Date.parse(today);
+  if(!Number.isFinite(first))return [];
+  return Array.from({length:7},(_,i)=>new Date(first+i*dayMs).toISOString().slice(0,10))
+    .filter(date=>date<=maxDate);
+}
+
+// Keep a day together (including its pagination). A new building goes ahead
+// of dates that have not started, without starting a second copy of a day.
+export function createRoomRefreshQueue(){
+  const pending=new Map();
+  let active,priority;
+
+  async function run(){
+    if(active||!pending.size)return;
+    const next=[...pending.values()].find(job=>job.building===priority)||pending.values().next().value;
+    active=next;
+    try{next.resolve(await next.load(next.controller.signal));}
+    catch(error){next.reject(error);}
+    finally{
+      if(pending.get(next.key)===next)pending.delete(next.key);
+      if(active===next){active=null;void run();}
+    }
+  }
+
+  return {
+    prioritize(building){priority=building;},
+    add(building,date,load){
+      const key=`${date}|${building}`,current=pending.get(key);
+      if(current)return current.promise;
+      const job={building,key,load,controller:new AbortController()};
+      job.promise=new Promise((resolve,reject)=>Object.assign(job,{resolve,reject}));
+      pending.set(key,job);
+      void run();
+      return job.promise;
+    },
+    clear(){
+      for(const job of pending.values()){
+        job.controller.abort();
+        if(job!==active)job.resolve({skipped:true});
+      }
+      pending.clear();
+      active=undefined;priority=undefined;
+    },
   };
 }

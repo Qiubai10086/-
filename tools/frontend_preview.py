@@ -21,7 +21,7 @@ for name in ['index.html','style.css','app.mjs','core.mjs','timetable.mjs','sche
 html=FILES.pop('/index.html').decode().replace('src="/app.mjs"','src="/preview-boot.mjs"').replace('沧州交通学院 · 个人工具','纯前端脱敏预览 · 虚构数据')
 if args.worktree or subprocess.run(['git','cat-file','-e',f'{COMMIT}:web/account-sidebar.mjs'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:
     FILES['/account-sidebar.mjs']=read_source('web/account-sidebar.mjs')
-for name in ('query-cache.mjs','query-refresh.mjs'):
+for name in ('query-cache.mjs','query-refresh.mjs','exam-calendar.mjs'):
     if args.worktree or subprocess.run(['git','cat-file','-e',f'{COMMIT}:web/{name}'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:
         FILES['/'+name]=read_source('web/'+name)
 for name in ('fonts/geist-latin-variable.woff2','fonts/OFL.txt'):
@@ -109,7 +109,7 @@ for snapshot_ref in args.compare_refs:
     FILES[prefix+'/app']=snapshot_html.encode()
     if subprocess.run(['git','cat-file','-e',f'{snapshot_commit}:web/account-sidebar.mjs'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:
         FILES[prefix+'/account-sidebar.mjs']=subprocess.check_output(['git','show',f'{snapshot_commit}:web/account-sidebar.mjs'],cwd=ROOT)
-    for name in ('query-cache.mjs','query-refresh.mjs'):
+    for name in ('query-cache.mjs','query-refresh.mjs','exam-calendar.mjs'):
         if subprocess.run(['git','cat-file','-e',f'{snapshot_commit}:web/{name}'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:
             FILES[prefix+'/'+name]=subprocess.check_output(['git','show',f'{snapshot_commit}:web/{name}'],cwd=ROOT)
     for name in ('fonts/geist-latin-variable.woff2','fonts/OFL.txt'):

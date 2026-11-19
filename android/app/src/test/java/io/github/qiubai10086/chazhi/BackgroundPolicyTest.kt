@@ -6,6 +6,30 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 class BackgroundPolicyTest {
+    @Test fun countsMissedEligibleHoursAndResetsOnAnyActualStart() {
+        val zone=java.time.ZoneId.of("Asia/Shanghai")
+        fun time(value:String)=java.time.LocalDateTime.parse("2026-11-"+value).atZone(zone).toInstant().toEpochMilli()
+        val configured=time("18T21:15")
+        assertEquals(0,BackgroundPolicy.missedRuns(configured,0,time("19T07:14"),zone))
+        assertEquals(2,BackgroundPolicy.missedRuns(configured,0,time("19T09:14"),zone))
+        assertEquals(3,BackgroundPolicy.missedRuns(configured,0,time("19T09:15"),zone))
+        assertEquals(0,BackgroundPolicy.missedRuns(configured,time("19T09:02"),time("19T10:00"),zone))
+    }
+
+    @Test fun sharesAnInFlightDateAcrossCallersWithoutMixingBuildings() {
+        val (first,isOwner)=RoomDayRequests.claim("sample","A","2026-11-19")
+        val (second,joinedOwner)=RoomDayRequests.claim("sample","A","2026-11-19")
+        val (other,otherOwner)=RoomDayRequests.claim("sample","B","2026-11-19")
+        assertTrue(isOwner)
+        assertFalse(joinedOwner)
+        assertTrue(otherOwner)
+        assertEquals(first,second)
+        val full=org.json.JSONObject().put("fullDay",true)
+        RoomDayRequests.finish("sample","A","2026-11-19",first.id,full)
+        RoomDayRequests.finish("sample","B","2026-11-19",other.id,null)
+        assertEquals(full,second.result.getNow(null))
+        assertTrue(other.result.isDone)
+    }
     @Test fun timetableIsAttemptedAtMostOnceInSixHours() {val t=100000L;assertTrue(BackgroundPolicy.timetableDue(0,t));assertFalse(BackgroundPolicy.timetableDue(t,t+6*3600000L-1));assertTrue(BackgroundPolicy.timetableDue(t,t+6*3600000L));assertFalse(BackgroundPolicy.timetableDue(t,t-1))}
     @Test fun foregroundAndBackgroundShareFourRequestSlots() {
         val active=java.util.concurrent.atomic.AtomicInteger();val maximum=java.util.concurrent.atomic.AtomicInteger()

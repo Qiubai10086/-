@@ -17,7 +17,7 @@ test('exam rendering retains official details and escapes all school strings',()
 test('late exam response cannot fill a new account and failures preserve marked older results',async()=>{
   const elements=new Map(),oldDocument=globalThis.document,oldInterval=globalThis.setInterval;
   globalThis.setInterval=()=>0;
-  globalThis.document={querySelectorAll(){return [];},getElementById(id){if(!elements.has(id))elements.set(id,{textContent:'',innerHTML:'',hidden:false,addEventListener(){}});return elements.get(id);}};
+  globalThis.document={querySelectorAll(){return [];},getElementById(id){if(!elements.has(id))elements.set(id,{textContent:'',innerHTML:'',hidden:false,classList:{add(){},remove(){}},setAttribute(){},removeAttribute(){},addEventListener(){}});return elements.get(id);}};
   let resolve,response=()=>new Promise(r=>resolve=r);
   try{
     const exams=createExams({api:()=>response(),onAuthRequired(){}});
@@ -58,7 +58,7 @@ test('phone exam centers its week only on first display, preserving later user s
   globalThis.setInterval=()=>0;globalThis.matchMedia=()=>media;
   const elements=new Map();let left=0,scrollWrites=0;
   const element=id=>{
-    if(!elements.has(id))elements.set(id,{id,innerHTML:'',textContent:'',hidden:false,addEventListener(){},querySelectorAll:()=>[]});
+    if(!elements.has(id))elements.set(id,{id,innerHTML:'',textContent:'',hidden:false,classList:{add(){},remove(){}},setAttribute(){},removeAttribute(){},addEventListener(){},querySelectorAll:()=>[]});
     return elements.get(id);
   };
   const track=element('exam-distribution');track.clientWidth=343;track.scrollWidth=537;
@@ -84,7 +84,7 @@ test('desktop filters change only the month list, use 140ms opacity, and reduce 
   const elements=new Map(),animations=[];
   const element=id=>{
     if(!elements.has(id)){
-      let html='';const e={id,textContent:'',hidden:false,writes:0,handlers:{},attributes:{},setAttribute(name,value){this.attributes[name]=value;},addEventListener(name,callback){this.handlers[name]=callback;}};
+      let html='';const e={id,textContent:'',hidden:false,classList:{add(){},remove(){}},removeAttribute(){},writes:0,handlers:{},attributes:{},setAttribute(name,value){this.attributes[name]=value;},addEventListener(name,callback){this.handlers[name]=callback;}};
       Object.defineProperty(e,'innerHTML',{get:()=>html,set:value=>{html=value;e.writes++;}});elements.set(id,e);
     }
     return elements.get(id);

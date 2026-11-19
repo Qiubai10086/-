@@ -49,7 +49,7 @@ export function createReminderUI({document,plugin,panels,App,beforeOpen}){
   if(content){const signature=JSON.stringify(copy.lines);if(content.dataset.copy!==signature){content.replaceChildren(...copy.lines.map(line=>{const p=document.createElement('p');p.textContent=line;return p;}));content.dataset.copy=signature;}}
   const desktop=matchMedia('(min-width:900px)').matches;
   for(const group of Object.keys(groups)){
-   const target=group==='timetable'?document.querySelector(desktop?'#timetable-tools>.x-bar':'#timetable-mobile-actions')||document.querySelector('#timetable-tools>.x-bar'):group==='exams'?document.querySelector(desktop?'#exam-heading':'#exam-mobile-heading'):document.querySelector(desktop?'#classroom-time-bar:has(.room-bar-clock)':'.mobile-room-title');
+   const target=group==='timetable'?document.querySelector(desktop?'#timetable-tools>.x-bar':'#timetable-mobile-actions')||document.querySelector('#timetable-tools>.x-bar'):group==='exams'?document.querySelector(desktop?'#exam-heading':'#exam-mobile-actions'):document.querySelector(desktop?'#classroom-time-bar:has(.room-bar-clock)':'#mobile-room-actions');
    if(!target)continue;let button=buttons.get(group);
    if(!button){button=document.createElement('button');button.type='button';button.className='x-ico';button.dataset.reminderBell=group;button.setAttribute('aria-label',groups[group].title);button.setAttribute('aria-haspopup','dialog');button.addEventListener('click',()=>open(group,button));buttons.set(group,button);}
    if(button!==target.lastElementChild)target.append(button);button.hidden=!state?.account;button.innerHTML=bell(reminderEnabled(state,group));
