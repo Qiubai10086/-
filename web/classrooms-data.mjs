@@ -49,6 +49,26 @@ export function classroomStatusAt(room,clock){
   return {state:'free',text:`空闲至 ${CLASSROOM_TIMES[span.end-1][1]}`};
 }
 
+const priorityBuildings=['知行楼','思源楼','通方楼'];
+export function orderedRoomBuildings(buildings=[]){
+  const rank=building=>{const i=priorityBuildings.indexOf(building.text?.trim());return i<0?priorityBuildings.length:i;};
+  return [...buildings].sort((a,b)=>rank(a)-rank(b));
+}
+
+function roomOrder(name){
+  const normalized=String(name??'').normalize('NFKC');
+  const match=normalized.match(/([A-Z])?[-－]?\s*(\d{3,5})(?!\d)/i);
+  if(!match)return {floor:Infinity,wing:'',number:Infinity};
+  const number=Number(match[2]);
+  return {floor:Math.floor(number/100),wing:match[1]?.toUpperCase()||'',number};
+}
+
+function compareRoomNumbers(a,b){
+  const first=roomOrder(a.name),second=roomOrder(b.name);
+  return first.floor-second.floor||first.wing.localeCompare(second.wing)||first.number-second.number
+    ||a.name.localeCompare(b.name,'zh-CN',{numeric:true})||String(a.code).localeCompare(String(b.code));
+}
+
 export function classroomRows(periods,{favorites=new Set(),minimum=1,catalog=[],clock={period:null,progress:0,nextPeriod:1}}={}){
   const favoriteCodes=new Set(favorites),rooms=new Map(catalog.map(room=>[room.code,{...room}]));
   const known=Array.from({length:12},(_,i)=>periods[i+1]?.complete===true&&Array.isArray(periods[i+1].rooms));
@@ -72,18 +92,16 @@ export function classroomRows(periods,{favorites=new Set(),minimum=1,catalog=[],
     const lower=clock.nextPeriod??1;
     const upcoming=spans.find(span=>span.free&&span.end>=lower);
     const nextStart=active?null:upcoming?Math.max(lower,upcoming.start):null;
+    const from=clock.isToday===false?1:Math.min(13,clock.currentPeriod??current??lower);
+    const freePeriods=cells.slice(from-1).filter(state=>state==='free').length;
+    const longestFree=Math.max(0,...spans.filter(span=>span.free&&span.end>=from).map(span=>span.end-Math.max(span.start,from)+1));
     const futureUnknown=cells.slice(Math.max(0,lower-1)).includes('unknown');
     const group=active?(favorite?0:1):nextStart!==null?2:3;
     const availability=active?'now':nextStart!==null?'later':futureUnknown?'unknown':free.size?'none-left':'none-today';
-    rows.push({...room,free,cells,spans,favorite,group,remaining,nextStart,nowFree:Boolean(active),availableUntil:active?.end??null,availability});
+    rows.push({...room,free,cells,spans,favorite,freePeriods,longestFree,group,remaining,nextStart,nowFree:Boolean(active),availableUntil:active?.end??null,availability});
   }
-  const compare=(a,b)=>a.group-b.group||((a.group<2)?b.remaining-a.remaining:a.group===2?a.nextStart-b.nextStart:0)||a.name.localeCompare(b.name,'zh-CN',{numeric:true})||String(a.code).localeCompare(String(b.code));
-  rows.sort(compare);
-  // Only the three longest current favorites get the dedicated leading group.
-  // Additional favorites retain their stars and mix with the other free rooms.
-  let leading=0;
-  for(const row of rows)if(row.group===0&&++leading>3)row.group=1;
-  return rows.sort(compare);
+  return rows.sort((a,b)=>b.freePeriods-a.freePeriods||b.longestFree-a.longestFree
+    ||Number(b.favorite)-Number(a.favorite)||compareRoomNumbers(a,b));
 }
 
 export function classroomPage(rows,page=1,pageSize=10){

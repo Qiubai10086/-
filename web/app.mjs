@@ -3,7 +3,7 @@ import {createScheduleAxis} from './schedule-axis.mjs';
 import {roomRows,roomLabel,QueryError,readJson} from './core.mjs';
 import {createAccountBook} from './account-book.mjs';
 import {createAccountSidebar,avatarHtml} from './account-sidebar.mjs';
-import {createTimetable,createTimetablePanels,sidebarTextHtml,weekDates,termWeeks,shortLocation,coursePalette,setRefreshButton,cleanLocation} from './timetable.mjs';
+import {createTimetable,createTimetablePanels,sidebarTextHtml,weekDates,termWeeks,shortLocation,coursePalette,setRefreshButton,cleanLocation,cleanRoomName} from './timetable.mjs';
 import {createExams} from './exams.mjs';
 import {createQueryCache,cacheCopy as webCacheCopy,appCacheCopy,datedCacheTime} from './query-cache.mjs';
 import {createQueryRefresh,createRoomRefreshQueue,freshQuery,remainingPeriods,roomWeekDates} from './query-refresh.mjs';
@@ -46,8 +46,10 @@ const roomQueue=createRoomRefreshQueue(),roomPlans=new Map(),roomFailures=new Se
 let roomEpoch=0;
 let sessionConfirmed=false,queryRefresh,roomBusy=false;
 const resultCache=createQueryCache(appStorage);
+let backgroundHintRead=0;
 async function readNativeBackground(expected=config){
   if(!nativeApi||!expected?.connected)return;
+  const hintRead=++backgroundHintRead;
   try{
     const module=await nativeModule(),{result,health}=await module.backgroundRefresh.read({account:expected.account});
     if(config!==expected)return;
@@ -57,7 +59,7 @@ async function readNativeBackground(expected=config){
     timetable.adoptCache?.();
     queryRefresh?.adopt({classrooms:roomCacheTime(),timetable:timetable.completedAt(),exams:exams.completedAt()});
     if(merged.backgroundAt){const text='后台更新于 '+datedCacheTime(merged.backgroundAt);if($('status').textContent!=='正在确认登录')$('status').textContent=text;syncMobileLayout();classrooms.refreshTime?.();}
-    if(health){const guide=await module.reminders.guideStatus();if(config===expected)showBackgroundHint(health,guide);}
+    if(health){const guide=await module.reminders.guideStatus();if(config===expected&&hintRead===backgroundHintRead)showBackgroundHint(health,guide);}
   }catch{/* A missing background result cannot prevent foreground queries. */}
 }
 let nativeReminderUI;
@@ -72,7 +74,10 @@ function showBackgroundHint(health,guide){
  if(target&&hint.parentElement!==target)target.append(hint);
  hint.hidden=!health.enabled||(guide.battery&&guide.notifications&&guide.exact&&guide.configured&&health.missedRuns<3);
 }
-globalThis.addEventListener('reminder-guide-configured',()=>void readNativeBackground());
+globalThis.addEventListener('reminder-guide-configured',({detail})=>{
+  if(detail?.configured&&detail.battery&&detail.notifications&&detail.exact&&$('background-limit-hint'))$('background-limit-hint').hidden=true;
+  void readNativeBackground();
+});
 globalThis.addEventListener('school-login-confirming',()=>{if(config?.connected){$('status').textContent='正在确认登录';$('status').setAttribute('aria-busy','true');}});
 function configureNativeBackground(){
   if(nativeApi&&sessionConfirmed&&config?.account){const account=config.account,building=$('building').value;nativeModule().then(m=>m.backgroundRefresh.configure({account,building})).catch(()=>{});}
@@ -587,7 +592,7 @@ function render(){
   $('filter-summary').textContent=`${cacheMode?'上次缓存 · ':''}${rows.length} 间教室${minimum>1?`有至少连续 ${minimum} 节空闲`:''}；按节次编号连续，可跨午休。`;
   if(!rows.length){$('results').innerHTML=`<p class="empty">${!done?'尚无可确认的空闲结果':done<12?'正在查询，未查到的节次保持未知':'当前完整结果中没有符合条件的教室'}</p>`;return;}
   const building=$('building').value?$('building').selectedOptions[0]?.textContent:'';
-  const body=rows.map(room=>`<tr><th scope="row" title="${esc(room.name)}">${esc(cleanLocation(roomLabel(room.name,building)))}</th>${room.spans.map(s=>{
+  const body=rows.map(room=>`<tr><th scope="row" title="${esc(cleanRoomName(room.name))}">${esc(cleanLocation(roomLabel(cleanRoomName(room.name),building)))}</th>${room.spans.map(s=>{
     const pending=Array.from({length:s.end-s.start+1},(_,i)=>s.start+i).some(n=>!periods[n]);
     const state=s.matches?'空闲':s.free?`空闲但不足连续${minimum}节`:pending?'尚未查询，状态未知':'未返回空闲';
     return `<td colspan="${s.end-s.start+1}" class="${s.matches?'free':s.free?'short':pending?'pending':''}" title="第${s.start}至${s.end}节：${state}" aria-label="第${s.start}至${s.end}节：${state}">${s.free?(s.start===s.end?s.start:`${s.start}—${s.end}`):''}</td>`;

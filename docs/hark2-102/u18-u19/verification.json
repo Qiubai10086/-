@@ -1,0 +1,146 @@
+{
+  "appSignatures": [
+    {
+      "version": "1.0.4",
+      "code": 10,
+      "pkg": "io.github.qiubai10086.chazhi",
+      "cert": "90505d2be97ea46b50839b2be2c79accfc335a73c70cc9e6837b8dc855b045b4",
+      "v2": true,
+      "v3": true,
+      "sha256": "49cdf5b7c682606595e5803208513e4c8bbbfbb2c5c5a9fdee376aa0b40dd978",
+      "size": 4493987
+    },
+    {
+      "version": "1.0.5",
+      "code": 11,
+      "pkg": "io.github.qiubai10086.chazhi",
+      "cert": "90505d2be97ea46b50839b2be2c79accfc335a73c70cc9e6837b8dc855b045b4",
+      "v2": true,
+      "v3": true,
+      "sha256": "5b3b5a41c24d4f038934246c791e9d30b05dc6b5e4855230539c6ad46a0e6503",
+      "size": 4498083
+    }
+  ],
+  "browser": {
+    "viewports": [
+      {
+        "theme": "dark",
+        "width": 360,
+        "count": 26,
+        "firstTen": [
+          "C401",
+          "C402",
+          "A105",
+          "A106",
+          "C106",
+          "C107",
+          "C108",
+          "A203",
+          "C202",
+          "C209"
+        ],
+        "sameOrder": true,
+        "selectedVisible": true,
+        "c209": "C209"
+      },
+      {
+        "theme": "light",
+        "width": 360,
+        "count": 26,
+        "firstTen": [
+          "C401",
+          "C402",
+          "A105",
+          "A106",
+          "C106",
+          "C107",
+          "C108",
+          "A203",
+          "C202",
+          "C209"
+        ],
+        "sameOrder": true,
+        "selectedVisible": true,
+        "c209": "C209"
+      }
+    ],
+    "desktop": [
+      {
+        "width": 900,
+        "theme": "dark",
+        "view": "timetable",
+        "changedPixels": 0
+      },
+      {
+        "width": 900,
+        "theme": "dark",
+        "view": "exams",
+        "changedPixels": 0
+      },
+      {
+        "width": 900,
+        "theme": "light",
+        "view": "timetable",
+        "changedPixels": 0
+      },
+      {
+        "width": 900,
+        "theme": "light",
+        "view": "exams",
+        "changedPixels": 0
+      },
+      {
+        "width": 1280,
+        "theme": "dark",
+        "view": "timetable",
+        "changedPixels": 0
+      },
+      {
+        "width": 1280,
+        "theme": "dark",
+        "view": "exams",
+        "changedPixels": 0
+      },
+      {
+        "width": 1280,
+        "theme": "light",
+        "view": "timetable",
+        "changedPixels": 0
+      },
+      {
+        "width": 1280,
+        "theme": "light",
+        "view": "exams",
+        "changedPixels": 0
+      }
+    ],
+    "background": [
+      {
+        "theme": "dark",
+        "threeMissesWarn": true,
+        "confirmationHidesImmediately": true,
+        "noWorkNoWarning": true
+      },
+      {
+        "theme": "light",
+        "threeMissesWarn": true,
+        "confirmationHidesImmediately": true,
+        "noWorkNoWarning": true
+      }
+    ],
+    "offscreenSelectedRevealed": true,
+    "errors": []
+  },
+  "classroomSample": {
+    "atSchoolLocalTime": "2026-11-19 20:11:25",
+    "remainingFrom": 11,
+    "listCount": 26,
+    "currentFree": 21,
+    "favorites": [
+      "C401",
+      "C402"
+    ],
+    "a102Rank": 22,
+    "c405Rank": 25
+  }
+}

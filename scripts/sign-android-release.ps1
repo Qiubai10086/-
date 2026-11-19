@@ -38,8 +38,8 @@ try {
     Write-Host '已找到与 1.0.0 证书一致的密钥，开始签名。'
     if ($PreparedRelease -or $PreparedS4Pair) {
         $signer = Join-Path $projectRoot '.local/tools/android-sdk/build-tools/36.0.0/lib/apksigner.jar'
-        $packages = if ($PreparedRelease) { @{input='chazhi-1.0.4-unsigned.apk';output='chazhi-1.0.4.apk'} }
-            else { @{input='s4-test-1.0.4-unsigned.apk';output='s4-test-1.0.4.apk'},@{input='s4-final-1.0.4-unsigned.apk';output='chazhi-1.0.4.apk'} }
+        $packages = if ($PreparedRelease) { @{input='chazhi-1.0.5-unsigned.apk';output='chazhi-1.0.5.apk'} }
+            else { @{input='s4-test-1.0.5-unsigned.apk';output='s4-test-1.0.5.apk'},@{input='s4-final-1.0.5-unsigned.apk';output='chazhi-1.0.5.apk'} }
         foreach ($package in $packages) {
             $inputApk = Join-Path $projectRoot ('.local/artifacts/android-preflight/'+$package.input)
             if (-not (Test-Path -LiteralPath $inputApk -PathType Leaf)) { throw '找不到待签名包。' }
@@ -51,7 +51,7 @@ try {
             if ($LASTEXITCODE -ne 0) { throw '签名验证失败；只告诉 Codex 错误类型。' }
         }
     } else {
-        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'build-android.ps1') -Variant Release -VersionCode 10 -Offline
+        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'build-android.ps1') -Variant Release -VersionCode 11 -Offline
         if ($LASTEXITCODE -ne 0) { throw '正式包构建失败，已停止。不要把完整终端内容发给 Codex，只告诉它错误类型。' }
     }
 } finally {
@@ -59,4 +59,4 @@ try {
     if ($pointer -ne [IntPtr]::Zero) { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer) }
     $password.Dispose()
 }
-Write-Host '1.0.4 签名包已做好。回聊天告诉 Codex「签好了」，密码不用发。'
+Write-Host '1.0.5 签名包已做好。回聊天告诉 Codex「签好了」，密码不用发。'

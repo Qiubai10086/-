@@ -1,7 +1,7 @@
-import {classroomRows,classroomPage,schoolClock,classroomClockAtMinute,snapClassroomMinute,classroomTimeLabel,classroomStatusAt,CLASSROOM_TIMES} from './classrooms-data.mjs';
+import {classroomRows,classroomPage,orderedRoomBuildings,schoolClock,classroomClockAtMinute,snapClassroomMinute,classroomTimeLabel,classroomStatusAt,CLASSROOM_TIMES} from './classrooms-data.mjs';
 import {scheduleAxisHtml,periodRow} from './schedule-axis.mjs';
 import {roomLabel} from './core.mjs';
-import {createTimetablePanels,locationHtml,shortLocation,cleanLocation} from './timetable.mjs';
+import {createTimetablePanels,locationHtml,shortLocation,cleanRoomName,cleanLocation} from './timetable.mjs';
 import {odometerHtml,createOdometer} from './odometer.mjs';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -9,17 +9,18 @@ export function desktopRoomColumns(availableWidth,longestLabelWidth){
   return Math.max(6,Math.min(10,Math.floor(availableWidth/(longestLabelWidth+6))));
 }
 export function classroomGridHtml(page,building,{columns=10,mobile=false}={}){
-  const pinned=page.page===1?page.rows.filter(r=>r.group===0).length:0;
+  let pinned=0;
+  if(page.page===1)while(pinned<3&&page.rows[pinned]?.group===0)pinned++;
   const headers=Array.from({length:columns},(_,i)=>{
     const room=page.rows[i],separator=pinned>0&&i===pinned;
-    if(mobile)return `<div data-room-header="${room?esc(room.code):''}" class="x-dh room-col-${i}${separator?' room-separator':''}">${room?`<button type="button" data-room-detail="${esc(room.code)}" title="${esc(room.name)}" aria-label="${esc(room.name)}，查看教室详情"><b>${room.favorite?'★ ':''}${locationHtml(roomLabel(room.name,building))}</b><small class="room-time-status" hidden></small></button>`:'<b aria-hidden="true"></b><small aria-hidden="true">&nbsp;</small>'}</div>`;
-    return `<div data-room-header="${room?esc(room.code):''}" class="x-dh room-col-${i}${separator?' room-separator':''}">${room?`<b><button type="button" data-room-detail="${esc(room.code)}" title="${esc(room.name)}" aria-label="${esc(room.name)}，查看教室详情">${room.favorite?'★ ':''}${locationHtml(roomLabel(room.name,building))}</button></b><small class="room-capacity">${cleanLocation(room.capacity,'')?`${esc(cleanLocation(room.capacity,''))} 座`:'&nbsp;'}</small><small class="room-time-status" hidden></small>`:'<b aria-hidden="true"></b><small aria-hidden="true">&nbsp;</small>'}</div>`;
+    if(mobile)return `<div data-room-header="${room?esc(room.code):''}" class="x-dh room-col-${i}${separator?' room-separator':''}">${room?`<button type="button" data-room-detail="${esc(room.code)}" title="${esc(cleanRoomName(room.name))}" aria-label="${esc(cleanRoomName(room.name))}，查看教室详情"><b>${room.favorite?'★ ':''}${locationHtml(roomLabel(cleanRoomName(room.name),building))}</b><small class="room-time-status" hidden></small></button>`:'<b aria-hidden="true"></b><small aria-hidden="true">&nbsp;</small>'}</div>`;
+    return `<div data-room-header="${room?esc(room.code):''}" class="x-dh room-col-${i}${separator?' room-separator':''}">${room?`<b><button type="button" data-room-detail="${esc(room.code)}" title="${esc(cleanRoomName(room.name))}" aria-label="${esc(cleanRoomName(room.name))}，查看教室详情">${room.favorite?'★ ':''}${locationHtml(roomLabel(cleanRoomName(room.name),building))}</button></b><small class="room-capacity">${cleanLocation(room.capacity,'')?`${esc(cleanLocation(room.capacity,''))} 座`:'&nbsp;'}</small><small class="room-time-status" hidden></small>`:'<b aria-hidden="true"></b><small aria-hidden="true">&nbsp;</small>'}</div>`;
   }).join('');
   const blocks=page.rows.map((room,i)=>room.spans.map(span=>{
     const size=periodRow(span.end)-periodRow(span.start)+1;
     const state=span.free?span.matches?'room-free':'room-short':span.known?'room-unavailable':'room-unknown';
     const description=span.free?span.matches?'空闲':'空闲但不足所选长度':span.known?'学校未返回空闲':'未知';
-    return `<button type="button" class="x-c room-window ${state} room-col-${i} tt-start-${span.start} tt-length-${size}" data-room-detail="${esc(room.code)}" data-span-start="${span.start}" data-span-end="${span.end}" aria-label="${esc(room.name)}，第${span.start}–${span.end}节，${description}，查看详情"><span class="n">${span.free?`${span.start===span.end?span.start:`${span.start}–${span.end}`}节`:span.known?'':'未知'}</span></button>`;
+    return `<button type="button" class="x-c room-window ${state} room-col-${i} tt-start-${span.start} tt-length-${size}" data-room-detail="${esc(room.code)}" data-span-start="${span.start}" data-span-end="${span.end}" aria-label="${esc(cleanRoomName(room.name))}，第${span.start}–${span.end}节，${description}，查看详情"><span class="n">${span.free?`${span.start===span.end?span.start:`${span.start}–${span.end}`}节`:span.known?'':'未知'}</span></button>`;
   }).join('')).join('');
   return `<div class="x-page room-schedule${mobile?' mobile-room-page':''}"${mobile?` data-mobile-room-page="${page.page}"`:columns!==10?` style="--room-columns:${columns}"`:''}><div class="x-grid"><div class="tt-corner"></div>${headers}${scheduleAxisHtml()}<div class="x-band tt-lunch">午休</div><div class="x-band tt-evening">晚间</div>${blocks}${pinned>0&&pinned<page.rows.length?`<div class="room-divider room-col-${pinned} tt-start-1 tt-length-14" aria-hidden="true"></div>`:''}</div><div class="room-now"${mobile?'':' data-room-time-handle'} hidden><span class="tt-course-tag">现在</span></div></div>`;
 }
@@ -37,7 +38,7 @@ export function classroomMobilePagesHtml(rows,building){
 
 export function classroomRoomListHtml(rows,clock,building=''){
   const position=Math.max(0,Math.min(12,clock.position??(clock.phase==='after'?12:0)));
-  return rows.map(room=>`<button type="button" class="tt-course-slot mobile-room-list-row" data-select-room="${esc(room.code)}" aria-label="${esc(room.name)}，查看所在页"><span class="mobile-room-list-name">${room.favorite?'★ ':''}${locationHtml(roomLabel(room.name,building))}</span><span class="mobile-room-mini" role="img" aria-label="${esc(room.cells.map((cell,i)=>`第${i+1}节${cell==='free'?'空闲':cell==='unknown'?'未知':'学校未返回空闲'}`).join('，'))}" data-mini-now="${position/12}">${room.cells.map(cell=>`<span class="mobile-room-mini-cell is-${cell}" aria-hidden="true"></span>`).join('')}<i class="mobile-room-mini-now" aria-hidden="true"></i></span></button>`).join('');
+  return rows.map(room=>`<button type="button" class="tt-course-slot mobile-room-list-row" data-select-room="${esc(room.code)}" aria-label="${room.favorite?'已收藏，':''}${esc(cleanRoomName(room.name))}，查看所在页"><span class="mobile-room-list-name">${room.favorite?'★ ':''}${locationHtml(roomLabel(cleanRoomName(room.name),building))}</span><span class="mobile-room-mini" role="img" aria-label="${esc(room.cells.map((cell,i)=>`第${i+1}节${cell==='free'?'空闲':cell==='unknown'?'未知':'学校未返回空闲'}`).join('，'))}" data-mini-now="${position/12}">${room.cells.map(cell=>`<span class="mobile-room-mini-cell is-${cell}" aria-hidden="true"></span>`).join('')}<i class="mobile-room-mini-now" aria-hidden="true"></i></span></button>`).join('');
 }
 
 export function createClassroomsView(){
@@ -90,7 +91,7 @@ export function createClassroomsView(){
     const style=getComputedStyle(reference);
     labelCanvas??=document.createElement('canvas').getContext('2d');
     labelCanvas.font=`600 15px ${style.fontFamily}`;
-    const longest=Math.max(0,...rows.map(room=>labelCanvas.measureText((room.favorite?'★ ':'')+shortLocation(roomLabel(room.name,state.building))).width));
+    const longest=Math.max(0,...rows.map(room=>labelCanvas.measureText((room.favorite?'★ ':'')+shortLocation(roomLabel(cleanRoomName(room.name),state.building))).width));
     return desktopRoomColumns(grid.getBoundingClientRect().width-axis,longest);
   }
   function fitDesktopColumns(){
@@ -177,8 +178,9 @@ export function createClassroomsView(){
     jumpFrame=requestAnimationFrame(tick);
     animation.finished.then(()=>{if(jumpAnimation!==animation)return;stopRoomJump();finish();},()=>{});
   }
+  function roomCountLabel(){return `${state.building||'教学楼'} · ${rows.length} 间`;}
   function roomListOptions(){
-    return {html:classroomRoomListHtml(rows,inspectClock(),state.building),title:`${state.building||'教学楼'} · ${rows.length} 间教室`,building:state.buildingValue};
+    return {html:classroomRoomListHtml(rows,inspectClock(),state.building),title:roomCountLabel(),building:state.buildingValue};
   }
   function ensureMobileControls(){
     if(desktop.matches)return;
@@ -189,7 +191,7 @@ export function createClassroomsView(){
       ($('mobile-room-feedback')||$('classroom-grid-card')).before(controls);
       controls.querySelector('#mobile-room-refresh').addEventListener('click',()=>$('filters').requestSubmit());
       controls.querySelector('.mobile-all-rooms').addEventListener('click',event=>{
-        panels.openRoomList({...roomListOptions(),buildings:state.buildings,
+        panels.openRoomList({...roomListOptions(),buildings:orderedRoomBuildings(state.buildings),
           controls:[$('classroom-tools').querySelector('.segments'),$('cancel')],trigger:event.currentTarget,onBuilding:building=>{
           const input=$('building');if(input.value===building)return;
           input.value=building;input.dispatchEvent(new Event('change',{bubbles:true}));
@@ -212,7 +214,7 @@ export function createClassroomsView(){
       });
       document.dispatchEvent(new Event('classroom-controls-mounted'));
     }
-    controls.querySelector('.mobile-all-rooms').textContent=`${state.building||'教学楼'} · ${rows.length} 间 ▾`;
+    controls.querySelector('.mobile-all-rooms').textContent=`${roomCountLabel()} ▾`;
     panels.updateRoomList(roomListOptions());
     controls.querySelector('.mobile-all-rooms').disabled=false;
     const input=$('date'),dates=controls.querySelector('.mobile-room-dates'),today=schoolClock(new Date()).date;

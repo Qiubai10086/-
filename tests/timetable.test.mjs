@@ -193,3 +193,14 @@ test('future next lesson retains full room and actual teaching week for the shar
  const current=nextLessonState({courses:[{...future,weeks:[8]}]},config,new Date('2026-10-26T00:20:00Z'));
  assert.equal(current.week,8);
 });
+
+
+test('school C209 keeps its full number when an optional type is removed',async()=>{
+  const {cleanRoomName,shortLocation,locationHtml}=await import('../web/timetable.mjs');
+  const original='知行楼-C209-（智慧教室）';
+  assert.equal(cleanRoomName(original),'知行楼-C209');
+  assert.equal(shortLocation(original),'知行C209');
+  assert.equal(shortLocation('知行楼-C209－（\u200b）'),'知行C209');
+  assert.match(locationHtml(original),/>C209<\/span>/);
+  assert.doesNotMatch(locationHtml(original),/[（）]/);
+});

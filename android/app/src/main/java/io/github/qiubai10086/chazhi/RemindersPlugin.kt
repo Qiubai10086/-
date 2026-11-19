@@ -106,7 +106,11 @@ class RemindersPlugin:Plugin() {
             else -> error("Unknown reminder guide step")
         }
         val files = ReminderFiles(context)
-        val meta = files.meta().put(key, call.getBoolean("done", true) == true)
+        val done=call.getBoolean("done",true)==true
+        val meta=files.meta().put(key,done)
+        if(key=="guideConfigured"){
+            if(done)meta.put("guideConfiguredAt",System.currentTimeMillis())else meta.remove("guideConfiguredAt")
+        }
         files.meta(meta)
         guide(meta)
     }

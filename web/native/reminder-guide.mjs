@@ -71,7 +71,7 @@ export function createReminderGuide({plugin,panels,beforeOpen}) {
           }else if(button.dataset.guideConfirm){
             const step=button.dataset.guideConfirm;
             state=await plugin.confirmGuideStep({step,done:!state[step]});
-            if(step==='configured')globalThis.dispatchEvent(new Event('reminder-guide-configured'));
+            if(step==='configured')globalThis.dispatchEvent(new CustomEvent('reminder-guide-configured',{detail:state}));
           }else if(button.hasAttribute('data-guide-test')){
             const {exact}=await plugin.sendGuideTest();
             message=exact?'已安排，约 10 秒后查看通知。':'已安排，最快约 10 秒。系统可能稍晚送达。';

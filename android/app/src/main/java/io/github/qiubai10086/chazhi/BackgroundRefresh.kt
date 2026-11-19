@@ -36,16 +36,18 @@ internal object AndroidAccounts {
 internal object BackgroundPolicy {
     fun inHours(hour: Int) = hour in 7 until 22
     fun allowed(record: VaultRecord, now: Long, hour: Int) = inHours(hour) && record.eligible(now)
-    fun missedRuns(configuredAt:Long,lastRun:Long,now:Long,zone:ZoneId):Int {
-        val hourMs=TimeUnit.HOURS.toMillis(1)
-        val anchor=maxOf(configuredAt,lastRun)
-        if(anchor<=0||anchor>now)return 0
-        // Only complete hourly slots inside the configured local-time window.
-        var due=anchor+hourMs
+    fun missedRuns(planAt:Long,guideAt:Long,updatedAt:Long,lastRun:Long,now:Long,zone:ZoneId):Int {
+        val anchor=maxOf(planAt,guideAt,updatedAt,lastRun)
+        if(anchor<=0||anchor>=now)return 0
+        val start=Instant.ofEpochMilli(anchor).atZone(zone)
+        val current=Instant.ofEpochMilli(now)
+        var hour=start.withMinute(0).withSecond(0).withNano(0)
+        if(hour.toInstant()<start.toInstant())hour=hour.plusHours(1)
         var missed=0
-        while(due<=now && missed<3){
-            if(inHours(Instant.ofEpochMilli(due).atZone(zone).hour))missed++
-            due+=hourMs
+        // An hour counts only once its complete window has elapsed.
+        while(hour.plusHours(1).toInstant()<=current && missed<3){
+            if(inHours(hour.hour))missed++
+            hour=hour.plusHours(1)
         }
         return missed
     }
@@ -130,19 +132,19 @@ internal class BackgroundJobs(private val context: Context) {
         if(record==null||!record.eligible(System.currentTimeMillis()))return@synchronized null
         files.read(files.key(account),"result")
     }
-    fun health(account:String):JSONObject = synchronized(AndroidAccounts.lock) {
+    fun health(account:String,workActive:Boolean,guideAt:Long,updatedAt:Long):JSONObject = synchronized(AndroidAccounts.lock) {
         val now=System.currentTimeMillis()
         val record=AndroidAccounts.vault(context).list().find { it.account==account }
         val plan=files.read(files.key(account),"plan")
-        val enabled=record?.eligible(now)==true && plan!=null
+        val enabled=workActive && record?.eligible(now)==true && plan!=null
         if(enabled&&plan!=null&&plan.optLong("configuredAt")<=0)files.write(files.key(account),"plan",plan.put("configuredAt",now))
-        val missed=if(enabled && plan!=null)BackgroundPolicy.missedRuns(plan.optLong("configuredAt"),plan.optLong("lastRun"),now,ZoneId.systemDefault())else 0
+        val missed=if(enabled && plan!=null)BackgroundPolicy.missedRuns(plan.optLong("configuredAt"),guideAt,updatedAt,plan.optLong("lastRun"),now,ZoneId.systemDefault())else 0
         JSONObject().put("enabled",enabled).put("missedRuns",missed)
     }
     fun status(account: String): JSONObject? {
         val records=WorkManager.getInstance(context).getWorkInfosForUniqueWork(name(files.key(account))).get()
         val work=records.firstOrNull { !it.state.isFinished }?:records.lastOrNull()?:return null
-        return JSONObject().put("state",work.state.name).put("stopReason",work.stopReason)
+        return JSONObject().put("state",work.state.name).put("active",!work.state.isFinished).put("stopReason",work.stopReason)
             .put("attempts",work.runAttemptCount).put("outcome",work.outputData.getString("outcome")?:JSONObject.NULL)
     }
 }
@@ -261,7 +263,12 @@ class BackgroundRefreshPlugin : Plugin() {
     @PluginMethod fun read(call: PluginCall) = perform(call) {
         val jobs=BackgroundJobs(context);val account=requireNotNull(call.getString("account"))
         val result=jobs.read(account)
-        JSObject().put("result",result?:JSONObject.NULL).put("job",jobs.status(account)?:JSONObject.NULL).put("health",jobs.health(account))
+        val status=jobs.status(account)
+        val guideAt=synchronized(ReminderState.lock){ReminderFiles(context).meta().optLong("guideConfiguredAt")}
+        @Suppress("DEPRECATION")
+        val updatedAt=context.packageManager.getPackageInfo(context.packageName,0).lastUpdateTime
+        JSObject().put("result",result?:JSONObject.NULL).put("job",status?:JSONObject.NULL)
+            .put("health",jobs.health(account,status?.optBoolean("active")==true,guideAt,updatedAt))
     }
     @PluginMethod fun cancel(call: PluginCall) = perform(call) { BackgroundJobs(context).cancel(requireNotNull(call.getString("account")));JSObject().put("ok",true) }
     override fun handleOnDestroy() { executor.shutdown();super.handleOnDestroy() }

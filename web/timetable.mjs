@@ -102,11 +102,16 @@ export function shortCourseName(value){
 }
 
 export function cleanLocation(value,fallback='地点待定'){
-  return String(value??'').replace(/[（(]\s*[）)]/g,'').replace(/^[\s·—–－-]+|[\s·—–－-]+$/g,'').replace(/^[()（）]+$/g,'')||fallback;
+  return String(value??'').replace(/[（(][\s\u200B-\u200D\uFEFF]*[）)]/g,'')
+    .replace(/^[\s·‐‑‒–—―−－-]+|[\s·‐‑‒–—―−－-]+$/g,'').replace(/^[()（）]+$/g,'')||fallback;
+}
+
+export function cleanRoomName(value){
+  return cleanLocation(cleanLocation(value).replace(/[（(]\s*智慧教室\s*[）)]/g,'').replace(/[-－]?智慧教室/g,''));
 }
 
 export function shortLocation(value){
-  return cleanLocation(value).replace(/^本部\s*/,'').replace(/(知行|思源)楼[-－\s]*/g,'$1').replace(/[-－]?智慧教室/g,'').trim();
+  return cleanLocation(cleanRoomName(value).replace(/^本部\s*/,'').replace(/(知行|思源)楼[-－\s]*/g,'$1'));
 }
 
 export function locationHtml(value,{short=true}={}){
@@ -117,7 +122,7 @@ export function locationHtml(value,{short=true}={}){
 function courseCard(course,index,palette,classes=''){
   const name=shortCourseName(course.name),words=gridWords.get(name);
   const nameHtml=words?words.map(word=>`<span class="tt-word">${esc(word)}</span>`).join('<wbr>'):esc(name);
-  const fullLocation=String(cleanLocation(course.location)).replace(/[-－]?智慧教室/g,'').trim();
+  const fullLocation=cleanRoomName(course.location);
   const time=`${dayNames[course.weekday-1]||'星期未明确'} · ${course.periodText||'节次未明确'}`;
   const flags=[course.adjusted?'有调课记录':'',course.tentative?'待筛选课程':''].filter(Boolean).join('，');
   return `<button type="button" class="x-c tt-color-${palette.get(String(course.name||''))} ${classes}" data-course="${index}" aria-haspopup="dialog" aria-label="${esc(`${course.name}，${time}，${cleanLocation(course.location)}${flags?'，'+flags:''}，查看详情`)}"><span class="mobile-course-fields"><span class="n">${nameHtml}</span><span class="r">${locationHtml(course.location)}</span></span><span class="desktop-course-fields"><span class="tt-full-name">${esc(course.name)}</span><span class="tt-full-room">${locationHtml(fullLocation,{short:false})}</span>${cleanLocation(course.teacher,'')?`<span class="tt-full-teacher">${esc(cleanLocation(course.teacher,''))}</span>`:''}</span></button>`;
@@ -975,7 +980,7 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
   function openRoom({room,date,cacheMode,availabilityLabel,trigger:newTrigger,onFavorite}){
     const availability=availabilityLabel||(room.nowFree?`空到第${room.availableUntil}节`:room.nextStart!==null?`第${room.nextStart}节起空闲`:room.availability==='unknown'?'部分节次未知':'今天没有剩余空闲');
     const windows=room.spans.filter(span=>span.free).map(span=>`<div class="x-li">第${span.start}${span.end===span.start?'':`–${span.end}`}节${span.matches?'':' · 不足所选连续长度'}</div>`).join('');
-    begin('course',`<section class="tt-panel-sheet tt-course-sheet room-detail-sheet x-glass"><div class="tt-course-top"><div class="tt-course-heading"><span class="tt-course-dot" aria-hidden="true"></span><h2 id="tt-course-title">${esc(cleanLocation(room.name))}</h2><button type="button" class="tt-course-close" data-close-panel aria-label="关闭教室详情"><span>×</span></button></div></div><div class="tt-course-body" tabindex="0" role="region" aria-label="教室详情内容"><dl class="tt-course-grid"><div class="tt-time-field"><dt>日期</dt><dd>${timeLines(date,`${date} ${dateWeekday(date)}`,`${START[0]}–${END.at(-1)} · 第1–12节`)}</dd></div>${cleanLocation(room.capacity,'')?`<div><dt>座位</dt><dd>${esc(cleanLocation(room.capacity,''))}</dd></div>`:''}<div class="is-wide"><dt>当前安排</dt><dd>${esc(availability)}</dd></div></dl><button class="x-chip" type="button" data-room-favorite aria-pressed="${room.favorite}">${room.favorite?'★ 已收藏':'☆ 收藏教室'}</button><section class="tt-course-section"><h3>全天空闲</h3>${windows||'<p class="tt-course-value">没有可确认的空闲节次。</p>'}</section><p class="x-help">${cacheMode?'上次完整缓存，不是本次实时结果。':'学校查询结果，仅表示返回空闲的节次。'}未返回空闲不等同于已占用，未知节次不合并。</p></div></section>`,newTrigger);
+    begin('course',`<section class="tt-panel-sheet tt-course-sheet room-detail-sheet x-glass"><div class="tt-course-top"><div class="tt-course-heading"><span class="tt-course-dot" aria-hidden="true"></span><h2 id="tt-course-title">${esc(cleanRoomName(room.name))}</h2><button type="button" class="tt-course-close" data-close-panel aria-label="关闭教室详情"><span>×</span></button></div></div><div class="tt-course-body" tabindex="0" role="region" aria-label="教室详情内容"><dl class="tt-course-grid"><div class="tt-time-field"><dt>日期</dt><dd>${timeLines(date,`${date} ${dateWeekday(date)}`,`${START[0]}–${END.at(-1)} · 第1–12节`)}</dd></div>${cleanLocation(room.capacity,'')?`<div><dt>座位</dt><dd>${esc(cleanLocation(room.capacity,''))}</dd></div>`:''}<div class="is-wide"><dt>当前安排</dt><dd>${esc(availability)}</dd></div></dl><button class="x-chip" type="button" data-room-favorite aria-pressed="${room.favorite}">${room.favorite?'★ 已收藏':'☆ 收藏教室'}</button><section class="tt-course-section"><h3>全天空闲</h3>${windows||'<p class="tt-course-value">没有可确认的空闲节次。</p>'}</section><p class="x-help">${cacheMode?'上次完整缓存，不是本次实时结果。':'学校查询结果，仅表示返回空闲的节次。'}未返回空闲不等同于已占用，未知节次不合并。</p></div></section>`,newTrigger);
     host.querySelector('[data-room-favorite]').addEventListener('click',onFavorite);
     host.querySelector('[aria-label="关闭教室详情"]').focus({preventScroll:true});
   }
@@ -993,7 +998,15 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
     roomControls=controls.filter(Boolean).map(element=>({element,parent:element.parentNode,next:element.nextSibling}));
     sheet.querySelector('.room-list-controls').append(...roomControls.map(({element})=>element));
     roomListSelect=onSelect;roomBuildingSelect=onBuilding;
+    revealRoomBuilding();
     host.querySelector('[aria-label="关闭全部教室"]').focus({preventScroll:true});
+  }
+  function revealRoomBuilding(){
+    const selected=sheet?.querySelector('[data-room-building][aria-pressed=true]');
+    if(!selected)return;
+    const rail=selected.parentElement,button=selected.getBoundingClientRect(),bounds=rail.getBoundingClientRect();
+    if(button.left<bounds.left)rail.scrollLeft+=button.left-bounds.left;
+    else if(button.right>bounds.right)rail.scrollLeft+=button.right-bounds.right;
   }
   function updateRoomList({html,title,building}){
     const rows=sheet?.querySelector('[data-room-list-rows]');
@@ -1003,8 +1016,10 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
       for(const mini of rows.querySelectorAll('[data-mini-now]'))mini.style.setProperty('--mini-now',mini.dataset.miniNow);
     }
     sheet.querySelector('h2').textContent=title;
+    const previous=sheet.querySelector('[data-room-building][aria-pressed=true]')?.dataset.roomBuilding;
     for(const chip of sheet.querySelectorAll('[data-room-building]'))
       chip.setAttribute('aria-pressed',String(chip.dataset.roomBuilding===building));
+    if(previous!==building)revealRoomBuilding();
   }
   function openDatePicker({date,min,max,trigger:newTrigger,onSelect}){
     begin('course',`<section class="tt-panel-sheet tt-course-sheet room-date-sheet x-glass"><div class="tt-course-top"><div class="tt-course-heading"><h2 id="tt-course-title">选择日期</h2><button type="button" class="tt-course-close" data-close-panel aria-label="关闭日期选择"><span>×</span></button></div></div><div class="tt-course-body" tabindex="0" role="region" aria-label="日期选择"><label>日期<input type="date" data-room-picked-date value="${esc(date)}" min="${esc(min)}" max="${esc(max)}" required></label><button type="button" data-confirm-room-date>确认</button></div></section>`,newTrigger);

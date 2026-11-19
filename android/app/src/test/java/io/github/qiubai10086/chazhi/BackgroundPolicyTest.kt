@@ -6,14 +6,28 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 class BackgroundPolicyTest {
-    @Test fun countsMissedEligibleHoursAndResetsOnAnyActualStart() {
-        val zone=java.time.ZoneId.of("Asia/Shanghai")
-        fun time(value:String)=java.time.LocalDateTime.parse("2026-11-"+value).atZone(zone).toInstant().toEpochMilli()
+    private val zone=java.time.ZoneId.of("Asia/Shanghai")
+    private fun time(value:String)=java.time.LocalDateTime.parse("2026-11-"+value).atZone(zone).toInstant().toEpochMilli()
+
+    @Test fun versionUpgradeAndGuideCompletionIgnoreOldRuns() {
+        val plan=time("19T08:13")
+        val oldRun=time("19T11:34")
+        val upgrade=time("19T20:00")
+        val confirmed=time("19T20:01")
+        assertEquals(0,BackgroundPolicy.missedRuns(plan,confirmed,upgrade,oldRun,confirmed,zone))
+        // An existing 'configured' flag from 1.0.4 can lack a confirmation timestamp.
+        assertEquals(0,BackgroundPolicy.missedRuns(plan,0,upgrade,oldRun,confirmed,zone))
+        // An earlier confirmation cannot make pre-upgrade hours count.
+        assertEquals(0,BackgroundPolicy.missedRuns(plan,time("19T12:00"),upgrade,oldRun,confirmed,zone))
+    }
+
+    @Test fun countsOnlyCompleteWholeHoursInWindowAndWorkerStartsResetTheCount() {
         val configured=time("18T21:15")
-        assertEquals(0,BackgroundPolicy.missedRuns(configured,0,time("19T07:14"),zone))
-        assertEquals(2,BackgroundPolicy.missedRuns(configured,0,time("19T09:14"),zone))
-        assertEquals(3,BackgroundPolicy.missedRuns(configured,0,time("19T09:15"),zone))
-        assertEquals(0,BackgroundPolicy.missedRuns(configured,time("19T09:02"),time("19T10:00"),zone))
+        assertEquals(0,BackgroundPolicy.missedRuns(configured,0,0,0,time("19T07:59"),zone))
+        assertEquals(2,BackgroundPolicy.missedRuns(configured,0,0,0,time("19T09:59"),zone))
+        assertEquals(3,BackgroundPolicy.missedRuns(configured,0,0,0,time("19T10:00"),zone))
+        assertEquals(0,BackgroundPolicy.missedRuns(configured,0,0,time("19T09:02"),time("19T10:00"),zone))
+        assertEquals(1,BackgroundPolicy.missedRuns(configured,0,0,time("19T20:40"),time("20T07:59"),zone))
     }
 
     @Test fun sharesAnInFlightDateAcrossCallersWithoutMixingBuildings() {
