@@ -829,7 +829,8 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
     host.addEventListener('click',event=>{if(performance.now()<suppressClickUntil){event.preventDefault();event.stopImmediatePropagation();}},true);
     document.addEventListener('keydown',event=>{if(host.open&&desktopCourse&&event.key==='Escape'){event.preventDefault();closeAll();}});
     document.addEventListener('click',event=>{
-      if(host.open&&desktopCourse&&!event.composedPath().includes(host)&&!event.target.closest('#timetable-results [data-course],#timetable-arrangements [data-course],[data-room-detail],[data-exam-detail]'))closeAll();
+      const path=event.composedPath();
+      if(host.open&&desktopCourse&&!path.includes(host)&&!path.includes(trigger)&&!event.target.closest('#timetable-results [data-course],#timetable-arrangements [data-course],[data-room-detail],[data-exam-detail]'))closeAll();
     });
     host.addEventListener('click',event=>{
       if(performance.now()<suppressClickUntil)return;
@@ -842,7 +843,12 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
       const roomButton=event.target.closest('[data-select-room]');
       const buildingButton=event.target.closest('[data-room-building]');
       if(buildingButton&&roomBuildingSelect){roomBuildingSelect(buildingButton.dataset.roomBuilding);return;}
-      if(roomButton&&roomListSelect){const code=roomButton.dataset.selectRoom,onSelect=roomListSelect;closeAll();onSelect(code);return;}
+      if(roomButton&&roomListSelect){
+        const code=roomButton.dataset.selectRoom,onSelect=roomListSelect;
+        if(desktopCourse)closeAll().then(closed=>{if(closed)onSelect(code);});
+        else{closeAll();onSelect(code);}
+        return;
+      }
       const weekButton=event.target.closest('[data-pick-week]');
       if(weekButton){
         const next=Number(weekButton.dataset.pickWeek),intent=generation+1;
@@ -1008,9 +1014,10 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
     if(button.left<bounds.left)rail.scrollLeft+=button.left-bounds.left;
     else if(button.right>bounds.right)rail.scrollLeft+=button.right-bounds.right;
   }
-  function updateRoomList({html,title,building}){
+  function updateRoomList(options){
     const rows=sheet?.querySelector('[data-room-list-rows]');
     if(!rows)return;
+    const {html,title,building}=options();
     if(rows.dataset.rendered!==html){
       rows.innerHTML=html;rows.dataset.rendered=html;
       for(const mini of rows.querySelectorAll('[data-mini-now]'))mini.style.setProperty('--mini-now',mini.dataset.miniNow);

@@ -106,12 +106,16 @@ export function classroomRows(periods,{favorites=new Set(),minimum=1,catalog=[],
     const upcoming=spans.find(span=>span.free&&span.end>=lower);
     const nextStart=active?null:upcoming?Math.max(lower,upcoming.start):null;
     const freePeriods=cells.slice(from-1).filter(state=>state==='free').length;
+    const firstFreeSpan=spans.find(span=>span.free&&span.end>=from);
+    const firstFreePeriod=firstFreeSpan?Math.max(from,firstFreeSpan.start):13;
+    const firstFreeLength=firstFreeSpan?firstFreeSpan.end-firstFreePeriod+1:0;
     const futureUnknown=cells.slice(Math.max(0,lower-1)).includes('unknown');
     const group=active?(favorite?0:1):nextStart!==null?2:3;
     const availability=active?'now':nextStart!==null?'later':futureUnknown?'unknown':free.size?'none-left':'none-today';
-    rows.push({...room,free,cells,spans,favorite,freePeriods,longestFree,group,remaining,nextStart,nowFree:Boolean(active),availableUntil:active?.end??null,availability});
+    rows.push({...room,free,cells,spans,favorite,freePeriods,longestFree,firstFreePeriod,firstFreeLength,group,remaining,nextStart,nowFree:Boolean(active),availableUntil:active?.end??null,availability});
   }
-  return rows.sort((a,b)=>b.freePeriods-a.freePeriods||b.longestFree-a.longestFree
+  return rows.sort((a,b)=>a.firstFreePeriod-b.firstFreePeriod
+    ||b.firstFreeLength-a.firstFreeLength
     ||Number(b.favorite)-Number(a.favorite)||compareRoomNumbers(a,b));
 }
 

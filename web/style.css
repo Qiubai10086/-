@@ -804,14 +804,20 @@ body:has(#tab-exams[aria-selected=true]) .x-bgl .a{--glow-x:30vw}
  .room-axis-time-handle{position:absolute;top:0;transform:translateY(-50%);width:44px;min-width:44px;height:44px;min-height:44px;pointer-events:auto;touch-action:none;cursor:ns-resize;z-index:3;padding:0;border:0;background:none;display:flex;align-items:center;justify-content:flex-start}
  #shared-schedule-axis .room-axis-time-handle:active{transform:translateY(-50%)}
  .room-axis-time-handle>span{display:flex;align-items:center;justify-content:center;width:18px;height:18px;flex:none;background:var(--free-fg);color:var(--on-solid);border-radius:999px;font-size:12px;line-height:1.25}
- .mobile-room-list-row{width:100%;min-height:44px;min-width:44px;text-align:left;font-size:12px;line-height:1.25}
- .mobile-room-list-name{min-width:0;flex:0 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- .mobile-room-mini{position:relative;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;flex:1;min-width:0;height:16px}
- .mobile-room-mini-cell{display:block;height:16px;border-radius:4px;background:var(--surface-2)}
- .mobile-room-mini-cell.is-free{background:var(--free-bg)}
- .mobile-room-mini-cell.is-unknown{background:var(--surface-3)}
- .mobile-room-mini-now{position:absolute;left:calc(var(--mini-now)*100%);top:0;bottom:0;width:1px;background:var(--free-fg);pointer-events:none}
 }
+
+#desktop-room-list{display:none}
+@media(min-width:900px){
+ body.desktop-timetable #desktop-room-list{display:inline-flex}
+}
+.tt-course-slot.mobile-room-list-row{display:grid;grid-template-columns:12px 76px minmax(0,1fr);width:100%;min-height:44px;min-width:44px;text-align:left;font-size:12px;line-height:1.25}
+.room-list-star{color:var(--free-fg);text-align:center}
+.mobile-room-list-name{min-width:0;white-space:normal}
+.mobile-room-mini{position:relative;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;min-width:0;height:16px}
+.mobile-room-mini-cell{display:block;height:16px;border-radius:4px;background:var(--surface-2)}
+.mobile-room-mini-cell.is-free{background:var(--free-bg)}
+.mobile-room-mini-cell.is-unknown{background:var(--surface-3)}
+.mobile-room-mini-now{position:absolute;left:calc(var(--mini-now)*100%);top:0;bottom:0;width:1px;background:var(--free-fg);pointer-events:none}
 
 /* M9: phone exam composition; desktop markup/styles remain untouched. */
 @media(max-width:899px){
@@ -1199,8 +1205,6 @@ body.desktop-timetable #timetable-results .tt-location-priority .desktop-course-
 .room-schedule .x-dh b,.room-schedule .x-dh button,.mobile-room-head-page .x-dh b{white-space:normal;overflow:visible;text-overflow:clip;word-break:normal;overflow-wrap:normal;height:auto}
 .room-schedule .x-dh,.mobile-room-head-page .x-dh{height:auto}
 .mobile-room-head-page .x-dh button{height:auto}
-.mobile-room-list-name{flex:0 0 auto;max-width:100%;white-space:normal;overflow:visible;text-overflow:clip}
-.mobile-room-list-row{flex-wrap:wrap}
 .exam-row-copy>small{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:normal;word-break:normal}
 .exam-row-card{height:auto;min-height:56px}
 @media(max-width:899px){

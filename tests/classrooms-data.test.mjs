@@ -8,10 +8,10 @@ function periods(windows,missing=[]){
 }
 const clock={period:3,progress:.5,nextPeriod:3};
 
-test('sort uses remaining free slots before earlier availability and favorites',()=>{
+test('U21 lesson time prioritizes the current run, then the earliest future run',()=>{
   const data=periods({A:[3,4],B:[3,4,5,6],C:[3,4,5],D:[5,6],E:[4],F:[1,2],G:[7,8]});
   const rows=classroomRows(data,{favorites:new Set(['A','B','D','G']),clock});
-  assert.deepEqual(rows.map(r=>r.code),['B','C','A','D','G','E','F']);
+  assert.deepEqual(rows.map(r=>r.code),['B','C','A','E','D','G','F']);
   assert.equal(rows[0].remaining,3.5);assert.equal(rows[0].availableUntil,6);
   assert.equal(rows.find(r=>r.code==='F').availability,'none-left');
   assert.equal(rows.find(r=>r.code==='E').nextStart,4);
@@ -20,11 +20,26 @@ test('sort uses remaining free slots before earlier availability and favorites',
 const order=(windows,{favorites=[],minimum=1,at=clock}={})=>
   classroomRows(periods(windows),{favorites:new Set(favorites),minimum,clock:at}).map(r=>r.code);
 
-test('total free periods outrank the longest run',()=>{
-  assert.deepEqual(order({A102:[3,4,5],C405:[3,5,7,9]}),['C405','A102']);
+test('U21 the current run outranks more total free periods and a later longer run',()=>{
+  assert.deepEqual(order({A102:[3,4,5],C405:[3,5,7,9,10,11,12]}),['A102','C405']);
 });
-test('longest remaining run breaks a tie in total',()=>{
-  assert.deepEqual(order({A102:[3,5,7,8],C405:[4,5,6,7]}),['C405','A102']);
+test('U21 rooms starting later use the length of the first run to break a tie',()=>{
+  assert.deepEqual(order({A102:[4,7,8,9,10,11,12],C405:[4,5,6,7],C102:[5,6,7,8,9,10,11,12]}),
+    ['C405','A102','C102']);
+  assert.deepEqual(order({A102:[3,7,8,9,10],C405:[4,5,6,7,8,9]},{minimum:4}),['A102','C405']);
+});
+test('U21 a break ranks rooms from the next lesson',()=>{
+  const at=schoolClock(new Date('2026-11-20T02:46:00Z'));
+  assert.deepEqual(order({A102:[3,5,6,7,8],C405:[4,5],C108:[3,4,5,6]},{at}),['C108','C405','A102']);
+});
+test('U21 lunch ranks C310, C108, then C211, with or without the four-period filter',()=>{
+  const at=schoolClock(new Date('2026-11-20T04:30:00Z'));
+  const windows={C108:[5,6,7,8],C211:[7,8,9,10,11,12],C310:[5,6,7,8,9,10,11,12]};
+  for(const minimum of [1,4])assert.deepEqual(order(windows,{at,minimum}),['C310','C108','C211']);
+});
+test('U21 after the last class only favorites, floor and room numbers break ties',()=>{
+  const at=schoolClock(new Date('2026-11-20T13:36:00Z'));
+  assert.deepEqual(order({A101:[1],A201:[10,11,12],C405:[7]},{at,favorites:['C405']}),['C405','A101','A201']);
 });
 test('favorites are the next tiebreaker even if on a higher floor',()=>{
   assert.deepEqual(order({A102:[4,5],C405:[4,5]},{favorites:['C405']}),['C405','A102']);
