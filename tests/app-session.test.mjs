@@ -39,7 +39,7 @@ async function app(){
     createQueryRefresh:options=>createQueryRefresh({...options,now:()=>fixedTime,hidden:()=>context.document.hidden,
       setTimer(callback,delay){const timer=setTimeout(callback,delay);timer.unref();return timer;}}),
     createAccountSidebar:()=>({close:async()=>{},open(){}}),avatarHtml:()=>'',
-    createClassroomsView:()=>({render(){},cancel(){},refreshTime(){}}),createScheduleAxis:()=>({show(){}}),createAccountBook:()=>book,createTimetable:()=>timetable,createExams:()=>exams,
+    createClassroomsView:()=>({render(){return [];},cancel(){},refreshTime(){}}),createScheduleAxis:()=>({show(){}}),createAccountBook:()=>book,createTimetable:()=>timetable,createExams:()=>exams,
     QueryError,roomRows:()=>[],roomLabel:value=>value,readJson:async response=>response.json(),matchMedia:()=>media,
     fetch:async(path,options)=>{calls.push({path,options});return {json:async()=>{const value=await harness.response(path,options),requested=options.body&&JSON.parse(options.body).periods;return value?.periods&&requested?{...value,periods:Object.fromEntries(requested.map(n=>[n,value.periods[n]]))}:value;}};},
     location:{pathname:'/',search:''},history:{replaceState(_state,_title,path){context.location.pathname=path;context.location.search='';}},addEventListener(){},

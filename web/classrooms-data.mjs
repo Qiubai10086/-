@@ -69,32 +69,43 @@ function compareRoomNumbers(a,b){
     ||a.name.localeCompare(b.name,'zh-CN',{numeric:true})||String(a.code).localeCompare(String(b.code));
 }
 
+function firstRoomPeriod(clock){
+  return clock.isToday===false?1:Math.min(13,clock.currentPeriod??clock.period??clock.nextPeriod??1);
+}
+
+export function roomFilterEmptyMessage(periods,minimum,clock){
+  const from=firstRoomPeriod(clock),remaining=Math.max(0,13-from);
+  const complete=remaining<minimum||Array.from({length:remaining},(_,i)=>periods[from+i])
+    .every(period=>period?.complete===true&&Array.isArray(period.rooms));
+  if(!complete)return '尚无可确认的空闲结果';
+  return `${clock.isToday?'今天剩下的时间':'当天'}没有连续 ${minimum} 节空闲的教室`;
+}
+
 export function classroomRows(periods,{favorites=new Set(),minimum=1,catalog=[],clock={period:null,progress:0,nextPeriod:1}}={}){
   const favoriteCodes=new Set(favorites),rooms=new Map(catalog.map(room=>[room.code,{...room}]));
   const known=Array.from({length:12},(_,i)=>periods[i+1]?.complete===true&&Array.isArray(periods[i+1].rooms));
   for(let p=1;p<=12;p++)if(known[p-1])for(const room of periods[p].rooms)if(!rooms.has(room.code))rooms.set(room.code,{...room});
-  const rows=[];
+  const rows=[],from=firstRoomPeriod(clock);
   for(const room of rooms.values()){
     const cells=known.map((complete,i)=>!complete?'unknown':periods[i+1].rooms.some(item=>item.code===room.code)?'free':'unavailable');
     const free=new Set(cells.flatMap((state,i)=>state==='free'?[i+1]:[])),spans=[];
+    let longestFree=0;
     for(let start=1;start<=12;){
       const state=cells[start-1];let end=start;
       while(end<12&&cells[end]===state)end++;
-      spans.push({start,end,free:state==='free',known:state!=='unknown',matches:state==='free'&&end-start+1>=minimum});start=end+1;
+      const length=state==='free'?Math.max(0,end-Math.max(start,from)+1):0;
+      longestFree=Math.max(longestFree,length);
+      spans.push({start,end,free:state==='free',known:state!=='unknown',matches:state==='free'&&(minimum===1||length>=minimum)});
+      start=end+1;
     }
-    // The old filter shows a room if any free window reaches the threshold,
-    // while preserving shorter windows in that room. With no filter, a known
-    // catalog row with no returned free window is still useful in the last group.
-    if(minimum>1&&!spans.some(span=>span.matches))continue;
+    if(minimum>1&&longestFree<minimum)continue;
     const favorite=favoriteCodes.has(room.code),current=clock.period;
     const active=current?spans.find(span=>span.free&&span.start<=current&&span.end>=current):null;
     const remaining=active?active.end-current+1-(clock.progress||0):0;
     const lower=clock.nextPeriod??1;
     const upcoming=spans.find(span=>span.free&&span.end>=lower);
     const nextStart=active?null:upcoming?Math.max(lower,upcoming.start):null;
-    const from=clock.isToday===false?1:Math.min(13,clock.currentPeriod??current??lower);
     const freePeriods=cells.slice(from-1).filter(state=>state==='free').length;
-    const longestFree=Math.max(0,...spans.filter(span=>span.free&&span.end>=from).map(span=>span.end-Math.max(span.start,from)+1));
     const futureUnknown=cells.slice(Math.max(0,lower-1)).includes('unknown');
     const group=active?(favorite?0:1):nextStart!==null?2:3;
     const availability=active?'now':nextStart!==null?'later':futureUnknown?'unknown':free.size?'none-left':'none-today';

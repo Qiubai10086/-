@@ -1341,3 +1341,16 @@ body.desktop-timetable #timetable-results .tt-location-priority .desktop-course-
  #mobile-room-update #background-limit-hint[hidden]{display:none}
  #mobile-room-feedback{display:block;position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 }
+
+#classroom-continuity{flex-wrap:nowrap;gap:4px}
+#classroom-continuity button{min-width:44px;padding-inline:6px;white-space:nowrap}
+.room-filter-empty{padding:16px;text-align:center;color:var(--t2)}
+.room-filter-empty p{margin:0 0 8px}
+.room-filter-empty button{min-height:44px}
+#classroom-filter-empty:not([hidden])~:is(#classroom-grid,.room-pages){display:none}
+body:has(#classrooms-panel:not([hidden]) #classroom-filter-empty:not([hidden])) #shared-schedule-axis{visibility:hidden}
+@media(max-width:899.98px){
+ .room-list-controls{flex-wrap:wrap}
+ .room-list-controls>#classroom-continuity{flex:1 0 100%}
+ .room-list-controls>#classroom-continuity button{flex:1}
+}

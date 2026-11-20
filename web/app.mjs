@@ -1,6 +1,6 @@
 import {createClassroomsView} from './classrooms.mjs';
 import {createScheduleAxis} from './schedule-axis.mjs';
-import {roomRows,roomLabel,QueryError,readJson} from './core.mjs';
+import {roomLabel,QueryError,readJson} from './core.mjs';
 import {createAccountBook} from './account-book.mjs';
 import {createAccountSidebar,avatarHtml} from './account-sidebar.mjs';
 import {createTimetable,createTimetablePanels,sidebarTextHtml,weekDates,termWeeks,shortLocation,coursePalette,setRefreshButton,cleanLocation,cleanRoomName} from './timetable.mjs';
@@ -586,10 +586,9 @@ function updateRoomProgress(){
   if($('mobile-room-refresh'))setRefreshButton($('mobile-room-refresh'),'空教室',roomBusy,sessionConfirmed);
 }
 function render(){
-  classrooms.render({periods,minimum,date:$('date').value,building:$('building').selectedOptions[0]?.textContent||'',buildingValue:$('building').value,buildings:config?.buildings.filter(item=>item.value)||[],cacheMode,account:config?.account});
+  const rows=classrooms.render({periods,minimum,date:$('date').value,building:$('building').selectedOptions[0]?.textContent||'',buildingValue:$('building').value,buildings:config?.buildings.filter(item=>item.value)||[],cacheMode,account:config?.account});
   syncMobileLayout();classrooms.refreshTime?.();
-  const rows=roomRows(periods,minimum),done=Object.keys(periods).length;
-  $('filter-summary').textContent=`${cacheMode?'上次缓存 · ':''}${rows.length} 间教室${minimum>1?`有至少连续 ${minimum} 节空闲`:''}；按节次编号连续，可跨午休。`;
+  const done=Object.keys(periods).length;
   if(!rows.length){$('results').innerHTML=`<p class="empty">${!done?'尚无可确认的空闲结果':done<12?'正在查询，未查到的节次保持未知':'当前完整结果中没有符合条件的教室'}</p>`;return;}
   const building=$('building').value?$('building').selectedOptions[0]?.textContent:'';
   const body=rows.map(room=>`<tr><th scope="row" title="${esc(cleanRoomName(room.name))}">${esc(cleanLocation(roomLabel(cleanRoomName(room.name),building)))}</th>${room.spans.map(s=>{
@@ -851,7 +850,17 @@ $('date').addEventListener('change',()=>{
   showCache();
   if(!freshQuery('classrooms',roomCacheTime()))void refresh({extra:$('date').value});
 });
-document.querySelectorAll('[data-min]').forEach(button=>button.addEventListener('click',()=>{minimum=Number(button.dataset.min);document.querySelectorAll('[data-min]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));render();}));
+document.querySelectorAll('#classroom-continuity [data-min]').forEach(button=>button.addEventListener('click',()=>{
+  minimum=Number(button.dataset.min);
+  $('classroom-continuity').querySelectorAll('[data-min]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+  render();
+}));
+document.addEventListener('click',event=>{
+  if(!event.target.closest('[data-reset-room-filter]'))return;
+  const all=$('room-filter-all');
+  all.click();
+  (all.getClientRects().length?all:document.querySelector('.mobile-all-rooms'))?.focus();
+});
 $('reconnect').addEventListener('click',async()=>{await accountSidebar.close();showLogin();});
 function sidebarFeedback(message){$('account-feedback').textContent=message;$('account-feedback').hidden=!message;}
 let switchingAccount=false;

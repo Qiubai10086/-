@@ -1,0 +1,212 @@
+{
+  "mobile": [
+    {
+      "width": 360,
+      "theme": "dark",
+      "labels": [
+        "全部",
+        "连续4节",
+        "连续6节",
+        "连续8节"
+      ],
+      "buttons": [
+        {
+          "top": 759,
+          "height": 44,
+          "left": 17,
+          "right": 95.5,
+          "width": 78.5
+        },
+        {
+          "top": 759,
+          "height": 44,
+          "left": 99.5,
+          "right": 178,
+          "width": 78.5
+        },
+        {
+          "top": 759,
+          "height": 44,
+          "left": 182,
+          "right": 260.5,
+          "width": 78.5
+        },
+        {
+          "top": 759,
+          "height": 44,
+          "left": 264.5,
+          "right": 343,
+          "width": 78.5
+        }
+      ]
+    },
+    {
+      "width": 360,
+      "theme": "light",
+      "labels": [
+        "全部",
+        "连续4节",
+        "连续6节",
+        "连续8节"
+      ],
+      "buttons": [
+        {
+          "top": 759,
+          "height": 44,
+          "left": 17,
+          "right": 95.5,
+          "width": 78.5
+        },
+        {
+          "top": 759,
+          "height": 44,
+          "left": 99.5,
+          "right": 178,
+          "width": 78.5
+        },
+        {
+          "top": 759,
+          "height": 44,
+          "left": 182,
+          "right": 260.5,
+          "width": 78.5
+        },
+        {
+          "top": 759,
+          "height": 44,
+          "left": 264.5,
+          "right": 343,
+          "width": 78.5
+        }
+      ]
+    }
+  ],
+  "desktop": [
+    {
+      "width": 900,
+      "theme": "dark",
+      "changedPixels": 10176,
+      "outsideFilterPixels": 0,
+      "oldRow": {
+        "x": 31,
+        "y": 415,
+        "width": 286,
+        "height": 44
+      },
+      "newRow": {
+        "x": 31,
+        "y": 415,
+        "width": 286,
+        "height": 44
+      },
+      "oldText": {
+        "x": 31,
+        "y": 516,
+        "width": 286,
+        "height": 38
+      },
+      "newText": {
+        "x": 31,
+        "y": 516,
+        "width": 286,
+        "height": 38
+      }
+    },
+    {
+      "width": 900,
+      "theme": "light",
+      "changedPixels": 10663,
+      "outsideFilterPixels": 0,
+      "oldRow": {
+        "x": 31,
+        "y": 415,
+        "width": 286,
+        "height": 44
+      },
+      "newRow": {
+        "x": 31,
+        "y": 415,
+        "width": 286,
+        "height": 44
+      },
+      "oldText": {
+        "x": 31,
+        "y": 516,
+        "width": 286,
+        "height": 38
+      },
+      "newText": {
+        "x": 31,
+        "y": 516,
+        "width": 286,
+        "height": 38
+      }
+    },
+    {
+      "width": 1280,
+      "theme": "dark",
+      "changedPixels": 10492,
+      "outsideFilterPixels": 0,
+      "oldRow": {
+        "x": 63.5,
+        "y": 415,
+        "width": 286,
+        "height": 44
+      },
+      "newRow": {
+        "x": 63.5,
+        "y": 415,
+        "width": 286,
+        "height": 44
+      },
+      "oldText": {
+        "x": 63.5,
+        "y": 516,
+        "width": 286,
+        "height": 38
+      },
+      "newText": {
+        "x": 63.5,
+        "y": 516,
+        "width": 286,
+        "height": 38
+      }
+    },
+    {
+      "width": 1280,
+      "theme": "light",
+      "changedPixels": 10729,
+      "outsideFilterPixels": 0,
+      "oldRow": {
+        "x": 63.5,
+        "y": 415,
+        "width": 286,
+        "height": 44
+      },
+      "newRow": {
+        "x": 63.5,
+        "y": 415,
+        "width": 286,
+        "height": 44
+      },
+      "oldText": {
+        "x": 63.5,
+        "y": 516,
+        "width": 286,
+        "height": 38
+      },
+      "newText": {
+        "x": 63.5,
+        "y": 516,
+        "width": 286,
+        "height": 38
+      }
+    }
+  ],
+  "empty": {
+    "message": "今天剩下的时间没有连续 8 节空闲的教室",
+    "panelReset": true,
+    "pageReset": true
+  },
+  "errors": []
+}

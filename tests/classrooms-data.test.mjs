@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {schoolClock,classroomRows,orderedRoomBuildings,classroomPage,CLASSROOM_TIMES,classroomClockAtMinute,snapClassroomMinute,classroomTimeLabel,classroomStatusAt} from '../web/classrooms-data.mjs';
+import {schoolClock,classroomRows,roomFilterEmptyMessage,orderedRoomBuildings,classroomPage,CLASSROOM_TIMES,classroomClockAtMinute,snapClassroomMinute,classroomTimeLabel,classroomStatusAt} from '../web/classrooms-data.mjs';
 
 const room=code=>({code,name:`示例楼 ${code}`,capacity:80,building:'example'});
 function periods(windows,missing=[]){
@@ -37,9 +37,42 @@ test('today clips a running span, other dates count the full day, and filtering 
   const windows={A102:[1,2,3,4,5],C405:[5,6,7,8],A109:[1,2,3,4]};
   const at={...clock,period:5,nextPeriod:5,isToday:true};
   const rows=classroomRows(periods(windows),{clock:at,minimum:4});
-  assert.deepEqual(rows.map(r=>[r.code,r.freePeriods,r.longestFree]),[['C405',4,4],['A102',1,1],['A109',0,0]]);
+  assert.deepEqual(rows.map(r=>[r.code,r.freePeriods,r.longestFree]),[['C405',4,4]]);
   assert.deepEqual(order(windows,{at:{...at,isToday:false},minimum:4}),['A102','A109','C405']);
 });
+test('U20 counts only the current and later periods during a lesson',()=>{
+  const at=schoolClock(new Date('2026-11-20T02:41:00Z'));
+  const windows={A102:[1,2,3,4,5,6]};
+  assert.equal(at.currentPeriod,3);
+  assert.deepEqual(order(windows,{at,minimum:4}),['A102']);
+  assert.deepEqual(order(windows,{at,minimum:6}),[]);
+});
+
+test('U20 a break starts the count from the next lesson, including across lunch',()=>{
+  const at=schoolClock(new Date('2026-11-20T02:46:00Z'));
+  const windows={A102:[3,4,5,6,7,8,9]};
+  assert.equal(at.phase,'break');
+  assert.equal(at.nextPeriod,4);
+  assert.deepEqual(order(windows,{at,minimum:6}),['A102']);
+  assert.deepEqual(order(windows,{at,minimum:8}),[]);
+});
+
+test('U20 tomorrow counts all twelve periods irrespective of the current time of day',()=>{
+  const at=schoolClock(new Date('2026-11-20T12:20:00Z'),'2026-11-21');
+  assert.deepEqual(order({A102:[1,2,3,4,5,6,7,8]},{at,minimum:8}),['A102']);
+  assert.deepEqual(order({A102:[1,2,3,4,5,6,7]},{at,minimum:8}),[]);
+});
+
+test('U20 an empty today, tomorrow or pending query uses the appropriate message',()=>{
+  const now=new Date('2026-11-20T02:41:00Z');
+  const at=schoolClock(now);
+  assert.equal(roomFilterEmptyMessage(periods({}),8,at),'今天剩下的时间没有连续 8 节空闲的教室');
+  assert.equal(roomFilterEmptyMessage(periods({},[4]),8,at),'尚无可确认的空闲结果');
+  assert.equal(roomFilterEmptyMessage(periods({},[1,2]),8,at),'今天剩下的时间没有连续 8 节空闲的教室');
+  assert.equal(roomFilterEmptyMessage({},4,schoolClock(new Date('2026-11-20T14:00:00Z'))),'今天剩下的时间没有连续 4 节空闲的教室');
+  assert.equal(roomFilterEmptyMessage(periods({}),8,schoolClock(now,'2026-11-21')),'当天没有连续 8 节空闲的教室');
+});
+
 test('top buildings follow the school labels and keep the rest stable',()=>{
   const names=['操场','通方楼','第二实验楼','思源楼','知行楼','报告厅'];
   assert.deepEqual(orderedRoomBuildings(names.map(text=>({text}))).map(x=>x.text),
