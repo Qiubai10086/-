@@ -1,0 +1,19 @@
+{
+  "fixture": true,
+  "date": "2026-11-13",
+  "favoritesOnly": true,
+  "queryOpen": true,
+  "expandedBodyLines": [
+    "明天 2 间空闲 · 常用 2/2 间有空",
+    "示例楼-A1203 · 第 1–12 节",
+    "示例楼-C1204 · 第 1–12 节"
+  ],
+  "bodyLineCount": 3,
+  "completeRoomNumbers": true,
+  "realFavoritesTouched": false,
+  "fixtureMemoryCleared": true,
+  "returnedToRealCacheAfterClear": true,
+  "realCacheRoomCountAfterClear": 25,
+  "notificationCapture": "notification-card.jpg",
+  "queryCapture": "classrooms-query-390.jpg"
+}

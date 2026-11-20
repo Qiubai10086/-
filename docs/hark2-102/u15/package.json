@@ -1,0 +1,12 @@
+{
+  "apk": "chazhi-1.0.3-unsigned.apk",
+  "bytes": 4444624,
+  "testPackage": false,
+  "S4_TEST_TOOLS": false,
+  "buildConfigDebug": false,
+  "manifestDebuggable": false,
+  "dexCount": 3,
+  "testClasses": [],
+  "testAssets": [],
+  "passed": true
+}

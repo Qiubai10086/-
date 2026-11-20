@@ -54,6 +54,7 @@ class BackgroundReferenceTest(private val name: String, private val case: JSONOb
                 "configuration" -> client.configuration(wire.request("GET",ROOM_INDEX,null,emptyMap()))
                 "rooms" -> client.rooms(case.optJSONObject("conditions")?.let { d -> d.keys().asSequence().associateWith { d.getString(it) } }?:emptyMap(),case.optInt("pageSize",15))
                 "exams" -> client.exams(case.getJSONObject("config"))
+                "timetable" -> BackgroundTimetable(wire,System::currentTimeMillis,{},{false}).fetch(case.getJSONObject("config"))
                 else -> error(op)
             }
             if(value.has("checkedAt")){assertNotNull(java.time.Instant.parse(value.getString("checkedAt")));value.remove("checkedAt")}

@@ -1,0 +1,17 @@
+{
+  "notificationExpanded": true,
+  "completeRoom": "示例楼-A1203",
+  "logicalBodyLines": 2,
+  "bodyWithinThreeLines": true,
+  "appReturnedToClassrooms": true,
+  "dateChipObserved": "明天 11·13",
+  "dateInputVerified": false,
+  "favoritesFilterVerified": false,
+  "blockedReason": "The synthetic notification does not seed synthetic favorites/room cache into the App. The destination is 全部 0 间; the only mobile query-panel entry is disabled when rows.length=0, so 查询区 cannot be expanded.",
+  "allRoomsEnabled": "false",
+  "phoneOperationsStopped": true,
+  "systemSettingsChanged": false,
+  "otherTestsRun": false,
+  "temporaryTestEntrypointsAbsentFromSource": true,
+  "temporaryTestEntrypointsStillInInstalledCandidate": true
+}

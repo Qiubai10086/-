@@ -1,0 +1,91 @@
+{
+  "browser": "157.0.4341.60",
+  "boxes": {
+    "900-light": {
+      "before": {
+        "x": 24,
+        "y": 283,
+        "width": 300,
+        "height": 119.96875
+      },
+      "after": {
+        "x": 24,
+        "y": 283,
+        "width": 300,
+        "height": 119.96875
+      }
+    },
+    "900-dark": {
+      "before": {
+        "x": 24,
+        "y": 283,
+        "width": 300,
+        "height": 119.96875
+      },
+      "after": {
+        "x": 24,
+        "y": 283,
+        "width": 300,
+        "height": 119.96875
+      }
+    },
+    "1280-light": {
+      "before": {
+        "x": 56.5,
+        "y": 283,
+        "width": 300,
+        "height": 119.96875
+      },
+      "after": {
+        "x": 56.5,
+        "y": 283,
+        "width": 300,
+        "height": 119.96875
+      }
+    },
+    "1280-dark": {
+      "before": {
+        "x": 56.5,
+        "y": 283,
+        "width": 300,
+        "height": 119.96875
+      },
+      "after": {
+        "x": 56.5,
+        "y": 283,
+        "width": 300,
+        "height": 119.96875
+      }
+    }
+  },
+  "pixelDiff": {
+    "1280-classrooms": {
+      "outsideCardDiffPixels": 0
+    },
+    "1280-dark": {
+      "insideCardDiffPixels": 9635,
+      "outsideCardDiffPixels": 0
+    },
+    "1280-light": {
+      "insideCardDiffPixels": 10292,
+      "outsideCardDiffPixels": 0
+    },
+    "1280-timetable": {
+      "outsideCardDiffPixels": 0
+    },
+    "900-classrooms": {
+      "outsideCardDiffPixels": 0
+    },
+    "900-dark": {
+      "insideCardDiffPixels": 9827,
+      "outsideCardDiffPixels": 0
+    },
+    "900-light": {
+      "insideCardDiffPixels": 10283,
+      "outsideCardDiffPixels": 0
+    },
+    "900-timetable": {
+      "outsideCardDiffPixels": 0
+    }
+  }
+}

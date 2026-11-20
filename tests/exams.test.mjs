@@ -8,7 +8,8 @@ const result=name=>({complete:true,exams:[{name,time:'2026-12-20 09:00–11:00',
 test('exam rendering retains official details and escapes all school strings',()=>{
   const html=examsHtml(result('<img src=x>'));
   assert.doesNotMatch(html,/<img/);assert.match(html,/&lt;img/);
-  for(const text of ['2026-12-20','测试楼101','12','期末考试','携带证件'])assert.ok(html.includes(text));
+  const visible=html.replace(/<[^>]*>/g,'');
+  for(const text of ['2026-12-20','测试楼101','12','期末考试','携带证件'])assert.ok(visible.includes(text));
   assert.match(examsHtml({complete:true,exams:[]}),/学校暂未公布/);
   assert.throws(()=>examsHtml({complete:false,exams:[]}),/未查询完整/);
 });
@@ -16,7 +17,7 @@ test('exam rendering retains official details and escapes all school strings',()
 test('late exam response cannot fill a new account and failures preserve marked older results',async()=>{
   const elements=new Map(),oldDocument=globalThis.document,oldInterval=globalThis.setInterval;
   globalThis.setInterval=()=>0;
-  globalThis.document={querySelectorAll(){return [];},getElementById(id){if(!elements.has(id))elements.set(id,{textContent:'',innerHTML:'',hidden:false,addEventListener(){}});return elements.get(id);}};
+  globalThis.document={querySelectorAll(){return [];},getElementById(id){if(!elements.has(id))elements.set(id,{textContent:'',innerHTML:'',hidden:false,classList:{add(){},remove(){}},setAttribute(){},removeAttribute(){},addEventListener(){}});return elements.get(id);}};
   let resolve,response=()=>new Promise(r=>resolve=r);
   try{
     const exams=createExams({api:()=>response(),onAuthRequired(){}});
@@ -38,7 +39,7 @@ test('desktop exam view keeps unpublished dates honest and retains full text saf
   const next=examNextHtml(rows[0]);
   assert.doesNotMatch(next,/<img>|<b>0<\/b>|天后/);assert.match(next,/&lt;img&gt;/);assert.match(next,/待公布/);
   assert.match(examMonthListHtml(rows),/时间待公布/);
-  assert.match(examNextHtml(null),/暂时没有考试安排，教务一发布 Hark 就告诉你/);
+  assert.match(examNextHtml(null),/暂时没有考试安排，教务发布后可刷新查看/);
   assert.equal((examDistributionHtml(rows,8).match(/<li class="exam-week/g)||[]).length,20);
 });
 
@@ -57,7 +58,7 @@ test('phone exam centers its week only on first display, preserving later user s
   globalThis.setInterval=()=>0;globalThis.matchMedia=()=>media;
   const elements=new Map();let left=0,scrollWrites=0;
   const element=id=>{
-    if(!elements.has(id))elements.set(id,{id,innerHTML:'',textContent:'',hidden:false,addEventListener(){},querySelectorAll:()=>[]});
+    if(!elements.has(id))elements.set(id,{id,innerHTML:'',textContent:'',hidden:false,classList:{add(){},remove(){}},setAttribute(){},removeAttribute(){},addEventListener(){},querySelectorAll:()=>[]});
     return elements.get(id);
   };
   const track=element('exam-distribution');track.clientWidth=343;track.scrollWidth=537;
@@ -83,7 +84,7 @@ test('desktop filters change only the month list, use 140ms opacity, and reduce 
   const elements=new Map(),animations=[];
   const element=id=>{
     if(!elements.has(id)){
-      let html='';const e={id,textContent:'',hidden:false,writes:0,handlers:{},attributes:{},setAttribute(name,value){this.attributes[name]=value;},addEventListener(name,callback){this.handlers[name]=callback;}};
+      let html='';const e={id,textContent:'',hidden:false,classList:{add(){},remove(){}},removeAttribute(){},writes:0,handlers:{},attributes:{},setAttribute(name,value){this.attributes[name]=value;},addEventListener(name,callback){this.handlers[name]=callback;}};
       Object.defineProperty(e,'innerHTML',{get:()=>html,set:value=>{html=value;e.writes++;}});elements.set(id,e);
     }
     return elements.get(id);

@@ -1,0 +1,178 @@
+{
+  "browser": "157.0.4341.60",
+  "viewport": [
+    360,
+    900
+  ],
+  "mockSafeAreaTopPx": 28,
+  "mobile": {
+    "entries": [
+      {
+        "theme": "light",
+        "top": {
+          "scrollY": 0,
+          "top": 338.1875,
+          "columnsTop": 384.1875,
+          "barBottom": 384.1875,
+          "navTop": 80,
+          "navBottom": 124,
+          "coversAxis": [],
+          "fill": "rgb(250, 248, 244)",
+          "maskHeight": 0,
+          "maskZ": null,
+          "navigationZ": 20,
+          "blur": "none"
+        },
+        "down": {
+          "scrollY": 347,
+          "top": 28,
+          "columnsTop": 74,
+          "barBottom": 74,
+          "navTop": -16,
+          "navBottom": 28,
+          "coversAxis": [
+            {
+              "x": 35,
+              "y": 119.1875,
+              "hit": "tt-corner"
+            },
+            {
+              "x": 34.9921875,
+              "y": 134.1875,
+              "hit": "tt-corner"
+            }
+          ],
+          "fill": "rgb(250, 248, 244)",
+          "maskHeight": 44,
+          "maskZ": 21,
+          "navigationZ": 20,
+          "blur": "none"
+        },
+        "up": {
+          "scrollY": 333,
+          "top": 71.99703216552734,
+          "columnsTop": 117.99703216552734,
+          "barBottom": 117.99703216552734,
+          "navTop": 27.997032165527344,
+          "navBottom": 71.99703216552734,
+          "coversAxis": [
+            {
+              "x": 35,
+              "y": 133.1875,
+              "hit": "tt-corner"
+            },
+            {
+              "x": 34.9921875,
+              "y": 148.1875,
+              "hit": "tt-corner"
+            }
+          ],
+          "fill": "rgb(250, 248, 244)",
+          "maskHeight": 44,
+          "maskZ": 21,
+          "navigationZ": 20,
+          "blur": "none"
+        },
+        "animation": {
+          "duration": 240,
+          "easing": "cubic-bezier(0.32, 0.72, 0, 1)",
+          "properties": [
+            "opacity",
+            "transform"
+          ]
+        },
+        "maxTransitionGapPx": 0.0000019073486328125
+      },
+      {
+        "theme": "dark",
+        "top": {
+          "scrollY": 0,
+          "top": 338.1875,
+          "columnsTop": 384.1875,
+          "barBottom": 384.1875,
+          "navTop": 80,
+          "navBottom": 124,
+          "coversAxis": [],
+          "fill": "rgb(28, 24, 22)",
+          "maskHeight": 0,
+          "maskZ": null,
+          "navigationZ": 20,
+          "blur": "none"
+        },
+        "down": {
+          "scrollY": 347,
+          "top": 28,
+          "columnsTop": 74,
+          "barBottom": 74,
+          "navTop": -16,
+          "navBottom": 28,
+          "coversAxis": [
+            {
+              "x": 35,
+              "y": 119.1875,
+              "hit": "tt-corner"
+            },
+            {
+              "x": 34.9921875,
+              "y": 134.1875,
+              "hit": "tt-corner"
+            }
+          ],
+          "fill": "rgb(28, 24, 22)",
+          "maskHeight": 44,
+          "maskZ": 21,
+          "navigationZ": 20,
+          "blur": "none"
+        },
+        "up": {
+          "scrollY": 333,
+          "top": 71.99685668945312,
+          "columnsTop": 117.99685668945312,
+          "barBottom": 117.99685668945312,
+          "navTop": 27.996856689453125,
+          "navBottom": 71.99685668945312,
+          "coversAxis": [
+            {
+              "x": 35,
+              "y": 133.1875,
+              "hit": "tt-corner"
+            },
+            {
+              "x": 34.9921875,
+              "y": 148.1875,
+              "hit": "tt-corner"
+            }
+          ],
+          "fill": "rgb(28, 24, 22)",
+          "maskHeight": 44,
+          "maskZ": 21,
+          "navigationZ": 20,
+          "blur": "none"
+        },
+        "animation": {
+          "duration": 240,
+          "easing": "cubic-bezier(0.32, 0.72, 0, 1)",
+          "properties": [
+            "opacity",
+            "transform"
+          ]
+        },
+        "maxTransitionGapPx": 0.0000019073486328125
+      }
+    ],
+    "keyboardReveal": true,
+    "tabStayedHidden": true
+  },
+  "other": [
+    {
+      "view": "timetable",
+      "scrollY": 638,
+      "programmaticFocusReveal": true
+    },
+    {
+      "view": "exams",
+      "scrollY": 737,
+      "programmaticFocusReveal": true
+    }
+  ]
+}

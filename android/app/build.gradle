@@ -1,8 +1,9 @@
 apply plugin: 'com.android.application'
 apply plugin: 'org.jetbrains.kotlin.android'
 
-def releaseVersionCode = (project.findProperty('chazhiVersionCode') ?: '4').toString().toInteger()
-if (releaseVersionCode < 4) throw new GradleException('versionCode must be at least 4; consumed codes must never be reused.')
+def releaseVersionName = '1.0.9'
+def releaseVersionCode = (project.findProperty('chazhiVersionCode') ?: '15').toString().toInteger()
+if (releaseVersionCode < 15) throw new GradleException('versionCode must be at least 15; consumed codes must never be reused.')
 def unsignedProbe = project.findProperty('chazhiUnsigned') == 'true'
 def releaseSecrets = new Properties()
 def secretFile = rootProject.file('keystore.properties')
@@ -25,6 +26,11 @@ if (hasReleaseSigning) {
 }
 
 android {
+    buildFeatures { buildConfig true }
+    if (System.getenv('CHAZHI_S4_TEST_TOOLS') == '1') {
+        sourceSets.main.java.srcDir(rootProject.file('../tests/android-s4'))
+        sourceSets.test.java.srcDir(rootProject.file('../tests/android-s4-jvm'))
+    }
     namespace = "io.github.qiubai10086.chazhi"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
@@ -32,7 +38,8 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode releaseVersionCode
-        versionName "1.0.0"
+        versionName releaseVersionName
+        buildConfigField 'boolean', 'S4_TEST_TOOLS', System.getenv('CHAZHI_S4_TEST_TOOLS') == '1' ? 'true' : 'false'
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -73,9 +80,10 @@ android {
     kotlinOptions { jvmTarget = '21' }
     testOptions.unitTests.all {
         systemProperty 'chazhi.reference', rootProject.file('../.local/tmp/a3-kotlin-reference.json').absolutePath
+        systemProperty 'chazhi.root', rootProject.projectDir.parentFile.absolutePath
     }
     applicationVariants.all { variant ->
-        if (variant.buildType.name == 'release') variant.outputs.all { outputFileName = 'chazhi-1.0.0.apk' }
+        if (variant.buildType.name == 'release') variant.outputs.all { outputFileName = "chazhi-${releaseVersionName}.apk" }
     }
 }
 

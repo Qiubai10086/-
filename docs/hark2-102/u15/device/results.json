@@ -1,0 +1,146 @@
+{
+  "app": {
+    "versionName": "1.0.3",
+    "versionCode": 9,
+    "implementationCommit": "8f1a3fe3b2ccffcaf606fcbe3d3feddfb735bab5",
+    "signedSha256": "52d59e5860906c848c9838ae7b6d3ec9cd93e978868dcbce5e800d87dcd4fc06",
+    "installedHashMatches": true
+  },
+  "session": {
+    "startJST": "2026-11-18T18:47:36.094027+09:00",
+    "endJST": "2026-11-18T19:02:36.204981+09:00",
+    "seconds": 900.1
+  },
+  "U14": {
+    "collapsedAndRevealed": true,
+    "stickyHeaderOpaque": true,
+    "evidence": "u14-vivo.jpg"
+  },
+  "U15": {
+    "device": "vivo V2359A",
+    "existingBatteryAllowanceRead": true,
+    "batteryRequestDialog": "not retested with an already allowed setting",
+    "autoStartActivity": "com.vivo.permissionmanager/.activity.BgStartUpManagerActivity",
+    "appVersionLabel": "查之 1.0.3 (9)",
+    "notificationsEnabled": true,
+    "exactAlarmAvailable": true,
+    "testNotificationPosted": true,
+    "ringerState": "SILENT",
+    "audibleAlarmVerified": false
+  },
+  "U10": {
+    "observationStart": "host starts adb am start -W following force-stop",
+    "observationEnd": "PNG capture finished; empty-room count and grid content matched known safe reference",
+    "coldStartRuns": [
+      {
+        "trial": 1,
+        "firstObservedMs": 1579,
+        "sampleCaptureStartedMs": 1195,
+        "nativeTotalTimeMs": 245,
+        "previousSampleMs": 1064,
+        "samples": [
+          {
+            "startMs": 270,
+            "endMs": 1064,
+            "rooms": 0.0837,
+            "summary": 0.3833,
+            "tiles": 0.1405
+          },
+          {
+            "startMs": 1195,
+            "endMs": 1579,
+            "rooms": 1.0,
+            "summary": 0.9252,
+            "tiles": 1.0
+          }
+        ]
+      },
+      {
+        "trial": 2,
+        "firstObservedMs": 1560,
+        "sampleCaptureStartedMs": 1176,
+        "nativeTotalTimeMs": 238,
+        "previousSampleMs": 1038,
+        "samples": [
+          {
+            "startMs": 295,
+            "endMs": 1038,
+            "rooms": 0.0866,
+            "summary": 0.3133,
+            "tiles": 0.1524
+          },
+          {
+            "startMs": 1176,
+            "endMs": 1560,
+            "rooms": 1.0,
+            "summary": 0.9252,
+            "tiles": 1.0
+          }
+        ]
+      },
+      {
+        "trial": 3,
+        "firstObservedMs": 1434,
+        "sampleCaptureStartedMs": 1019,
+        "nativeTotalTimeMs": 234,
+        "previousSampleMs": 881,
+        "samples": [
+          {
+            "startMs": 261,
+            "endMs": 881,
+            "rooms": 0.0,
+            "summary": 0.1779,
+            "tiles": 0.1386
+          },
+          {
+            "startMs": 1019,
+            "endMs": 1434,
+            "rooms": 1.0,
+            "summary": 0.8524,
+            "tiles": 1.0
+          }
+        ]
+      }
+    ],
+    "summary": {
+      "medianObservedUpperBoundMs": 1560,
+      "medianOSLaunchMs": 238
+    },
+    "existingRoomCounts": [
+      27,
+      27
+    ],
+    "backgroundUpdateBefore": [
+      "后台更新于 今天 16:39"
+    ],
+    "backgroundUpdateAfter": [
+      "后台更新于 今天 16:39"
+    ]
+  },
+  "R1": {
+    "coverInstallSuccess": true,
+    "passwordRequired": false,
+    "currentBuildingRoomsReviewed": 27,
+    "currentBuildingFavorites": 2,
+    "allBuildingFavorites": "not measured"
+  },
+  "U16": {
+    "Chrome": {
+      "download": true,
+      "bytes": 721,
+      "matchesFictionalExam": true,
+      "alarms": 2,
+      "uid": "63bdc5632707d7c4@chazhi"
+    },
+    "Via": {
+      "download": true,
+      "bytes": 721,
+      "matchesFictionalExam": true,
+      "alarms": 2,
+      "uid": "63bdc5632707d7c4@chazhi"
+    },
+    "iOS Safari": {
+      "tested": false
+    }
+  }
+}

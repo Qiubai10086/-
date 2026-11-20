@@ -1,0 +1,59 @@
+{
+  "browser": "Playwright/Edge; ego-browser CLI absent, Browser plugin unavailable",
+  "results": [
+    {
+      "view": "classrooms",
+      "width": 390,
+      "cachedBrowserMs": 221,
+      "nativeModuleWasReady": false,
+      "earlySchoolCalls": 0,
+      "label": "更新于 10:58 · 2 分钟前更新 · 正在刷新",
+      "firstBurst": [
+        "day",
+        "timetable",
+        "exams"
+      ]
+    },
+    {
+      "view": "classrooms",
+      "width": 1280,
+      "cachedBrowserMs": 156,
+      "nativeModuleWasReady": false,
+      "earlySchoolCalls": 0,
+      "label": "更新于 10:58 · 2 分钟前更新 · 正在刷新",
+      "firstBurst": [
+        "day",
+        "timetable",
+        "exams"
+      ]
+    },
+    {
+      "view": "timetable",
+      "width": 390,
+      "cachedBrowserMs": 171,
+      "nativeModuleWasReady": false,
+      "earlySchoolCalls": 0,
+      "label": "更新于 10:58 · 2 分钟前更新 · 正在刷新",
+      "firstBurst": [
+        "timetable",
+        "exams",
+        "day"
+      ]
+    },
+    {
+      "view": "timetable",
+      "width": 1280,
+      "cachedBrowserMs": 160,
+      "nativeModuleWasReady": false,
+      "earlySchoolCalls": 0,
+      "label": "更新于 10:58 · 2 分钟前更新 · 正在刷新",
+      "firstBurst": [
+        "timetable",
+        "exams",
+        "day"
+      ]
+    }
+  ],
+  "errors": [],
+  "phoneMeasured": false
+}

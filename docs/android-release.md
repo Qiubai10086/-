@@ -1,4 +1,16 @@
-# 查之 Android 1.0.0：签名与草稿发布
+# 查之 Android：签名与草稿发布
+
+## 当前修复版 1.0.1（versionCode 7）
+
+规范：[Issue #1 评论6731179564](https://github.com/Qiubai10086/-/issues/1#issuecomment-6731179564)及[第9项6769967012](https://github.com/Qiubai10086/-/issues/1#issuecomment-6769967012)。从 `be1880598df8078a19b78b81fd89e9f640da24d8` 建 `codex/hark2-fix`，不合并、不公开、不改线上网站。code6已安装过，第9项使用code7，不复用旧码。
+
+在自己的 PowerShell 运行下文同一个 `scripts/sign-android-release.ps1`。必须选择 **1.0.0 原有的仓库外密钥**，脚本不再生成新密钥；自己输入密码，本次只签一个 code 7 包。脚本按原版证书指纹自动选择唯一的私钥条目，不再假定名称为 `chazhi`；如提供 `-KeyAlias`，该条目也必须匹配原证书。密码通过当前进程环境传给 keytool，不放命令行、不写日志。产物 `.local/artifacts/android-release/chazhi-1.0.1.apk`。签名证书 SHA-256 应与原版一致：`90505d2be97ea46b50839b2be2c79accfc335a73c70cc9e6837b8dc855b045b4`。
+
+安装在现有正式版上使用 `adb install -r`，**无需卸载，不清空账号、缓存和设置**。完成真机测试后仅创建 `v1.0.1` 私有草稿，附 APK 与 SHA-256 校验文件；未经复核不要公开。具体证据见 `docs/hark2-fix/`。
+
+以下为 1.0.0 初次签名的历史记录；其中生成密钥、两包覆盖测试和版本号只属于当时的 A4，当前按本节执行。
+
+## 1.0.0 历史记录
 
 规范：[Issue #1 评论6717732076](https://github.com/Qiubai10086/-/issues/1#issuecomment-6717732076)，开工引用6721531119。工作分支 `codex/hark2-a`，从 `6770041fd0920e988b005efb9de7e8fef36e9bb5` 继续；只创建草稿，不合并 main、不公开发布，也不改正式网站 v15。
 

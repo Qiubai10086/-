@@ -6,6 +6,45 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 class BackgroundPolicyTest {
+    private val zone=java.time.ZoneId.of("Asia/Shanghai")
+    private fun time(value:String)=java.time.LocalDateTime.parse("2026-11-"+value).atZone(zone).toInstant().toEpochMilli()
+
+    @Test fun versionUpgradeAndGuideCompletionIgnoreOldRuns() {
+        val plan=time("19T08:13")
+        val oldRun=time("19T11:34")
+        val upgrade=time("19T20:00")
+        val confirmed=time("19T20:01")
+        assertEquals(0,BackgroundPolicy.missedRuns(plan,confirmed,upgrade,oldRun,confirmed,zone))
+        // An existing 'configured' flag from 1.0.4 can lack a confirmation timestamp.
+        assertEquals(0,BackgroundPolicy.missedRuns(plan,0,upgrade,oldRun,confirmed,zone))
+        // An earlier confirmation cannot make pre-upgrade hours count.
+        assertEquals(0,BackgroundPolicy.missedRuns(plan,time("19T12:00"),upgrade,oldRun,confirmed,zone))
+    }
+
+    @Test fun countsOnlyCompleteWholeHoursInWindowAndWorkerStartsResetTheCount() {
+        val configured=time("18T21:15")
+        assertEquals(0,BackgroundPolicy.missedRuns(configured,0,0,0,time("19T07:59"),zone))
+        assertEquals(2,BackgroundPolicy.missedRuns(configured,0,0,0,time("19T09:59"),zone))
+        assertEquals(3,BackgroundPolicy.missedRuns(configured,0,0,0,time("19T10:00"),zone))
+        assertEquals(0,BackgroundPolicy.missedRuns(configured,0,0,time("19T09:02"),time("19T10:00"),zone))
+        assertEquals(1,BackgroundPolicy.missedRuns(configured,0,0,time("19T20:40"),time("20T07:59"),zone))
+    }
+
+    @Test fun sharesAnInFlightDateAcrossCallersWithoutMixingBuildings() {
+        val (first,isOwner)=RoomDayRequests.claim("sample","A","2026-11-19")
+        val (second,joinedOwner)=RoomDayRequests.claim("sample","A","2026-11-19")
+        val (other,otherOwner)=RoomDayRequests.claim("sample","B","2026-11-19")
+        assertTrue(isOwner)
+        assertFalse(joinedOwner)
+        assertTrue(otherOwner)
+        assertEquals(first,second)
+        val full=org.json.JSONObject().put("fullDay",true)
+        RoomDayRequests.finish("sample","A","2026-11-19",first.id,full)
+        RoomDayRequests.finish("sample","B","2026-11-19",other.id,null)
+        assertEquals(full,second.result.getNow(null))
+        assertTrue(other.result.isDone)
+    }
+    @Test fun timetableIsAttemptedAtMostOnceInSixHours() {val t=100000L;assertTrue(BackgroundPolicy.timetableDue(0,t));assertFalse(BackgroundPolicy.timetableDue(t,t+6*3600000L-1));assertTrue(BackgroundPolicy.timetableDue(t,t+6*3600000L));assertFalse(BackgroundPolicy.timetableDue(t,t-1))}
     @Test fun foregroundAndBackgroundShareFourRequestSlots() {
         val active=java.util.concurrent.atomic.AtomicInteger();val maximum=java.util.concurrent.atomic.AtomicInteger()
         val pool=java.util.concurrent.Executors.newFixedThreadPool(8)

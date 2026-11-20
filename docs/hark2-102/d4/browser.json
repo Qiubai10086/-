@@ -1,0 +1,23 @@
+{
+  "browser": "Playwright/Edge: Browser plugin absent, ego-browser CLI unavailable",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "nativeBridge": "fake S4/App only; Android scheduling covered separately by JVM and awaits phone",
+  "checks": [
+    "actual test APK assets load",
+    "classroom bell toggles via fixture preferences",
+    "prepare/move/new/replan/report controls work",
+    "NEW switches to classrooms before commit",
+    "no SchoolHttp/SecureVault/real native backend calls",
+    "clear removes fixture without changing original localStorage"
+  ],
+  "storageHashes": {
+    "before": "33d5c632a389e8bb6d9eb2e4ba8d28b13c58aeceedbefa460c7bbcb443699954",
+    "afterEnter": "33d5c632a389e8bb6d9eb2e4ba8d28b13c58aeceedbefa460c7bbcb443699954",
+    "afterActions": "33d5c632a389e8bb6d9eb2e4ba8d28b13c58aeceedbefa460c7bbcb443699954",
+    "afterClear": "33d5c632a389e8bb6d9eb2e4ba8d28b13c58aeceedbefa460c7bbcb443699954"
+  },
+  "errors": []
+}

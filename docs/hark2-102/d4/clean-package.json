@@ -1,0 +1,12 @@
+{
+  "apk": "s4-final-unsigned.apk",
+  "bytes": 4426883,
+  "testPackage": false,
+  "S4_TEST_TOOLS": false,
+  "buildConfigDebug": false,
+  "manifestDebuggable": false,
+  "dexCount": 3,
+  "testClasses": [],
+  "testAssets": [],
+  "passed": true
+}

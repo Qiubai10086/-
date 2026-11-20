@@ -1,0 +1,309 @@
+{
+  "schoolBenchmark": [
+    {
+      "case": "知行楼 1 天",
+      "requests": 12,
+      "seconds": 21.234,
+      "firstDaySeconds": 21.234,
+      "maxConcurrent": 3,
+      "periodsCompleted": 12,
+      "periodsPlanned": 12,
+      "error": null
+    },
+    {
+      "case": "知行楼 7 天",
+      "requests": 84,
+      "seconds": 146.438,
+      "firstDaySeconds": 20.938,
+      "maxConcurrent": 3,
+      "periodsCompleted": 84,
+      "periodsPlanned": 84,
+      "error": null
+    },
+    {
+      "case": "全校 1 天",
+      "requests": 26,
+      "seconds": 38.219,
+      "firstDaySeconds": null,
+      "maxConcurrent": 3,
+      "periodsCompleted": 11,
+      "periodsPlanned": 12,
+      "error": "UPSTREAM_TIMEOUT"
+    }
+  ],
+  "localWebRealData": {
+    "firstDayMs": 21450,
+    "loginToFirstMs": 35064,
+    "sevenDaysMs": 88051,
+    "measuredDays": 7,
+    "failedDays": 0,
+    "dayRequests": 7,
+    "cacheDateRequests": 0,
+    "cacheTabRequests": 0,
+    "otherDayMs": 11203
+  },
+  "browserFictional": {
+    "network": [
+      {
+        "theme": "dark",
+        "dateRoundTrips": 3,
+        "tabRoundTrips": 3,
+        "calls": [],
+        "manual": {
+          "days": 7,
+          "failedDayCachePreserved": true,
+          "exams": 1
+        }
+      },
+      {
+        "theme": "light",
+        "dateRoundTrips": 3,
+        "tabRoundTrips": 3,
+        "calls": [],
+        "manual": {
+          "days": 7,
+          "failedDayCachePreserved": true,
+          "exams": 1
+        }
+      }
+    ],
+    "headings": [
+      {
+        "theme": "dark",
+        "view": "classrooms",
+        "actionBox": {
+          "x": 248,
+          "y": 136,
+          "width": 96,
+          "height": 44
+        },
+        "refresh": {
+          "x": 248,
+          "y": 136,
+          "width": 44,
+          "height": 44
+        },
+        "bell": {
+          "x": 300,
+          "y": 136,
+          "width": 44,
+          "height": 44
+        },
+        "gap": 8
+      },
+      {
+        "theme": "dark",
+        "view": "timetable",
+        "actionBox": {
+          "x": 248,
+          "y": 136,
+          "width": 96,
+          "height": 44
+        },
+        "refresh": {
+          "x": 248,
+          "y": 136,
+          "width": 44,
+          "height": 44
+        },
+        "bell": {
+          "x": 300,
+          "y": 136,
+          "width": 44,
+          "height": 44
+        },
+        "gap": 8
+      },
+      {
+        "theme": "dark",
+        "view": "exams",
+        "actionBox": {
+          "x": 248,
+          "y": 136,
+          "width": 96,
+          "height": 44
+        },
+        "refresh": {
+          "x": 248,
+          "y": 136,
+          "width": 44,
+          "height": 44
+        },
+        "bell": {
+          "x": 300,
+          "y": 136,
+          "width": 44,
+          "height": 44
+        },
+        "gap": 8
+      },
+      {
+        "theme": "light",
+        "view": "classrooms",
+        "actionBox": {
+          "x": 248,
+          "y": 136,
+          "width": 96,
+          "height": 44
+        },
+        "refresh": {
+          "x": 248,
+          "y": 136,
+          "width": 44,
+          "height": 44
+        },
+        "bell": {
+          "x": 300,
+          "y": 136,
+          "width": 44,
+          "height": 44
+        },
+        "gap": 8
+      },
+      {
+        "theme": "light",
+        "view": "timetable",
+        "actionBox": {
+          "x": 248,
+          "y": 136,
+          "width": 96,
+          "height": 44
+        },
+        "refresh": {
+          "x": 248,
+          "y": 136,
+          "width": 44,
+          "height": 44
+        },
+        "bell": {
+          "x": 300,
+          "y": 136,
+          "width": 44,
+          "height": 44
+        },
+        "gap": 8
+      },
+      {
+        "theme": "light",
+        "view": "exams",
+        "actionBox": {
+          "x": 248,
+          "y": 136,
+          "width": 96,
+          "height": 44
+        },
+        "refresh": {
+          "x": 248,
+          "y": 136,
+          "width": 44,
+          "height": 44
+        },
+        "bell": {
+          "x": 300,
+          "y": 136,
+          "width": 44,
+          "height": 44
+        },
+        "gap": 8
+      }
+    ],
+    "backgroundHintAfterThreeMisses": {
+      "dark": "后台可能被系统限制",
+      "light": "后台可能被系统限制"
+    }
+  },
+  "desktop": [
+    {
+      "name": "desktop-1280-dark-classrooms",
+      "pixels": 1010,
+      "outside": 0,
+      "box": {
+        "left": 63,
+        "top": 384,
+        "right": 182,
+        "bottom": 395
+      }
+    },
+    {
+      "name": "desktop-1280-dark-exams",
+      "pixels": 0,
+      "outside": 0,
+      "box": null
+    },
+    {
+      "name": "desktop-1280-dark-timetable",
+      "pixels": 0,
+      "outside": 0,
+      "box": null
+    },
+    {
+      "name": "desktop-1280-light-classrooms",
+      "pixels": 1009,
+      "outside": 0,
+      "box": {
+        "left": 63,
+        "top": 384,
+        "right": 182,
+        "bottom": 395
+      }
+    },
+    {
+      "name": "desktop-1280-light-exams",
+      "pixels": 0,
+      "outside": 0,
+      "box": null
+    },
+    {
+      "name": "desktop-1280-light-timetable",
+      "pixels": 0,
+      "outside": 0,
+      "box": null
+    },
+    {
+      "name": "desktop-900-dark-classrooms",
+      "pixels": 1013,
+      "outside": 0,
+      "box": {
+        "left": 31,
+        "top": 384,
+        "right": 150,
+        "bottom": 395
+      }
+    },
+    {
+      "name": "desktop-900-dark-exams",
+      "pixels": 0,
+      "outside": 0,
+      "box": null
+    },
+    {
+      "name": "desktop-900-dark-timetable",
+      "pixels": 0,
+      "outside": 0,
+      "box": null
+    },
+    {
+      "name": "desktop-900-light-classrooms",
+      "pixels": 1014,
+      "outside": 0,
+      "box": {
+        "left": 31,
+        "top": 384,
+        "right": 150,
+        "bottom": 395
+      }
+    },
+    {
+      "name": "desktop-900-light-exams",
+      "pixels": 0,
+      "outside": 0,
+      "box": null
+    },
+    {
+      "name": "desktop-900-light-timetable",
+      "pixels": 0,
+      "outside": 0,
+      "box": null
+    }
+  ]
+}

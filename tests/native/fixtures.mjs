@@ -43,7 +43,7 @@ export const cases=[
   timetable('timetable-empty',{...ttData,kbList:[]}),
   timetable('timetable-unplaced',{...ttData,kbList:[{...course,xqj:'待定',jcor:'待定',zcd:'集中安排',jc:'另行通知'}]}),
   timetable('timetable-extras',{...ttData,sjkList:[{sfsjk:'1',sjkcgs:'实践<br>17周'},{sfsjk:'0',qtkcgs:'其它'}],jxhjkcList:[{jxhjkcgs:'教学环节'}]}),
-  timetable('timetable-labs',ttData,ttPage+'<table id="sycjlrtabGrid"></table><table id="kfxsycjlrtabGrid"></table>',[json(grid([{xmz_id:'a',kcmc:'实验一',sksjdd:'周三'}],1,2,2)),json(grid([{xmz_id:'b',kcmc:'实验二'}],2,2,2)),json(grid([{id:'c',xmmc:'开放实验',sysmc:'实验室'}]))]),
+  timetable('timetable-labs',ttData,ttPage+'<table id="sycjlrtabGrid"></table><table id="kfxsycjlrtabGrid"></table>',[json(grid([{xmz_id:'a',kcmc:'实验一',sksjdd:'周三'}],1,2,2),{expectedPath:'/xssygl/sykbcx_cxSykbcxxsIndex.html',expectedPage:'1'}),json(grid([{xmz_id:'b',kcmc:'实验二'}],2,2,2),{expectedPath:'/xssygl/sykbcx_cxSykbcxxsIndex.html',expectedPage:'2'}),json(grid([{id:'c',xmmc:'开放实验',sysmc:'实验室'}]),{expectedPath:'/jssygl/sykbcx_cxKfxSykbcxIndex.html',expectedPage:'1'})]),
   timetable('timetable-lab-duplicate',ttData,ttPage+'<table id="sycjlrtabGrid"></table>',[json(grid([{xmz_id:'a',kcmc:'实验一'}],1,2,2)),json(grid([{xmz_id:'a',kcmc:'实验一'}],2,2,2))]),
   timetable('timetable-captcha',ttData,ttPage.replace('id="sfxyyzm" value="0"','id="sfxyyzm" value="1"')),
   timetable('timetable-login-page',ttData,login),

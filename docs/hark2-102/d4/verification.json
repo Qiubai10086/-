@@ -1,0 +1,35 @@
+{
+  "comment": "6874152348",
+  "openingComment": "6874295003",
+  "branch": "codex/hark2-102",
+  "javascript": {
+    "passed": 258,
+    "includes": "3 related S4 isolation tests"
+  },
+  "python": {
+    "website": 52,
+    "shared": 4,
+    "apkBoundary": 5
+  },
+  "jvmTestApk": {
+    "passed": 123,
+    "fixtureTests": 7
+  },
+  "jvmCleanApk": {
+    "passed": 116,
+    "fixtureTests": 0
+  },
+  "isolationEvidence": {
+    "originalData": "synthetic pre-existing account data only; no user account data read or exported",
+    "native": "S4ReminderFixtureTest.fixtureEnterWriteAndClearKeepRealPreferencesCacheAndFavoritesByteIdentical: SHA256 of pre-existing preference/cache/favorite files equal before entry, after fixture writes and after idempotent clear",
+    "web": "s4-isolation.test.mjs and browser.json: actual Storage replacement and original preferences/cache/favorites hashes unchanged",
+    "lateCallbacks": "test alarm account URI and marked tap remain scoped even after cleanup; no fallback into real account storage"
+  },
+  "packageChecks": "test-package.json / clean-package.json; DEX class definitions and BuildConfig static values, assets, aapt2 debuggable; wrong mode, leaked asset and debuggable negative cases rejected",
+  "browser": "Actual JS from final test APK; fake S4/App bridge; no SchoolHttp, Vault or real background plugin calls; no page errors",
+  "limits": [
+    "No device use, installation, real notification delivery or new measurements",
+    "Phone steps N1a/N2c/N4/R1 remain unaccepted",
+    "No signing, merge, deployment or Release mutation; draft 440498227 unchanged"
+  ]
+}

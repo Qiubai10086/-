@@ -1,0 +1,117 @@
+{
+  "baseline": "594cab895975c29ae0760145bd22bc6185ae601e",
+  "measurementBuild": {
+    "versionName": "1.0.2",
+    "versionCode": 8,
+    "apkSha256": "64201f2bc80325a6da17280f19fcd4f5735d970b2b0c9473ef5c4d9beaa8fe8a"
+  },
+  "device": "vivo V2359A",
+  "rounds": [
+    {
+      "round": 1,
+      "loginMs": 17654.399999976158,
+      "timetableMs": 12726.199999928474,
+      "examsMs": 5471.599999904633,
+      "classroomsMs": 11365.799999952316,
+      "allMs": 30380.899999976158
+    },
+    {
+      "round": 2,
+      "loginMs": 13273.600000023842,
+      "timetableMs": 16233.199999928474,
+      "examsMs": 10991.899999976158,
+      "classroomsMs": 16331.899999976158,
+      "allMs": 29605.799999952316
+    },
+    {
+      "round": 3,
+      "loginMs": 17883,
+      "timetableMs": 21344.100000023842,
+      "examsMs": 15337.5,
+      "classroomsMs": 15978,
+      "allMs": 39227.10000002384
+    }
+  ],
+  "stageMedians": {
+    "loginMs": 17654.399999976158,
+    "timetableMs": 16233.199999928474,
+    "examsMs": 10991.899999976158,
+    "classroomsMs": 15978,
+    "allMs": 30380.899999976158
+  },
+  "topRequestTypes": [
+    {
+      "name": "POST 主课表",
+      "samples": 3,
+      "perRoundRequestMediansMs": [
+        12131.800000071526,
+        12463.899999856949,
+        12394.199999928474
+      ],
+      "medianMs": 12394.199999928474
+    },
+    {
+      "name": "POST 考试",
+      "samples": 3,
+      "perRoundRequestMediansMs": [
+        5095.600000023842,
+        5567.700000047684,
+        10315.600000023842
+      ],
+      "medianMs": 5567.700000047684
+    },
+    {
+      "name": "POST 空教室/查询条件",
+      "samples": 36,
+      "perRoundRequestMediansMs": [
+        2979.6499999165535,
+        5355.199999988079,
+        5394.550000071526
+      ],
+      "medianMs": 5355.199999988079
+    }
+  ],
+  "slowestIndividualRequests": [
+    {
+      "id": 52,
+      "round": 2,
+      "queueMs": 4941.2904619284745,
+      "connectionMs": 1.287076,
+      "waitHeadersMs": 7505.503462,
+      "downloadMs": 2.248615,
+      "parseMs": 1.399999976158142,
+      "totalMs": 12463.899999856949,
+      "name": "POST 主课表"
+    },
+    {
+      "id": 82,
+      "round": 3,
+      "queueMs": 5184.047768976158,
+      "connectionMs": 0.636308,
+      "waitHeadersMs": 7200.244924,
+      "downloadMs": 0.971923,
+      "parseMs": 1.2999999523162842,
+      "totalMs": 12394.199999928474,
+      "name": "POST 主课表"
+    },
+    {
+      "id": 26,
+      "round": 1,
+      "queueMs": 5086.3440000238415,
+      "connectionMs": 0.867615,
+      "waitHeadersMs": 7032.204847,
+      "downloadMs": 1.369,
+      "parseMs": 2.399999976158142,
+      "totalMs": 12131.800000071526,
+      "name": "POST 主课表"
+    }
+  ],
+  "method": "Three complete relogins followed by concurrent timetable/exams/12-period classroom queries, unchanged 4-slot bound. Endpoint median: median within each round, then median over the 3 rounds.",
+  "limits": [
+    "First byte is approximated by receipt of the complete response headers in OkHttp 4.12.0; no packet interception.",
+    "Connection duration includes pooled connection acquisition, DNS and TLS when needed.",
+    "JS parse is HTML/JSON parsing and validation, not subsequent UI rendering.",
+    "Each stage median is computed independently; substage medians must not be added."
+  ],
+  "sanitized": true
+}

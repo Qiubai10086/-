@@ -1,0 +1,16 @@
+{
+  "s4-test.apk": {
+    "bytes": 4473507,
+    "sha256": "3b14466909a6a9df9f705e9d49852770963e185bf676aa74e121720a8d07fba7",
+    "originalSigningCertificate": true,
+    "versionName": "1.0.2",
+    "versionCode": 8
+  },
+  "chazhi-1.0.2.apk": {
+    "bytes": 4465238,
+    "sha256": "fa2c9c92aa53eedfebed49c26e44c49ab01dbf57e5ffed89e8027abf86b2ac39",
+    "originalSigningCertificate": true,
+    "versionName": "1.0.2",
+    "versionCode": 8
+  }
+}

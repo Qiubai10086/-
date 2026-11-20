@@ -1,0 +1,848 @@
+{
+  "cold": [
+    {
+      "view": "classrooms",
+      "paintMs": 201,
+      "school": [],
+      "stats": {
+        "active": true,
+        "blocked": false,
+        "hidden": false,
+        "counts": {
+          "day": 0,
+          "timetable": 0,
+          "exams": 0
+        },
+        "events": [],
+        "updated": {
+          "classrooms": 1792997100000,
+          "timetable": 1792997100000,
+          "exams": 1792997100000
+        }
+      },
+      "bgConfigurations": 0
+    },
+    {
+      "view": "timetable",
+      "paintMs": 246,
+      "school": [],
+      "stats": {
+        "active": true,
+        "blocked": false,
+        "hidden": false,
+        "counts": {
+          "day": 0,
+          "timetable": 0,
+          "exams": 0
+        },
+        "events": [],
+        "updated": {
+          "classrooms": 1792997100000,
+          "timetable": 1792997100000,
+          "exams": 1792997100000
+        }
+      },
+      "bgConfigurations": 0
+    }
+  ],
+  "geometry": [
+    {
+      "width": 280,
+      "blocks": [
+        {
+          "start": 1,
+          "end": 2,
+          "topError": 0,
+          "bottomError": 0,
+          "lastRowInCard": true
+        },
+        {
+          "start": 3,
+          "end": 6,
+          "topError": 0,
+          "bottomError": 0,
+          "lastRowInCard": true
+        },
+        {
+          "start": 7,
+          "end": 12,
+          "topError": 0,
+          "bottomError": 0,
+          "lastRowInCard": true
+        },
+        {
+          "start": 1,
+          "end": 6,
+          "topError": 0,
+          "bottomError": 0,
+          "lastRowInCard": true
+        },
+        {
+          "start": 7,
+          "end": 10,
+          "topError": 0,
+          "bottomError": 0,
+          "lastRowInCard": true
+        },
+        {
+          "start": 11,
+          "end": 12,
+          "topError": 0,
+          "bottomError": 0,
+          "lastRowInCard": true
+        },
+        {
+          "start": 1,
+          "end": 10,
+          "topError": 0,
+          "bottomError": 0,
+          "lastRowInCard": true
+        },
+        {
+          "start": 11,
+          "end": 12,
+          "topError": 0,
+          "bottomError": 0,
+          "lastRowInCard": true
+        }
+      ]
+    },
+    {
+      "width": 320,
+      "blocks": [
+        {
+          "start": 1,
+          "end": 2,
+          "topError": 0,
+          "bottomError": 0,
+          "lastRowInCard": true
+        },
+        {
+          "start": 3,
+          "end": 6,
+          "topError": 0,
+          "bottomError": 0,
+          "lastRowInCard": true
+        },
+        {
+          "start": 7,
+          "end": 12,
+          "topError": 0,
+          "bottomError": 0,
+          "lastRowInCard": true
+        },
+        {
+          "start": 1,
+          "end": 6,
+          "topError": 0,
+          "bottomError": 0,
+          "lastRowInCard": true
+        },
+        {
+          "start": 7,
+          "end": 10,
+          "topError": 0,
+          "bottomError": 0,
+          "lastRowInCard": true
+        },
+        {
+          "start": 11,
+          "end": 12,
+          "topError": 0,
+          "bottomError": 0,
+          "lastRowInCard": true
+        },
+        {
+          "start": 1,
+          "end": 10,
+          "topError": 0,
+          "bottomError": 0,
+          "lastRowInCard": true
+        },
+        {
+          "start": 11,
+          "end": 12,
+          "topError": 0,
+          "bottomError": 0,
+          "lastRowInCard": true
+        }
+      ]
+    },
+    {
+      "width": 360,
+      "blocks": [
+        {
+          "start": 1,
+          "end": 2,
+          "topError": 0,
+          "bottomError": 0,
+          "lastRowInCard": true
+        },
+        {
+          "start": 3,
+          "end": 6,
+          "topError": 0,
+          "bottomError": 0,
+          "lastRowInCard": true
+        },
+        {
+          "start": 7,
+          "end": 12,
+          "topError": 0,
+          "bottomError": 0,
+          "lastRowInCard": true
+        },
+        {
+          "start": 1,
+          "end": 6,
+          "topError": 0,
+          "bottomError": 0,
+          "lastRowInCard": true
+        },
+        {
+          "start": 7,
+          "end": 10,
+          "topError": 0,
+          "bottomError": 0,
+          "lastRowInCard": true
+        },
+        {
+          "start": 11,
+          "end": 12,
+          "topError": 0,
+          "bottomError": 0,
+          "lastRowInCard": true
+        },
+        {
+          "start": 1,
+          "end": 10,
+          "topError": 0,
+          "bottomError": 0,
+          "lastRowInCard": true
+        },
+        {
+          "start": 11,
+          "end": 12,
+          "topError": 0,
+          "bottomError": 0,
+          "lastRowInCard": true
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "blocks": [
+        {
+          "start": 1,
+          "end": 2,
+          "topError": 0,
+          "bottomError": 0,
+          "lastRowInCard": true
+        },
+        {
+          "start": 3,
+          "end": 6,
+          "topError": 0,
+          "bottomError": 0,
+          "lastRowInCard": true
+        },
+        {
+          "start": 7,
+          "end": 12,
+          "topError": 0,
+          "bottomError": 0,
+          "lastRowInCard": true
+        },
+        {
+          "start": 1,
+          "end": 6,
+          "topError": 0,
+          "bottomError": 0,
+          "lastRowInCard": true
+        },
+        {
+          "start": 7,
+          "end": 10,
+          "topError": 0,
+          "bottomError": 0,
+          "lastRowInCard": true
+        },
+        {
+          "start": 11,
+          "end": 12,
+          "topError": 0,
+          "bottomError": 0,
+          "lastRowInCard": true
+        },
+        {
+          "start": 1,
+          "end": 10,
+          "topError": 0,
+          "bottomError": 0,
+          "lastRowInCard": true
+        },
+        {
+          "start": 11,
+          "end": 12,
+          "topError": 0,
+          "bottomError": 0,
+          "lastRowInCard": true
+        }
+      ]
+    }
+  ],
+  "narrow": [
+    {
+      "width": 280,
+      "label": "lunch",
+      "clock": "13:30",
+      "clockRect": {
+        "x": 47,
+        "y": 220,
+        "width": 29.984375,
+        "height": 17,
+        "top": 220,
+        "right": 76.984375,
+        "bottom": 237,
+        "left": 47
+      },
+      "clockBox": {
+        "x": 47,
+        "y": 221,
+        "width": 29.984375,
+        "height": 15,
+        "top": 221,
+        "right": 76.984375,
+        "bottom": 236,
+        "left": 47
+      },
+      "font": "12px / 15px \"PingFang SC\", \"Noto Sans SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+      "line": "15px",
+      "clockCountOverlap": false,
+      "text": "· 空闲 1313 间",
+      "count": {
+        "x": 33,
+        "y": 240,
+        "width": 84.671875,
+        "height": 27.5,
+        "top": 240,
+        "right": 117.671875,
+        "bottom": 267.5,
+        "left": 33
+      },
+      "pill": {
+        "x": 169,
+        "y": 222.25,
+        "width": 78,
+        "height": 44,
+        "top": 222.25,
+        "right": 247,
+        "bottom": 266.25,
+        "left": 169
+      },
+      "overlap": false,
+      "overflow": false,
+      "labels": {
+        "text": "现在 12:00",
+        "tagClipped": false,
+        "bandOverlap": false,
+        "labelOverlap": false
+      },
+      "safe": {
+        "maskHeight": 28,
+        "maskDisplay": "block",
+        "z": 21,
+        "tabs": 28,
+        "scrollY": 297
+      }
+    },
+    {
+      "width": 280,
+      "label": "evening",
+      "clock": "18:00",
+      "clockRect": {
+        "x": 47,
+        "y": 220,
+        "width": 29.984375,
+        "height": 17,
+        "top": 220,
+        "right": 76.984375,
+        "bottom": 237,
+        "left": 47
+      },
+      "clockBox": {
+        "x": 47,
+        "y": 221,
+        "width": 29.984375,
+        "height": 15,
+        "top": 221,
+        "right": 76.984375,
+        "bottom": 236,
+        "left": 47
+      },
+      "font": "12px / 15px \"PingFang SC\", \"Noto Sans SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+      "line": "15px",
+      "clockCountOverlap": false,
+      "text": "· 空闲 1313 间",
+      "count": {
+        "x": 33,
+        "y": 240,
+        "width": 84.671875,
+        "height": 27.5,
+        "top": 240,
+        "right": 117.671875,
+        "bottom": 267.5,
+        "left": 33
+      },
+      "pill": {
+        "x": 169,
+        "y": 222.25,
+        "width": 78,
+        "height": 44,
+        "top": 222.25,
+        "right": 247,
+        "bottom": 266.25,
+        "left": 169
+      },
+      "overlap": false,
+      "overflow": false,
+      "labels": {
+        "text": "现在 17:30",
+        "tagClipped": false,
+        "bandOverlap": false,
+        "labelOverlap": false
+      },
+      "safe": {
+        "maskHeight": 28,
+        "maskDisplay": "block",
+        "z": 21,
+        "tabs": 28,
+        "scrollY": 297
+      }
+    },
+    {
+      "width": 320,
+      "label": "lunch",
+      "clock": "13:30",
+      "clockRect": {
+        "x": 47,
+        "y": 235.5,
+        "width": 29.984375,
+        "height": 17,
+        "top": 235.5,
+        "right": 76.984375,
+        "bottom": 252.5,
+        "left": 47
+      },
+      "clockBox": {
+        "x": 47,
+        "y": 236.5,
+        "width": 29.984375,
+        "height": 15,
+        "top": 236.5,
+        "right": 76.984375,
+        "bottom": 251.5,
+        "left": 47
+      },
+      "font": "12px / 15px \"PingFang SC\", \"Noto Sans SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+      "line": "15px",
+      "clockCountOverlap": false,
+      "text": "· 空闲 1313 间",
+      "count": {
+        "x": 80.984375,
+        "y": 230.25,
+        "width": 84.671875,
+        "height": 27.5,
+        "top": 230.25,
+        "right": 165.65625,
+        "bottom": 257.75,
+        "left": 80.984375
+      },
+      "pill": {
+        "x": 209,
+        "y": 222,
+        "width": 78,
+        "height": 44,
+        "top": 222,
+        "right": 287,
+        "bottom": 266,
+        "left": 209
+      },
+      "overlap": false,
+      "overflow": false,
+      "labels": {
+        "text": "现在 12:00",
+        "tagClipped": false,
+        "bandOverlap": false,
+        "labelOverlap": false
+      },
+      "safe": {
+        "maskHeight": 28,
+        "maskDisplay": "block",
+        "z": 21,
+        "tabs": 28,
+        "scrollY": 297
+      }
+    },
+    {
+      "width": 320,
+      "label": "evening",
+      "clock": "18:00",
+      "clockRect": {
+        "x": 47,
+        "y": 235.5,
+        "width": 29.984375,
+        "height": 17,
+        "top": 235.5,
+        "right": 76.984375,
+        "bottom": 252.5,
+        "left": 47
+      },
+      "clockBox": {
+        "x": 47,
+        "y": 236.5,
+        "width": 29.984375,
+        "height": 15,
+        "top": 236.5,
+        "right": 76.984375,
+        "bottom": 251.5,
+        "left": 47
+      },
+      "font": "12px / 15px \"PingFang SC\", \"Noto Sans SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+      "line": "15px",
+      "clockCountOverlap": false,
+      "text": "· 空闲 1313 间",
+      "count": {
+        "x": 80.984375,
+        "y": 230.25,
+        "width": 84.671875,
+        "height": 27.5,
+        "top": 230.25,
+        "right": 165.65625,
+        "bottom": 257.75,
+        "left": 80.984375
+      },
+      "pill": {
+        "x": 209,
+        "y": 222,
+        "width": 78,
+        "height": 44,
+        "top": 222,
+        "right": 287,
+        "bottom": 266,
+        "left": 209
+      },
+      "overlap": false,
+      "overflow": false,
+      "labels": {
+        "text": "现在 17:30",
+        "tagClipped": false,
+        "bandOverlap": false,
+        "labelOverlap": false
+      },
+      "safe": {
+        "maskHeight": 28,
+        "maskDisplay": "block",
+        "z": 21,
+        "tabs": 28,
+        "scrollY": 297
+      }
+    },
+    {
+      "width": 360,
+      "label": "lunch",
+      "clock": "13:30",
+      "clockRect": {
+        "x": 47,
+        "y": 235.5,
+        "width": 29.984375,
+        "height": 17,
+        "top": 235.5,
+        "right": 76.984375,
+        "bottom": 252.5,
+        "left": 47
+      },
+      "clockBox": {
+        "x": 47,
+        "y": 236.5,
+        "width": 29.984375,
+        "height": 15,
+        "top": 236.5,
+        "right": 76.984375,
+        "bottom": 251.5,
+        "left": 47
+      },
+      "font": "12px / 15px \"PingFang SC\", \"Noto Sans SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+      "line": "15px",
+      "clockCountOverlap": false,
+      "text": "· 空闲 1313 间",
+      "count": {
+        "x": 80.984375,
+        "y": 230.25,
+        "width": 84.671875,
+        "height": 27.5,
+        "top": 230.25,
+        "right": 165.65625,
+        "bottom": 257.75,
+        "left": 80.984375
+      },
+      "pill": {
+        "x": 249,
+        "y": 222,
+        "width": 78,
+        "height": 44,
+        "top": 222,
+        "right": 327,
+        "bottom": 266,
+        "left": 249
+      },
+      "overlap": false,
+      "overflow": false,
+      "labels": {
+        "text": "现在 12:00",
+        "tagClipped": false,
+        "bandOverlap": false,
+        "labelOverlap": false
+      },
+      "safe": {
+        "maskHeight": 28,
+        "maskDisplay": "block",
+        "z": 21,
+        "tabs": 28,
+        "scrollY": 297
+      },
+      "mono": {
+        "gap": true,
+        "before": "rgb(23, 23, 23)",
+        "after": "rgb(23, 23, 23)"
+      }
+    },
+    {
+      "width": 360,
+      "label": "evening",
+      "clock": "18:00",
+      "clockRect": {
+        "x": 47,
+        "y": 235.5,
+        "width": 29.984375,
+        "height": 17,
+        "top": 235.5,
+        "right": 76.984375,
+        "bottom": 252.5,
+        "left": 47
+      },
+      "clockBox": {
+        "x": 47,
+        "y": 236.5,
+        "width": 29.984375,
+        "height": 15,
+        "top": 236.5,
+        "right": 76.984375,
+        "bottom": 251.5,
+        "left": 47
+      },
+      "font": "12px / 15px \"PingFang SC\", \"Noto Sans SC\", \"Microsoft YaHei\", system-ui, sans-serif",
+      "line": "15px",
+      "clockCountOverlap": false,
+      "text": "· 空闲 1313 间",
+      "count": {
+        "x": 80.984375,
+        "y": 230.25,
+        "width": 84.671875,
+        "height": 27.5,
+        "top": 230.25,
+        "right": 165.65625,
+        "bottom": 257.75,
+        "left": 80.984375
+      },
+      "pill": {
+        "x": 249,
+        "y": 222,
+        "width": 78,
+        "height": 44,
+        "top": 222,
+        "right": 327,
+        "bottom": 266,
+        "left": 249
+      },
+      "overlap": false,
+      "overflow": false,
+      "labels": {
+        "text": "现在 17:30",
+        "tagClipped": false,
+        "bandOverlap": false,
+        "labelOverlap": false
+      },
+      "safe": {
+        "maskHeight": 28,
+        "maskDisplay": "block",
+        "z": 21,
+        "tabs": 28,
+        "scrollY": 297
+      },
+      "mono": {
+        "gap": true,
+        "before": "rgb(23, 23, 23)",
+        "after": "rgb(23, 23, 23)"
+      }
+    }
+  ],
+  "errors": [],
+  "browser": "157.0.4341.60",
+  "initialUnknown": {
+    "loading": "现在 14:46\n· 空闲\n—\n间",
+    "unknownPast": true
+  },
+  "manualForce": [
+    {
+      "op": "day",
+      "date": "2026-10-26",
+      "periods": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "at": 1123
+    }
+  ],
+  "otherDate": {
+    "last": {
+      "op": "day",
+      "date": "2026-10-27",
+      "periods": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "at": 1442
+    },
+    "tag": {
+      "top": 437.1875,
+      "gridTop": 431.1875,
+      "text": "08:00"
+    }
+  },
+  "expired": {
+    "paintMs": 230,
+    "calls": [
+      {
+        "op": "restore",
+        "at": 283
+      },
+      {
+        "op": "query-burst",
+        "at": 323
+      },
+      {
+        "op": "day",
+        "date": "2026-10-26",
+        "periods": [
+          6
+        ],
+        "at": 362
+      },
+      {
+        "op": "timetable",
+        "at": 362
+      },
+      {
+        "op": "exams",
+        "at": 362
+      },
+      {
+        "op": "query-complete",
+        "at": 423
+      },
+      {
+        "op": "query-complete",
+        "at": 427
+      },
+      {
+        "op": "day",
+        "date": "2026-10-26",
+        "periods": [
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "at": 504
+      },
+      {
+        "op": "query-complete",
+        "at": 788
+      }
+    ],
+    "cacheWrites": [
+      {
+        "at": 483,
+        "currentNew": true,
+        "remainingNew": false
+      },
+      {
+        "at": 748,
+        "currentNew": true,
+        "remainingNew": true
+      },
+      {
+        "at": 768,
+        "currentNew": true,
+        "remainingNew": true
+      }
+    ],
+    "stats": {
+      "active": true,
+      "blocked": false,
+      "hidden": false,
+      "counts": {
+        "day": 2,
+        "timetable": 1,
+        "exams": 1
+      },
+      "events": [
+        {
+          "endpoint": "day",
+          "at": 1792997160355
+        },
+        {
+          "endpoint": "timetable",
+          "at": 1792997160361
+        },
+        {
+          "endpoint": "exams",
+          "at": 1792997160362
+        },
+        {
+          "endpoint": "day",
+          "at": 1792997160504
+        }
+      ],
+      "updated": {
+        "classrooms": 1792997160788,
+        "timetable": 1792997160423,
+        "exams": 1792997160427
+      }
+    },
+    "latencyNote": "80ms focus / 240ms remainder are fixture delays, not real school timings"
+  }
+}

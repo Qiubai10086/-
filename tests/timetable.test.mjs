@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {weekDates,termWeeks,weekCourses,lessonGroups,timetableHtml,timetableParts,timetableLoadingHtml,coursePalette,courseDetailHtml,shortLocation,shortCourseName,nextLessonState,sidebarTextHtml} from '../web/timetable.mjs';
+import {weekDates,termWeeks,weekCourses,lessonGroups,timetableHtml,timetableParts,timetableDayListHtml,timetableLoadingHtml,coursePalette,courseDetailHtml,shortLocation,locationHtml,shortCourseName,nextLessonState,sidebarTextHtml} from '../web/timetable.mjs';
 
 const config={schoolDate:'2026-10-25',week:7,weekday:7,maxDate:'2027-01-24'};
 const course={name:'合成测试课程',teacher:'测试教师',location:'测试楼101',weekday:1,periods:[1,2],weeks:[7,9],weekText:'7-9周(单)',periodText:'1-2节',adjusted:false,tentative:false};
@@ -69,7 +69,7 @@ test('compact location keeps full original details available and escaped',()=>{
   assert.equal(shortLocation('本部知行楼-C000-智慧教室'),'知行C000');
   assert.equal(shortLocation('本部思源楼-000'),'思源000');
   const grid=timetableParts({courses:[full],extraCourses:[]},config,7).grid;
-  assert.match(grid,/<span class="tt-full-room">本部知行楼-C308<\/span>/);
+  assert.match(grid,/<span class="tt-full-room">本部知行楼-<wbr><span class="location-code">C308<\/span><wbr><\/span>/);
   assert.match(grid,/<span class="tt-full-teacher">教师 &amp; 助教<\/span>/);
   assert.doesNotMatch(grid,/<span class="tt-full-room">[^<]*智慧/);
   const detail=courseDetailHtml(full);
@@ -146,4 +146,61 @@ test('sidebar no-wrap atoms preserve timestamps and known words while escaping s
  const data={courses:[],extraCourses:[{kind:'实践课',text:'地点待定'}]};
  assert.doesNotMatch(timetableParts(data,config,8).arrangements,/sidebar-nowrap/);
  assert.match(timetableParts(data,config,8,{desktop:true}).arrangements,/sidebar-nowrap/);
+});
+
+
+test('room numbers remain an atomic escaped token at a natural building boundary',()=>{
+ assert.equal(shortLocation('本部知行楼-A1203-智慧教室'),'知行A1203');
+ assert.equal(locationHtml('本部知行楼-A1203-智慧教室'),'知行<wbr><span class="location-code">A1203</span><wbr>');
+ assert.equal(locationHtml('思源楼-307'),'思源<wbr><span class="location-code">307</span><wbr>');
+ assert.equal(locationHtml('<script>A1203</script>',{short:false}),'&lt;script&gt;<wbr><span class="location-code">A1203</span><wbr>&lt;/script&gt;');
+});
+
+
+test('overlap markup retains all course identities, room codes, and the union of periods',()=>{
+ const courses=[{...course,name:'虚构课一',weeks:[8],periods:[1,2],location:'知行楼-A1203-智慧教室'},{...course,name:'虚构课二',weeks:[8],periods:[2,3],location:'思源楼-B201'},{...course,name:'虚构课三',weeks:[8],periods:[3],location:'知行楼-C309'}];
+ const html=timetableHtml({courses,extraCourses:[]},config,8);
+ assert.match(html,/tt-lessons tt-day-1 tt-start-1 tt-length-3/);
+ assert.match(html,/data-course-group="0,1,2"/);
+ assert.match(html,/3 门课重叠：虚构课一 知行A1203；虚构课二 思源B201；虚构课三 知行C309，查看详情/);
+ assert.match(html,/<span class="location-code">A1203<\/span>/);
+ for(let i=0;i<3;i++)assert.ok(html.includes(`data-course="${i}"`));
+});
+
+test('next lesson identifies the overlapping group without changing desktop active-course timing',()=>{
+ const courses=[{...course,name:'虚构课一',weeks:[8],periods:[1,2]},{...course,name:'虚构课二',weeks:[8],periods:[2,3]}];
+ const value=nextLessonState({courses},config,new Date('2026-10-26T02:05:00Z'));
+ assert.equal(value.course.name,'虚构课二');assert.equal(value.firstCourse.name,'虚构课一');assert.equal(value.overlapCount,2);
+});
+
+
+test('tiny day lists select today only on a teaching day, otherwise Monday, and retain weekend dates',()=>{
+ const c={...config,schoolDate:'2026-10-20',week:7,weekday:2};
+ const data={courses:[course,{...course,name:'周二重叠一',weekday:2},{...course,name:'周二重叠二',weekday:2},{...course,name:'周末',weekday:6}],extraCourses:[]};
+ const html=timetableDayListHtml(data,c,7);
+ assert.match(html,/data-tiny-day="2" aria-pressed="true"/);
+ assert.match(html,/data-tiny-day="6"/);assert.match(html,/data-tiny-day="7"/);
+ assert.equal((html.match(/class="x-li x-wkd tt-day-course"/g)||[]).length,4);
+ assert.doesNotMatch(timetableParts(data,c,7,{tiny:true}).grid,/class="x-grid"/);
+ assert.match(timetableDayListHtml(data,{...c,schoolDate:'2026-10-25',weekday:7},7),/data-tiny-day="1" aria-pressed="true"/);
+ assert.match(timetableDayListHtml(data,c,7,3),/data-tiny-day="3" aria-pressed="true"/);
+});
+
+test('future next lesson retains full room and actual teaching week for the shared details panel',()=>{
+ const future={...course,name:'虚构未来课',location:'本部知行楼-C1203-智慧教室',weekday:1,weeks:[9],periods:[1,2]};
+ const value=nextLessonState({courses:[future]},{...config,maxDate:'2026-12-31'},new Date('2026-10-30T14:00:00Z'));
+ assert.equal(value.phase,'later');assert.equal(value.future.week,9);assert.equal(value.future.date,'2026-11-02');assert.equal(value.future.course.location,future.location);
+ const current=nextLessonState({courses:[{...future,weeks:[8]}]},config,new Date('2026-10-26T00:20:00Z'));
+ assert.equal(current.week,8);
+});
+
+
+test('school C209 keeps its full number when an optional type is removed',async()=>{
+  const {cleanRoomName,shortLocation,locationHtml}=await import('../web/timetable.mjs');
+  const original='知行楼-C209-（智慧教室）';
+  assert.equal(cleanRoomName(original),'知行楼-C209');
+  assert.equal(shortLocation(original),'知行C209');
+  assert.equal(shortLocation('知行楼-C209－（\u200b）'),'知行C209');
+  assert.match(locationHtml(original),/>C209<\/span>/);
+  assert.doesNotMatch(locationHtml(original),/[（）]/);
 });

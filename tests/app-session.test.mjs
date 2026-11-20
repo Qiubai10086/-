@@ -2,11 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
-import {createQueryCache,cacheCopy} from '../web/query-cache.mjs';
-import {createQueryRefresh,remainingPeriods} from '../web/query-refresh.mjs';
+import {createQueryCache,cacheCopy,appCacheCopy,datedCacheTime} from '../web/query-cache.mjs';
+import {createQueryRefresh,createRoomRefreshQueue,roomWeekDates,remainingPeriods,freshQuery} from '../web/query-refresh.mjs';
 
 const source=(await readFile(new URL('../web/app.mjs',import.meta.url),'utf8')).replace(/^import .+\r?\n/gm,'');
 const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const fixedTime=Date.parse(today+'T06:46:00Z');
+class FixedDate extends Date{constructor(...args){super(...(args.length?args:[fixedTime]));}static now(){return fixedTime;}}
 const configuration=account=>({connected:true,account,schoolDate:today,minDate:today,maxDate:today,week:7,weekday:7,defaults:{xnm:'2026',xqm:'3'},buildings:[{value:'11',text:'测试楼'}]});
 
 async function app(){
@@ -22,24 +24,24 @@ async function app(){
       const classes=new Set();
       elements.set(id,{id,value:'',textContent:'',innerHTML:'',disabled:false,hidden:true,checked:false,selectedOptions:[],handlers:{},dataset:{},
         classList:{add:name=>classes.add(name),remove:name=>classes.delete(name),contains:name=>classes.has(name)},
-        content:{textContent:'',querySelectorAll(){return [];}},append(){},addEventListener(name,callback){this.handlers[name]=callback;},querySelector(){return null;},querySelectorAll(){return [];},getBoundingClientRect(){return {left:0,top:0,width:0,height:0};},replaceChildren(){},setAttribute(){},removeAttribute(){},focus(){},scrollIntoView(){}});
+        content:{textContent:'',querySelectorAll(){return [];}},append(){},addEventListener(name,callback){this.handlers[name]=callback;},querySelector(selector){return id==='app-navigation'&&selector==='.x-tabs'?element('tab-list'):null;},querySelectorAll(){return [];},getBoundingClientRect(){return {left:0,top:0,width:0,height:0};},replaceChildren(){},setAttribute(){},removeAttribute(){},focus(){},scrollIntoView(){}});
     }
     return elements.get(id);
   }
   class QueryError extends Error{constructor(message,code){super(message);this.code=code;}}
-  const day={complete:true,periods:Object.fromEntries(Array.from({length:12},(_,i)=>[i+1,{complete:true,rooms:[],checkedAt:new Date().toISOString()}])),completedAt:new Date().toISOString()};
+  const day={complete:true,periods:Object.fromEntries(Array.from({length:12},(_,i)=>[i+1,{complete:true,rooms:[],checkedAt:new Date(fixedTime).toISOString()}])),completedAt:new Date(fixedTime).toISOString()};
   const harness={response:async path=>path==='/api/config'?{connected:false}:path==='/api/day'?day:{}};
   const book={list:async()=>[],profile:async()=>({}),updateProfile:async()=>{},preferred:async()=>null,setPreferred:async()=>{}};
   const context=vm.createContext({
-    document:{hidden:false,getElementById:element,createElement:()=>element('created-'+elements.size),querySelectorAll:()=>[],addEventListener:(name,cb)=>events[name]=cb},
+    document:{hidden:false,getElementById:element,createElement:()=>element('created-'+elements.size),querySelectorAll:()=>[],addEventListener:(name,cb)=>events[name]=cb,removeEventListener:(name,cb)=>{if(events[name]===cb)delete events[name];}},
     localStorage,
-    createQueryCache:()=>createQueryCache(localStorage),cacheCopy,remainingPeriods,
-    createQueryRefresh:options=>createQueryRefresh({...options,hidden:()=>context.document.hidden,
+    createQueryCache:()=>createQueryCache(localStorage),webCacheCopy:cacheCopy,appCacheCopy,datedCacheTime,createRoomRefreshQueue,roomWeekDates,remainingPeriods,freshQuery,setRefreshButton(){},cleanLocation:value=>value,Date:FixedDate,
+    createQueryRefresh:options=>createQueryRefresh({...options,now:()=>fixedTime,hidden:()=>context.document.hidden,
       setTimer(callback,delay){const timer=setTimeout(callback,delay);timer.unref();return timer;}}),
     createAccountSidebar:()=>({close:async()=>{},open(){}}),avatarHtml:()=>'',
-    createClassroomsView:()=>({render(){},cancel(){},refreshTime(){}}),createScheduleAxis:()=>({show(){}}),createAccountBook:()=>book,createTimetable:()=>timetable,createExams:()=>exams,
+    createClassroomsView:()=>({render(){return [];},cancel(){},refreshTime(){}}),createScheduleAxis:()=>({show(){}}),createAccountBook:()=>book,createTimetable:()=>timetable,createExams:()=>exams,
     QueryError,roomRows:()=>[],roomLabel:value=>value,readJson:async response=>response.json(),matchMedia:()=>media,
-    fetch:async(path,options)=>{calls.push({path,options});return {json:async()=>harness.response(path,options)};},
+    fetch:async(path,options)=>{calls.push({path,options});return {json:async()=>{const value=await harness.response(path,options),requested=options.body&&JSON.parse(options.body).periods;return value?.periods&&requested?{...value,periods:Object.fromEntries(requested.map(n=>[n,value.periods[n]]))}:value;}};},
     location:{pathname:'/',search:''},history:{replaceState(_state,_title,path){context.location.pathname=path;context.location.search='';}},addEventListener(){},
     Option:function(text,value){this.text=text;this.value=value;},AbortController,AbortSignal,crypto,performance,setInterval,clearInterval,setTimeout,clearTimeout,console,
   });
@@ -173,7 +175,7 @@ test('B2 all three queries start on connection and tabs only switch display with
   let finishTimetable,finishExams,finishDay;
   state.timetable.load=()=>{loads.push('timetable');return new Promise(resolve=>finishTimetable=resolve);};
   state.exams.load=()=>{loads.push('exams');return new Promise(resolve=>finishExams=resolve);};
-  state.setResponse(async path=>path==='/api/config'?configuration('account-A'):new Promise(resolve=>finishDay=resolve));
+  state.setResponse(async path=>path==='/api/config'?configuration('account-A'):finishDay?state.day:new Promise(resolve=>finishDay=resolve));
   await vm.runInContext('init()',state.context);
   await new Promise(resolve=>setImmediate(resolve));
   try{
@@ -333,4 +335,19 @@ for(const [view,offset] of [['classrooms',718],['exams',264]])test(`phone ${view
   vm.runInContext(`activeView='${view}';desktopLayout=false;captureDepartingView()`,state.context);
   assert.equal(animated,true);
   assert.deepEqual(originalChildren.map(node=>[node.scrollLeft,node.scrollTop]),[[offset,0],[0,85]]);
+});
+
+test('U10 simultaneous final authentication failures return to login only once',async()=>{
+ const state=await app();vm.runInContext(`setConfig(${JSON.stringify(configuration('account-A'))})`,state.context);
+ let cleared=0;const remove=state.context.localStorage.removeItem;state.context.localStorage.removeItem=key=>{if(key==='cev-results-v1:active')cleared++;remove(key);};
+ vm.runInContext('requireConnection();requireConnection();requireConnection()',state.context);
+ assert.equal(cleared,1);assert.equal(state.element('login-section').hidden,false);assert.equal(state.context.location.pathname,'/login');vm.runInContext('queryRefresh.stop()',state.context);
+});
+
+test('U10 a fresh focus batch cannot make stale or missing remaining periods count as fresh',async()=>{
+ const state=await app();state.element('building').value='11';state.element('date').value=today;const snapshot={...state.day,date:today,building:'11'};
+ snapshot.periods[12].checkedAt=new Date(fixedTime-11*60000).toISOString();
+ state.storage.set('cev-complete-v1',JSON.stringify({[today+'|11']:snapshot}));
+ assert.equal(vm.runInContext('roomCacheTime()',state.context),snapshot.periods[12].checkedAt);
+ delete snapshot.periods[12];state.storage.set('cev-complete-v1',JSON.stringify({[today+'|11']:snapshot}));assert.equal(vm.runInContext('roomCacheTime()',state.context),undefined);
 });

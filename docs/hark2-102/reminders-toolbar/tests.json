@@ -1,0 +1,57 @@
+{
+  "sourceCommit": "ac5673fba320ed4720257517c17d8608c8a6d87e",
+  "js": {
+    "passed": 254,
+    "total": 254
+  },
+  "python": {
+    "web": 52,
+    "root": 4,
+    "total": 56
+  },
+  "android": {
+    "total": 108,
+    "failures": 0,
+    "build": "release unsigned succeeded",
+    "focusedCases": {
+      "io.github.qiubai10086.chazhi.ReminderChangesTest": [
+        "unpublishedNewExamUsesPendingCopyAndSchedulingItLaterIsOnlyAnUpdate",
+        "eachKindMergesIntoOneDigestAndQuietHoursDelayToSeven",
+        "newAndChangedExamsHaveIndependentSwitchesAndChannels",
+        "newBaselineAlsoDropsOnlyItsOldQueuedDigests",
+        "initialLoginTermAndAccountGenerationNeverAlert"
+      ],
+      "io.github.qiubai10086.chazhi.ReminderPreferencesTest": [
+        "updatesPreserveOtherChoicesAndValidateValues",
+        "favoriteRoomsAreUniqueBoundedAndKeepTheirWholeName",
+        "allDefaultsMatch6797221803PlusExamNewInOneTable",
+        "revokedPermissionTurnsAllRemindersOffWithoutErasingPreferences",
+        "addingExamNewDefaultDoesNotResetManualExamLeadOffOrOtherSavedValues"
+      ]
+    }
+  },
+  "preview": {
+    "widths": [
+      280,
+      320,
+      360,
+      390,
+      900,
+      1280
+    ],
+    "appearanceCombinations": 8,
+    "externalRequests": 0
+  },
+  "phoneUsed": false,
+  "signedPackageChangedByThisRound": false,
+  "draftModifiedByThisRound": false,
+  "notes": [
+    "TODO.md remains the only status checklist; this JSON contains validation evidence only.",
+    "360px reminder screenshots use height 1000 to show all controls; toolbar screenshots use 844px.",
+    "All four mobile widths were screenshot-inspected; only the four requested 360px JPGs are committed.",
+    "Toolbar date hiding is based on available width, including whether 回本周 is visible.",
+    "A 26px layout gap plus the retained 1px card border measures 27px to row contents.",
+    "When no background-update record exists the sync row uses actual query update time, not a fabricated background time.",
+    "No claim of Android OS delivery testing for the newly split notification channels."
+  ]
+}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {classroomGridHtml,classroomMobilePagesHtml,classroomRoomListHtml} from '../web/classrooms.mjs';
+import {classroomGridHtml,classroomMobilePagesHtml,classroomRoomListHtml,desktopRoomColumns} from '../web/classrooms.mjs';
 
 test('desktop columns preserve source strings safely and keep capacity-free headers the same height',()=>{
   const room={code:'<code>',name:'示例楼 <script>',capacity:null,favorite:true,group:0,spans:[{start:3,end:6,free:true,matches:true,known:true},{start:7,end:12,free:false,known:false}]};
@@ -40,4 +40,18 @@ test('all-room mini strips preserve unknown periods and escape full source names
  assert.equal((html.match(/class="mobile-room-mini-cell /g)||[]).length,12);
  assert.match(html,/is-unknown/);assert.match(html,/第2节未知/);assert.match(html,/mobile-room-mini-now/);
  assert.match(html,/data-mini-now="0.20833333333333334"/);assert.doesNotMatch(html,/style=/);
+ assert.match(html,/class="tt-course-slot mobile-room-list-row is-favorite"/);
+ assert.match(html,/aria-label="已收藏，/);
+ assert.doesNotMatch(classroomRoomListHtml([{...room,favorite:false}],{position:2.5}),/is-favorite|已收藏/);
+});
+
+
+test('desktop column count uses the longest label plus 6px, respects exact boundaries and keeps 6–10 columns',()=>{
+ assert.equal(desktopRoomColumns(438.9,45.02),8);
+ assert.equal(desktopRoomColumns(450,44),9);
+ assert.equal(desktopRoomColumns(449.99,44),8);
+ assert.equal(desktopRoomColumns(800,44),10);
+ assert.equal(desktopRoomColumns(200,44),6);
+ const html=classroomGridHtml({rows:[],page:1},'知行楼',{columns:8});
+ assert.match(html,/--room-columns:8/);assert.equal((html.match(/class="x-dh /g)||[]).length,8);
 });

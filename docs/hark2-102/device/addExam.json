@@ -1,0 +1,78 @@
+{
+  "permission": true,
+  "report": {
+    "at": 1794647340000,
+    "emptyTomorrowAlarms": 0,
+    "scheduled": [
+      {
+        "key": "tomorrow|2026-11-15",
+        "at": 1794647340000,
+        "channel": "tomorrow",
+        "exact": true
+      },
+      {
+        "key": "exam-lead|【虚构LEAD】提醒核对|LEAD",
+        "at": 1794647340000,
+        "channel": "exam",
+        "exact": true
+      },
+      {
+        "key": "exam-day|【虚构DAY】提醒核对|DAY",
+        "at": 1794647340000,
+        "channel": "exam",
+        "exact": true
+      },
+      {
+        "key": "exam-study|【虚构STUDY】提醒核对|STUDY",
+        "at": 1794647340000,
+        "channel": "exam",
+        "exact": true
+      },
+      {
+        "key": "exam-lead|【虚构MOVE】提醒核对|MOVE",
+        "at": 1794647400000,
+        "channel": "exam",
+        "exact": true
+      },
+      {
+        "key": "exam-lead|【虚构NEW】提醒核对|NEW",
+        "at": 1794654540000,
+        "channel": "exam",
+        "exact": true
+      },
+      {
+        "key": "exam-lead|【虚构DAY】提醒核对|DAY",
+        "at": 1794697200000,
+        "channel": "exam",
+        "exact": true
+      },
+      {
+        "key": "exam-day|【虚构STUDY】提醒核对|STUDY",
+        "at": 1795165740000,
+        "channel": "exam",
+        "exact": true
+      },
+      {
+        "key": "exam-lead|【虚构STUDY】提醒核对|STUDY",
+        "at": 1795215600000,
+        "channel": "exam",
+        "exact": true
+      },
+      {
+        "key": "tomorrow|2026-11-22",
+        "at": 1795252140000,
+        "channel": "tomorrow",
+        "exact": true
+      },
+      {
+        "key": "digest:examNew",
+        "at": 1794647207840,
+        "channel": "exam-new",
+        "exact": true
+      }
+    ],
+    "delivered": [],
+    "exactAvailable": true
+  },
+  "view": "tab-classrooms"
+}

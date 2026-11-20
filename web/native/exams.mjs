@@ -26,6 +26,7 @@ export async function fetchExams(session,config,{pause=sleep}={}){
   const deadline=Date.now()+50000,p=await queryRequest(session,'考试',INDEX_URL,INDEX_URL,null,deadline),year=String(config.defaults.xnm),term=String(config.defaults.xqm);
   const conditions={xnm:year,xqm:term,ksmcdmb_id:'',kch:'',kc:'',ksrq:'',kkbm_id:''},sources=[[QUERY_URL,false]];
   if(p.ids.has('wpkskcGrid'))sources.push([UNARRANGED_URL,true]);
+  session.expectPrimary?.('exams',[QUERY_URL]);
   const exams=[];
   for(const [url,unarranged] of sources)for(const row of await fetchRows(session,url,conditions,deadline,pause)){
     for(const [key,wanted] of [['xnm',year],['xqm',term]])if(row[key]!=null&&row[key]!==''&&String(row[key])!==wanted)throw new SchoolError('学校返回的考试学期不一致，请重新查询');

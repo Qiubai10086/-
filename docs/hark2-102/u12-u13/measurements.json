@@ -1,0 +1,61 @@
+{
+  "browser": "157.0.4341.60",
+  "cpuThrottle": 6,
+  "width": 360,
+  "before": {
+    "durationMs": 3000,
+    "actualTimerEndMs": 4304.646,
+    "inputEvents": 6,
+    "inputBursts": 2,
+    "observedFrameSlots": 2,
+    "dropped": 178,
+    "maxTaskMs": 2632.527,
+    "forcedLayouts": 496,
+    "totalLayouts": 498
+  },
+  "after": {
+    "durationMs": 3000,
+    "actualTimerEndMs": 3025.922,
+    "inputEvents": 537,
+    "inputBursts": 179,
+    "observedFrameSlots": 118,
+    "dropped": 62,
+    "maxTaskMs": 23.713,
+    "forcedLayouts": 0,
+    "totalLayouts": 80
+  },
+  "drag": {
+    "sameCountDomMutations": 0,
+    "animationDuringDrag": 0,
+    "animationsAfterRelease": 1
+  },
+  "safeArea": [
+    {
+      "style": "warm",
+      "theme": "light",
+      "expectedStyle": "LIGHT",
+      "height": 44,
+      "gradient": "linear-gradient(rgb(246, 243, 238) 28px, rgba(0, 0, 0, 0))",
+      "blur": "none",
+      "top": 28
+    },
+    {
+      "style": "warm",
+      "theme": "dark",
+      "expectedStyle": "DARK",
+      "height": 44,
+      "gradient": "linear-gradient(rgb(14, 11, 9) 28px, rgba(0, 0, 0, 0))",
+      "blur": "none",
+      "top": 28
+    },
+    {
+      "style": "mono",
+      "theme": "light",
+      "expectedStyle": "LIGHT",
+      "height": 44,
+      "gradient": "linear-gradient(rgb(255, 255, 255) 28px, rgba(0, 0, 0, 0))",
+      "blur": "none",
+      "top": 28
+    }
+  ]
+}

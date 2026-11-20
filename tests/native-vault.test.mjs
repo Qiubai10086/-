@@ -100,3 +100,20 @@ test('A2 a parallel request cancelled by session replacement waits for the exist
   const api=createRememberedApi(raw,f.book,{now:()=>f.clock});await api('/api/config');
   await Promise.all([api('/api/day',{},undefined,'/api/accounts/a/session'),api('/api/exams',{},undefined,'/api/accounts/a/session')]);assert.equal(f.connections,2);assert.equal(examCalls,2);
 });
+
+test('U10 restore checks seven days locally, never logs in until a query rejects the saved session',async()=>{
+ const f=fixture();await remember(f);let requests=[],renews=0;
+ const raw=async(path,...args)=>{requests.push(path);if(path==='/api/restore')return {connected:true,account:'synthetic-a',accountRoute:'/api/accounts/a/session'};return f.raw(path,...args);};
+ const api=createRememberedApi(raw,f.book,{now:()=>f.clock,onRenew:()=>renews++});
+ assert.equal((await api('/api/restore',{config:{account:'synthetic-a'}})).connected,true);assert.deepEqual(requests,['/api/restore']);assert.equal(f.connections,0);
+ f.failQueries(3);await Promise.all(['timetable','exams','day'].map(k=>api('/api/'+k,{},undefined,'/api/accounts/a/session')));
+ assert.equal(f.connections,1);assert.equal(renews,1);assert.equal(f.queries,6);assert.equal(f.rows.get('synthetic-a').lastManualLogin,1000);
+ f.clock+=SEVEN_DAYS;requests=[];assert.equal((await api('/api/restore',{config:{account:'synthetic-a'}})).connected,false);assert.deepEqual(requests,[]);
+});
+test('U10 a rejected retry never starts a second login and other account caches cannot restore',async()=>{
+ const f=fixture();await remember(f);let renews=0;
+ const api=createRememberedApi(async(path,...args)=>path==='/api/restore'?{connected:true,account:'synthetic-a',accountRoute:'/api/accounts/a/session'}:f.raw(path,...args),f.book,{now:()=>f.clock,onRenew:()=>renews++});
+ assert.equal((await api('/api/restore',{config:{account:'other'}})).connected,false);
+ await api('/api/restore',{config:{account:'synthetic-a'}});f.failQueries(10);await assert.rejects(api('/api/day',{},undefined,'/api/accounts/a/session'),e=>e.code==='AUTH_REQUIRED');
+ await assert.rejects(api('/api/exams',{},undefined,'/api/accounts/a/session'));assert.equal(f.connections,1);assert.equal(renews,1);
+});

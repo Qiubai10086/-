@@ -1,18 +1,19 @@
 import {createClassroomsView} from './classrooms.mjs';
 import {createScheduleAxis} from './schedule-axis.mjs';
-import {roomRows,roomLabel,QueryError,readJson} from './core.mjs';
+import {roomLabel,QueryError,readJson} from './core.mjs';
 import {createAccountBook} from './account-book.mjs';
 import {createAccountSidebar,avatarHtml} from './account-sidebar.mjs';
-import {createTimetable,createTimetablePanels,sidebarTextHtml} from './timetable.mjs';
+import {createTimetable,createTimetablePanels,sidebarTextHtml,weekDates,termWeeks,shortLocation,coursePalette,setRefreshButton,cleanLocation,cleanRoomName} from './timetable.mjs';
 import {createExams} from './exams.mjs';
-import {createQueryCache,cacheCopy} from './query-cache.mjs';
-import {createQueryRefresh,remainingPeriods} from './query-refresh.mjs';
+import {createQueryCache,cacheCopy as webCacheCopy,appCacheCopy,datedCacheTime} from './query-cache.mjs';
+import {createQueryRefresh,createRoomRefreshQueue,freshQuery,remainingPeriods,roomWeekDates} from './query-refresh.mjs';
 
 // Only the APK loads the native adapter; websites retain the existing /api path.
 let nativeApiPromise,nativeModulePromise;
 const nativeModule=()=>nativeModulePromise??=import('./native/entry.mjs');
 let manualCredentialEntry=false,nativeAuthFailure=null,captchaPending=false;
 const nativeApi=globalThis.Capacitor?.isNativePlatform?.()?((...args)=>(nativeApiPromise??=nativeModule().then(module=>module.createNativeApi())).then(api=>api(...args))):null;
+const cacheCopy=nativeApi?appCacheCopy:webCacheCopy;
 // Query results and building preferences survive an App restart; credentials
 // use native SecureVault; SchoolHttp Cookie jars remain in memory.
 const appStorage=globalThis.localStorage;
@@ -40,33 +41,80 @@ function mountAuthShell(connected){
     accountSidebar.close();authFragments[1].append($('account-dialog'));
   }
 }
-let config,periods={},minimum=1,generation=0,controller,cacheMode=false,lastComplete=null;
+let config,periods={},minimum=1,cacheMode=false,lastComplete=null;
+const roomQueue=createRoomRefreshQueue(),roomPlans=new Map(),roomFailures=new Set();
+let roomEpoch=0;
 let sessionConfirmed=false,queryRefresh,roomBusy=false;
 const resultCache=createQueryCache(appStorage);
+let backgroundHintRead=0;
 async function readNativeBackground(expected=config){
   if(!nativeApi||!expected?.connected)return;
+  const hintRead=++backgroundHintRead;
   try{
-    const module=await nativeModule(),{result}=await module.backgroundRefresh.read({account:expected.account});
+    const module=await nativeModule(),{result,health}=await module.backgroundRefresh.read({account:expected.account});
     if(config!==expected)return;
     const merged=module.mergeBackgroundResults(appStorage,resultCache,expected,result);
     if(merged.rooms&&!roomBusy)showCache();
     if(merged.exams)exams.adoptCache();
-    if(merged.backgroundAt)$('status').textContent='后台更新于 '+new Date(merged.backgroundAt).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false});
+    timetable.adoptCache?.();
+    queryRefresh?.adopt({classrooms:roomCacheTime(),timetable:timetable.completedAt(),exams:exams.completedAt()});
+    if(merged.backgroundAt){const text='后台更新于 '+datedCacheTime(merged.backgroundAt);if($('status').textContent!=='正在确认登录')$('status').textContent=text;syncMobileLayout();classrooms.refreshTime?.();}
+    if(health){const guide=await module.reminders.guideStatus();if(config===expected&&hintRead===backgroundHintRead)showBackgroundHint(health,guide);}
   }catch{/* A missing background result cannot prevent foreground queries. */}
 }
+let nativeReminderUI;
+function showBackgroundHint(health,guide){
+ let hint=$('background-limit-hint');
+ if(!hint){
+   hint=document.createElement('button');hint.id='background-limit-hint';hint.type='button';hint.className='x-tbtn x-help';
+   hint.textContent='后台可能被系统限制';
+   hint.addEventListener('click',event=>{void nativeReminderUI?.openGuide(event.currentTarget).catch(()=>{});});
+ }
+ const target=desktopPreference?.matches?$('updated').parentElement:$('mobile-room-update');
+ if(target&&hint.parentElement!==target)target.append(hint);
+ hint.hidden=!health.enabled||(guide.battery&&guide.notifications&&guide.exact&&guide.configured&&health.missedRuns<3);
+}
+globalThis.addEventListener('reminder-guide-configured',({detail})=>{
+  if(detail?.configured&&detail.battery&&detail.notifications&&detail.exact&&$('background-limit-hint'))$('background-limit-hint').hidden=true;
+  void readNativeBackground();
+});
+globalThis.addEventListener('school-login-confirming',()=>{if(config?.connected){$('status').textContent='正在确认登录';$('status').setAttribute('aria-busy','true');}});
 function configureNativeBackground(){
   if(nativeApi&&sessionConfirmed&&config?.account){const account=config.account,building=$('building').value;nativeModule().then(m=>m.backgroundRefresh.configure({account,building})).catch(()=>{});}
+}
+let nativeReminderPanels;
+async function readNativeReminder(){
+  if(!nativeApi||!sessionConfirmed||!config?.connected)return;
+  try{
+    const module=await nativeModule();if(!module.reminders?.consumeTap)return;
+    await readNativeBackground(config);
+    const {target}=await module.reminders.consumeTap();if(!target||!pageViews.includes(target.view))return;
+    await accountSidebar.close();
+    for(const dialog of document.querySelectorAll('dialog[open]'))await new Promise(resolve=>{dialog.addEventListener('close',resolve,{once:true});const event=new Event('cancel',{cancelable:true});if(dialog.dispatchEvent(event))dialog.close();});
+    selectView(target.view);
+    const panels=nativeReminderPanels??=createTimetablePanels({weekDates,termWeeks,shortLocation,coursePalette}),trigger=$(`tab-${target.view}`);
+    if(target.view==='classrooms'){
+      if(target.building&&config.buildings.some(b=>b.value===target.building))$('building').value=target.building;
+      if(target.date&&target.date>=config.minDate&&target.date<=config.maxDate){$('date').value=target.date;
+        if(validSnapshot(readCache()[key()]))showCache();else{lastComplete=null;periods={};cacheMode=false;setUpdatedCopy('该日期没有完整缓存');render();}
+      }
+      if(target.favoritesOnly)classrooms.onlyFavorites?.(true);
+    }else if(target.view==='timetable'&&target.course){
+      const data=resultCache.get(config,'timetable');if(data){const course=data.courses.find(c=>c.name===target.course.name&&JSON.stringify(c.periods)===JSON.stringify(target.course.periods))||target.course;panels.openCourse({course,data,config,week:target.week||config.week,trigger});}
+    }else if(target.view==='exams'&&target.exam){const data=resultCache.get(config,'exams');const exam=data?.exams.find(e=>e.name===target.exam.name&&e.kind===target.exam.kind)||target.exam;panels.openExam({exam,date:target.date,weekday:'',label:'考试安排',trigger});}
+  }catch{error('上次打开提醒详情未完成，请从对应页面查看');}
 }
 const querySuccess=view=>queryRefresh?.success(view);
 const queryFailure=error=>queryRefresh?.failure(error);
 const manualRefresh=()=>{error('');queryRefresh?.manual();};
 let activeView=pageViews.includes(requestedView)?requestedView:'classrooms';
 let configGeneration=0,configController;
-const timetable=createTimetable({api,onAuthRequired:requireConnection,onReconnect:showLogin,cache:resultCache,onQuerySuccess:querySuccess,onQueryError:queryFailure,onManualRefresh:manualRefresh});
-const exams=createExams({api,onAuthRequired:requireConnection,cache:resultCache,onQuerySuccess:querySuccess,onQueryError:queryFailure,onManualRefresh:manualRefresh});
+const timetable=createTimetable({api,onAuthRequired:requireConnection,onReconnect:showLogin,cache:resultCache,cacheLabel:cacheCopy,onQuerySuccess:querySuccess,onQueryError:queryFailure,onManualRefresh:manualRefresh});
+const exams=createExams({api,onAuthRequired:requireConnection,cache:resultCache,onQuerySuccess:querySuccess,onQueryError:queryFailure,onManualRefresh:manualRefresh,calendar:!nativeApi});
 const classrooms=createClassroomsView();
 queryRefresh=createQueryRefresh({
-  load:(view,reason)=>!sessionConfirmed||!$('login-section').hidden?{skipped:true}:view==='classrooms'?refresh({background:true,remaining:reason!=='open'}):view==='timetable'?timetable.load(true):exams.load(true),
+  ...(nativeApi?{order:values=>[activeView,...['timetable','exams','classrooms'].filter(view=>view!==activeView)].filter(view=>values.includes(view)),beforeBurst:values=>nativeApi('/api/query-burst',{views:values,view:activeView},null,apiBase),onSettled:view=>nativeApi('/api/query-complete',{view},null,apiBase)}:{}),
+  load:(view,reason)=>!sessionConfirmed||!$('login-section').hidden?{skipped:true}:view==='classrooms'?refresh():view==='timetable'?timetable.load(true):exams.load(true),
   onDayChange:()=>init(),
   onBlocked:()=>{error('学校查询未完成，自动刷新已暂停。请查看对应页面的提示，处理后手动刷新。');},
 });
@@ -77,6 +125,87 @@ const views=['classrooms','timetable','exams'];
 // Keep the approved blur fallback; do not equate CSS.supports with visibility.
 const glassIndicator=$('app-navigation').querySelector('.x-ind');
 const desktopPreference=globalThis.matchMedia?.('(min-width:900px)');
+const mobileTabs=$('app-navigation').querySelector('.x-tabs');
+const safeArea=$('app-safe-area');
+const mobileTabHeight=44,mobileTabDuration=240;
+let mobileChromeFrame=null,lastMobileY=0,tabRevealY=0,mobileTabMotion,mobileTabEasing,roomChrome;
+function mobileTabOffset(){
+  if(!mobileTabMotion)return document.body.classList.contains('mobile-tabs-collapsed')?0:mobileTabHeight;
+  const {animation,from,to}=mobileTabMotion;
+  if(animation.playState==='finished')return to;
+  return from+(to-from)*(animation.effect.getComputedTiming().progress??0);
+}
+function setMobileTabsCollapsed(collapsed,{animate=true}={}){
+  const body=document.body;
+  if(body.classList.contains('mobile-tabs-collapsed')===collapsed&&(animate||!mobileTabMotion))return;
+  const from=mobileTabOffset(),to=collapsed?0:mobileTabHeight;
+  mobileTabMotion?.room?.animation.cancel();
+  mobileTabMotion?.animation.cancel();mobileTabMotion=null;
+  body.classList.toggle('mobile-tabs-collapsed',collapsed);
+  if(!animate||viewMotionPreference?.matches||!mobileTabEasing||from===to)return;
+  const frame=height=>({transform:`translateY(${height-mobileTabHeight}px)`,opacity:height/mobileTabHeight});
+  const animation=mobileTabs.animate([frame(from),frame(to)],{duration:mobileTabDuration,easing:mobileTabEasing});
+  mobileTabMotion={animation,from,to};
+  animation.onfinish=()=>{
+    if(mobileTabMotion?.animation!==animation)return;
+    mobileTabMotion=null;scheduleMobileChrome();
+  };
+}
+function followMobileTabs(y){
+  if(!roomChrome)return;
+  // The layout pass caches the sticky bounds. Scrolling only offsets the painted block.
+  const {sticky,top,bottom,height,safe}=roomChrome;
+  const stickAt=offset=>Math.min(Math.max(top-y,safe+offset),bottom-y-height);
+  const translate=offset=>offset?`translateY(${offset}px)`:'';
+  const motion=mobileTabMotion;
+  let transform;
+  if(motion&&stickAt(mobileTabHeight)-stickAt(0)===mobileTabHeight){
+    if(motion.room?.sticky!==sticky){
+      motion.room?.animation.cancel();
+      const animation=sticky.animate({transform:[translate(motion.from)||'none',translate(motion.to)||'none']},
+        {duration:mobileTabDuration,easing:mobileTabEasing});
+      if(motion.animation.startTime!==null)animation.startTime=motion.animation.startTime;
+      motion.room={sticky,animation};
+    }
+    transform=translate(motion.to);
+  }else{
+    if(motion?.room){motion.room.animation.cancel();motion.room=null;}
+    transform=translate(stickAt(mobileTabOffset())-stickAt(0));
+  }
+  if(sticky.style.transform!==transform)sticky.style.transform=transform;
+}
+function syncMobileChrome(){
+  const body=document.body;
+  const mobile=!desktopPreference?.matches&&body.classList.contains('mobile-connected');
+  const y=mobile?Math.max(0,scrollY):0;
+  safeArea.classList.toggle('is-scrolled',y>0);
+  if(mobile&&classrooms.isDraggingTime()){
+    tabRevealY=y;
+  }else if(!y){
+    setMobileTabsCollapsed(false,{animate:mobile});
+    tabRevealY=0;
+  }else if(y<lastMobileY){
+    setMobileTabsCollapsed(false);
+    tabRevealY=y;
+  }else if(y-tabRevealY>8&&!mobileTabs.querySelector(':focus-visible')){
+    setMobileTabsCollapsed(true);
+  }
+  lastMobileY=y;
+  if(mobile){followMobileTabs(y);if(mobileTabMotion)scheduleMobileChrome();}
+}
+function scheduleMobileChrome(){
+  if(mobileChromeFrame!==null)return;
+  mobileChromeFrame=requestAnimationFrame(()=>{
+    mobileChromeFrame=null;
+    syncMobileChrome();
+  });
+}
+globalThis.addEventListener('scroll',scheduleMobileChrome,{passive:true});
+mobileTabs.addEventListener('focusin',()=>{
+  if(!document.body.classList.contains('mobile-tabs-collapsed'))return;
+  tabRevealY=lastMobileY=Math.max(0,scrollY);
+  setMobileTabsCollapsed(false);scheduleMobileChrome();
+});
 let desktopLayout=false,desktopView='';
 const scheduleAxis=createScheduleAxis();
 function syncDesktopLayout(){
@@ -94,12 +223,12 @@ function syncDesktopLayout(){
     $('exam-source-slot').append($('exams-source'));
   }else{
     $('exams-panel').insertBefore($('exams-tools'),$('exam-desktop'));
-    $('exam-mobile-heading').append($('exams-refresh'));
+    $('exam-mobile-actions').append($('exams-refresh'));
     $('exams-panel').insertBefore($('exams-query-status'),$('exams-results'));
     $('exams-panel').append($('exams-source'));
   }
   if(next&&activeView==='classrooms')$('desktop-classroom-tools').append($('classroom-tools'));
-  else if(!$('mobile-room-query')?.contains($('classroom-tools')))$('workspace').insertBefore($('classroom-tools'),$('classroom-grid-card'));
+  else $('workspace').insertBefore($('classroom-tools'),$('classroom-grid-card'));
   $('desktop-classroom-tools').hidden=!(next&&activeView==='classrooms');
   $('desktop-timetable-tools').hidden=!(next&&activeView==='timetable');
   $('desktop-arrangements').hidden=!(next&&activeView==='timetable');
@@ -114,23 +243,44 @@ function syncDesktopLayout(){
   if(focus?.isConnected&&document.activeElement!==focus)focus.focus({preventScroll:true});
 }
 
-let mobileHeightReady=false,mobileViewport='';
+let mobileHeightReady=false,mobileViewport='',mobileStatusHome;
+function syncMobileTimetableToolbar(){
+  if(!document.body)return;
+  const enabled=!desktopPreference?.matches&&config?.connected&&$('login-section').hidden;
+  let row=$('timetable-mobile-sync');
+  if(enabled&&!row){
+    row=document.createElement('div');row.id='timetable-mobile-sync';
+    row.innerHTML='<div class="tt-sync-copy"><span id="timetable-mobile-status"></span><span id="timetable-sync-stamp" class="x-help"></span></div><div id="timetable-mobile-actions"></div>';
+    $('timetable-panel').insertBefore(row,$('timetable-next'));
+    document.dispatchEvent(new Event('timetable-controls-mounted'));
+  }
+  if(!row)return;
+  row.hidden=!enabled;
+  const bar=$('timetable-tools').querySelector('.x-bar'),refresh=$('timetable-refresh'),bell=document.querySelector('[data-reminder-bell="timetable"]');
+  if(enabled){$('timetable-mobile-actions').append(refresh);if(bell)$('timetable-mobile-actions').append(bell);}
+  else{if(bell?.parentElement!==bar)bar.append(refresh,...(bell?[bell]:[]));else bar.insertBefore(refresh,bell);}
+  if(enabled&&activeView==='timetable'){
+    mobileStatusHome??={parent:$('status').parentNode,next:$('status').nextSibling};
+    $('timetable-mobile-status').append($('status'));
+  }else if(mobileStatusHome){mobileStatusHome.parent.insertBefore($('status'),mobileStatusHome.next);mobileStatusHome=null;}
+}
 function syncMobileLayout(){
+  syncMobileTimetableToolbar();
   if(!document.body||desktopPreference?.matches)return;
   const connected=Boolean(config?.connected&&$('login-section').hidden);
-  document.body.classList.toggle('mobile-connected',connected);
-  if(!connected)return;
-  const workspace=$('workspace');let query=$('mobile-room-query');
-  if(!query){
-    query=document.createElement('details');query.id='mobile-room-query';
-    query.innerHTML='<summary>筛选与查询</summary>';
-    workspace.insertBefore(query,$('classroom-grid-card'));
+  if(connected!==document.body.classList.contains('mobile-connected')){
+    document.body.classList.toggle('mobile-connected',connected);
+    scheduleMobileChrome();
   }
-  if($('classroom-tools').parentElement!==query)query.append($('classroom-tools'));
+  if(!connected)return;
+  mobileTabEasing??=getComputedStyle(document.documentElement).getPropertyValue('--ez').trim();
+  const workspace=$('workspace');
   let feedback=$('mobile-room-feedback');
-  if(!feedback){feedback=document.createElement('div');feedback.id='mobile-room-feedback';feedback.innerHTML='<p id="mobile-room-empty-status">尚未读取教室安排</p>';workspace.insertBefore(feedback,$('classroom-grid-card'));}
+  if(!feedback){feedback=document.createElement('div');feedback.id='mobile-room-feedback';feedback.innerHTML='';workspace.insertBefore(feedback,$('classroom-grid-card'));}
   feedback.append($('room-status'),$('room-error'));
   workspace.insertBefore(feedback,$('classroom-grid-card'));
+  if(activeView==='classrooms'){feedback.prepend($('status'));if($('background-limit-hint'))$('mobile-room-update')?.append($('background-limit-hint'));}
+  updateRoomProgress();
   const viewport=`${innerWidth}|${innerHeight}`;
   if(viewport!==mobileViewport){mobileViewport=viewport;mobileHeightReady=false;}
   if(!mobileHeightReady){
@@ -143,31 +293,50 @@ function syncMobileLayout(){
       return top;
     };
     const tt=measure('timetable-panel','.tt-pager-current .x-p.tt-start-1'),room=measure('classrooms-panel','.mobile-room-page .x-p.tt-start-1');
-    if(tt!==null&&room!==null){
+    if(room!==null&&(tt!==null||innerWidth<340)){
       const probe=document.createElement('div');probe.style.cssText='position:fixed;visibility:hidden;pointer-events:none;height:100dvh;padding-bottom:env(safe-area-inset-bottom);box-sizing:content-box';document.body.append(probe);
       const computed=getComputedStyle(probe),height=CSS.supports('height','100dvh')?parseFloat(computed.height):globalThis.visualViewport?.height||innerHeight,safe=parseFloat(computed.paddingBottom)||0;probe.remove();
       const forTop=top=>Math.max(48,Math.min(58,(height-safe-top-20)/8));
-      document.body.style.setProperty('--mobile-period-height',`${Math.min(forTop(tt),forTop(room))}px`);
+      document.body.style.setProperty('--mobile-period-height',`${Math.min(forTop(tt??room),forTop(room))}px`);
       document.body.dataset.mobileGridTops=JSON.stringify({timetable:tt,classrooms:room,viewport:height,safeBottom:safe});mobileHeightReady=true;
     }
   }
   const host=$('shared-schedule-axis'),panel=$(`${activeView}-panel`);
   const grid=panel?.querySelector('.tt-pager-current .x-grid,.mobile-room-page .x-grid');
+  roomChrome=null;
   if(grid&&!host.hidden){
     const root=document.querySelector('.x-panes').getBoundingClientRect(),r=grid.getBoundingClientRect();
     const heading=activeView==='classrooms'?44:0;
     host.style.top=`${r.top-root.top-heading}px`;
+    if(activeView==='classrooms'){
+      const sticky=$('classroom-grid').querySelector('.mobile-room-sticky');
+      if(sticky){
+        const bounds=$('classroom-grid').getBoundingClientRect(),y=scrollY;
+        roomChrome={sticky,top:bounds.top+y,bottom:bounds.bottom+y,height:sticky.getBoundingClientRect().height,
+          safe:parseFloat(getComputedStyle(document.querySelector('main')).paddingTop)||0};
+        scheduleMobileChrome();
+      }
+    }
   }
 }
 function restoreMobileLayout(){
   if(!document.body||!desktopPreference?.matches)return;
   document.body?.classList.remove('mobile-connected');document.body?.style.removeProperty('--mobile-period-height');
+  roomChrome=null;
+  scheduleMobileChrome();
   const tools=$('classroom-tools');if($('room-status').parentElement!==tools){tools.prepend($('room-status'),$('room-error'));}
   $('shared-schedule-axis').style.removeProperty('top');mobileHeightReady=false;
 }
 desktopPreference?.addEventListener('change',()=>{restoreMobileLayout();syncMobileLayout();});
 globalThis.addEventListener?.('resize',()=>{if(!desktopPreference?.matches){mobileHeightReady=false;syncMobileLayout();timetable.refreshLocal();exams.refreshLocal?.();classrooms.refreshTime();}});
-if(globalThis.ResizeObserver){const mobileObserver=new ResizeObserver(()=>syncMobileLayout());mobileObserver.observe($('timetable-results'));mobileObserver.observe($('classroom-grid'));}
+if(globalThis.ResizeObserver){
+  const mobileObserver=new ResizeObserver(()=>{if(!classrooms.isDraggingTime())syncMobileLayout();});
+  mobileObserver.observe($('timetable-results'));mobileObserver.observe($('classroom-grid'));
+  mobileObserver.observe(document.querySelector('main'),{box:'border-box'});
+  document.addEventListener('lostpointercapture',event=>{
+    if(!desktopPreference?.matches&&event.target.matches('#shared-schedule-axis [data-room-time-handle]'))syncMobileLayout();
+  },{passive:true});
+}
 desktopPreference?.addEventListener('change',syncDesktopLayout);
 function showLogin(){
   if(loginBusy)return;
@@ -243,7 +412,6 @@ $('login-privacy-more').addEventListener('click',event=>{
   privacyPanels.openInfo({title:'账号和密码怎么保存',text:privacyCopy,trigger:event.currentTarget});
 });
 const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-const stamp=iso=>new Date(iso).toLocaleString('zh-CN',{hour12:false});
 function setUpdatedCopy(value){if(desktopPreference?.matches)$('updated').innerHTML=sidebarTextHtml(value);else $('updated').textContent=value;}
 const key=()=>`${$('date').value}|${$('building').value}`;
 const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -256,6 +424,14 @@ async function api(path,body,signal,timeout=45000,base=apiBase){
     queryRefresh?.record(path.split('/').at(-1));
     const value=nativeApi?await nativeApi(path,body,combined,base):await readJson(await fetch((base||'/api')+path.slice(4),{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'same-origin',cache:'no-store',signal:combined}));
     if(value.profile?.name&&config?.connected&&account===config.account&&base===apiBase){config.name=value.profile.name;updateProfileHeader(config);accountBook.updateProfile(account,{name:value.profile.name}).catch(()=>{});}
+    if(nativeApi&&value.configuration&&value.configuration.account===config?.account){
+      const next=value.configuration,changed=next.schoolDate!==config.schoolDate||JSON.stringify(next.defaults)!==JSON.stringify(config.defaults);
+      Object.assign(config,next);resultCache.activate(config);
+      if(changed){timetable.configure(config);exams.configure(config);}
+      if($('status').textContent==='正在确认登录'){$('status').textContent='';$('status').setAttribute('aria-busy','false');}
+      const {configuration,...result}=value;return result;
+    }
+    if(nativeApi&&['day','timetable','exams'].includes(path.split('/').at(-1))&&$('status').textContent==='正在确认登录'){$('status').textContent='';$('status').setAttribute('aria-busy','false');}
     return value;
   }
   catch(error){if(nativeApi&&error.account){nativeAuthFailure={account:error.account,message:error.message};captchaPending=error.needsCaptcha===true;}if(timer.aborted)throw new QueryError('请求超时，请检查连接后重试','TIMEOUT');if(error instanceof TypeError)throw new QueryError('无法连接网站，请检查网络','NETWORK');throw error;}
@@ -264,11 +440,12 @@ function error(message){const inLogin=!$('login-section').hidden;for(const id of
 function roomError(message){$('room-error').textContent=message;$('room-error').hidden=!message;}
 function cancelInit(){configGeneration++;configController?.abort();configController=null;}
 function stopRooms(){
-  controller?.abort();generation++;roomBusy=false;
-  if(!$('cancel').hidden)$('room-status').textContent='查询已停止';
-  $('refresh').disabled=!config?.connected;$('refresh').textContent='刷新空教室';$('cancel').hidden=true;
+  roomEpoch++;roomQueue.clear();roomPlans.clear();roomFailures.clear();roomBusy=false;
+  if($('background-limit-hint'))$('background-limit-hint').hidden=true;
+  $('refresh').disabled=!config?.connected;$('cancel').hidden=true;
 }
 function requireConnection(){
+  if(!sessionConfirmed&&!config?.connected)return;
   queryRefresh.stop();sessionConfirmed=false;resultCache.deactivate(config?.account);
   clearViewMotion();classrooms.cancel();
   cancelInit();
@@ -283,6 +460,7 @@ function requireConnection(){
 }
 function selectView(view){
   if(!config?.connected||!$('login-section').hidden)return;
+  if(nativeApi)nativeApi('/api/request-view',{view},null,apiBase).catch(queryFailure);
   if(activeView===view){if(viewSwitchTimer!==null)clearViewMotion();return;}
   if(!desktopPreference?.matches&&config?.connected&&document.body){
     clearViewMotion();const previous=activeView;
@@ -327,17 +505,22 @@ function commitView(view,previous){
 const edgePreference=globalThis.matchMedia?.('(min-width:900px) and (hover:hover) and (pointer:fine)');
 let edgeCard;
 function clearEdgeLight(){edgeCard?.classList.remove('has-edge-light');edgeCard=null;}
-document.addEventListener('pointermove',event=>{
-  if(!edgePreference?.matches||viewMotionPreference?.matches){clearEdgeLight();return;}
+function moveEdgeLight(event){
+  if(viewMotionPreference?.matches){clearEdgeLight();return;}
   const card=event.target.closest('.x-glass');
   if(card!==edgeCard){clearEdgeLight();edgeCard=card;}
   if(!card)return;
   if(getComputedStyle(card).position==='static')card.style.position='relative';
   card.classList.add('has-edge-light');const rect=card.getBoundingClientRect();
   card.style.setProperty('--edge-x',`${event.clientX-rect.left}px`);card.style.setProperty('--edge-y',`${event.clientY-rect.top}px`);
-});
+}
+function syncEdgeLight(){
+  if(edgePreference?.matches)document.addEventListener('pointermove',moveEdgeLight);
+  else{document.removeEventListener('pointermove',moveEdgeLight);clearEdgeLight();}
+}
 document.addEventListener('pointerout',event=>{if(!event.relatedTarget)clearEdgeLight();});
-edgePreference?.addEventListener('change',clearEdgeLight);
+edgePreference?.addEventListener('change',syncEdgeLight);
+syncEdgeLight();
 viewMotionPreference?.addEventListener('change',clearEdgeLight);
 function accountNotice(message){$('account-notice').textContent=message;$('account-notice').hidden=!message;}
 function syncAccountChips(){document.querySelectorAll('[data-account]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.account===$('saved-account').value)));}
@@ -363,28 +546,59 @@ async function showAccounts(selected=''){
 }
 const cacheStorageKey=account=>account?`${storageKey}:${encodeURIComponent(account)}`:storageKey;
 function readCache(){try{return JSON.parse(appStorage.getItem(cacheStorageKey(config?.account))||'{}');}catch{return {};}}
-function validSnapshot(value){return value&&Object.keys(value.periods||{}).length===12&&Array.from({length:12},(_,i)=>value.periods[i+1]).every(p=>p?.complete===true&&Array.isArray(p.rooms));}
+function validSnapshot(value){const entries=Object.entries(value?.periods||{});return value&&Number.isFinite(Date.parse(value.completedAt))&&entries.length>0&&entries.every(([n,p])=>Number.isInteger(Number(n))&&Number(n)>=1&&Number(n)<=12&&p?.complete===true&&Array.isArray(p.rooms));}
+function roomDates(){return roomWeekDates(today(),config?.maxDate);}
+function roomSnapshotTime(value,date){
+  if(!validSnapshot(value))return;
+  const requested=date===today()?remainingPeriods(Date.now()):Array.from({length:12},(_,i)=>i+1);
+  if(!requested.length)return value.completedAt;
+  const times=requested.map(n=>value.periods[n]?.complete===true?Date.parse(value.periods[n].checkedAt):NaN);
+  return times.every(Number.isFinite)?new Date(Math.min(...times)).toISOString():undefined;
+}
+function roomCacheTime(){return roomSnapshotTime(readCache()[key()],$('date').value);}
 function showCache(){
-  const cache=readCache();
-  const value=cache[key()]||Object.values(cache).filter(v=>v.building===$('building').value).sort((a,b)=>b.completedAt.localeCompare(a.completedAt))[0];lastComplete=null;periods={};cacheMode=false;
-  if(validSnapshot(value)){periods=value.periods;lastComplete=value;cacheMode=true;setUpdatedCopy(`${cacheCopy(value.completedAt,{refreshing:true,old:value.date!==today()})}${value.date!==today()?` · ${value.date||'往日'}空教室，非实时`:''}`);}else setUpdatedCopy('当前条件还没有完整成功记录');
+  const value=readCache()[key()];
+  roomError('');
+  lastComplete=validSnapshot(value)?value:null;
+  periods=lastComplete?.periods||{};cacheMode=Boolean(lastComplete);
+  updateRoomProgress();
   render();
 }
-function saveCache(value,cacheKey=key()){try{const cache=readCache();cache[cacheKey]=value;const entries=Object.entries(cache).sort((a,b)=>b[1].completedAt.localeCompare(a[1].completedAt)).slice(0,8);appStorage.setItem(cacheStorageKey(config?.account),JSON.stringify(Object.fromEntries(entries)));}catch{/* Query remains valid if storage is unavailable. */}}
+function saveCache(value,cacheKey=key()){
+  try{
+    const cache=readCache();cache[cacheKey]=value;
+    const entries=Object.entries(cache).filter(([,item])=>item.date>=today())
+      .sort((a,b)=>b[1].completedAt.localeCompare(a[1].completedAt)).slice(0,Math.max(8,(config?.buildings?.length||1)*8));
+    appStorage.setItem(cacheStorageKey(config?.account),JSON.stringify(Object.fromEntries(entries)));
+  }catch{/* Query remains valid if storage is unavailable. */}
+}
+function updateRoomProgress(){
+  const building=$('building').value,plan=roomPlans.get(building);
+  roomBusy=Boolean(plan);
+  const progress=plan?`正在更新 ${plan.completed}/${plan.total} 天`:roomFailures.has(building)?'部分更新失败':'';
+  const time=lastComplete?`${lastComplete.backgroundAt?'后台更新于':'更新于'} ${datedCacheTime(lastComplete.completedAt)}`:'';
+  const copy=[time,progress].filter(Boolean).join(' · ');
+  $('room-status').textContent=progress;
+  $('room-status').dataset.phase=plan?'loading':progress?'failed':'complete';
+  $('refresh').disabled=roomBusy||!sessionConfirmed;$('cancel').hidden=!roomBusy;
+  setUpdatedCopy(copy||' ');
+  if($('mobile-room-stamp'))$('mobile-room-stamp').textContent=copy;
+  if($('mobile-room-refresh'))setRefreshButton($('mobile-room-refresh'),'空教室',roomBusy,sessionConfirmed);
+}
 function render(){
-  classrooms.render({periods,minimum,date:cacheMode&&lastComplete?.date?lastComplete.date:$('date').value,building:$('building').selectedOptions[0]?.textContent||'',cacheMode});
-  const rows=roomRows(periods,minimum),done=Object.keys(periods).length;
-  $('filter-summary').textContent=`${cacheMode?'上次完整缓存 · ':''}${rows.length} 间教室${minimum>1?`有至少连续 ${minimum} 节空闲`:''}；按节次编号连续，可跨午休。`;
+  const rows=classrooms.render({periods,minimum,date:$('date').value,building:$('building').selectedOptions[0]?.textContent||'',buildingValue:$('building').value,buildings:config?.buildings.filter(item=>item.value)||[],cacheMode,account:config?.account});
+  syncMobileLayout();classrooms.refreshTime?.();
+  const done=Object.keys(periods).length;
   if(!rows.length){$('results').innerHTML=`<p class="empty">${!done?'尚无可确认的空闲结果':done<12?'正在查询，未查到的节次保持未知':'当前完整结果中没有符合条件的教室'}</p>`;return;}
   const building=$('building').value?$('building').selectedOptions[0]?.textContent:'';
-  const body=rows.map(room=>`<tr><th scope="row" title="${esc(room.name)}">${esc(roomLabel(room.name,building))}</th>${room.spans.map(s=>{
+  const body=rows.map(room=>`<tr><th scope="row" title="${esc(cleanRoomName(room.name))}">${esc(cleanLocation(roomLabel(cleanRoomName(room.name),building)))}</th>${room.spans.map(s=>{
     const pending=Array.from({length:s.end-s.start+1},(_,i)=>s.start+i).some(n=>!periods[n]);
     const state=s.matches?'空闲':s.free?`空闲但不足连续${minimum}节`:pending?'尚未查询，状态未知':'未返回空闲';
     return `<td colspan="${s.end-s.start+1}" class="${s.matches?'free':s.free?'short':pending?'pending':''}" title="第${s.start}至${s.end}节：${state}" aria-label="第${s.start}至${s.end}节：${state}">${s.free?(s.start===s.end?s.start:`${s.start}—${s.end}`):''}</td>`;
   }).join('')}</tr>`).join('');
   $('results').innerHTML=`<div class="table-wrap"><table><colgroup><col class="room-col">${'<col>'.repeat(12)}</colgroup><thead><tr><th rowspan="2">教室</th><th colspan="4">上午</th><th colspan="4">下午</th><th colspan="4">晚上</th></tr><tr>${Array.from({length:12},(_,i)=>`<th>${i+1}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
-function setConfig(value,selectedDate,{cachedOnly=false}={}){
+function setConfig(value,selectedDate,{cachedOnly=false,scheduleBackground=true}={}){
   queryRefresh.stop();stopRooms();sessionConfirmed=Boolean(value.connected&&!cachedOnly);
   clearViewMotion();
   $('status').setAttribute('aria-busy','false');
@@ -397,17 +611,23 @@ function setConfig(value,selectedDate,{cachedOnly=false}={}){
   mountAuthShell(Boolean(value.connected));route(value.connected?'/'+activeView:'/login');
   syncDesktopLayout();
   for(const view of views)$(`${view}-panel`).hidden=view!==activeView||!value.connected;
-  if(!value.connected){resultCache.deactivate();addingAccount=false;$('login-back').hidden=true;stopRooms();timetable.reset();exams.reset();$('status').textContent=value.message||'请先登录';if(nativeApi&&value.account){$('account').value=value.account;captchaPending=value.needsCaptcha===true;error(value.message||'请重新输入密码');$('login-button').textContent=captchaPending?'重新登录':'登录';}return;}
-  $('status').textContent='';error('');timetable.configure({...value,connected:!cachedOnly});exams.configure({...value,connected:!cachedOnly});
+  if(!value.connected){classrooms.resetFavorites?.();resultCache.deactivate();addingAccount=false;$('login-back').hidden=true;stopRooms();timetable.reset();exams.reset();$('status').textContent=value.message||'请先登录';if(nativeApi&&value.account){$('account').value=value.account;captchaPending=value.needsCaptcha===true;error(value.message||'请重新输入密码');$('login-button').textContent=captchaPending?'重新登录':'登录';}return;}
+  $('status').textContent='';error('');timetable.configure({...value,connected:!cachedOnly,cacheOnly:cachedOnly});exams.configure({...value,connected:!cachedOnly,cacheOnly:cachedOnly});
   for(const id of ['date','building','refresh'])$(id).disabled=cachedOnly;
   $('date').min=value.minDate;$('date').max=value.maxDate;$('date').value=selectedDate&&value.minDate<=selectedDate&&selectedDate<=value.maxDate?selectedDate:today();
-  $('building').replaceChildren(...value.buildings.map(item=>{const option=document.createElement('option');option.value=item.value;option.textContent=item.text;return option;}));
-  const favorite=appStorage.getItem('cev-building');if(value.buildings.some(b=>b.value===favorite))$('building').value=favorite;else if(value.buildings.some(b=>b.value==='11'))$('building').value='11';
+  const availableBuildings=value.buildings.filter(item=>item.value);
+  $('building').replaceChildren(...availableBuildings.map(item=>{const option=document.createElement('option');option.value=item.value;option.textContent=item.text;return option;}));
+  const favorite=appStorage.getItem('cev-building');if(availableBuildings.some(b=>b.value===favorite))$('building').value=favorite;else {const zhixing=availableBuildings.find(b=>b.text.includes('知行'));if(zhixing)$('building').value=zhixing.value;}
   showCache();
-  if(cachedOnly){$('status').textContent='正在确认学校连接 · 先显示本机缓存';readNativeBackground(value);return;}
+  if(cachedOnly){
+    const checkedAt=activeView==='classrooms'?lastComplete?.completedAt:resultCache.get(value,activeView)?.checkedAt;
+    $('status').textContent=nativeApi&&checkedAt?appCacheCopy(checkedAt):'先显示本机缓存';
+    return;
+  }
   resultCache.activate(value);
-  configureNativeBackground();readNativeBackground(value);
-  queryRefresh.start({classrooms:lastComplete?.completedAt,timetable:timetable.completedAt(),exams:exams.completedAt()});
+  if(scheduleBackground)configureNativeBackground();
+  readNativeBackground(value);void readNativeReminder();
+  queryRefresh.start({classrooms:roomCacheTime(),timetable:timetable.completedAt(),exams:exams.completedAt()});
 }
 async function init(selectedDate){
   $('status').setAttribute('aria-busy','true');
@@ -420,63 +640,68 @@ async function init(selectedDate){
   catch(e){if(id===configGeneration&&!request.signal.aborted){if(!config?.connected)setConfig({connected:false});error(e.message);$('status').textContent='连接网站失败，本机旧结果尚未刷新，请重新打开页面';}}
   finally{if(id===configGeneration){configController=null;$('status').setAttribute('aria-busy','false');}}
 }
-async function refresh({background=false,remaining=false}={}){
-  if(!sessionConfirmed||!config?.connected||background&&roomBusy)return {skipped:true};
-  const date=background?today():$('date').value;
+async function refreshRoomDay(building,date,{manual,signal,epoch}){
+  const requestBase=apiBase,requestKey=`${date}|${building}`,previous=readCache()[requestKey];
+  const remaining=!manual&&date===today()&&validSnapshot(previous);
   const requested=remaining?remainingPeriods(Date.now()):Array.from({length:12},(_,i)=>i+1);
-  if(!requested.length)return {ok:true};
-  const requestBase=apiBase;
-  controller?.abort();const taskController=new AbortController();controller=taskController;const signal=taskController.signal,id=++generation;
-  roomBusy=true;
-  const selected={date,building:$('building').value,queryId:crypto.randomUUID(),...(remaining?{periods:requested}:{})};const requestKey=`${date}|${selected.building}`;
-  const showing=()=>key()===requestKey;
-  const previous=readCache()[requestKey];
-  if(showing()){roomError('');$('refresh').disabled=true;$('refresh').textContent='正在查全分页…';$('cancel').hidden=false;}
-  const fresh={},started=performance.now();let failure,completedAt;
-  if(showing())$('room-status').dataset.phase='loading';
-  const report=()=>{if(id===generation&&showing())$('room-status').textContent=`正在获取${remaining?`剩余 ${requested.length} 节`:'全天 12 节'} · 已等待 ${Math.round((performance.now()-started)/1000)} 秒`;};
-  const ticker=setInterval(report,1000);
-  const deadline=setTimeout(()=>{if(id===generation){failure=new QueryError('本次查询超过两分钟，尚未查全，请稍后重试','TIMEOUT');taskController.abort();}},120000);
-  if(showing()&&validSnapshot(lastComplete)){periods=lastComplete.periods;cacheMode=true;setUpdatedCopy(cacheCopy(lastComplete.completedAt,{refreshing:true,old:lastComplete.date!==today()}));render();}
-  report();if(showing()&&!cacheMode){periods={};render();}
+  if(!requested.length)return true;
+  const queryId=crypto.randomUUID();
   try{
-    const result=await api('/api/day',selected,signal,105000);
-    if(id!==generation)return {skipped:true};
-    if(failure)throw failure;
-    if(signal.aborted)throw new QueryError('查询已停止，尚未获得本次完整结果','CANCELLED');
-    if(result.complete!==true)throw new QueryError('全天查询不完整');
-    Object.assign(fresh,result.periods);completedAt=result.completedAt;
-    if(requested.some(n=>fresh[n]?.complete!==true||!Array.isArray(fresh[n].rooms))||Object.keys(fresh).length!==requested.length)throw new QueryError('未查全所请求的节次');
-    const merged=remaining?{...(previous?.periods||{}),...fresh}:fresh;
-    const value={periods:merged,date,building:selected.building,completedAt:completedAt||new Date().toISOString(),firstCheckedAt:Object.values(merged).map(p=>p.checkedAt).sort()[0],partialRefresh:remaining};
-    if(validSnapshot(value))saveCache(value,requestKey);
-    if(showing()){
-      periods=merged;cacheMode=false;lastComplete=value;
-      $('room-status').textContent=remaining?`已更新剩余 ${requested.length} 节 · 过去节次沿用历史结果`:`已查全 12/12 节 · ${Math.round((performance.now()-started)/1000)} 秒`;
-      $('room-status').dataset.phase='complete';
-      setUpdatedCopy(`${remaining?'剩余节次更新':'本次完整更新'} ${stamp(value.completedAt)}${remaining?' · 过去节次为历史结果，未查询保持未知':' · 各节次为查询期间的学校返回结果'}`);
+    const result=await api('/api/day',{building,date,queryId,periods:requested},signal,105000);
+    if(epoch!==roomEpoch||signal.aborted)return false;
+    if(result.complete!==true||requested.some(n=>result.periods?.[n]?.complete!==true||!Array.isArray(result.periods[n].rooms))
+      ||Object.keys(result.periods||{}).length!==requested.length)throw new QueryError('未查全所请求的节次');
+    const value={periods:{...(remaining?previous.periods:{}),...result.periods},date,building,
+      completedAt:result.completedAt||new Date().toISOString(),partialRefresh:remaining};
+    saveCache(value,requestKey);
+    if(requestKey===key()){
+      lastComplete=value;periods=value.periods;cacheMode=false;
+      render();
     }
-    querySuccess('classrooms');return {ok:true};
-  }catch(e){
-    if(id!==generation)return {skipped:true};
-    if(failure)e=failure;else if(signal.aborted)e=new QueryError('查询已停止，尚未获得本次完整结果','CANCELLED');
-    if(showing()){
-      $('room-status').textContent=`${e.code==='CANCELLED'?'已停止':'本次查询未完成'} · ${Object.keys(fresh).length}/${requested.length} 节`;
-      $('room-status').dataset.phase='failed';
-      if(cacheMode)setUpdatedCopy(`${cacheCopy(lastComplete.completedAt,{old:true})} · 本次没有更新成功`);
-      else{setUpdatedCopy('仅显示本次已完成节次，其余未知');periods=fresh;}
-      roomError(e.message);
-    }
-    if(e.code!=='CANCELLED')queryFailure(e);
-    if(['AUTH_REQUIRED','AUTH_EXPIRED'].includes(e.code)){
-      requireConnection();
-    }
-    return e.code==='CANCELLED'?{skipped:true}:{error:e};
+    return true;
   }finally{
-    clearInterval(ticker);clearTimeout(deadline);
-    if(signal.aborted)fetch((requestBase||'/api')+'/stop',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({queryId:selected.queryId}),credentials:'same-origin',keepalive:true}).catch(()=>{});
-    if(id===generation){roomBusy=false;$('refresh').disabled=!sessionConfirmed;$('refresh').textContent='刷新空教室';$('cancel').hidden=true;if(showing())render();}
+    if(signal.aborted&&!nativeApi)fetch((requestBase||'/api')+'/stop',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({queryId}),credentials:'same-origin',keepalive:true}).catch(()=>{});
   }
+}
+function refresh({manual=false,extra}={}){
+  if(!sessionConfirmed||!config?.connected)return {skipped:true};
+  const building=$('building').value,cache=readCache(),epoch=roomEpoch;
+  roomQueue.prioritize(building);
+  const dates=roomDates();
+  const current=roomPlans.get(building);
+  if(extra&&!dates.includes(extra))dates.splice(1,0,extra);
+  if(current){
+    if(extra&&!current.dates.has(extra)&&!freshQuery('classrooms',roomSnapshotTime(cache[`${extra}|${building}`],extra)))current.add(extra);
+    return current.promise;
+  }
+  if(!manual&&dates.every(date=>freshQuery('classrooms',roomSnapshotTime(cache[`${date}|${building}`],date))))return {skipped:true};
+  const plan={total:0,completed:0,failed:0,dates:new Map()};
+  roomPlans.set(building,plan);roomFailures.delete(building);roomError('');
+  const update=()=>{if(epoch===roomEpoch&&building===$('building').value)updateRoomProgress();};
+  plan.add=date=>{
+    plan.total++;
+    const work=roomQueue.add(building,date,signal=>refreshRoomDay(building,date,{manual,signal,epoch}))
+      .then(ok=>{if(ok===true)plan.completed++;})
+      .catch(error=>{
+        if(epoch!==roomEpoch)return;
+        plan.failed++;
+        if(['AUTH_REQUIRED','AUTH_EXPIRED'].includes(error.code)){requireConnection();return;}
+        if(building===$('building').value)roomError(error.message);
+      }).finally(update);
+    plan.dates.set(date,work);
+  };
+  dates.forEach(plan.add);
+  update();
+  return plan.promise=(async()=>{
+    let count;
+    do{count=plan.dates.size;await Promise.all(plan.dates.values());}while(count!==plan.dates.size);
+    if(epoch!==roomEpoch)return {skipped:true};
+    roomPlans.delete(building);
+    if(plan.failed)roomFailures.add(building);
+    if(building===$('building').value)querySuccess('classrooms');
+    update();
+    return {ok:true};
+  })();
 }
 function loginTransition(){
   const source=$('login-section');if(source.hidden||viewMotionPreference?.matches||!source.animate)return ()=>{};
@@ -554,7 +779,7 @@ $('login-back').addEventListener('click',()=>{
   $('login-section').hidden=true;mountAuthShell(true);
   for(const view of views)$(`${view}-panel`).hidden=view!==activeView;
   syncDesktopLayout();route('/'+activeView);$('account-toggle').focus({preventScroll:true});
-  if(sessionConfirmed)queryRefresh.start({classrooms:lastComplete?.completedAt,timetable:timetable.completedAt(),exams:exams.completedAt()});
+  if(sessionConfirmed)queryRefresh.start({classrooms:roomCacheTime(),timetable:timetable.completedAt(),exams:exams.completedAt()});
 });
 $('saved-account').addEventListener('change',async()=>{
   if(loginBusy)return;
@@ -614,10 +839,28 @@ $('clear-accounts').addEventListener('click',async()=>{
     await accountBook.clear();clearLoginFields();await showAccounts();sidebarFeedback('已清空本机账号本，当前连接仍保留');
   }catch(e){sidebarFeedback(e.message);}
 });
-$('filters').addEventListener('submit',e=>{e.preventDefault();manualRefresh();refresh();});
-$('cancel').addEventListener('click',()=>controller?.abort());
-for(const id of ['date','building'])$(id).addEventListener('change',()=>{controller?.abort();generation++;roomBusy=false;manualRefresh();if(id==='building'){appStorage.setItem('cev-building',$('building').value);configureNativeBackground();}showCache();refresh();});
-document.querySelectorAll('[data-min]').forEach(button=>button.addEventListener('click',()=>{minimum=Number(button.dataset.min);document.querySelectorAll('[data-min]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));render();}));
+$('filters').addEventListener('submit',e=>{e.preventDefault();manualRefresh();void refresh({manual:true});});
+$('cancel').addEventListener('click',()=>{stopRooms();updateRoomProgress();});
+$('building').addEventListener('change',()=>{
+  $('date').value=today();
+  appStorage.setItem('cev-building',$('building').value);configureNativeBackground();
+  showCache();void refresh();
+});
+$('date').addEventListener('change',()=>{
+  showCache();
+  if(!freshQuery('classrooms',roomCacheTime()))void refresh({extra:$('date').value});
+});
+document.querySelectorAll('#classroom-continuity [data-min]').forEach(button=>button.addEventListener('click',()=>{
+  minimum=Number(button.dataset.min);
+  $('classroom-continuity').querySelectorAll('[data-min]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+  render();
+}));
+document.addEventListener('click',event=>{
+  if(!event.target.closest('[data-reset-room-filter]'))return;
+  const all=$('room-filter-all');
+  all.click();
+  (all.getClientRects().length?all:document.querySelector('.mobile-all-rooms'))?.focus();
+});
 $('reconnect').addEventListener('click',async()=>{await accountSidebar.close();showLogin();});
 function sidebarFeedback(message){$('account-feedback').textContent=message;$('account-feedback').hidden=!message;}
 let switchingAccount=false;
@@ -754,10 +997,36 @@ globalThis.addEventListener('popstate',()=>{
   if(views.includes(view))selectView(view);else route('/'+activeView);
 });
 async function start(){
-  // Restore only the last locally connected account. No school request is
-  // allowed until /config confirms its HttpOnly session; logout removes it.
+  // Cached results render synchronously, before native module/listener setup.
+  // Native cold start restores only local metadata/cookies; the first query owns renewal.
   const cached=resultCache.active();if(cached)setConfig(cached,undefined,{cachedOnly:true});
-  await showAccounts();await init();
+  if(nativeApi){
+    const {App,createBackHandler,createDiagnosticsPanel,createReminderUI,createRoomFavorites,reminders}=await nativeModule();
+    if(createRoomFavorites)classrooms.setFavoriteStore(createRoomFavorites(appStorage));
+    nativeReminderUI=createReminderUI?.({document,plugin:reminders,panels:createTimetablePanels({}),App,beforeOpen:()=>accountSidebar.isOpen?accountSidebar.close():Promise.resolve()});
+    const diagnostics=createDiagnosticsPanel({document,api:nativeApi});
+    const back=createBackHandler({diagnostics,sidebar:accountSidebar,
+      closeDialog(){const dialog=[...document.querySelectorAll('dialog[open]')].at(-1);if(!dialog)return false;const event=new Event('cancel',{cancelable:true});if(dialog.dispatchEvent(event))dialog.close();return true;},
+      returnToAccount(){if(!$('login-back').hidden){$('login-back').click();return true;}return false;},
+      view:()=>config?.connected&&$('login-section').hidden?activeView:'classrooms',home:()=>new Promise(resolve=>{selectView('classrooms');setTimeout(resolve,160);}),exit:()=>App.exitApp()});
+    await App.addListener('backButton',back);
+    await App.addListener('appStateChange',event=>{if(event.isActive)void readNativeReminder();});
+    await reminders?.addListener?.('tapReady',()=>void readNativeReminder());
+    document.addEventListener('click',event=>{
+      const link=event.target.closest('a[href]');if(!link)return;
+      if(new URL(link.href,location.href).pathname==='/diagnostics'){event.preventDefault();diagnostics.open(link);}
+    });
+  }
+  await showAccounts();
+  if(nativeApi&&cached&&cached.minDate<=today()&&today()<=cached.maxDate){
+    try{
+      await readNativeBackground(config);
+      const restored=await api('/api/restore',{config:cached});
+      setConfig(restored,undefined,{scheduleBackground:false});
+    }catch(e){requireConnection();error(e.message);}
+    return;
+  }
+  await init();
   if(config?.connected||nativeApi)return;
   try{
     const account=await accountBook.preferred();if(!account||loginBusy||$('account').value)return;

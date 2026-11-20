@@ -31,8 +31,12 @@ internal interface SchoolWire {
 }
 
 /** Own RAM jar; identical whitelist, bounded manual redirects, no WebView cookies. */
-internal class TransportSchoolWire(private val transport: SchoolTransport = SchoolTransport()) : SchoolWire {
+internal class TransportSchoolWire(private val transport: SchoolTransport = SchoolTransport(),private val sessions:SchoolSessionPool?=null,private val account:String?=null) : SchoolWire {
     private val id = UUID.randomUUID().toString()
+    init {if(account!=null)transport.bind(id,account)}
+    fun beginSession():Boolean=if(account!=null&&sessions!=null)sessions.begin(id,account,true) else false
+    fun finishSession(){sessions?.finish(id)}
+    fun discardSession(){if(account!=null)sessions?.discard(account)}
     override fun request(method: String, url: String, fields: Map<String, String>?, headers: Map<String, String>): SchoolReply {
         var current = url.toHttpUrl(); var verb = method; var data = fields; val h = headers.toMutableMap()
         repeat(11) { hop ->
@@ -54,7 +58,7 @@ internal class TransportSchoolWire(private val transport: SchoolTransport = Scho
         }
         failure("学校登录重定向异常", "UPSTREAM_HTTP")
     }
-    override fun close() = transport.clear(id)
+    override fun close() {finishSession();transport.clear(id)}
 }
 
 /** Minimal port: authentication/configuration, paginated classrooms, exams. No timetable. */
@@ -70,8 +74,14 @@ internal class BackgroundSchoolClient(private val wire: SchoolWire, private val 
     private fun captcha(d: Element) = d.select("form input[name]").any { Regex("captcha|kaptcha|yzm|verify.?code",RegexOption.IGNORE_CASE).containsMatchIn(it.attr("name")) }
     private fun auth(message: String, reason: String? = null): Nothing = throw BackgroundSchoolFailure("AUTH_REQUIRED",message,reason)
     private fun ok(r: SchoolReply): SchoolReply { if (r.status !in 200..399) failure("学校连接失败或超时，请稍后重试","UPSTREAM_NETWORK"); return r }
+    fun validateSession():JSONObject {
+        val reply=request("GET",ROOM_INDEX)
+        if(reply.status in listOf(401,403,901))auth("学校会话已失效")
+        return configuration(reply)
+    }
     fun configuration(r: SchoolReply): JSONObject {
         ok(r); val d = doc(r)
+        if(captcha(d))auth("学校需要验证码，请先在官方页面完成验证","CAPTCHA_REQUIRED")
         fun token(pattern: String) = Regex(pattern).find(r.body)?.groupValues?.get(1)
         val week=token("var dqzc=.*?parseInt\\(\"(\\d+)\"\\)")
         val day=token("var dqxq=.*?parseInt\\(\"(\\d+)\"\\)")

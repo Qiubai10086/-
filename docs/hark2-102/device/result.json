@@ -1,0 +1,43 @@
+{
+  "sourceCommit": "9b228617003bcead5f531bfbcf09e5cf39164262",
+  "device": "vivo V2359A",
+  "app": "1.0.2 / code8",
+  "certificateSha256": "90505d2be97ea46b50839b2be2c79accfc335a73c70cc9e6837b8dc855b045b4",
+  "signedPayloadMatchesD4Inputs": true,
+  "signedBytes": {
+    "test": 4522659,
+    "clean": 4473430
+  },
+  "screenWindowUtc": {
+    "firstStatus": "2026-11-14T09:01:38Z",
+    "lastForegroundCheck": "2026-11-14T09:15:27Z"
+  },
+  "results": {
+    "N1a": "passed: classroom bell opens, toggle persists, fill currentColor on / none off",
+    "N2c": "unverified: TOM not fully identified in notification group; no delivery failure inferred",
+    "DAY": "unverified: not fully identified in notification group",
+    "LEAD": "visible in SystemUI at 09:09:54.787 UTC; intended 09:09:00 UTC; notify timestamp unavailable",
+    "STUDY": "unverified: not fully identified in notification group",
+    "NEW": "visible in SystemUI at 09:07:51.529 UTC; distinct exam-new scheduled channel",
+    "MOVE": "scheduled timestamp changed from 09:09 to 09:10 UTC with same key; title seen between 09:10:50 and 09:12:04 UTC; exact firing time and duplicate count unverified",
+    "N4": "partial: exactAvailable and exact API branch true; OUTSIDE not scheduled; MOVE replan seen; complete delivery/cancel and restart scenarios not verified",
+    "R1": "partial: both original-certificate installs succeeded; one saved account, cache, light/warm/clear retained after fixture clear; final device APK hash matches clean signed package; favorites and final relaunch data checks not completed"
+  },
+  "limitations": [
+    "A command containing automatic App startup was rejected by automatic approval review: blocked by policy, no further reason. User manually opened App; no alternate launch command attempted.",
+    "Background Runtime evaluations awaiting the native bridge timed out; visible notification tapping did not establish foreground navigation. After user reopened App, clear completed immediately. No app bug or missed notification inferred from these tool timeouts.",
+    "Four background bridge evaluations timed out. This exceeded the planned stop-after-two boundary; recorded as an execution error. Cleanup and clean-package restore were completed within the screen-use window; future runs must read results once in foreground, not keep polling in background.",
+    "No system settings changed, uninstall, data clear, speed measurement, merge, deployment or Release change. Draft 440498227 untouched.",
+    "Only local/synthetic observations published; no login UI/screenshots, real account numbers, credentials or unrelated notifications."
+  ],
+  "cleanup": {
+    "fixtureClearConfirmed": true,
+    "afterClearFixture": false,
+    "afterClearSavedAccountRows": 1,
+    "afterClearCached": true,
+    "cleanPackageInstalled": true,
+    "installedHashMatchesClean": true,
+    "forward9257Removed": true,
+    "phoneReturned": true
+  }
+}

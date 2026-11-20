@@ -1,0 +1,43 @@
+{
+  "versionName": "1.0.1",
+  "versionCode": 6,
+  "device": "vivo V2359A",
+  "initialUpgradeFromCode5": true,
+  "finalUpgradeFromEarlierCode6": true,
+  "apkBytes": 4367203,
+  "apkSha256": "8b6695921c0af1961479f173dae96cd4f02968c0ca64658543d34a9020663469",
+  "certificateSha256": "90505d2be97ea46b50839b2be2c79accfc335a73c70cc9e6837b8dc855b045b4",
+  "checks": {
+    "savedAccountAndSettingsPreserved": true,
+    "automaticLoginWithoutPasswordInput": true,
+    "diagnosticsGestureReturnsToSidebar": true,
+    "diagnosticsReturnButton": true,
+    "sidebarBackReturnsToTimetable": true,
+    "courseSheetBackReturnsToTimetable": true,
+    "courseCoordinatesPreservedAfterPanelClose": true,
+    "timetableBackReturnsToClassrooms": true,
+    "examsBackReturnsToClassrooms": true,
+    "onlyMainViewExitsApp": true,
+    "reopenRestoresLogin": true,
+    "schoolPageOpensSystemBrowser": true,
+    "browserBackPreservesSidebarAndAppProcess": true,
+    "noReloginPromptDuringBackChecks": true
+  },
+  "systemBrowser": "com.vivo.browser",
+  "appearanceRestored": "light",
+  "glassAndStyleUnchanged": true,
+  "screenshots": {
+    "light": "diagnostics-light-390.jpg",
+    "dark": "diagnostics-dark-390.jpg",
+    "sourcePixels": [
+      1260,
+      2800
+    ],
+    "outputPixels": [
+      390,
+      867
+    ]
+  },
+  "automationNote": "初轮曾因侧栏链接未滚出固定退出栏而误点退出，账号未删除，用户恢复后重测；最终一轮先滚动露出链接，未退出账号。",
+  "finalState": "App已重新打开在空教室，保持登录；停止手机操作，无本轮ADB转发。"
+}

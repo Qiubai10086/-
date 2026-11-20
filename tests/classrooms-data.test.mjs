@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {schoolClock,classroomRows,classroomPage,CLASSROOM_TIMES,classroomClockAtMinute,snapClassroomMinute,classroomTimeLabel,classroomStatusAt} from '../web/classrooms-data.mjs';
+import {schoolClock,classroomRows,roomFilterEmptyMessage,orderedRoomBuildings,classroomPage,CLASSROOM_TIMES,classroomClockAtMinute,snapClassroomMinute,classroomTimeLabel,classroomStatusAt} from '../web/classrooms-data.mjs';
 
 const room=code=>({code,name:`示例楼 ${code}`,capacity:80,building:'example'});
 function periods(windows,missing=[]){
@@ -8,24 +8,90 @@ function periods(windows,missing=[]){
 }
 const clock={period:3,progress:.5,nextPeriod:3};
 
-test('four groups use remaining availability, not a favorite-only prefix',()=>{
+test('U21 lesson time prioritizes the current run, then the earliest future run',()=>{
   const data=periods({A:[3,4],B:[3,4,5,6],C:[3,4,5],D:[5,6],E:[4],F:[1,2],G:[7,8]});
   const rows=classroomRows(data,{favorites:new Set(['A','B','D','G']),clock});
-  assert.deepEqual(rows.map(r=>r.code),['B','A','C','E','D','G','F']);
-  assert.deepEqual(rows.map(r=>r.group),[0,0,1,2,2,2,3]);
+  assert.deepEqual(rows.map(r=>r.code),['B','C','A','E','D','G','F']);
   assert.equal(rows[0].remaining,3.5);assert.equal(rows[0].availableUntil,6);
-  assert.equal(rows.find(r=>r.code==='D').favorite,true);
   assert.equal(rows.find(r=>r.code==='F').availability,'none-left');
   assert.equal(rows.find(r=>r.code==='E').nextStart,4);
 });
 
-test('only three current favorites lead; extras mix by remaining length without duplication',()=>{
-  const data=periods({A:[3,4],B:[3,4,5],C:[3,4,5,6],D:[3,4,5,6,7],E:[3,4,5,6,7,8],F:[3,4,5,6],G:[5,6]});
-  const rows=classroomRows(data,{favorites:new Set(['A','B','C','D','G']),clock});
-  assert.deepEqual(rows.map(r=>r.code),['D','C','B','E','F','A','G']);
-  assert.deepEqual(rows.map(r=>r.group),[0,0,0,1,1,1,2]);
-  assert.equal(rows.find(r=>r.code==='A').favorite,true);
-  assert.equal(new Set(rows.map(r=>r.code)).size,rows.length);
+const order=(windows,{favorites=[],minimum=1,at=clock}={})=>
+  classroomRows(periods(windows),{favorites:new Set(favorites),minimum,clock:at}).map(r=>r.code);
+
+test('U21 the current run outranks more total free periods and a later longer run',()=>{
+  assert.deepEqual(order({A102:[3,4,5],C405:[3,5,7,9,10,11,12]}),['A102','C405']);
+});
+test('U21 rooms starting later use the length of the first run to break a tie',()=>{
+  assert.deepEqual(order({A102:[4,7,8,9,10,11,12],C405:[4,5,6,7],C102:[5,6,7,8,9,10,11,12]}),
+    ['C405','A102','C102']);
+  assert.deepEqual(order({A102:[3,7,8,9,10],C405:[4,5,6,7,8,9]},{minimum:4}),['A102','C405']);
+});
+test('U21 a break ranks rooms from the next lesson',()=>{
+  const at=schoolClock(new Date('2026-11-20T02:46:00Z'));
+  assert.deepEqual(order({A102:[3,5,6,7,8],C405:[4,5],C108:[3,4,5,6]},{at}),['C108','C405','A102']);
+});
+test('U21 lunch ranks C310, C108, then C211, with or without the four-period filter',()=>{
+  const at=schoolClock(new Date('2026-11-20T04:30:00Z'));
+  const windows={C108:[5,6,7,8],C211:[7,8,9,10,11,12],C310:[5,6,7,8,9,10,11,12]};
+  for(const minimum of [1,4])assert.deepEqual(order(windows,{at,minimum}),['C310','C108','C211']);
+});
+test('U21 after the last class only favorites, floor and room numbers break ties',()=>{
+  const at=schoolClock(new Date('2026-11-20T13:36:00Z'));
+  assert.deepEqual(order({A101:[1],A201:[10,11,12],C405:[7]},{at,favorites:['C405']}),['C405','A101','A201']);
+});
+test('favorites are the next tiebreaker even if on a higher floor',()=>{
+  assert.deepEqual(order({A102:[4,5],C405:[4,5]},{favorites:['C405']}),['C405','A102']);
+});
+test('lower floors precede wings, then same-floor room codes sort A before C and numerically',()=>{
+  assert.deepEqual(order({C409:[3],A206:[3],C105:[3],A110:[3],A102:[3],A109:[3],C102:[3]}),
+    ['A102','A109','A110','C102','C105','A206','C409']);
+});
+test('today clips a running span, other dates count the full day, and filtering keeps the order',()=>{
+  const windows={A102:[1,2,3,4,5],C405:[5,6,7,8],A109:[1,2,3,4]};
+  const at={...clock,period:5,nextPeriod:5,isToday:true};
+  const rows=classroomRows(periods(windows),{clock:at,minimum:4});
+  assert.deepEqual(rows.map(r=>[r.code,r.freePeriods,r.longestFree]),[['C405',4,4]]);
+  assert.deepEqual(order(windows,{at:{...at,isToday:false},minimum:4}),['A102','A109','C405']);
+});
+test('U20 counts only the current and later periods during a lesson',()=>{
+  const at=schoolClock(new Date('2026-11-20T02:41:00Z'));
+  const windows={A102:[1,2,3,4,5,6]};
+  assert.equal(at.currentPeriod,3);
+  assert.deepEqual(order(windows,{at,minimum:4}),['A102']);
+  assert.deepEqual(order(windows,{at,minimum:6}),[]);
+});
+
+test('U20 a break starts the count from the next lesson, including across lunch',()=>{
+  const at=schoolClock(new Date('2026-11-20T02:46:00Z'));
+  const windows={A102:[3,4,5,6,7,8,9]};
+  assert.equal(at.phase,'break');
+  assert.equal(at.nextPeriod,4);
+  assert.deepEqual(order(windows,{at,minimum:6}),['A102']);
+  assert.deepEqual(order(windows,{at,minimum:8}),[]);
+});
+
+test('U20 tomorrow counts all twelve periods irrespective of the current time of day',()=>{
+  const at=schoolClock(new Date('2026-11-20T12:20:00Z'),'2026-11-21');
+  assert.deepEqual(order({A102:[1,2,3,4,5,6,7,8]},{at,minimum:8}),['A102']);
+  assert.deepEqual(order({A102:[1,2,3,4,5,6,7]},{at,minimum:8}),[]);
+});
+
+test('U20 an empty today, tomorrow or pending query uses the appropriate message',()=>{
+  const now=new Date('2026-11-20T02:41:00Z');
+  const at=schoolClock(now);
+  assert.equal(roomFilterEmptyMessage(periods({}),8,at),'今天剩下的时间没有连续 8 节空闲的教室');
+  assert.equal(roomFilterEmptyMessage(periods({},[4]),8,at),'尚无可确认的空闲结果');
+  assert.equal(roomFilterEmptyMessage(periods({},[1,2]),8,at),'今天剩下的时间没有连续 8 节空闲的教室');
+  assert.equal(roomFilterEmptyMessage({},4,schoolClock(new Date('2026-11-20T14:00:00Z'))),'今天剩下的时间没有连续 4 节空闲的教室');
+  assert.equal(roomFilterEmptyMessage(periods({}),8,schoolClock(now,'2026-11-21')),'当天没有连续 8 节空闲的教室');
+});
+
+test('top buildings follow the school labels and keep the rest stable',()=>{
+  const names=['操场','通方楼','第二实验楼','思源楼','知行楼','报告厅'];
+  assert.deepEqual(orderedRoomBuildings(names.map(text=>({text}))).map(x=>x.text),
+    ['知行楼','思源楼','通方楼','操场','第二实验楼','报告厅']);
 });
 
 test('unknown and incomplete periods cannot bridge a free run',()=>{

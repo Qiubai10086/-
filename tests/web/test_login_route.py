@@ -33,6 +33,12 @@ class LoginRouteTests(unittest.TestCase):
             self.assertIn('id="login-title"', response.text)
         self.assertEqual(self.browser.get(self.origin + '/vendor/school_auth.py').status_code, 404)
 
+    def test_exam_calendar_module_is_served_for_all_login_routes(self):
+        response = self.browser.get(self.origin + '/exam-calendar.mjs')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers['Content-Type'], 'text/javascript; charset=utf-8')
+        self.assertIn('export function makeExamCalendar', response.text)
+
     def test_progress_is_bound_to_browser_and_request_and_removed_after_success(self):
         started, finish = threading.Event(), threading.Event()
         result = []
