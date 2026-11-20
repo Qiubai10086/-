@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {examsHtml,createExams,examSchedule,examNextHtml,examMonthListHtml,examDistributionHtml,centerExamWeek} from '../web/exams.mjs';
+import {examsHtml,createExams,examSchedule,examNextHtml,examMonthListHtml,examDistributionHtml,examWeekCardHtml,centerExamWeek} from '../web/exams.mjs';
 
 const config=account=>({connected:true,account,defaults:{xnm:'2026',xqm:'3'}});
 const result=name=>({complete:true,exams:[{name,time:'2026-12-20 09:00–11:00',location:'测试楼101',seat:'12',kind:'期末考试',note:'携带证件'}],checkedAt:'2026-10-25T07:00:00Z',termLabel:'测试学期'});
@@ -17,7 +17,7 @@ test('exam rendering retains official details and escapes all school strings',()
 test('late exam response cannot fill a new account and failures preserve marked older results',async()=>{
   const elements=new Map(),oldDocument=globalThis.document,oldInterval=globalThis.setInterval;
   globalThis.setInterval=()=>0;
-  globalThis.document={querySelectorAll(){return [];},getElementById(id){if(!elements.has(id))elements.set(id,{textContent:'',innerHTML:'',hidden:false,classList:{add(){},remove(){}},setAttribute(){},removeAttribute(){},addEventListener(){}});return elements.get(id);}};
+  globalThis.document={querySelectorAll(){return [];},addEventListener(){},getElementById(id){if(!elements.has(id))elements.set(id,{textContent:'',innerHTML:'',hidden:false,classList:{add(){},remove(){}},setAttribute(){},removeAttribute(){},addEventListener(){}});return elements.get(id);}};
   let resolve,response=()=>new Promise(r=>resolve=r);
   try{
     const exams=createExams({api:()=>response(),onAuthRequired(){}});
@@ -40,7 +40,27 @@ test('desktop exam view keeps unpublished dates honest and retains full text saf
   assert.doesNotMatch(next,/<img>|<b>0<\/b>|天后/);assert.match(next,/&lt;img&gt;/);assert.match(next,/待公布/);
   assert.match(examMonthListHtml(rows),/时间待公布/);
   assert.match(examNextHtml(null),/暂时没有考试安排，教务发布后可刷新查看/);
-  assert.equal((examDistributionHtml(rows,8).match(/<li class="exam-week/g)||[]).length,20);
+  const distribution=examDistributionHtml(rows,8,8);
+  assert.equal((distribution.match(/data-exam-week=/g)||[]).length,20);
+  assert.match(distribution,/<button[^>]+data-exam-week="8" aria-current="true" aria-pressed="true"/);
+});
+
+test('week preview uses the school anchor, retains past exams and handles missing dates',()=>{
+  const term={schoolDate:'2026-10-26',week:8,weekday:1};
+  const rows=examSchedule({complete:true,exams:[
+    {name:'运输经济学 <img>',time:'2026-10-26 09:00–10:30',location:'知行楼 A301'},
+    {name:'铁路行车组织',time:'2026-10-30 14:00–16:00',location:'思源楼 C209'},
+    {name:'运筹学',time:'2026-11-02 14:00–16:00'}
+  ]},term,new Date('2026-10-28T04:00:00Z'));
+  const current=examWeekCardHtml(rows,term,8,8);
+  assert.match(current,/第 8 周 · 本周 · 10月26日–11月1日/);
+  assert.match(current,/运输经济学 &lt;img&gt;/);
+  assert.match(current,/周一 09:00–10:30/);
+  assert.match(current,/已考/);
+  assert.match(current,/铁路行车组织/);
+  assert.doesNotMatch(current,/<img|运筹学/);
+  assert.match(examWeekCardHtml(rows,term,10,8),/第 10 周 · 11月9日–15日.*这周没有考试/);
+  assert.equal(examWeekCardHtml([],{},8,null),'<h4>第 8 周</h4><p>这周没有考试</p>');
 });
 
 test('phone exam week centering changes only the explicit scroll track and clamps its edges',()=>{
@@ -64,7 +84,7 @@ test('phone exam centers its week only on first display, preserving later user s
   const track=element('exam-distribution');track.clientWidth=343;track.scrollWidth=537;
   track.getBoundingClientRect=()=>({left:16});track.querySelector=()=>track.innerHTML.includes('aria-current="true"')?{getBoundingClientRect:()=>({left:205-left,width:24})}:null;
   Object.defineProperty(track,'scrollLeft',{get:()=>left,set:value=>{left=value;scrollWrites++;}});
-  globalThis.document={hidden:false,getElementById:element,querySelectorAll:()=>[]};
+  globalThis.document={hidden:false,getElementById:element,querySelectorAll:()=>[],addEventListener(){}};
   try{
     const view=createExams({api:async()=>result('示例课程'),onAuthRequired(){}});
     view.configure({...config('sample'),schoolDate:'2026-10-26',week:8,weekday:1});
@@ -91,7 +111,7 @@ test('desktop filters change only the month list, use 140ms opacity, and reduce 
   };
   const buttons=['upcoming','past','all'].map(mode=>Object.assign(element(mode),{dataset:{examFilter:mode}}));
   element('exam-months').animate=(frames,options)=>{const a={frames,options,finished:new Promise(()=>{}),cancel(){this.cancelled=true;}};animations.push(a);return a;};
-  globalThis.document={hidden:false,getElementById:element,querySelectorAll:()=>buttons};
+  globalThis.document={hidden:false,getElementById:element,querySelectorAll:()=>buttons,addEventListener(){}};
   try{
     const view=createExams({api:async()=>{fetches++;return {complete:true,exams:[{name:'下一场样例',time:'2026-11-08 19:00–20:30',location:'示例楼'},{name:'已考样例',time:'2026-10-20 09:00–10:00'}],checkedAt:current,termLabel:'2026-2027学年第1学期'};},onAuthRequired(){}});
     view.configure({...config('sample'),schoolDate:'2026-10-26',week:8,weekday:1});await view.load();

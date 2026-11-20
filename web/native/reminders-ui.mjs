@@ -56,8 +56,6 @@ export function createReminderUI({document,plugin,panels,App,beforeOpen}){
   }
   const links=document.querySelector('.account-links');
   if(links&&!links.querySelector('[data-reminders-sidebar]')){const button=document.createElement('button');button.type='button';button.className='x-tbtn';button.dataset.remindersSidebar='';button.textContent='通知与后台';button.addEventListener('click',()=>open('all',button));links.insertBefore(button,links.querySelector('#account-version'));}
-  const version=links?.querySelector('#account-version');
-  if(version&&state?.versionName&&Number.isInteger(state.versionCode))version.textContent=`查之 ${state.versionName} (${state.versionCode})`;
  }
  function switchHtml(key,label){return `<section class="x-group reminder-card" data-reminder-card="${key}"><label class="x-swg reminder-card-heading"><span class="reminder-card-copy"><span>${esc(label)}</span><small class="x-help" id="reminder-note-${key}">${esc(reminderDescription(key,state.preferences))}</small></span><span class="x-switch-hit"><input type="checkbox" role="switch" aria-label="${esc(label)}" aria-describedby="reminder-note-${key}" data-reminder-key="${key}"${state.effective[key]?' checked':''}><span class="x-sw" aria-hidden="true"></span></span></label>${state.effective[key]?`<div class="reminder-options">${controls(key)}</div>`:''}</section>`;}
  function clock(key,label,compact=false){return `<label class="reminder-clock"><span${compact?' class="sr-only"':''}>${esc(label)}</span><input type="time" aria-label="${esc(label)}" min="06:00" max="23:30" step="60" data-reminder-value="${key}" value="${esc(state.preferences[key])}"></label>`;}

@@ -10,12 +10,12 @@ New-Item -ItemType Directory -Force $artifactDir,$reportDir | Out-Null
 try {
     foreach($kind in @('test','clean')) {
         $env:CHAZHI_S4_TEST_TOOLS=if($kind -eq 'test'){'1'}else{'0'}
-        $arguments=@('-NoProfile','-ExecutionPolicy','Bypass','-File',(Join-Path $PSScriptRoot 'build-android.ps1'),'-Variant','Release','-VersionCode','15','-UnsignedRelease')
+        $arguments=@('-NoProfile','-ExecutionPolicy','Bypass','-File',(Join-Path $PSScriptRoot 'build-android.ps1'),'-Variant','Release','-VersionCode','16','-UnsignedRelease')
         if($Offline){$arguments+='-Offline'}
         & powershell.exe @arguments
         if($LASTEXITCODE -ne 0){throw "Failed $kind build; signing has not started."}
-        $output=Join-Path $artifactDir $(if($kind -eq 'test'){'s4-test-1.0.9-unsigned.apk'}else{'s4-final-1.0.9-unsigned.apk'})
-        Copy-Item -LiteralPath (Join-Path $artifactDir 'chazhi-1.0.9-unsigned.apk') -Destination $output -Force
+        $output=Join-Path $artifactDir $(if($kind -eq 'test'){'s4-test-1.0.10-unsigned.apk'}else{'s4-final-1.0.10-unsigned.apk'})
+        Copy-Item -LiteralPath (Join-Path $artifactDir 'chazhi-1.0.10-unsigned.apk') -Destination $output -Force
         & $python -B (Join-Path $PSScriptRoot 'check-android-test-package.py') --apk $output --expect $kind --report (Join-Path $reportDir "$kind-package.json")
         if($LASTEXITCODE -ne 0){throw "Failed $kind package boundary check; do not sign."}
         # Keep the two source-set test results separate; the clean build omits fixture tests.

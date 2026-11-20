@@ -106,9 +106,33 @@ export function examTermLabel(value){
   const match=String(value||'').match(/^(\d{4})[-–](\d{4})学年第([123])学期$/);
   return match?`${match[1]}–${match[2]} 第${'一二三'[Number(match[3])-1]}学期`:String(value||'当前学期');
 }
-export function examDistributionHtml(rows,week){
+export function examDistributionHtml(rows,week,selectedWeek=null){
   const counts=Array.from({length:20},(_,i)=>rows.filter(row=>row.semesterWeek===i+1).length);
-  return `<ol class="exam-week-track">${counts.map((count,i)=>`<li class="exam-week${i+1<week?' is-past':''}${count?' has-exam':''}"${i+1===week?' aria-current="true"':''} aria-label="第${i+1}周，${count}场考试" title="第${i+1}周，${count}场考试"></li>`).join('')}</ol><div class="exam-week-ticks" aria-hidden="true">${[1,5,10,15,20].map(n=>`<span class="exam-tick-${n}">${n}</span>`).join('')}</div>`;
+  return `<ol class="exam-week-track">${counts.map((count,i)=>{
+    const number=i+1,label=`第${number}周，${count}场考试`;
+    return `<li><button type="button" class="exam-week-button" data-exam-week="${number}"${number===week?' aria-current="true"':''} aria-pressed="${number===selectedWeek}" aria-label="${label}" title="${label}"><span class="exam-week${number<week?' is-past':''}${count?' has-exam':''}" aria-hidden="true"></span></button></li>`;
+  }).join('')}</ol><div class="exam-week-ticks" aria-hidden="true">${[1,5,10,15,20].map(n=>`<span class="exam-tick-${n}">${n}</span>`).join('')}</div>`;
+}
+
+export function examWeekCardHtml(rows,config,week,currentWeek){
+  const anchor=examSemesterAnchor(config);
+  let heading=`第 ${week} 周`;
+  if(anchor!==null){
+    const first=new Date(anchor+(week-1)*7*EXAM_DAY_MS),last=new Date(first.getTime()+6*EXAM_DAY_MS);
+    const month=first.getUTCMonth()+1,lastMonth=last.getUTCMonth()+1;
+    heading+=`${week===currentWeek?' · 本周':''} · ${month}月${first.getUTCDate()}日–${month===lastMonth?'':lastMonth+'月'}${last.getUTCDate()}日`;
+  }
+  const title=`<h4>${heading}</h4>`;
+  if(!rows)return title+'<p>尚未取得考试安排</p>';
+  const exams=rows.filter(row=>row.semesterWeek===week);
+  if(!exams.length)return title+'<p>这周没有考试</p>';
+  const items=exams.map(row=>{
+    const time=esc(`${row.weekdayLabel} ${examClockLabel(row)}`);
+    const location=locationHtml(cleanLocation(row.exam.location,'地点待公布'),{short:false});
+    const status=row.past?'<small class="exam-week-past">已考</small>':'';
+    return `<li><button type="button" class="exam-week-detail" data-exam-detail="${row.index}"><span><strong>${esc(row.exam.name)}</strong><small>${time} · ${location}</small></span>${status}</button></li>`;
+  }).join('');
+  return `${title}<ul class="exam-week-list">${items}</ul>`;
 }
 // The week track is the phone's explicit horizontal scroll region. Do not
 // scroll the document or the month list when centering its current marker.
@@ -139,6 +163,7 @@ export function examsHtml(data){
 export function createExams({api,onAuthRequired,cache,onQuerySuccess,onQueryError,onManualRefresh,calendar=false}){
   const $=id=>document.getElementById(id);
   let config,data,identity='',generation=0,controller,busy=false,stale=false,mode='upcoming',rows=[],changes=new Set(),panels,listMotion,detailIndex,renderedDay='',loadedAt=0,weekCentered=false;
+  let selectedWeek=null,currentWeek=null;
   const odometer=createOdometer();
   const mountNumbers=(container,animate=true)=>odometer.mount(container,{active:!$('exams-panel').hidden,animate});
   const desktop=globalThis.matchMedia?.('(min-width:900px)');
@@ -209,14 +234,29 @@ export function createExams({api,onAuthRequired,cache,onQuerySuccess,onQueryErro
     const now=new Date();renderedDay=examSchoolDate(now);
     rows=data?examSchedule(data,config,now):[];
     reminder?.toggleAttribute('data-calendar-empty',!calendarExamRows(rows).length);
-    const currentWeek=examCurrentWeek(config||{},now);
+    currentWeek=examCurrentWeek(config||{},now);
     $('exam-desktop-subtitle').textContent=data?`${examTermLabel(data.termLabel)} · ${filterExamRows(rows).length} 场未考`:'正在读取考试安排';
     $('exam-current-week').textContent=currentWeek&&currentWeek>0?`现在第 ${currentWeek} 周`:'';
-    $('exam-distribution').innerHTML=examDistributionHtml(rows,currentWeek);
+    $('exam-distribution').innerHTML=examDistributionHtml(rows,currentWeek,selectedWeek);
+    renderWeekCard();
     $('exam-next').innerHTML=data?examNextHtml(nextExamRow(rows),changes):`<div class="x-glass x-card exam-next-card exam-next-empty"><p>${busy?'正在读取学校考试安排…':config?.connected?'尚未取得完整考试安排。':'连接学校后查看考试安排。'}</p></div>`;
     mountNumbers($('exam-next'));
     renderList();
     centerMobileWeek();
+  }
+  function renderWeekCard(){
+    $('exam-week-hint').hidden=selectedWeek!==null;
+    const card=$('exam-week-card');
+    const html=selectedWeek===null?'':examWeekCardHtml(data?rows:null,config||{},selectedWeek,currentWeek);
+    if(card.innerHTML!==html)card.innerHTML=html;
+  }
+  function selectWeek(week){
+    if(week===selectedWeek)return;
+    const track=$('exam-distribution');
+    track.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed','false');
+    selectedWeek=week;
+    if(week!==null)track.querySelector(`[data-exam-week="${week}"]`)?.setAttribute('aria-pressed','true');
+    renderWeekCard();
   }
   function centerMobileWeek(){
     if(weekCentered||desktop?.matches||$('exams-panel').hidden)return;
@@ -228,8 +268,8 @@ export function createExams({api,onAuthRequired,cache,onQuerySuccess,onQueryErro
     centerMobileWeek();
     mountNumbers($('exam-next'));mountNumbers($('exam-months'),replay);
   }
-  function cancel({query=true}={}){odometer.settle();panels?.closeAll({immediate:true});listMotion?.cancel();if(!query||!busy)return;generation++;controller?.abort();busy=false;stale=Boolean(data);$('exams-status').textContent='读取已停止';render();}
-  function reset(){odometer.reset();panels?.closeAll({immediate:true});listMotion?.cancel();generation++;controller?.abort();config=null;data=null;identity='';busy=false;stale=false;mode='upcoming';changes=new Set();rows=[];loadedAt=0;weekCentered=false;$('exams-status').textContent='';$('exams-error').hidden=true;render();}
+  function cancel({query=true}={}){selectWeek(null);odometer.settle();panels?.closeAll({immediate:true});listMotion?.cancel();if(!query||!busy)return;generation++;controller?.abort();busy=false;stale=Boolean(data);$('exams-status').textContent='读取已停止';render();}
+  function reset(){odometer.reset();panels?.closeAll({immediate:true});listMotion?.cancel();generation++;controller?.abort();config=null;data=null;identity='';busy=false;stale=false;mode='upcoming';changes=new Set();rows=[];loadedAt=0;weekCentered=false;selectedWeek=null;$('exams-status').textContent='';$('exams-error').hidden=true;render();}
   function configure(value){const next=`${value.account||''}|${value.defaults.xnm}|${value.defaults.xqm}`;if(identity!==next)reset();identity=next;config=value;if(!data){data=cache?.get(value,'exams')||null;stale=Boolean(data);}render();}
   function setConnected(connected){if(config)config={...config,connected};if(!connected){cancel();stale=Boolean(data);}render();}
   async function load(force=false){
@@ -258,6 +298,22 @@ export function createExams({api,onAuthRequired,cache,onQuerySuccess,onQueryErro
   }
   for(const button of document.querySelectorAll('[data-exam-filter]'))button.addEventListener('click',()=>{mode=button.dataset.examFilter;panels?.closeAll({immediate:true});renderList(true);});
   $('exam-next').addEventListener('click',openDetail);$('exam-months').addEventListener('click',openDetail);
+  $('exam-week-card').addEventListener('click',openDetail);
+  $('exam-distribution').addEventListener('click',event=>{
+    const button=event.target.closest('[data-exam-week]');
+    if(!button)return;
+    const week=Number(button.dataset.examWeek);
+    selectWeek(selectedWeek===week?null:week);
+  });
+  document.addEventListener('click',event=>{
+    if(selectedWeek===null||$('exam-week-card').contains(event.target)||event.target.closest('[data-exam-week]'))return;
+    if(!event.composedPath().some(node=>node.matches?.('.tt-panel-host')))selectWeek(null);
+  });
+  $('exam-distribution-section').addEventListener('keydown',event=>{
+    if(event.key!=='Escape'||selectedWeek===null)return;
+    $('exam-distribution').querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+    selectWeek(null);
+  });
   $('exams-refresh').addEventListener('click',()=>{onManualRefresh?.();load(true);});
   setInterval(()=>{
     if(!config?.connected||!data||document.hidden||$('exams-panel').hidden)return;
