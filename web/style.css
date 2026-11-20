@@ -810,7 +810,7 @@ body:has(#tab-exams[aria-selected=true]) .x-bgl .a{--glow-x:30vw}
 @media(min-width:900px){
  body.desktop-timetable #desktop-room-list{display:inline-flex}
 }
-.mobile-room-list-row{position:relative;gap:12px;width:100%;min-height:44px;min-width:44px;text-align:left;font-size:12px;line-height:1.25}
+.mobile-room-list-row{position:relative;gap:10px;width:100%;min-height:44px;min-width:44px;text-align:left;font-size:12px;line-height:1.25}
 /* Half the sheet body's 16px left padding, offset from the card's inner border. */
 .mobile-room-list-row.is-favorite::before{content:"★";position:absolute;left:-9px;top:50%;transform:translate(-50%,-50%);color:var(--free-fg);font-size:11px;line-height:1;pointer-events:none}
 .mobile-room-list-name{flex:0 0 var(--room-list-name-width,auto);min-width:max-content;white-space:nowrap;font-size:15px;font-weight:500;font-variant-numeric:tabular-nums}
