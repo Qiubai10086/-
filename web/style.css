@@ -565,7 +565,7 @@ body:has(#tab-exams[aria-selected=true]) .x-bgl .a{--glow-x:30vw}
  .exam-week{height:16px;border-radius:4px;background:var(--distribution-idle);position:relative}
  .exam-week.is-past{background:var(--distribution-past)}
  .exam-week.has-exam{background:rgb(from var(--free-bg) r g b / 1)}
- .exam-week-ticks{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:3px;margin-top:8px;font-size:12px;color:var(--t3);text-align:center}
+ .exam-week-ticks{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:3px;font-size:12px;color:var(--t3);text-align:center}
  .exam-tick-1{grid-column:1}.exam-tick-5{grid-column:5}.exam-tick-10{grid-column:10}.exam-tick-15{grid-column:15}.exam-tick-20{grid-column:20}
  #exam-next button:active{transform:none}
  .exam-next-card{width:100%;min-height:140px;padding:20px 24px;display:flex;align-items:center;justify-content:space-between;gap:24px;text-align:left;border-radius:22px}
@@ -853,7 +853,7 @@ body:has(#tab-exams[aria-selected=true]) .x-bgl .a{--glow-x:30vw}
  .exam-week.is-past{background:var(--distribution-past)}
 .exam-week.has-exam{background:rgb(from var(--distribution-active) r g b / 1)}
 .exam-week.is-past.has-exam{background:rgb(from var(--distribution-active) r g b / .4)}
- .exam-week-ticks{display:grid;grid-template-columns:repeat(20,24px);gap:3px;width:max-content;margin-top:8px;font-size:12px;color:var(--t3);text-align:center}
+ .exam-week-ticks{display:grid;grid-template-columns:repeat(20,24px);gap:3px;width:max-content;font-size:12px;color:var(--t3);text-align:center}
  .exam-tick-1{grid-column:1}.exam-tick-5{grid-column:5}.exam-tick-10{grid-column:10}.exam-tick-15{grid-column:15}.exam-tick-20{grid-column:20}
  #exam-next button:active{transform:none}
  .exam-next-card{width:100%;min-height:140px;padding:20px 24px;display:flex;align-items:center;justify-content:space-between;gap:24px;text-align:left;border-radius:22px}
@@ -1066,6 +1066,9 @@ button.primary,button.x-primary{box-shadow:var(--solid-btn-shadow)}
 #exam-distribution .exam-week-button:active{transform:none}
 .exam-week-button:focus-visible{outline-offset:-2px}
 .exam-week-button .exam-week{display:block;width:100%}
+/* Bring the labels into the clear part of the hit area without intercepting taps. */
+.exam-week-ticks{margin-top:-11px;pointer-events:none}
+@media(max-width:899px){.exam-week-ticks{margin-top:-9px}}
 .exam-week-button[aria-current=true] .exam-week::after{content:"";position:absolute;left:0;right:0;top:-3px;bottom:-3px;border:1.5px solid var(--t1);border-radius:5px}
 .exam-week-button[aria-pressed=true]{position:relative;z-index:1}
 .exam-week-button[aria-pressed=true] .exam-week{outline:2px solid var(--free-fg);outline-offset:2px}
