@@ -1002,6 +1002,11 @@ async function start(){
   const cached=resultCache.active();if(cached)setConfig(cached,undefined,{cachedOnly:true});
   if(nativeApi){
     const {App,createBackHandler,createDiagnosticsPanel,createReminderUI,createRoomFavorites,reminders}=await nativeModule();
+    void App.getInfo?.().then(({version,build})=>{
+      if(!version||!build)return;
+      $('account-version').textContent=`查之 ${version} (${build})`;
+      $('account-version').hidden=false;
+    }).catch(()=>{});
     if(createRoomFavorites)classrooms.setFavoriteStore(createRoomFavorites(appStorage));
     nativeReminderUI=createReminderUI?.({document,plugin:reminders,panels:createTimetablePanels({}),App,beforeOpen:()=>accountSidebar.isOpen?accountSidebar.close():Promise.resolve()});
     const diagnostics=createDiagnosticsPanel({document,api:nativeApi});
