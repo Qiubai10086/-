@@ -49,7 +49,7 @@ function updateRoomListClock(clock){
 }
 export function classroomRoomListHtml(rows,clock,building=''){
   const position=miniClockPosition(clock);
-  return rows.map(room=>`<button type="button" class="tt-course-slot mobile-room-list-row" data-select-room="${esc(room.code)}" aria-label="${room.favorite?'已收藏，':''}${esc(cleanRoomName(room.name))}，查看所在页"><span class="room-list-star" aria-hidden="true">${room.favorite?'★':''}</span><span class="mobile-room-list-name">${locationHtml(roomLabel(cleanRoomName(room.name),building))}</span><span class="mobile-room-mini" role="img" aria-label="${esc(room.cells.map((cell,i)=>`第${i+1}节${cell==='free'?'空闲':cell==='unknown'?'未知':'学校未返回空闲'}`).join('，'))}" data-mini-now="${position}">${room.cells.map(cell=>`<span class="mobile-room-mini-cell is-${cell}" aria-hidden="true"></span>`).join('')}<i class="mobile-room-mini-now" aria-hidden="true"></i></span></button>`).join('');
+  return rows.map(room=>`<button type="button" class="tt-course-slot mobile-room-list-row${room.favorite?' is-favorite':''}" data-select-room="${esc(room.code)}" aria-label="${room.favorite?'已收藏，':''}${esc(cleanRoomName(room.name))}，查看所在页"><span class="mobile-room-list-name"><span class="mobile-room-list-label">${locationHtml(roomLabel(cleanRoomName(room.name),building))}</span></span><span class="mobile-room-mini" role="img" aria-label="${esc(room.cells.map((cell,i)=>`第${i+1}节${cell==='free'?'空闲':cell==='unknown'?'未知':'学校未返回空闲'}`).join('，'))}" data-mini-now="${position}">${room.cells.map(cell=>`<span class="mobile-room-mini-cell is-${cell}" aria-hidden="true"></span>`).join('')}<i class="mobile-room-mini-now" aria-hidden="true"></i></span></button>`).join('');
 }
 
 export function createClassroomsView(){

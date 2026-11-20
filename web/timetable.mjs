@@ -783,6 +783,7 @@ export function mobileDetailSnap(level,dy,velocity,startHeight,viewport){
 export function createTimetablePanels({weekDates,termWeeks,shortLocation,coursePalette,onWeekSelect,focusFallback}){
   let host,scrim,sheet,trigger,kind='',expanded=false,desktopCourse=false,closing=false,generation=0,drag=null,dragAnimation,scrimDragAnimation,suppressClickUntil=0;
   let contentAnimations=[],examSelection=null,examSelectionAnimation=null,detent=0,roomListSelect=null,datePickerSelect=null,roomBuildingSelect=null,roomControls=[],sheetFrame=null,pendingSheetFrame=null;
+  let roomNameObserver;
   const polishDesktop=globalThis.matchMedia('(min-width:900px)');
   const animations=new Set();
   const motion=globalThis.matchMedia('(prefers-reduced-motion: reduce)');
@@ -875,6 +876,7 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
   }
   function begin(type,html,newTrigger,{initialDetent=0}={}){
     clearExamSelection();
+    roomNameObserver?.disconnect();
     if(type==='course'&&desktop.matches&&desktopCourse&&host?.open&&kind==='course'){
       const from=getComputedStyle(sheet),transform=from.transform,opacity=from.opacity;
       const wasClosing=closing;
@@ -933,6 +935,7 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
     const finish=()=>{
       if(id!==generation)return false;
       exit?.cancel();shade?.cancel();
+      roomNameObserver?.disconnect();
       for(const {element,parent,next} of roomControls)parent.insertBefore(element,next);
       roomControls=[];
       host.close();host.innerHTML='';kind='';sheet=null;scrim=null;
@@ -1001,11 +1004,26 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
     const choices=buildings?.length?`<div class="room-building-chips" role="group" aria-label="教学楼">${buildings.map(item=>`<button type="button" class="x-chip" data-room-building="${esc(item.value)}" aria-pressed="${building===item.value}">${esc(item.text)}</button>`).join('')}</div>`:'';
     begin('course',`<section class="tt-panel-sheet tt-course-sheet room-list-sheet x-glass"><div class="tt-course-top"><div class="tt-course-heading"><h2 id="tt-course-title">${esc(title)}</h2><button type="button" class="tt-course-close" data-close-panel aria-label="关闭全部教室"><span>×</span></button></div></div><div class="tt-course-body" tabindex="0" role="region" aria-label="全部教室列表">${choices}<div class="room-list-controls"></div><div data-room-list-rows>${html}</div></div></section>`,newTrigger);
     for(const mini of sheet.querySelectorAll('[data-mini-now]'))mini.style.setProperty('--mini-now',mini.dataset.miniNow);
+    measureRoomListNames(sheet.querySelector('[data-room-list-rows]'));
     roomControls=controls.filter(Boolean).map(element=>({element,parent:element.parentNode,next:element.nextSibling}));
     sheet.querySelector('.room-list-controls').append(...roomControls.map(({element})=>element));
     roomListSelect=onSelect;roomBuildingSelect=onBuilding;
     revealRoomBuilding();
     host.querySelector('[aria-label="关闭全部教室"]').focus({preventScroll:true});
+  }
+  function measureRoomListNames(rows){
+    roomNameObserver?.disconnect();
+    const labels=[...rows.querySelectorAll('.mobile-room-list-label')];
+    if(!labels.length){rows.style.removeProperty('--room-list-name-width');return;}
+    const update=()=>{
+      const width=Math.max(...labels.map(label=>label.getBoundingClientRect().width));
+      rows.style.setProperty('--room-list-name-width',`${width}px`);
+    };
+    update();
+    if(globalThis.ResizeObserver){
+      roomNameObserver=new ResizeObserver(update);
+      for(const label of labels)roomNameObserver.observe(label);
+    }
   }
   function revealRoomBuilding(){
     const selected=sheet?.querySelector('[data-room-building][aria-pressed=true]');
@@ -1021,6 +1039,7 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
     if(rows.dataset.rendered!==html){
       rows.innerHTML=html;rows.dataset.rendered=html;
       for(const mini of rows.querySelectorAll('[data-mini-now]'))mini.style.setProperty('--mini-now',mini.dataset.miniNow);
+      measureRoomListNames(rows);
     }
     sheet.querySelector('h2').textContent=title;
     const previous=sheet.querySelector('[data-room-building][aria-pressed=true]')?.dataset.roomBuilding;

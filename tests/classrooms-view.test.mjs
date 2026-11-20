@@ -40,9 +40,9 @@ test('all-room mini strips preserve unknown periods and escape full source names
  assert.equal((html.match(/class="mobile-room-mini-cell /g)||[]).length,12);
  assert.match(html,/is-unknown/);assert.match(html,/第2节未知/);assert.match(html,/mobile-room-mini-now/);
  assert.match(html,/data-mini-now="0.20833333333333334"/);assert.doesNotMatch(html,/style=/);
- assert.match(html,/<span class="room-list-star" aria-hidden="true">★<\/span><span class="mobile-room-list-name">/);
- assert.match(classroomRoomListHtml([{...room,favorite:false}],{position:2.5}),
-   /<span class="room-list-star" aria-hidden="true"><\/span><span class="mobile-room-list-name">/);
+ assert.match(html,/class="tt-course-slot mobile-room-list-row is-favorite"/);
+ assert.match(html,/aria-label="已收藏，/);
+ assert.doesNotMatch(classroomRoomListHtml([{...room,favorite:false}],{position:2.5}),/is-favorite|已收藏/);
 });
 
 

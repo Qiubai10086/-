@@ -810,10 +810,12 @@ body:has(#tab-exams[aria-selected=true]) .x-bgl .a{--glow-x:30vw}
 @media(min-width:900px){
  body.desktop-timetable #desktop-room-list{display:inline-flex}
 }
-.tt-course-slot.mobile-room-list-row{display:grid;grid-template-columns:12px 76px minmax(0,1fr);width:100%;min-height:44px;min-width:44px;text-align:left;font-size:12px;line-height:1.25}
-.room-list-star{color:var(--free-fg);text-align:center}
-.mobile-room-list-name{min-width:0;white-space:normal}
-.mobile-room-mini{position:relative;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;min-width:0;height:16px}
+.mobile-room-list-row{position:relative;gap:12px;width:100%;min-height:44px;min-width:44px;text-align:left;font-size:12px;line-height:1.25}
+/* Half the sheet body's 16px left padding, offset from the card's inner border. */
+.mobile-room-list-row.is-favorite::before{content:"★";position:absolute;left:-9px;top:50%;transform:translate(-50%,-50%);color:var(--free-fg);font-size:11px;line-height:1;pointer-events:none}
+.mobile-room-list-name{flex:0 0 var(--room-list-name-width,auto);min-width:max-content;white-space:nowrap;font-size:15px;font-weight:500;font-variant-numeric:tabular-nums}
+.mobile-room-list-label{display:block;width:max-content;white-space:nowrap}
+.mobile-room-mini{position:relative;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;flex:1;min-width:0;height:16px}
 .mobile-room-mini-cell{display:block;height:16px;border-radius:4px;background:var(--surface-2)}
 .mobile-room-mini-cell.is-free{background:var(--free-bg)}
 .mobile-room-mini-cell.is-unknown{background:var(--surface-3)}
