@@ -1349,12 +1349,23 @@ body.desktop-timetable #timetable-results .tt-location-priority .desktop-course-
 
 /* U17: one compact header and one fixed status row on phones. */
 .room-update-desktop:has(#background-limit-hint:not([hidden])){display:flex;gap:4px;align-items:center}
+.desktop-building-field{display:flex;flex-direction:column;gap:8px;min-width:0;margin-bottom:16px;font-size:13px;font-weight:500}
+select#building[hidden]{display:none}
+.building-picker{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px;text-align:left}
+.origin-pop{position:fixed;z-index:22;max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);overflow:auto;overscroll-behavior:contain}
+.building-option-menu{width:max-content;min-width:min(160px,calc(100vw - 16px));background:var(--sheet-surface);background:rgb(from var(--glass-sheet-bg) r g b / 1);border:var(--glass-border);border-radius:var(--r-md);box-shadow:var(--glass-shadow)}
+.building-option-menu button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;height:44px;border:0;border-radius:0;padding:0 14px;background:transparent;box-shadow:none;color:var(--t1);font-size:14px;text-align:left}
+.building-option-menu button:hover,.building-option-menu button:focus-visible{background:var(--surface-hover)}
+.building-option-menu button:focus-visible{outline-offset:-3px}
+.building-option-menu button[aria-checked=false] span:last-child{visibility:hidden}
 #mobile-room-feedback{display:none}
 @media(max-width:899.98px){
  #workspace>#classroom-tools,#exam-mobile-heading #exams-summary{display:none}
  #exams-panel #exam-mobile-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;order:-1;min-height:44px;margin:0 0 -12px}
  #exam-mobile-heading h2{margin:0}
  .mobile-room-title .mobile-all-rooms{flex:none;max-width:100%;white-space:normal;text-align:left}
+ .room-picker-controls{display:flex;align-items:center;gap:4px;min-width:0}
+ .room-picker-controls .building-picker{min-width:0;max-width:100%;overflow-wrap:anywhere}
  :is(#mobile-room-actions,#timetable-mobile-actions,#exam-mobile-actions){display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:none}
  :is(#mobile-room-actions,#timetable-mobile-actions,#exam-mobile-actions) .x-ico{padding:0;display:grid;place-items:center;flex:none}
  :is(#mobile-room-actions,#timetable-mobile-actions,#exam-mobile-actions) [data-reminder-bell]{order:1}

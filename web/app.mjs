@@ -1,4 +1,6 @@
 import {createClassroomsView} from './classrooms.mjs';
+import {orderedRoomBuildings} from './classrooms-data.mjs';
+import {createOriginPop,closeOriginPop} from './origin-pop.mjs';
 import {createScheduleAxis} from './schedule-axis.mjs';
 import {roomLabel,QueryError,readJson} from './core.mjs';
 import {createAccountBook} from './account-book.mjs';
@@ -23,6 +25,62 @@ const appStorage=globalThis.localStorage;
 const authFragments=['authenticated-navigation','authenticated-actions'].map(id=>document.getElementById(id).content);
 const authElements=new Map(authFragments.flatMap(fragment=>[...fragment.querySelectorAll('[id]')].map(el=>[el.id,el])));
 const $=id=>document.getElementById(id)||authElements.get(id),storageKey='cev-complete-v1';
+function mountBuildingPicker(trigger){
+  const input=$('building'),panel=document.createElement('div'),options=document.createElement('div');
+  panel.id=trigger.id+'-menu';
+  panel.className='building-option-menu';
+  options.setAttribute('role','menu');
+  options.setAttribute('aria-label','教学楼');
+  panel.append(options);
+  trigger.setAttribute('aria-haspopup','menu');
+  trigger.setAttribute('aria-controls',panel.id);
+  const pop=createOriginPop(trigger,panel);
+  const open=keyboard=>{
+    if(input.disabled||!input.options.length)return;
+    const buildings=orderedRoomBuildings([...input.options].map(option=>({value:option.value,text:option.text})));
+    options.replaceChildren(...buildings.map(building=>{
+      const row=document.createElement('button'),name=document.createElement('span'),check=document.createElement('span');
+      row.type='button';row.tabIndex=-1;row.dataset.building=building.value;
+      row.setAttribute('role','menuitemradio');
+      row.setAttribute('aria-checked',String(building.value===input.value));
+      name.textContent=building.text;check.textContent='✓';check.setAttribute('aria-hidden','true');
+      row.append(name,check);
+      return row;
+    }));
+    pop.open({focus:keyboard?options.querySelector('[aria-checked="true"]')||options.firstElementChild:null});
+  };
+  trigger.addEventListener('click',event=>{if(pop.isOpen())pop.close(true);else open(event.detail===0);});
+  trigger.addEventListener('keydown',event=>{
+    if(event.key==='ArrowDown'||event.key==='ArrowUp'){event.preventDefault();if(!pop.isOpen())open(true);}
+  });
+  options.addEventListener('click',event=>{
+    const row=event.target.closest('button');if(!row)return;
+    pop.close(true);
+    if(input.disabled||input.value===row.dataset.building)return;
+    input.value=row.dataset.building;
+    input.dispatchEvent(new Event('change',{bubbles:true}));
+  });
+  options.addEventListener('keydown',event=>{
+    const rows=[...options.children],index=rows.indexOf(document.activeElement);
+    const next={ArrowDown:(index+1)%rows.length,ArrowUp:(index+rows.length-1)%rows.length,Home:0,End:rows.length-1}[event.key];
+    if(event.key==='Tab'){pop.close(true);return;}
+    if(next!==undefined){event.preventDefault();rows[next].focus();}
+  });
+}
+mountBuildingPicker($('desktop-building-picker'));
+document.addEventListener('classroom-controls-mounted',()=>{
+  const trigger=$('mobile-building-picker');
+  if(trigger&&!trigger.hasAttribute('aria-controls'))mountBuildingPicker(trigger);
+});
+function syncBuildingPickers(){
+  const input=$('building'),name=input.selectedOptions[0]?.textContent||'教学楼';
+  for(const id of ['desktop-building-picker','mobile-building-picker']){
+    const button=$(id);if(!button)continue;
+    button.firstElementChild.textContent=name;
+    button.setAttribute('aria-label',`选择教学楼：${name}`);
+    button.disabled=input.disabled||!input.options.length;
+  }
+}
 let addingAccount=false,loginBusy=false;
 let apiBase='';
 const accountSidebar=createAccountSidebar({dialog:$('account-dialog'),trigger:$('account-toggle')});
@@ -37,6 +95,7 @@ function mountAuthShell(connected){
     document.body.append($('account-dialog'));
     document.dispatchEvent(new Event('appearance-controls-mounted'));
   }else{
+    closeOriginPop();
     authFragments[0].append($('app-navigation'));
     accountSidebar.close();authFragments[1].append($('account-dialog'));
   }
@@ -462,6 +521,7 @@ function selectView(view){
   if(!config?.connected||!$('login-section').hidden)return;
   if(nativeApi)nativeApi('/api/request-view',{view},null,apiBase).catch(queryFailure);
   if(activeView===view){if(viewSwitchTimer!==null)clearViewMotion();return;}
+  closeOriginPop();
   if(!desktopPreference?.matches&&config?.connected&&document.body){
     clearViewMotion();const previous=activeView;
     viewScrollPositions.set(previous,scrollY);
@@ -587,6 +647,7 @@ function updateRoomProgress(){
 }
 function render(){
   const rows=classrooms.render({periods,minimum,date:$('date').value,building:$('building').selectedOptions[0]?.textContent||'',buildingValue:$('building').value,buildings:config?.buildings.filter(item=>item.value)||[],cacheMode,account:config?.account});
+  syncBuildingPickers();
   syncMobileLayout();classrooms.refreshTime?.();
   const done=Object.keys(periods).length;
   if(!rows.length){$('results').innerHTML=`<p class="empty">${!done?'尚无可确认的空闲结果':done<12?'正在查询，未查到的节次保持未知':'当前完整结果中没有符合条件的教室'}</p>`;return;}
@@ -1011,7 +1072,7 @@ async function start(){
     nativeReminderUI=createReminderUI?.({document,plugin:reminders,panels:createTimetablePanels({}),App,beforeOpen:()=>accountSidebar.isOpen?accountSidebar.close():Promise.resolve()});
     const diagnostics=createDiagnosticsPanel({document,api:nativeApi});
     const back=createBackHandler({diagnostics,sidebar:accountSidebar,
-      closeDialog(){const dialog=[...document.querySelectorAll('dialog[open]')].at(-1);if(!dialog)return false;const event=new Event('cancel',{cancelable:true});if(dialog.dispatchEvent(event))dialog.close();return true;},
+      closeDialog(){if(closeOriginPop())return true;const dialog=[...document.querySelectorAll('dialog[open]')].at(-1);if(!dialog)return false;const event=new Event('cancel',{cancelable:true});if(dialog.dispatchEvent(event))dialog.close();return true;},
       returnToAccount(){if(!$('login-back').hidden){$('login-back').click();return true;}return false;},
       view:()=>config?.connected&&$('login-section').hidden?activeView:'classrooms',home:()=>new Promise(resolve=>{selectView('classrooms');setTimeout(resolve,160);}),exit:()=>App.exitApp()});
     await App.addListener('backButton',back);

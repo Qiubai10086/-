@@ -186,6 +186,7 @@ def make_server(address):
               '/timetable.mjs': ('timetable.mjs', 'text/javascript'),
               '/schedule-axis.mjs': ('schedule-axis.mjs', 'text/javascript'),
               '/classrooms-data.mjs': ('classrooms-data.mjs', 'text/javascript'),
+              '/origin-pop.mjs': ('origin-pop.mjs', 'text/javascript'),
               '/classrooms.mjs': ('classrooms.mjs', 'text/javascript'),
               '/exams.mjs': ('exams.mjs', 'text/javascript'),
               '/exam-calendar.mjs': ('exam-calendar.mjs', 'text/javascript'),

@@ -22,7 +22,7 @@ async function app(){
   function element(id){
     if(!elements.has(id)){
       const classes=new Set();
-      elements.set(id,{id,value:'',textContent:'',innerHTML:'',disabled:false,hidden:true,checked:false,selectedOptions:[],handlers:{},dataset:{},
+      elements.set(id,{id,value:'',textContent:'',innerHTML:'',disabled:false,hidden:true,checked:false,options:[],selectedOptions:[],firstElementChild:{},handlers:{},dataset:{},
         classList:{add:name=>classes.add(name),remove:name=>classes.delete(name),contains:name=>classes.has(name)},
         content:{textContent:'',querySelectorAll(){return [];}},append(){},addEventListener(name,callback){this.handlers[name]=callback;},querySelector(selector){return id==='app-navigation'&&selector==='.x-tabs'?element('tab-list'):null;},querySelectorAll(){return [];},getBoundingClientRect(){return {left:0,top:0,width:0,height:0};},replaceChildren(){},setAttribute(){},removeAttribute(){},focus(){},scrollIntoView(){}});
     }
@@ -38,7 +38,7 @@ async function app(){
     createQueryCache:()=>createQueryCache(localStorage),webCacheCopy:cacheCopy,appCacheCopy,datedCacheTime,createRoomRefreshQueue,roomWeekDates,remainingPeriods,freshQuery,setRefreshButton(){},cleanLocation:value=>value,Date:FixedDate,
     createQueryRefresh:options=>createQueryRefresh({...options,now:()=>fixedTime,hidden:()=>context.document.hidden,
       setTimer(callback,delay){const timer=setTimeout(callback,delay);timer.unref();return timer;}}),
-    createAccountSidebar:()=>({close:async()=>{},open(){}}),avatarHtml:()=>'',
+    createAccountSidebar:()=>({close:async()=>{},open(){}}),avatarHtml:()=>'',createOriginPop:()=>({}),closeOriginPop(){},
     createClassroomsView:()=>({render(){return [];},cancel(){},refreshTime(){}}),createScheduleAxis:()=>({show(){}}),createAccountBook:()=>book,createTimetable:()=>timetable,createExams:()=>exams,
     QueryError,roomRows:()=>[],roomLabel:value=>value,readJson:async response=>response.json(),matchMedia:()=>media,
     fetch:async(path,options)=>{calls.push({path,options});return {json:async()=>{const value=await harness.response(path,options),requested=options.body&&JSON.parse(options.body).periods;return value?.periods&&requested?{...value,periods:Object.fromEntries(requested.map(n=>[n,value.periods[n]]))}:value;}};},

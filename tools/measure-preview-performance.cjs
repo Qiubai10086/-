@@ -11,7 +11,7 @@ if(!/^[a-f0-9]{7}$/.test(switchRef))throw Error('Switch ref must be an explicit 
 if(variants.some(v=>['u4a','u4b','u4c'].includes(v))&&!option('switch-ref'))throw Error('U4 ablation requires --switch-ref pointing to the U4 snapshot');
 if(variants.some(v=>!allowed.has(v)&&!/^[a-f0-9]{7}$/.test(v)))throw Error('Unknown comparison case');
 const selected=new Set((option('sections')||'week,sheet,classrooms,exams,animation,scroll').split(','));
-if([...selected].some(name=>!['week','sheet','classrooms','exams','animation','scroll','f8','slider','theme'].includes(name)))throw Error('Unknown measurement section');
+if([...selected].some(name=>!['week','sheet','classrooms','exams','animation','scroll','f8','slider','theme','building'].includes(name)))throw Error('Unknown measurement section');
 const appearance=option('appearance'),glass=option('glass')||'clear';
 if(appearance&&!['dark','light'].includes(appearance))throw Error('Unknown appearance');
 if(!['clear','frosted'].includes(glass))throw Error('Unknown glass');
@@ -100,9 +100,15 @@ try{
     const control=variant==='control',mode=control||variant.length===7?null:variant,snapshot=control?null:mode?switchRef:variant;
     const targetUrl=new URL(control?`${base}/perf/control`:`${base}/perf/${snapshot}/app${mode?'?perf='+mode:''}`);
     if(!control&&appearance){targetUrl.searchParams.set('theme',appearance);targetUrl.searchParams.set('glass',glass);}
+    const buildingMenu=!control&&selected.has('building');
+    if(buildingMenu)targetUrl.searchParams.set('buildings','demo');
     const url=targetUrl.href;
     await c.send('Page.navigate',{url});await wait(700);
-    let loaded=false;for(let n=0;n<60;n++){loaded=await c.evaluate(({url,control})=>location.href===url&&document.readyState==='complete'&&(control?!!globalThis.runControlAnimation:!!document.querySelector('.tt-pager-current [data-course]')),{url,control});if(loaded)break;await wait(200);}if(!loaded)throw Error('Snapshot did not initialize '+variant);await wait(1200);
+    let loaded=false;for(let n=0;n<60;n++){loaded=await c.evaluate(({url,control,buildingMenu})=>{
+      const target=new URL(url);
+      const samePage=buildingMenu?location.origin===target.origin&&[target.pathname,'/classrooms'].includes(location.pathname):location.href===url;
+      return samePage&&document.readyState==='complete'&&(control?!!globalThis.runControlAnimation:!!document.querySelector(buildingMenu?'#mobile-building-picker:not(:disabled)':'.tt-pager-current [data-course]'));
+    },{url,control,buildingMenu});if(loaded)break;await wait(200);}if(!loaded)throw Error('Snapshot did not initialize '+variant);await wait(1200);
     const row={variant,snapshot,displayBefore:display(),viewport:await c.evaluate(()=>({width:innerWidth,height:innerHeight,dpr:devicePixelRatio})),sections:{}};
     if(!control){
       row.appearance=await c.evaluate(()=>({theme:document.documentElement.dataset.theme||'legacy-dark',glass:document.documentElement.dataset.glass||'legacy-clear'}));
@@ -131,6 +137,18 @@ try{
       if(selected.has('week')){
         await tab('classrooms');row.sections.week=await record(variant,'week',async()=>{await tab('timetable');for(let i=0;i<4;i++){await drag(290,340,-210,0);await drag(70,340,210,0);}});
         if(!/8/.test(await c.evaluate(()=>document.querySelector('#week-picker').textContent)))throw Error('Week round trips did not return to 8');
+      }
+      if(buildingMenu){
+        const trigger='#mobile-building-picker',menu='#mobile-building-picker-menu';
+        await tab('classrooms');
+        row.sections.building=await record(variant,'building',async()=>{
+          for(let n=0;n<10;n++){
+            await tap(trigger,340);
+            if(!await c.evaluate(s=>document.querySelector(s).getAttribute('aria-expanded')==='true',trigger))throw Error('Building menu failed to open');
+            await tap(`${menu} [aria-checked="true"]`,260);
+            if(!await c.evaluate(s=>document.querySelector(s).hidden,menu))throw Error('Building menu failed to close');
+          }
+        });
       }
       if(selected.has('sheet')){
         await tab('exams');row.sections.sheet=await record(variant,'sheet',async()=>{await tab('timetable');for(let i=0;i<2;i++){await c.evaluate(()=>document.querySelector('.tt-pager-current [data-course]').click());await wait(600);let r=await rect('.tt-course-body');await drag(180,r.y+15,0,-150);if(await c.evaluate(()=>document.querySelector('.tt-course-sheet').dataset.detent)!=='1')throw Error('50% stop missing');r=await rect('.tt-course-body');await drag(180,r.y+15,0,-280);if(await c.evaluate(()=>document.querySelector('.tt-course-sheet').dataset.detent)!=='2')throw Error('90% stop missing');await tap('[aria-label="关闭课程详情"]');}});

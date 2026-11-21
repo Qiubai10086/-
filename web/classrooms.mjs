@@ -223,7 +223,7 @@ export function createClassroomsView(){
     let controls=$('mobile-classroom-controls');
     if(!controls){
       controls=document.createElement('div');controls.id='mobile-classroom-controls';
-      controls.innerHTML='<div class="mobile-room-title"><button type="button" class="x-chip mobile-all-rooms" aria-haspopup="dialog"></button><div id="mobile-room-actions"><button id="mobile-room-refresh" type="button" class="x-ico refresh-button" aria-label="刷新空教室"></button></div></div><div class="mobile-room-dates" role="group" aria-label="教室查询日期"></div><div id="mobile-room-update"><span id="mobile-room-stamp" aria-live="polite"></span></div>';
+      controls.innerHTML='<div class="mobile-room-title"><div class="room-picker-controls"><button id="mobile-building-picker" type="button" class="x-chip building-picker" aria-label="选择教学楼" disabled><span>教学楼</span><span aria-hidden="true">▾</span></button><button type="button" class="x-chip mobile-all-rooms" aria-haspopup="dialog"></button></div><div id="mobile-room-actions"><button id="mobile-room-refresh" type="button" class="x-ico refresh-button" aria-label="刷新空教室"></button></div></div><div class="mobile-room-dates" role="group" aria-label="教室查询日期"></div><div id="mobile-room-update"><span id="mobile-room-stamp" aria-live="polite"></span></div>';
       ($('mobile-room-feedback')||$('classroom-grid-card')).before(controls);
       controls.querySelector('#mobile-room-refresh').addEventListener('click',()=>$('filters').requestSubmit());
       controls.querySelector('.mobile-all-rooms').addEventListener('click',event=>{
@@ -250,7 +250,9 @@ export function createClassroomsView(){
       });
       document.dispatchEvent(new Event('classroom-controls-mounted'));
     }
-    controls.querySelector('.mobile-all-rooms').textContent=`${roomCountLabel()} ▾`;
+    const roomListButton=controls.querySelector('.mobile-all-rooms');
+    roomListButton.textContent=`${rows.length} 间`;
+    roomListButton.setAttribute('aria-label',`${roomCountLabel()}，查看教室列表`);
     controls.querySelector('.mobile-all-rooms').disabled=false;
     const input=$('date'),dates=controls.querySelector('.mobile-room-dates'),today=schoolClock(new Date()).date;
     const extraDate=Date.parse(`${state.date}T00:00:00Z`)-Date.parse(`${today}T00:00:00Z`)>=7*86400000?state.date:'';

@@ -21,7 +21,7 @@ for name in ['index.html','style.css','app.mjs','core.mjs','timetable.mjs','sche
 html=FILES.pop('/index.html').decode().replace('src="/app.mjs"','src="/preview-boot.mjs"').replace('沧州交通学院 · 个人工具','纯前端脱敏预览 · 虚构数据')
 if args.worktree or subprocess.run(['git','cat-file','-e',f'{COMMIT}:web/account-sidebar.mjs'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:
     FILES['/account-sidebar.mjs']=read_source('web/account-sidebar.mjs')
-for name in ('query-cache.mjs','query-refresh.mjs','exam-calendar.mjs'):
+for name in ('query-cache.mjs','query-refresh.mjs','exam-calendar.mjs','origin-pop.mjs'):
     if args.worktree or subprocess.run(['git','cat-file','-e',f'{COMMIT}:web/{name}'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:
         FILES['/'+name]=read_source('web/'+name)
 for name in ('fonts/geist-latin-variable.woff2','fonts/OFL.txt'):
@@ -58,6 +58,11 @@ data={
  '/api/stop':dict(stopped=True)}
 boot='''const samples=DATA;
 const previewQuery=new URLSearchParams(location.search);
+const sampleBuildings=previewQuery.has('buildings');
+if(sampleBuildings){
+  samples['/api/config'].buildings=[{value:'east',text:'实验教学楼'},{value:'tongfang',text:'通方楼'},{value:'sample',text:'知行楼'},{value:'siyuan',text:'思源楼'}];
+  for(const period of Object.values(samples['/api/day'].periods))for(const room of period.rooms)room.name=room.name.replace('示例楼','知行楼');
+}
 let previewConnected=location.pathname!=='/login'&&!previewQuery.has('login'),previewStage='连接 VPN…';
 if(!previewConnected)localStorage.removeItem('cev-results-v1:active');
 let previewAccount='2026000171';
@@ -85,7 +90,7 @@ if(path==='/api/exams'&&++examFetches>1&&samples[path].exams.length)samples[path
 document.querySelector('#account').value='2026000171';for(const id of ['vpn-password','jw-password'])document.getElementById(id).value='fictional-preview';
 document.addEventListener('click',e=>{if(e.target.closest('a[href="#"]')){e.preventDefault();e.stopImmediatePropagation();}},true);
 if(['noglow','noblur','nocontain','noodo','jsheader','nohighlight','u4a','u4b','u4c'].includes(new URLSearchParams(location.search).get('perf')))await import('/preview-perf.mjs');
-await import('/app.mjs');if(previewConnected){await new Promise(resolve=>{const ready=()=>{if(document.querySelector('#tab-timetable')){resolve();return true;}};if(ready())return;const observer=new MutationObserver(()=>{if(ready())observer.disconnect();});observer.observe(document.body,{childList:true,subtree:true});});document.querySelector(previewQuery.has('exams')?'#tab-exams':'#tab-timetable').click();}if(previewQuery.has('motion'))await import('/preview-motion.mjs');
+await import('/app.mjs');if(previewConnected){await new Promise(resolve=>{const ready=()=>{if(document.querySelector('#tab-timetable')){resolve();return true;}};if(ready())return;const observer=new MutationObserver(()=>{if(ready())observer.disconnect();});observer.observe(document.body,{childList:true,subtree:true});});document.querySelector(sampleBuildings?'#tab-classrooms':previewQuery.has('exams')?'#tab-exams':'#tab-timetable').click();}if(previewQuery.has('motion'))await import('/preview-motion.mjs');
 '''.replace('DATA',json.dumps(data,ensure_ascii=False))
 FILES['/preview-boot.mjs']=boot.encode()
 FILES['/preview-perf.mjs']=(ROOT/'tools/preview-perf.mjs').read_bytes()
@@ -109,7 +114,7 @@ for snapshot_ref in args.compare_refs:
     FILES[prefix+'/app']=snapshot_html.encode()
     if subprocess.run(['git','cat-file','-e',f'{snapshot_commit}:web/account-sidebar.mjs'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:
         FILES[prefix+'/account-sidebar.mjs']=subprocess.check_output(['git','show',f'{snapshot_commit}:web/account-sidebar.mjs'],cwd=ROOT)
-    for name in ('query-cache.mjs','query-refresh.mjs','exam-calendar.mjs'):
+    for name in ('query-cache.mjs','query-refresh.mjs','exam-calendar.mjs','origin-pop.mjs'):
         if subprocess.run(['git','cat-file','-e',f'{snapshot_commit}:web/{name}'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:
             FILES[prefix+'/'+name]=subprocess.check_output(['git','show',f'{snapshot_commit}:web/{name}'],cwd=ROOT)
     for name in ('fonts/geist-latin-variable.woff2','fonts/OFL.txt'):
