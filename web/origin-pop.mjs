@@ -1,5 +1,5 @@
 const easing='cubic-bezier(.2,.8,.2,1)';
-const openTime=360,closeTime=240,labelTime=80,itemsTime=120;
+const openTime=360,closeTime=240,labelTime=80,itemsTime=120,moveFadeOutTime=90;
 let current;
 
 function textBounds(element){
@@ -189,8 +189,10 @@ export function createOriginPop(trigger,panel,{triggerName,triggerArrow,selected
     // During a slide, the fixed box can be taller than the painted card.
     const previousBottom=panel.style.height?parseFloat(getComputedStyle(panel).clipPath.split(' round ')[0].split(' ')[2])||0:0;
     const oldHeight=before.height-previousBottom;
-    const opacity=getComputedStyle(content).opacity;
-    const previous=update&&animateMove?content.cloneNode(true):null;
+    const switching=Boolean(update&&animateMove);
+    const visibleContent=switching&&outgoing&&Number(getComputedStyle(outgoing).opacity)>0?outgoing:content;
+    const opacity=switching?getComputedStyle(visibleContent).opacity:0;
+    const previous=switching&&Number(opacity)>0?visibleContent.cloneNode(true):null;
     reset();
     panel.style.height='';
     anchor.setAttribute('aria-expanded','false');
@@ -207,11 +209,11 @@ export function createOriginPop(trigger,panel,{triggerName,triggerArrow,selected
       outgoing.inert=true;
       outgoing.setAttribute('aria-hidden','true');
       panel.append(outgoing);
-      animate(outgoing,[{opacity},{opacity:0}],closeTime);
-      animate(content,[{opacity:0},{opacity:1}],closeTime);
+      animate(outgoing,[{opacity},{opacity:0}],moveFadeOutTime);
     }
+    if(switching)animate(content,[{opacity:0},{opacity:1}],closeTime-moveFadeOutTime,moveFadeOutTime);
     const motion=!reduced.matches;
-    let cycle=animations[0];
+    let cycle=animations.at(-1);
     if(motion){
       const from={transform:`translate(${before.left-after.left}px,${before.top-after.top}px)`},to={transform:'translate(0,0)'};
       const resizing=Math.abs(oldHeight-after.height)>.1;
@@ -224,7 +226,7 @@ export function createOriginPop(trigger,panel,{triggerName,triggerArrow,selected
       panel.style.willChange=resizing?'transform, clip-path':'transform';
       cycle=animate(panel,[from,to],closeTime);
     }
-    content.style.willChange=previous?'opacity':'';
+    content.style.willChange=switching?'opacity':'';
     cycle?.finished.then(()=>{
       if(!animations.includes(cycle))return;
       panel.style.willChange=content.style.willChange='';

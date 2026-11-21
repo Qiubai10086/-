@@ -12,3 +12,9 @@
 | 收回 | [0ms](light-close-0ms.png) · [120ms](light-close-120ms.png) · [240ms](light-close-240ms.png) |
 
 [深色 360px 展开](dark-open.png)
+
+## 补充 1
+
+[定稿 7064080729](https://github.com/Qiubai10086/-/issues/1#issuecomment-7064080729)。浮层加了两层阴影及随深浅色变化的 1px 描边。换周保留 240ms 平移和外形变化，旧内容先淡出 90ms，新内容随后淡入 150ms。正常换周每毫秒采样，共 241 个点，新旧文字同时可见次数为 0。浏览器另检查了快速连续换周和减少动态效果。
+
+更新了 [浅色展开](light-open-360ms.png)、[换周 0ms](light-move-0ms.png)、[120ms](light-move-120ms.png)、[240ms](light-move-240ms.png) 和 [深色展开](dark-open.png)。表中其余帧保留首版记录。

@@ -50,7 +50,8 @@ async function phase(card,time){
     const incoming=el.firstElementChild,outgoing=el.querySelector('.origin-pop-outgoing');
     return {bounds:[r.x,r.y,r.width,r.height],clip:[r.x+left,r.y+top,r.width-left-right,r.height-top-bottom],
       incoming:Number(getComputedStyle(incoming).opacity),outgoing:outgoing?Number(getComputedStyle(outgoing).opacity):null,
-      blur:style.backdropFilter,opaque:style.backgroundColor,properties:animations.map(a=>a.effect.getKeyframes().map(frame=>Object.keys(frame)))};
+      blur:style.backdropFilter,opaque:style.backgroundColor,outline:style.borderTopColor,shadow:style.boxShadow,
+      properties:animations.map(a=>a.effect.getKeyframes().map(frame=>Object.keys(frame)))};
   },time);
 }
 
@@ -62,6 +63,13 @@ async function checkFrames(browser){
   const snap=async(name,time)=>{
     const pose=await phase(card,time);
     assert.deepEqual(await pageLayout(page),base);
+    if(name==='open'&&time===360||name==='move'&&time===240){
+      await card.evaluate(async el=>{
+        const animations=el.getAnimations({subtree:true});
+        for(const animation of animations)animation.finish();
+        await Promise.all(animations.map(a=>a.finished));
+      });
+    }
     await page.screenshot({path:join(out,`light-${name}-${time}ms.png`)});
     return pose;
   };
@@ -70,6 +78,8 @@ async function checkFrames(browser){
   const start=await snap('open',0);
   start.clip.forEach((v,i)=>near(v,source[i]));assert.equal(start.incoming,0);
   assert.equal(start.blur,'none');assert.doesNotMatch(start.opaque,/(rgba|\/)/);
+  assert.equal(start.outline,'rgba(0, 0, 0, 0.06)');
+  assert.equal(start.shadow,'rgba(0, 0, 0, 0.14) 0px 8px 28px 0px, rgba(0, 0, 0, 0.08) 0px 1px 3px 0px');
   const waiting=await snap('open',90);assert.equal(waiting.incoming,0);
   const faded=await snap('open',180);assert.ok(faded.incoming>0&&faded.incoming<1);
   const end=await snap('open',360);assert.equal(end.incoming,1);
@@ -79,9 +89,20 @@ async function checkFrames(browser){
   near(slideStart.bounds[0],end.bounds[0]);near(slideStart.bounds[1],end.bounds[1]);
   near(slideStart.clip[1]+slideStart.clip[3],end.clip[1]+end.clip[3]);
   assert.equal(slideStart.incoming,0);assert.equal(slideStart.outgoing,1);
+  const overlaps=await card.evaluate(el=>{
+    const animations=el.getAnimations({subtree:true}),incoming=el.firstElementChild,outgoing=el.querySelector('.origin-pop-outgoing');
+    const failures=[];
+    for(let ms=0;ms<=240;ms++){
+      for(const animation of animations)animation.currentTime=ms;
+      const next=Number(getComputedStyle(incoming).opacity),old=Number(getComputedStyle(outgoing).opacity);
+      if((ms<=90&&next>0)||(ms>=90&&old>0))failures.push({ms,old,next});
+    }
+    return failures;
+  });
+  assert.deepEqual(overlaps,[]);
   const sliding=await snap('move',120);
   assert.ok(sliding.clip[1]+sliding.clip[3] < (await rect(week(9)))[1]);
-  assert.ok(sliding.incoming>0&&sliding.incoming<1&&sliding.outgoing>0&&sliding.outgoing<1);
+  assert.ok(sliding.incoming>0&&sliding.incoming<1);assert.equal(sliding.outgoing,0);
   const slideEnd=await snap('move',240);
   assert.ok(slideEnd.bounds[0] > slideStart.bounds[0]);
   assert.equal(slideEnd.incoming,1);assert.equal(slideEnd.outgoing,0);
@@ -94,7 +115,9 @@ async function checkFrames(browser){
   await page.close();
 
   const dark=await openPage(browser,360,'dark');
+  await dark.page.waitForFunction(()=>!document.querySelector('[data-odo-moving]'));
   await dark.week(8).click();await settle(dark.card);
+  assert.equal(await dark.card.evaluate(el=>getComputedStyle(el).borderTopColor),'rgba(255, 255, 255, 0.08)');
   await dark.page.screenshot({path:join(out,'dark-open.png')});
   assert.deepEqual(dark.errors,[]);await dark.page.close();
 }
@@ -136,7 +159,18 @@ async function checkInteraction(browser){
   await reduced.week(9).click();
   const moved=await phase(reduced.card,120);
   assert.ok(!moved.properties.flat(2).includes('transform'));
+  assert.ok(moved.incoming>0&&moved.incoming<1);assert.equal(moved.outgoing,0);
   assert.deepEqual(reduced.errors,[]);await reduced.page.close();
+
+  const rapid=await openPage(browser);
+  await rapid.week(8).click();await settle(rapid.card);
+  await freeze(rapid.page);
+  await rapid.week(9).click();await phase(rapid.card,45);
+  await rapid.week(10).click();
+  const interrupted=await phase(rapid.card,0);
+  assert.ok(interrupted.outgoing>0);assert.equal(interrupted.incoming,0);
+  assert.match(await rapid.card.locator('.origin-pop-outgoing h4').textContent(),/第 8 周/);
+  assert.deepEqual(rapid.errors,[]);await rapid.page.close();
 
   const below=await openPage(browser);
   await below.week(9).evaluate(el=>window.scrollBy(0,el.getBoundingClientRect().top-115));
