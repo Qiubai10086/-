@@ -5,7 +5,7 @@ const option=name=>{const i=process.argv.indexOf('--'+name);return i<0?undefined
 const base=option('base'),endpoint=option('cdp')||'http://127.0.0.1:9223',out=option('out'),adb=option('adb'),serial=option('serial');
 if(require.main===module&&(!base||!out||!adb||!serial))throw Error('Required: --base --out --adb --serial');
 const variants=(option('cases')||'d008e2a,c4b02a4,7e347fb,7878f07,noglow,noblur,nocontain,noodo').split(',');
-const allowed=new Set(['d008e2a','c4b02a4','7e347fb','7878f07','noglow','noblur','nocontain','noodo','control','jsheader','nohighlight','u4a','u4b','u4c']);
+const allowed=new Set(['d008e2a','c4b02a4','7e347fb','7878f07','noglow','noblur','nocontain','noodo','control','jsheader','nohighlight','u4a','u4b','u4c','origin-scale']);
 const switchRef=option('switch-ref')||'7878f07';
 if(!/^[a-f0-9]{7}$/.test(switchRef))throw Error('Switch ref must be an explicit seven-character snapshot');
 if(variants.some(v=>['u4a','u4b','u4c'].includes(v))&&!option('switch-ref'))throw Error('U4 ablation requires --switch-ref pointing to the U4 snapshot');
@@ -134,7 +134,7 @@ try{
         if(selected.has('slider'))await tab('classrooms');
         row.warmCaches=true;
       }
-      if(selected.has('week')){
+      if(selected.has('week')&&mode!=='origin-scale'){
         await tab('classrooms');row.sections.week=await record(variant,'week',async()=>{await tab('timetable');for(let i=0;i<4;i++){await drag(290,340,-210,0);await drag(70,340,210,0);}});
         if(!/8/.test(await c.evaluate(()=>document.querySelector('#week-picker').textContent)))throw Error('Week round trips did not return to 8');
       }
@@ -143,9 +143,9 @@ try{
         await tab('classrooms');
         row.sections.building=await record(variant,'building',async()=>{
           for(let n=0;n<10;n++){
-            await tap(trigger,340);
+            await tap(trigger,420);
             if(!await c.evaluate(s=>document.querySelector(s).getAttribute('aria-expanded')==='true',trigger))throw Error('Building menu failed to open');
-            await tap(`${menu} [aria-checked="true"]`,260);
+            await tap(`${menu} [aria-checked="true"]`,320);
             if(!await c.evaluate(s=>document.querySelector(s).hidden,menu))throw Error('Building menu failed to close');
           }
         });

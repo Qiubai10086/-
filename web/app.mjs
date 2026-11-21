@@ -55,10 +55,11 @@ function mountBuildingPicker(trigger){
   });
   options.addEventListener('click',event=>{
     const row=event.target.closest('button');if(!row)return;
+    if(!input.disabled&&input.value!==row.dataset.building){
+      input.value=row.dataset.building;
+      input.dispatchEvent(new Event('change',{bubbles:true}));
+    }
     pop.close(true);
-    if(input.disabled||input.value===row.dataset.building)return;
-    input.value=row.dataset.building;
-    input.dispatchEvent(new Event('change',{bubbles:true}));
   });
   options.addEventListener('keydown',event=>{
     const rows=[...options.children],index=rows.indexOf(document.activeElement);
