@@ -73,6 +73,16 @@ const NativeDate=Date,lessonCase=new URLSearchParams(location.search).get('lesso
 localStorage.setItem('cev-favorite-rooms-v1',JSON.stringify(['example-1','example-2','example-3','example-4','example-7']));
 localStorage.removeItem('cev-complete-v1');
 const examScenario=new URLSearchParams(location.search).get('exams')||'normal';
+if(examScenario==='u24'){
+  samples['/api/exams'].exams=[
+    ['工程力学','2026-10-22 10:00–11:30','C204'],
+    ['铁路运输组织','2026-10-28 14:00–15:30','A203'],
+    ['工程测量','2026-11-03 09:00–10:30','B206'],
+    ['概率论与数理统计','2026-11-05 14:00–16:00','C305'],
+    ['交通运输系统分析','2026-11-12 10:00–11:30','A302'],
+    ['运筹学','2026-11-17 09:00–11:30','B201']
+  ].map(([name,time,location])=>({name,time,location,kind:'期末考试'}));
+}
 if(examScenario==='empty')samples['/api/exams'].exams=[];
 if(['today','tomorrow'].includes(examScenario))samples['/api/exams'].exams[3].time=`2026-10-${examScenario==='today'?'26':'27'} 19:00–20:30`;
 if(examScenario==='pending')samples['/api/exams'].exams=[{name:'待安排课程（示例）',time:'',location:'',kind:'待公布 · 虚构样例',seat:'',note:'时间地点尚未公布的虚构样例'}];
@@ -151,6 +161,22 @@ for(const b of document.querySelectorAll('[data-exams-scenario]'))b.onclick=()=>
 for(const b of document.querySelectorAll('[data-lesson-scenario]'))b.onclick=()=>changePreview({lesson:b.dataset.lessonScenario});
 const appearanceQuery=new URLSearchParams(location.search);if(['theme','glow','glass'].some(k=>appearanceQuery.has(k))){const values={};for(const k of['theme','glow','glass','lesson','exams'])if(appearanceQuery.has(k))values[k]=appearanceQuery.get(k);changePreview(values);}
 '''.encode()
+FILES['/u24']=f'''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>查之 · 考试周卡片预览</title><link rel="stylesheet" href="/preview.css"><link rel="stylesheet" href="/u24-preview.css">
+<header><strong>查之 · 考试周卡片预览</strong><span>虚构考试数据</span><div><button data-width="360" aria-pressed="true">手机 360px</button><button data-width="1280" aria-pressed="false">电脑 1280px</button><button data-theme="light" aria-pressed="true">浅色</button><button data-theme="dark" aria-pressed="false">深色</button></div><p>点第 8 周打开，再点第 9 周看卡片移过去。点同一周或按 Esc 收回。</p><small>提交 {COMMIT[:7]}</small></header>
+<main data-width="360"><iframe title="考试周卡片交互预览" src="/exams?exams=u24&amp;theme=light"></iframe></main><script src="/u24-preview.js"></script></html>'''.encode()
+FILES['/u24-preview.css']=b'main{overflow:auto;padding:16px}main iframe{display:block;margin:0 auto;height:844px;box-sizing:content-box}main[data-width="360"] iframe{width:360px}main[data-width="1280"] iframe{width:1280px}'
+FILES['/u24-preview.js']='''
+const frame=document.querySelector('iframe'),stage=document.querySelector('main');
+for(const name of ['width','theme']){
+  const buttons=document.querySelectorAll('button[data-'+name+']');
+  for(const button of buttons)button.onclick=()=>{
+    const value=button.dataset[name];
+    for(const peer of buttons)peer.setAttribute('aria-pressed',String(peer===button));
+    if(name==='width')stage.dataset.width=value;
+    else {const url=new URL(frame.src);url.searchParams.set('theme',value);frame.src=url;}
+  };
+}
+'''.encode()
 for route,content in FILES.items():
     (OUT/('preview.html' if route=='/' else route.lstrip('/').replace('/','_'))).write_bytes(content)
 class Handler(BaseHTTPRequestHandler):
@@ -158,7 +184,7 @@ class Handler(BaseHTTPRequestHandler):
         route=self.path.split('?',1)[0]
         payload=FILES.get(route)
         self.send_response(200 if payload else 404)
-        self.send_header('Content-Type','text/html; charset=utf-8' if route in ['/','/app','/login','/classrooms','/timetable','/exams','/perf/control'] or route.endswith('/app') else ('text/javascript' if route.endswith(('.mjs','.js')) else mimetypes.guess_type(route)[0] or 'text/plain'))
+        self.send_header('Content-Type','text/html; charset=utf-8' if route in ['/','/app','/login','/classrooms','/timetable','/exams','/perf/control','/u24'] or route.endswith('/app') else ('text/javascript' if route.endswith(('.mjs','.js')) else mimetypes.guess_type(route)[0] or 'text/plain'))
         self.send_header('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; frame-src 'self'; frame-ancestors 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'")
         self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff')
         self.end_headers();self.wfile.write(payload or b'Not found')

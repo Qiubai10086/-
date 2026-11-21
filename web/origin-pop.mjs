@@ -14,12 +14,12 @@ export function closeOriginPop(){
   return true;
 }
 
-export function createOriginPop(trigger,panel,{triggerName,triggerArrow,selectedName}){
+export function createOriginPop(trigger,panel,{triggerName,triggerArrow,selectedName,floating=false,keepOpen,onClose}={}){
   const content=panel.firstElementChild;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  let animations=[],sourceName;
+  let animations=[],sourceName,outgoing,anchor=trigger,face=trigger;
   const pop={close};
-  trigger.setAttribute('aria-expanded','false');
+  if(!floating)trigger.setAttribute('aria-expanded','false');
   panel.classList.add('origin-pop');
   content.classList.add('origin-pop-items');
   panel.hidden=true;
@@ -35,17 +35,31 @@ export function createOriginPop(trigger,panel,{triggerName,triggerArrow,selected
   function reset(){
     for(const animation of animations)animation.cancel();
     animations=[];
+    outgoing?.remove();
+    outgoing=null;
   }
 
   function position(){
     panel.style.width='';
-    const anchor=trigger.getBoundingClientRect();
+    const target=anchor.getBoundingClientRect();
     const width=document.documentElement.clientWidth,height=document.documentElement.clientHeight;
+    if(floating)content.style.maxHeight='';
     const bounds=panel.getBoundingClientRect();
-    const w=Math.max(anchor.width,bounds.width),h=bounds.height;
-    const left=Math.max(0,Math.min(anchor.left,width-w));
-    const top=Math.max(0,Math.min(anchor.top,height-h));
-    panel.style.left=`${left}px`;panel.style.top=`${top}px`;panel.style.width=`${w}px`;
+    if(floating){
+      const gap=8,margin=16;
+      const above=target.top-gap-margin,below=height-target.bottom-gap-margin;
+      const useAbove=bounds.height<=above||(bounds.height>below&&above>=below);
+      const padding=bounds.height-content.getBoundingClientRect().height;
+      content.style.maxHeight=`${Math.max(0,(useAbove?above:below)-padding)}px`;
+      const h=panel.getBoundingClientRect().height;
+      panel.style.left=`${Math.max(margin,Math.min(target.left+(target.width-bounds.width)/2,width-bounds.width-margin))}px`;
+      panel.style.top=`${useAbove?target.top-gap-h:target.bottom+gap}px`;
+    }else{
+      const w=Math.max(target.width,bounds.width),h=bounds.height;
+      panel.style.left=`${Math.max(0,Math.min(target.left,width-w))}px`;
+      panel.style.top=`${Math.max(0,Math.min(target.top,height-h))}px`;
+      panel.style.width=`${w}px`;
+    }
   }
 
   function placeText(copy,source,panelBox){
@@ -92,8 +106,9 @@ export function createOriginPop(trigger,panel,{triggerName,triggerArrow,selected
 
   function transition(opening){
     const motion=!reduced.matches;
-    const running=animations.length>0,name=selectedName();
+    const running=animations.length>0,name=selectedName?.();
     const clip=running?getComputedStyle(panel).clipPath:null;
+    const transform=running?getComputedStyle(panel).transform:'none';
     const opacity=running?getComputedStyle(panel).opacity:1;
     const itemOpacity=running?getComputedStyle(content).opacity:1;
     const nameTransform=sourceName===name?getComputedStyle(label).transform:null;
@@ -102,25 +117,36 @@ export function createOriginPop(trigger,panel,{triggerName,triggerArrow,selected
     const duration=opening?openTime:closeTime;
     let cycle;
     if(motion){
-      const box=panel.getBoundingClientRect(),anchor=trigger.getBoundingClientRect();
-      const radius=Math.min(parseFloat(getComputedStyle(trigger).borderRadius)||0,anchor.height/2,anchor.width/2);
-      const inset=`inset(${anchor.top-box.top}px ${box.right-anchor.right}px ${box.bottom-anchor.bottom}px ${anchor.left-box.left}px round ${radius}px)`;
+      const box=panel.getBoundingClientRect(),source=face.getBoundingClientRect();
+      const radius=Math.min(parseFloat(getComputedStyle(face).borderRadius)||0,source.height/2,source.width/2);
+      const x=floating?Math.max(0,Math.min(source.left-box.left,box.width-source.width)):source.left-box.left;
+      const y=floating?Math.max(0,Math.min(source.top-box.top,box.height-source.height)):source.top-box.top;
+      const inset=`inset(${y}px ${box.width-x-source.width}px ${box.height-y-source.height}px ${x}px round ${radius}px)`;
       const end=`inset(0px round ${getComputedStyle(panel).borderTopLeftRadius})`;
-      panel.style.willChange='clip-path';
-      cycle=animate(panel,opening?[{clipPath:inset},{clipPath:end}]:[{clipPath:clip&&clip!=='none'?clip:end},{clipPath:inset}],duration);
+      const atSource={clipPath:inset},atEnd={clipPath:end},atCurrent={clipPath:clip&&clip!=='none'?clip:end};
+      if(floating){
+        atSource.transform=`translate(${source.left-box.left-x}px,${source.top-box.top-y}px)`;
+        atEnd.transform='translate(0,0)';
+        atCurrent.transform=transform;
+      }
+      panel.style.willChange=floating?'clip-path, transform':'clip-path';
+      cycle=animate(panel,opening?[atSource,atEnd]:[atCurrent,atSource],duration);
       if(name){
         const atTrigger=shareName(name,box),atRow='translate(0px,0px) scale(1,1)';
         label.style.willChange='transform';
         animate(label,opening?[{transform:atTrigger},{transform:atRow}]:[{transform:nameTransform??atRow},{transform:atTrigger}],duration);
       }
-      placeText(arrow,triggerArrow,box);
-      content.style.willChange=arrow.style.willChange='opacity';
+      content.style.willChange='opacity';
+      if(triggerArrow){
+        placeText(arrow,triggerArrow,box);
+        arrow.style.willChange='opacity';
+        if(opening)animate(arrow,[{opacity:1},{opacity:0}],labelTime);
+        else animate(arrow,[{opacity:arrowOpacity},{opacity:1}],labelTime,closeTime-labelTime);
+      }
       if(opening){
-        animate(arrow,[{opacity:1},{opacity:0}],labelTime);
         animate(content,[{opacity:0},{opacity:1}],itemsTime,openTime*.4);
       }else{
         animate(content,[{opacity:itemOpacity},{opacity:0}],itemsTime);
-        animate(arrow,[{opacity:arrowOpacity},{opacity:1}],labelTime,closeTime-labelTime);
       }
     }else{
       clearSharedText();
@@ -132,21 +158,24 @@ export function createOriginPop(trigger,panel,{triggerName,triggerArrow,selected
       clearSharedText();
       if(!opening){
         panel.hidden=true;
-        trigger.classList.remove('origin-pop-anchor');
+        panel.style.height='';
+        if(!floating)anchor.classList.remove('origin-pop-anchor');
       }
       panel.style.willChange=content.style.willChange='';
       reset();
     },()=>{});
   }
 
-  function open({focus}={}){
+  function open({focus,button=trigger,visual=button}={}){
     if(current===pop)return;
     current?.close();
     reset();current=pop;
+    anchor=button;face=visual;
     panel.hidden=panel.inert=false;
-    trigger.setAttribute('aria-expanded','true');
+    panel.style.height='';
+    anchor.setAttribute('aria-expanded','true');
     position();
-    trigger.classList.add('origin-pop-anchor');
+    if(!floating)anchor.classList.add('origin-pop-anchor');
     transition(true);
     focus?.focus({preventScroll:true});
     document.addEventListener('pointerdown',outside,true);
@@ -155,9 +184,58 @@ export function createOriginPop(trigger,panel,{triggerName,triggerArrow,selected
     window.addEventListener('scroll',dismiss,{passive:true});
   }
 
+  function moveTo(button,visual,{update,animateMove=true}={}){
+    const before=panel.getBoundingClientRect();
+    // During a slide, the fixed box can be taller than the painted card.
+    const previousBottom=panel.style.height?parseFloat(getComputedStyle(panel).clipPath.split(' round ')[0].split(' ')[2])||0:0;
+    const oldHeight=before.height-previousBottom;
+    const opacity=getComputedStyle(content).opacity;
+    const previous=update&&animateMove?content.cloneNode(true):null;
+    reset();
+    panel.style.height='';
+    anchor.setAttribute('aria-expanded','false');
+    anchor=button;face=visual;
+    anchor.setAttribute('aria-expanded','true');
+    update?.();
+    position();
+    panel.style.willChange=content.style.willChange='';
+    if(!animateMove)return;
+    const after=panel.getBoundingClientRect();
+    if(previous){
+      outgoing=previous;
+      outgoing.classList.add('origin-pop-outgoing');
+      outgoing.inert=true;
+      outgoing.setAttribute('aria-hidden','true');
+      panel.append(outgoing);
+      animate(outgoing,[{opacity},{opacity:0}],closeTime);
+      animate(content,[{opacity:0},{opacity:1}],closeTime);
+    }
+    const motion=!reduced.matches;
+    let cycle=animations[0];
+    if(motion){
+      const from={transform:`translate(${before.left-after.left}px,${before.top-after.top}px)`},to={transform:'translate(0,0)'};
+      const resizing=Math.abs(oldHeight-after.height)>.1;
+      if(resizing){
+        const height=Math.max(oldHeight,after.height),radius=getComputedStyle(panel).borderTopLeftRadius;
+        panel.style.height=`${height}px`;
+        from.clipPath=`inset(0px 0px ${height-oldHeight}px 0px round ${radius})`;
+        to.clipPath=`inset(0px 0px ${height-after.height}px 0px round ${radius})`;
+      }
+      panel.style.willChange=resizing?'transform, clip-path':'transform';
+      cycle=animate(panel,[from,to],closeTime);
+    }
+    content.style.willChange=previous?'opacity':'';
+    cycle?.finished.then(()=>{
+      if(!animations.includes(cycle))return;
+      panel.style.willChange=content.style.willChange='';
+      panel.style.height='';
+      reset();
+    },()=>{});
+  }
+
   function dismiss(){close();}
-  function outside(event){if(!panel.contains(event.target)&&!trigger.contains(event.target))close();}
-  function escape(event){if(event.key==='Escape'&&current===pop){event.preventDefault();close(true);}}
+  function outside(event){if(!panel.contains(event.target)&&!anchor.contains(event.target)&&!keepOpen?.(event))close();}
+  function escape(event){if(event.key==='Escape'&&!event.defaultPrevented&&current===pop&&!(floating&&document.querySelector('dialog[open]'))){event.preventDefault();close(true);}}
 
   function close(restoreFocus=false){
     if(current!==pop)return;
@@ -166,11 +244,12 @@ export function createOriginPop(trigger,panel,{triggerName,triggerArrow,selected
     document.removeEventListener('keydown',escape);
     window.removeEventListener('resize',dismiss);
     window.removeEventListener('scroll',dismiss);
-    trigger.setAttribute('aria-expanded','false');
+    anchor.setAttribute('aria-expanded','false');
     panel.inert=true;
-    if(restoreFocus&&trigger.isConnected)trigger.focus({preventScroll:true});
+    if(restoreFocus&&anchor.isConnected)anchor.focus({preventScroll:true});
+    onClose?.();
     transition(false);
   }
 
-  return {open,close,isOpen:()=>current===pop};
+  return {open,close,moveTo,isOpen:()=>current===pop};
 }

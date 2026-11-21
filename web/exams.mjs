@@ -2,6 +2,7 @@ import {createTimetablePanels,sidebarTextHtml,locationHtml,cleanLocation,setRefr
 import {createOdometer,odometerHtml} from './odometer.mjs';
 import {cacheCopy} from './query-cache.mjs';
 import {calendarExamRows,makeExamCalendar,downloadExamCalendar} from './exam-calendar.mjs';
+import {createOriginPop} from './origin-pop.mjs';
 const EXAM_DAY_MS=86400000;
 const examDateValue=value=>{
   const ms=Date.parse(`${value}T00:00:00Z`);
@@ -110,7 +111,7 @@ export function examDistributionHtml(rows,week,selectedWeek=null){
   const counts=Array.from({length:20},(_,i)=>rows.filter(row=>row.semesterWeek===i+1).length);
   return `<ol class="exam-week-track">${counts.map((count,i)=>{
     const number=i+1,label=`第${number}周，${count}场考试`;
-    return `<li><button type="button" class="exam-week-button" data-exam-week="${number}"${number===week?' aria-current="true"':''} aria-pressed="${number===selectedWeek}" aria-label="${label}" title="${label}"><span class="exam-week${number<week?' is-past':''}${count?' has-exam':''}" aria-hidden="true"></span></button></li>`;
+    return `<li><button type="button" class="exam-week-button" data-exam-week="${number}"${number===week?' aria-current="true"':''} aria-pressed="${number===selectedWeek}" aria-controls="exam-week-card" aria-expanded="${number===selectedWeek}" aria-label="${label}" title="${label}"><span class="exam-week${number<week?' is-past':''}${count?' has-exam':''}" aria-hidden="true"></span></button></li>`;
   }).join('')}</ol><div class="exam-week-ticks" aria-hidden="true">${[1,5,10,15,20].map(n=>`<span class="exam-tick-${n}">${n}</span>`).join('')}</div>`;
 }
 
@@ -164,6 +165,9 @@ export function createExams({api,onAuthRequired,cache,onQuerySuccess,onQueryErro
   const $=id=>document.getElementById(id);
   let config,data,identity='',generation=0,controller,busy=false,stale=false,mode='upcoming',rows=[],changes=new Set(),panels,listMotion,detailIndex,renderedDay='',loadedAt=0,weekCentered=false;
   let selectedWeek=null,currentWeek=null;
+  const track=$('exam-distribution'),card=$('exam-week-card'),weekContent=card.firstElementChild;
+  let distributionHtml='',weekHtml='',scrollFrame=0,weekPop;
+  const chosenButton=()=>track.querySelector('[aria-pressed="true"]');
   const odometer=createOdometer();
   const mountNumbers=(container,animate=true)=>odometer.mount(container,{active:!$('exams-panel').hidden,animate});
   const desktop=globalThis.matchMedia?.('(min-width:900px)');
@@ -237,26 +241,51 @@ export function createExams({api,onAuthRequired,cache,onQuerySuccess,onQueryErro
     currentWeek=examCurrentWeek(config||{},now);
     $('exam-desktop-subtitle').textContent=data?`${examTermLabel(data.termLabel)} · ${filterExamRows(rows).length} 场未考`:'正在读取考试安排';
     $('exam-current-week').textContent=currentWeek&&currentWeek>0?`现在第 ${currentWeek} 周`:'';
-    $('exam-distribution').innerHTML=examDistributionHtml(rows,currentWeek,selectedWeek);
-    renderWeekCard();
+    const distribution=examDistributionHtml(rows,currentWeek);
+    const reanchor=distribution!==distributionHtml;
+    if(reanchor){
+      const focused=document.activeElement&&track.contains(document.activeElement)?document.activeElement.dataset.examWeek:null;
+      track.innerHTML=distributionHtml=distribution;
+      if(selectedWeek!==null)track.querySelector(`[data-exam-week="${selectedWeek}"]`)?.setAttribute('aria-pressed','true');
+      if(focused)track.querySelector(`[data-exam-week="${focused}"]`)?.focus({preventScroll:true});
+    }
+    if(selectedWeek!==null)renderWeekCard(chosenButton(),{reanchor});
     $('exam-next').innerHTML=data?examNextHtml(nextExamRow(rows),changes):`<div class="x-glass x-card exam-next-card exam-next-empty"><p>${busy?'正在读取学校考试安排…':config?.connected?'尚未取得完整考试安排。':'连接学校后查看考试安排。'}</p></div>`;
     mountNumbers($('exam-next'));
     renderList();
     centerMobileWeek();
   }
-  function renderWeekCard(){
-    $('exam-week-hint').hidden=selectedWeek!==null;
-    const card=$('exam-week-card');
-    const html=selectedWeek===null?'':examWeekCardHtml(data?rows:null,config||{},selectedWeek,currentWeek);
-    if(card.innerHTML!==html)card.innerHTML=html;
+  function renderWeekCard(button,{move=false,keyboard=false,reanchor=false}={}){
+    if(!button)return;
+    const html=examWeekCardHtml(data?rows:null,config||{},selectedWeek,currentWeek);
+    const update=weekHtml===html?undefined:()=>{weekContent.innerHTML=weekHtml=html;};
+    const visual=button.firstElementChild;
+    weekPop??=createOriginPop(track,card,{
+      floating:true,
+      keepOpen:event=>track.contains(event.target)&&Boolean(event.target.closest('[data-exam-week]'))||
+        event.composedPath().some(node=>node.matches?.('.tt-panel-host')),
+      onClose:()=>{
+        selectedWeek=null;
+        chosenButton()?.setAttribute('aria-pressed','false');
+      }
+    });
+    if(weekPop.isOpen()){
+      if(move||reanchor||update)weekPop.moveTo(button,visual,{update,animateMove:move});
+    }
+    else{
+      update?.();
+      const heading=weekContent.querySelector('h4');
+      if(keyboard)heading.tabIndex=-1;
+      weekPop.open({button,visual,focus:keyboard?heading:undefined});
+    }
   }
-  function selectWeek(week){
-    if(week===selectedWeek)return;
-    const track=$('exam-distribution');
-    track.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed','false');
+  function selectWeek(button,keyboard=false){
+    const week=button?Number(button.dataset.examWeek):null;
+    if(week===null||selectedWeek===week){weekPop?.close(week!==null);return;}
+    chosenButton()?.setAttribute('aria-pressed','false');
+    button.setAttribute('aria-pressed','true');
     selectedWeek=week;
-    if(week!==null)track.querySelector(`[data-exam-week="${week}"]`)?.setAttribute('aria-pressed','true');
-    renderWeekCard();
+    renderWeekCard(button,{move:true,keyboard});
   }
   function centerMobileWeek(){
     if(weekCentered||desktop?.matches||$('exams-panel').hidden)return;
@@ -269,7 +298,7 @@ export function createExams({api,onAuthRequired,cache,onQuerySuccess,onQueryErro
     mountNumbers($('exam-next'));mountNumbers($('exam-months'),replay);
   }
   function cancel({query=true}={}){selectWeek(null);odometer.settle();panels?.closeAll({immediate:true});listMotion?.cancel();if(!query||!busy)return;generation++;controller?.abort();busy=false;stale=Boolean(data);$('exams-status').textContent='读取已停止';render();}
-  function reset(){odometer.reset();panels?.closeAll({immediate:true});listMotion?.cancel();generation++;controller?.abort();config=null;data=null;identity='';busy=false;stale=false;mode='upcoming';changes=new Set();rows=[];loadedAt=0;weekCentered=false;selectedWeek=null;$('exams-status').textContent='';$('exams-error').hidden=true;render();}
+  function reset(){weekPop?.close();odometer.reset();panels?.closeAll({immediate:true});listMotion?.cancel();generation++;controller?.abort();config=null;data=null;identity='';busy=false;stale=false;mode='upcoming';changes=new Set();rows=[];loadedAt=0;weekCentered=false;$('exams-status').textContent='';$('exams-error').hidden=true;render();}
   function configure(value){const next=`${value.account||''}|${value.defaults.xnm}|${value.defaults.xqm}`;if(identity!==next)reset();identity=next;config=value;if(!data){data=cache?.get(value,'exams')||null;stale=Boolean(data);}render();}
   function setConnected(connected){if(config)config={...config,connected};if(!connected){cancel();stale=Boolean(data);}render();}
   async function load(force=false){
@@ -293,27 +322,27 @@ export function createExams({api,onAuthRequired,cache,onQuerySuccess,onQueryErro
   function openDetail(event){
     const target=event.target.closest('[data-exam-detail]');if(!target)return;
     const index=Number(target.dataset.examDetail),row=rows.find(item=>item.index===index);if(!row)return;detailIndex=index;
-    panels??=createTimetablePanels({focusFallback:()=>$('exam-desktop').querySelector(`[data-exam-detail="${detailIndex}"]`)||$('tab-exams')});
+    panels??=createTimetablePanels({focusFallback:()=>chosenButton()||$('exam-desktop').querySelector(`[data-exam-detail="${detailIndex}"]`)||$('tab-exams')});
     panels.openExam({exam:row.exam,date:row.date,weekday:row.weekdayLabel,clock:row.timeKnown?`${row.start}${row.end?'–'+row.end:''}`:'',week:row.semesterWeek,label:examDayLabel(row),changed:changes.has(row.key),trigger:target});
   }
   for(const button of document.querySelectorAll('[data-exam-filter]'))button.addEventListener('click',()=>{mode=button.dataset.examFilter;panels?.closeAll({immediate:true});renderList(true);});
   $('exam-next').addEventListener('click',openDetail);$('exam-months').addEventListener('click',openDetail);
-  $('exam-week-card').addEventListener('click',openDetail);
-  $('exam-distribution').addEventListener('click',event=>{
+  card.addEventListener('click',openDetail);
+  track.addEventListener('click',event=>{
     const button=event.target.closest('[data-exam-week]');
     if(!button)return;
-    const week=Number(button.dataset.examWeek);
-    selectWeek(selectedWeek===week?null:week);
+    selectWeek(button,event.detail===0);
   });
-  document.addEventListener('click',event=>{
-    if(selectedWeek===null||$('exam-week-card').contains(event.target)||event.target.closest('[data-exam-week]'))return;
-    if(!event.composedPath().some(node=>node.matches?.('.tt-panel-host')))selectWeek(null);
-  });
-  $('exam-distribution-section').addEventListener('keydown',event=>{
-    if(event.key!=='Escape'||selectedWeek===null)return;
-    $('exam-distribution').querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
-    selectWeek(null);
-  });
+  track.addEventListener('scroll',()=>{
+    if(!weekPop?.isOpen()||scrollFrame)return;
+    scrollFrame=requestAnimationFrame(()=>{
+      scrollFrame=0;
+      const button=chosenButton();if(!button||!weekPop.isOpen())return;
+      const view=track.getBoundingClientRect(),rect=button.getBoundingClientRect();
+      if(rect.right<=view.left||rect.left>=view.right)weekPop.close();
+      else weekPop.moveTo(button,button.firstElementChild,{animateMove:false});
+    });
+  },{passive:true});
   $('exams-refresh').addEventListener('click',()=>{onManualRefresh?.();load(true);});
   setInterval(()=>{
     if(!config?.connected||!data||document.hidden||$('exams-panel').hidden)return;

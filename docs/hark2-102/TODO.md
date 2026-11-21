@@ -73,6 +73,7 @@
 | U23 和补充 1 | 教学楼触发式菜单，抽出通用浮层并同步设计规范 | [7062921508](https://github.com/Qiubai10086/-/issues/1#issuecomment-7062921508) · [7062928715](https://github.com/Qiubai10086/-/issues/1#issuecomment-7062928715) | 待复核 | [预览及验收](u23/) · 1.0.11（17） |
 | U23 补充 2 | 选楼按钮原位变成不透明菜单 | [7063270224](https://github.com/Qiubai10086/-/issues/1#issuecomment-7063270224) | 待复核 | [预览及验收](u23-v2/) · 1.0.11（17） |
 | U23 补充 3 | 楼名在按钮和选中行之间连续移动 | [7063473178](https://github.com/Qiubai10086/-/issues/1#issuecomment-7063473178) | 待复核 | [逐帧及验收](u23-v3/) · 1.0.11（17） |
+| U24 | 考试周卡片从格子展开，换周时平移 | [7063724820](https://github.com/Qiubai10086/-/issues/1#issuecomment-7063724820) | 待看电脑预览 | [逐帧及验收](u24/) |
 | D1 | DESIGN.md 与 preview.html（按 D2 之后的数值写） | 6795671277 | ✅ | ac5673f；原D2/U1数值保留；6821401736本轮同步自定义提醒卡/时间规则/schema 2；DESIGN.md + preview.html；design-preview.cjs：6宽×8外观通过 ；本轮按6875193718同步玻璃按钮/胶囊/安全区/考试说明，固定组件6宽×8外观通过 ；本轮同步U7/U9/U10/U11返修约束 |
 | D3 | 15分钟真机核对步骤：N1a/N2c/N4、新提醒送达、R1；测试时间仅测试包可用 | 6823487384 / 用户本轮 | ✅ | device-check.md：每项操作/预期/15分钟预算；6823533523开工；6874152348的NEW切页/中断恢复/并行留余量已补，待真机项状态不变 |
 | D4 | 提醒测试夹具（真实排程/隔离存储）、电脑隔离哈希验证、无入口包检查脚本、两个未签名包与签名命令 | 6874152348 | ✅ | d4/verification.json、browser.json、test-package.json、clean-package.json；JS258/Python56+5/JVM测试包123（夹具7）及无入口包116；虚构原数据SHA不变，手机送达另验；device-check.md有签名命令 |

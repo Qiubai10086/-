@@ -1078,7 +1078,7 @@ async function start(){
     nativeReminderUI=createReminderUI?.({document,plugin:reminders,panels:createTimetablePanels({}),App,beforeOpen:()=>accountSidebar.isOpen?accountSidebar.close():Promise.resolve()});
     const diagnostics=createDiagnosticsPanel({document,api:nativeApi});
     const back=createBackHandler({diagnostics,sidebar:accountSidebar,
-      closeDialog(){if(closeOriginPop())return true;const dialog=[...document.querySelectorAll('dialog[open]')].at(-1);if(!dialog)return false;const event=new Event('cancel',{cancelable:true});if(dialog.dispatchEvent(event))dialog.close();return true;},
+      closeDialog(){const dialog=[...document.querySelectorAll('dialog[open]')].at(-1);if(!dialog)return closeOriginPop();const event=new Event('cancel',{cancelable:true});if(dialog.dispatchEvent(event))dialog.close();return true;},
       returnToAccount(){if(!$('login-back').hidden){$('login-back').click();return true;}return false;},
       view:()=>config?.connected&&$('login-section').hidden?activeView:'classrooms',home:()=>new Promise(resolve=>{selectView('classrooms');setTimeout(resolve,160);}),exit:()=>App.exitApp()});
     await App.addListener('backButton',back);
