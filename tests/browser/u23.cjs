@@ -7,13 +7,12 @@ const url=new URL('/classrooms?buildings=demo',process.env.U23_PREVIEW||'http://
 const out=process.env.U23_OUT||'.local/artifacts/u23-v2/preview';
 mkdirSync(out,{recursive:true});
 
-async function openPage(browser,{width=360,theme='light',reducedMotion='no-preference',perf}={}){
+async function openPage(browser,{width=360,theme='light',reducedMotion='no-preference'}={}){
   const context=await browser.newContext({viewport:{width,height:844},colorScheme:theme,reducedMotion});
   const page=await context.newPage();
   const errors=[];
   page.on('pageerror',error=>errors.push(error.stack));
   const preview=new URL(url);preview.searchParams.set('theme',theme);
-  if(perf)preview.searchParams.set('perf',perf);
   await page.goto(preview.href);
   const trigger=page.locator(width<900?'#mobile-building-picker':'#desktop-building-picker');
   await trigger.waitFor();
@@ -58,14 +57,6 @@ async function openPage(browser,{width=360,theme='light',reducedMotion='no-prefe
     await desktop.page.keyboard.press('Escape');await desktop.panel.waitFor({state:'hidden'});
     assert.deepEqual(desktop.errors,[]);await desktop.context.close();
 
-    const scale=await openPage(browser,{perf:'origin-scale'});
-    await scale.trigger.click();
-    const counterScale=await scale.panel.evaluate(el=>el.querySelector('.origin-pop-items').getAnimations().some(animation=>
-      animation.effect.getKeyframes().some(frame=>frame.transform?.startsWith('scale('))));
-    assert.ok(counterScale);
-    await scale.page.keyboard.press('Escape');await scale.panel.waitFor({state:'hidden'});
-    assert.deepEqual(scale.errors,[]);await scale.context.close();
-
     const light=await openPage(browser);
     await light.page.evaluate(()=>{
       const animate=Element.prototype.animate;
@@ -84,12 +75,12 @@ async function openPage(browser,{width=360,theme='light',reducedMotion='no-prefe
         const values=style.clipPath.split('round')[0].match(/-?[\d.]+(?=px)/g)?.map(Number)||[];
         const [top,right,bottom,left]=values;
         return {opacity:style.opacity,triggerOpacity:getComputedStyle(trigger).opacity,transform:style.transform,
-          label:getComputedStyle(el.querySelector('.origin-pop-label')).opacity,items:getComputedStyle(el.querySelector('.origin-pop-items')).opacity,
+          arrow:getComputedStyle(el.querySelector('.origin-pop-arrow')).opacity,items:getComputedStyle(el.querySelector('.origin-pop-items')).opacity,
           startError:Math.max(Math.abs(box.left+left-anchor.left),Math.abs(box.top+top-anchor.top),Math.abs(box.right-right-anchor.right),Math.abs(box.bottom-bottom-anchor.bottom))};
       },frame);
       assert.equal(pose.opacity,'1');assert.equal(pose.triggerOpacity,'0');assert.equal(pose.transform,'none');
-      if(frame===0){assert.ok(pose.startError<.05,JSON.stringify(pose));assert.equal(pose.label,'1');assert.equal(pose.items,'0');}
-      if(frame===90){assert.equal(pose.label,'0');assert.equal(pose.items,'0');}
+      if(frame===0){assert.ok(pose.startError<.05,JSON.stringify(pose));assert.equal(pose.arrow,'1');assert.equal(pose.items,'0');}
+      if(frame===90){assert.equal(pose.arrow,'0');assert.equal(pose.items,'0');}
       if(frame===180)assert.ok(Number(pose.items)>0&&Number(pose.items)<1);
       if(frame===360)assert.equal(pose.items,'1');
       await light.page.screenshot({path:join(out,`light-open-${frame}ms.png`)});

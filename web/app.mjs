@@ -34,7 +34,10 @@ function mountBuildingPicker(trigger){
   panel.append(options);
   trigger.setAttribute('aria-haspopup','menu');
   trigger.setAttribute('aria-controls',panel.id);
-  const pop=createOriginPop(trigger,panel);
+  const pop=createOriginPop(trigger,panel,{
+    triggerName:trigger.firstElementChild,triggerArrow:trigger.lastElementChild,
+    selectedName:()=>options.querySelector('[aria-checked="true"] span:first-child')
+  });
   const open=keyboard=>{
     if(input.disabled||!input.options.length)return;
     const buildings=orderedRoomBuildings([...input.options].map(option=>({value:option.value,text:option.text})));
@@ -56,6 +59,8 @@ function mountBuildingPicker(trigger){
   options.addEventListener('click',event=>{
     const row=event.target.closest('button');if(!row)return;
     if(!input.disabled&&input.value!==row.dataset.building){
+      options.querySelector('[aria-checked="true"]')?.setAttribute('aria-checked','false');
+      row.setAttribute('aria-checked','true');
       input.value=row.dataset.building;
       input.dispatchEvent(new Event('change',{bubbles:true}));
     }
