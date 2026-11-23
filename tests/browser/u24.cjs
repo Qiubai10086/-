@@ -173,7 +173,7 @@ async function checkInteraction(browser){
   assert.deepEqual(rapid.errors,[]);await rapid.page.close();
 
   const below=await openPage(browser);
-  await below.week(9).evaluate(el=>window.scrollBy(0,el.getBoundingClientRect().top-115));
+  await below.week(9).evaluate(el=>window.scrollBy({top:el.getBoundingClientRect().top-115,behavior:'instant'}));
   await below.page.waitForFunction(()=>document.querySelector('[data-exam-week="9"]').getBoundingClientRect().top<130);
   await below.week(9).evaluate(el=>el.click());await settle(below.card);
   const cell=await rect(below.week(9));

@@ -1,6 +1,7 @@
 import {scheduleAxisHtml,periodStarts,periodEnds,periodRow} from './schedule-axis.mjs';
 import {odometerHtml,createOdometer} from './odometer.mjs';
 import {cacheCopy} from './query-cache.mjs';
+import {createOriginPop,POP_EASE,POP_OPEN,POP_CLOSE,POP_CONTENT} from './origin-pop.mjs';
 const dayNames=['周一','周二','周三','周四','周五','周六','周日'];
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function sidebarTextHtml(value){
@@ -821,8 +822,8 @@ export function mobileDetailSnap(level,dy,velocity,startHeight,viewport){
 
 export function createTimetablePanels({weekDates,termWeeks,shortLocation,coursePalette,onWeekSelect,focusFallback}){
   let host,scrim,sheet,trigger,kind='',expanded=false,desktopCourse=false,closing=false,generation=0,drag=null,dragAnimation,scrimDragAnimation,suppressClickUntil=0;
-  let contentAnimations=[],examSelection=null,examSelectionAnimation=null,detent=0,roomListSelect=null,datePickerSelect=null,roomBuildingSelect=null,roomControls=[],sheetFrame=null,pendingSheetFrame=null;
-  let roomNameObserver,anchored=false,anchorFrame=null,anchorEntry=[];
+  let contentAnimations=[],examSelection=null,examSelectionAnimation=null,detent=0,smallPopup,sheetFrame=null,pendingSheetFrame=null;
+  let roomNameObserver,anchored=false,anchorFrame=null,anchorEntry=[],originSkin;
   const polishDesktop=globalThis.matchMedia('(min-width:900px)');
   const animations=new Set();
   const motion=globalThis.matchMedia('(prefers-reduced-motion: reduce)');
@@ -830,8 +831,8 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
   const reduced=()=>motion.matches;
   const fallbackFocus=()=>focusFallback?.()||document.getElementById('week-picker')||document.getElementById('week-current')||document.getElementById('tab-timetable');
 
-  function animate(element,frames,duration,{easing=EASE,delay=0,keepReduced=false}={}){
-    const animation=element.animate(frames,{duration:reduced()&&!keepReduced?0:duration,easing,delay,fill:'both'});
+  function animate(element,frames,duration,{easing=POP_EASE,delay=0}={}){
+    const animation=element.animate(frames,{duration,easing,delay,fill:'both'});
     animations.add(animation);
     animation.finished.then(()=>animations.delete(animation),()=>animations.delete(animation));
     return animation;
@@ -843,43 +844,76 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
     cancelAnchorFrame();anchorEntry=[];
     for(const animation of animations)animation.cancel();
     animations.clear();
+    originSkin?.remove();originSkin=null;
   }
   function settleAnchorEntry(){
     cancelAnchorFrame();
     for(const animation of anchorEntry)animation.cancel();
     anchorEntry=[];
+    originSkin?.remove();originSkin=null;
   }
-  const coursePopEase='cubic-bezier(.2,.8,.2,1)';
-  function courseOrigin(card){
-    if(!card?.isConnected||!card.closest('.tt-pager-current'))return null;
+  function contentOrigin(card){
+    if(!card?.isConnected||card.closest('.tt-pager-page:not(.tt-pager-current)'))return null;
     const rect=card.getBoundingClientRect();
     if(!rect.width||!rect.height||rect.right<=0||rect.bottom<=0||rect.left>=innerWidth||rect.top>=innerHeight)return null;
-    return {rect,radius:getComputedStyle(card).borderRadius};
+    const style=getComputedStyle(card);
+    const radii=['TopLeft','TopRight','BottomRight','BottomLeft'].map(corner=>parseFloat(style[`border${corner}Radius`])||0);
+    const colors=[];
+    for(let node=card;node&&node!==document.documentElement;node=node.parentElement){
+      const color=node===card?style.backgroundColor:getComputedStyle(node).backgroundColor;
+      if(color==='transparent'||color==='rgba(0, 0, 0, 0)')continue;
+      colors.push(color);
+      if(color.startsWith('rgb(')||!color.startsWith('rgba(')&&!color.includes('/'))break;
+    }
+    return {rect,radii,colors,edge:style.borderTopColor,edgeWidth:parseFloat(style.borderTopWidth)||0};
   }
   function anchorPoses(origin){
     const box=sheet.getBoundingClientRect(),style=getComputedStyle(sheet);
     const base=new DOMMatrixReadOnly(style.transform==='none'?undefined:style.transform);
     const height=Math.min(box.height,innerHeight-box.top);
-    const {rect,radius}=origin;
-    const x=Math.max(0,Math.min(rect.left-box.left,box.width-rect.width));
-    const y=Math.max(0,Math.min(rect.top-box.top,height-rect.height));
+    const {rect,radii}=origin;
+    const scaleX=Math.max(1,rect.width/box.width),scaleY=Math.max(1,rect.height/height);
+    const width=rect.width/scaleX,localHeight=rect.height/scaleY;
+    const x=Math.max(0,Math.min(rect.left-box.left,box.width-width));
+    const y=Math.max(0,Math.min(rect.top-box.top,height-localHeight));
+    const clipped=(edge=0)=>{
+      const horizontal=edge/scaleX,vertical=edge/scaleY;
+      const values=radii.map(radius=>Math.max(0,Math.min(radius,rect.width/2,rect.height/2)-edge));
+      const rx=values.map(value=>`${value/scaleX}px`).join(' ');
+      const ry=values.map(value=>`${value/scaleY}px`).join(' ');
+      return `inset(${y+vertical}px ${box.width-x-width+horizontal}px ${box.height-y-localHeight+vertical}px ${x+horizontal}px round ${rx}${rx===ry?'':' / '+ry})`;
+    };
     return {
       anchor:{
-        clipPath:`inset(${y}px ${box.width-x-rect.width}px ${box.height-y-rect.height}px ${x}px round ${radius})`,
-        transform:`translate(${base.m41+rect.left-box.left-x}px,${base.m42+rect.top-box.top-y}px)`
+        clipPath:clipped(),
+        transform:`translate(${base.m41+rect.left-box.left-x*scaleX}px,${base.m42+rect.top-box.top-y*scaleY}px) scale(${scaleX},${scaleY})`
       },
       dock:{
         clipPath:`inset(0px 0px ${box.height-height}px 0px round ${style.borderRadius})`,
         transform:style.transform
-      }
+      },
+      fillClip:clipped(origin.edgeWidth)
     };
   }
+  function paintOrigin(origin,poses,opening,previousOpacity){
+    const surface=document.createElement('span'),fill=document.createElement('span');
+    surface.className='tt-origin-skin';surface.setAttribute('aria-hidden','true');
+    const layers=origin.colors.map(color=>`linear-gradient(${color},${color})`);
+    const material=[...layers,'var(--bg)'].join(',');
+    fill.style.background=material;
+    surface.style.background=origin.edgeWidth?`linear-gradient(${origin.edge},${origin.edge}),${material}`:material;
+    surface.append(fill);sheet.append(surface);originSkin=surface;
+    const opacity=animate(surface,opening?[{opacity:1},{opacity:0}]:[{opacity:previousOpacity},{opacity:1}],opening?POP_OPEN*.4:POP_CLOSE*.4,{delay:opening?0:POP_CLOSE*.6});
+    const clip=[{clipPath:poses.fillClip},{clipPath:poses.dock.clipPath}];
+    const shape=animate(fill,opening?clip:clip.reverse(),opening?POP_OPEN:POP_CLOSE);
+    return [opacity,shape];
+  }
   function openFromCourse(origin){
-    const duration=360,options={easing:coursePopEase,keepReduced:true};
     const poses=reduced()?null:anchorPoses(origin);
-    const entry=animate(sheet,poses?[poses.anchor,poses.dock]:[{opacity:0},{opacity:1}],duration,options);
-    const shade=animate(scrim,[{opacity:0},{opacity:1}],duration,options);
-    const content=poses?[...sheet.children].map(child=>animate(child,[{opacity:0},{opacity:1}],120,{...options,delay:duration*.4})):[];
+    const entry=animate(sheet,poses?[poses.anchor,poses.dock]:[{opacity:0},{opacity:1}],POP_OPEN);
+    const shade=animate(scrim,[{opacity:0},{opacity:1}],POP_OPEN);
+    const content=poses?[...sheet.children].map(child=>animate(child,[{opacity:0},{opacity:1}],POP_CONTENT,{delay:POP_OPEN*.4})):[];
+    if(poses)content.push(...paintOrigin(origin,poses,true));
     const group=[entry,shade,...content];
     if(poses){
       anchorEntry=group;
@@ -890,7 +924,7 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
     }
     Promise.all(group.map(animation=>animation.finished)).then(()=>{
       for(const animation of group)animation.cancel();
-      if(anchorEntry===group)anchorEntry=[];
+      if(anchorEntry===group){anchorEntry=[];originSkin?.remove();originSkin=null;}
     },()=>{});
   }
   function clearExamSelection({immediate=false}={}){
@@ -931,25 +965,7 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
     host.addEventListener('click',event=>{
       if(performance.now()<suppressClickUntil)return;
       if(event.target===host||event.target.closest('[data-close-panel]')){closeAll();return;}
-      if(event.target.closest('[data-confirm-room-date]')&&datePickerSelect){
-        const input=host.querySelector('[data-room-picked-date]');
-        if(!input.checkValidity()){input.reportValidity();return;}
-        const value=input.value,onSelect=datePickerSelect;closeAll().then(closed=>{if(closed)onSelect(value);});return;
-      }
-      const roomButton=event.target.closest('[data-select-room]');
-      const buildingButton=event.target.closest('[data-room-building]');
-      if(buildingButton&&roomBuildingSelect){roomBuildingSelect(buildingButton.dataset.roomBuilding);return;}
-      if(roomButton&&roomListSelect){
-        const code=roomButton.dataset.selectRoom,onSelect=roomListSelect;
-        if(desktopCourse)closeAll().then(closed=>{if(closed)onSelect(code);});
-        else{closeAll();onSelect(code);}
-        return;
-      }
-      const weekButton=event.target.closest('[data-pick-week]');
-      if(weekButton){
-        const next=Number(weekButton.dataset.pickWeek),intent=generation+1;
-        closeAll().then(closed=>{if(closed&&generation===intent)onWeekSelect(next);});
-      }else if(event.target.closest('[data-detail-handle]')||(kind==='course'&&event.target.closest('.tt-course-top')))setDetent((detent+1)%3);
+      if(event.target.closest('[data-detail-handle]')||(kind==='course'&&event.target.closest('.tt-course-top')))setDetent((detent+1)%3);
     });
     // Keep a touch sequence through native body scrolling and pointercancel,
     // so reaching scrollTop=0 can hand the same finger back to the sheet.
@@ -969,10 +985,10 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
       if(Math.abs(event.deltaY)>4){event.preventDefault();setDetent(Math.max(0,Math.min(2,detent+(event.deltaY>0?1:-1))));}
     },{passive:false});
   }
-  function begin(type,html,newTrigger,{initialDetent=0,fromCourseBlock=false}={}){
+  function begin(type,html,newTrigger,{initialDetent=0,fromContent=false,bottom=false}={}){
     clearExamSelection();
     roomNameObserver?.disconnect();
-    if(!fromCourseBlock&&!anchored&&type==='course'&&desktop.matches&&desktopCourse&&host?.open&&kind==='course'){
+    if(!fromContent&&!bottom&&!anchored&&type==='course'&&desktop.matches&&desktopCourse&&host?.open&&kind==='course'){
       const from=getComputedStyle(sheet),transform=from.transform,opacity=from.opacity;
       const wasClosing=closing;
       generation++;closing=false;trigger=newTrigger;
@@ -993,11 +1009,12 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
       return;
     }
     closeAll({immediate:true});ensureHost();
-    const origin=fromCourseBlock&&courseOrigin(newTrigger);
-    generation++;closing=false;kind=type;trigger=newTrigger;desktopCourse=type==='course'&&desktop.matches;detent=initialDetent;expanded=desktopCourse||detent>0;roomListSelect=null;datePickerSelect=null;roomBuildingSelect=null;
+    const origin=fromContent&&contentOrigin(newTrigger);
+    generation++;closing=false;kind=type;trigger=newTrigger;desktopCourse=type==='course'&&desktop.matches&&!bottom;detent=initialDetent;expanded=desktopCourse||detent>0;
     anchored=Boolean(origin);
     host.classList.toggle('is-course-panel',type==='course');
     host.classList.toggle('is-anchored-course',anchored);
+    host.classList.toggle('is-bottom-tool',bottom||type==='week');
     host.classList.toggle('is-desktop-panel',desktopCourse);host.setAttribute('aria-modal',String(!desktopCourse));
     host.setAttribute('aria-labelledby',type==='course'?'tt-course-title':'tt-week-title');
     host.innerHTML=`<div class="tt-panel-scrim" data-close-panel></div>${html}`;
@@ -1016,18 +1033,21 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
       sheet.querySelector('.tt-course-body').tabIndex=0;
     }else{host.showModal();document.documentElement.classList.add('tt-modal-open');}
     if(anchored){openFromCourse(origin);return;}
-    const duration=type==='week'?360:320;
-    const settled=type==='course'&&!desktopCourse&&!expanded?'translateY(58dvh)':'translate(0)';
-    const entry=animate(sheet,[{transform:desktopCourse?'translateX(calc(100% + 24px))':'translateY(calc(100% + 16px))',opacity:0},{transform:settled,opacity:1}],duration);
-    const shade=animate(scrim,[{opacity:0},{opacity:1}],duration);
-    Promise.all([entry.finished,shade.finished]).then(()=>{entry.cancel();shade.cancel();},()=>{});
+    const settled=getComputedStyle(sheet).transform;
+    const entry=animate(sheet,reduced()?[{opacity:0},{opacity:1}]:[{transform:desktopCourse?'translateX(calc(100% + 24px))':'translateY(calc(100% + 16px))'},{transform:settled}],POP_OPEN);
+    const shade=animate(scrim,[{opacity:0},{opacity:1}],POP_OPEN);
+    const amount=reduced()?[]:[...sheet.children].map(child=>animate(child,[{opacity:0},{opacity:1}],POP_CONTENT,{delay:POP_OPEN*.4}));
+    const group=[entry,shade,...amount];
+    Promise.all(group.map(animation=>animation.finished)).then(()=>group.forEach(animation=>animation.cancel()),()=>{});
   }
   function closeAll({immediate=false,fromDrag=false}={}){
+    if(smallPopup){if(immediate)smallPopup.action=null;smallPopup.pop.close(false,{immediate});}
     if(anchored&&closing&&!immediate)return Promise.resolve(false);
     const id=++generation;
     const from=sheet?getComputedStyle(sheet):null,fromTransform=from?.transform||'none',fromOpacity=from?.opacity||1,fromClip=from?.clipPath||'none';
-    const shadeOpacity=anchored?getComputedStyle(scrim).opacity:1;
-    const content=anchored&&!immediate?[...sheet.children].map(child=>[child,getComputedStyle(child).opacity]):[];
+    const shadeOpacity=scrim?getComputedStyle(scrim).opacity:1;
+    const skinOpacity=originSkin?Number(getComputedStyle(originSkin).opacity):0;
+    const content=sheet&&!immediate&&!fromDrag&&!reduced()?[...sheet.children].filter(child=>child!==originSkin).map(child=>[child,getComputedStyle(child).opacity]):[];
     let exit,shade;
     stopDrag();cancelAnimations();
     clearExamSelection({immediate});
@@ -1038,42 +1058,81 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
       if(id!==generation)return false;
       exit?.cancel();shade?.cancel();
       roomNameObserver?.disconnect();
-      for(const {element,parent,next} of roomControls)parent.insertBefore(element,next);
-      roomControls=[];
       host.close();host.innerHTML='';kind='';sheet=null;scrim=null;
       document.documentElement.classList.remove('tt-modal-open');
-      desktopCourse=false;anchored=false;closing=false;contentAnimations=[];roomListSelect=null;datePickerSelect=null;roomBuildingSelect=null;detent=0;
+      desktopCourse=false;anchored=false;closing=false;contentAnimations=[];detent=0;
       const focus=trigger?.isConnected?trigger:fallbackFocus();trigger=null;
       if(restoreFocus)focus?.focus({preventScroll:true});
       return true;
     };
-    if(immediate||(reduced()&&!anchored))return Promise.resolve(finish());
-    if(anchored&&reduced()){
-      exit=animate(sheet,[{opacity:fromOpacity},{opacity:0}],240,{keepReduced:true});
-      shade=animate(scrim,[{opacity:shadeOpacity},{opacity:0}],240,{keepReduced:true});
+    if(immediate)return Promise.resolve(finish());
+    if(reduced()){
+      exit=animate(sheet,[{opacity:fromOpacity},{opacity:0}],POP_CLOSE);
+      shade=animate(scrim,[{opacity:shadeOpacity},{opacity:0}],POP_CLOSE);
       return Promise.all([exit.finished,shade.finished]).then(finish,()=>false);
     }
-    const origin=anchored&&!fromDrag&&courseOrigin(trigger);
+    const origin=anchored&&!fromDrag&&contentOrigin(trigger);
+    for(const [child,opacity] of content)animate(child,[{opacity},{opacity:0}],POP_CONTENT);
     if(origin){
-      const {anchor,dock}=anchorPoses(origin),options={easing:coursePopEase};
-      exit=animate(sheet,[{transform:fromTransform,clipPath:fromClip==='none'?dock.clipPath:fromClip},anchor],240,options);
-      shade=animate(scrim,[{opacity:shadeOpacity},{opacity:0}],240,options);
-      for(const [child,opacity] of content)animate(child,[{opacity},{opacity:0}],144,options);
+      const poses=anchorPoses(origin);
+      exit=animate(sheet,[{transform:fromTransform,clipPath:fromClip==='none'?poses.dock.clipPath:fromClip},poses.anchor],POP_CLOSE);
+      shade=animate(scrim,[{opacity:shadeOpacity},{opacity:0}],POP_CLOSE);
+      paintOrigin(origin,poses,false,skinOpacity);
       return Promise.all([exit.finished,shade.finished]).then(finish,()=>false);
     }
-    const duration=kind==='week'?360:320;
-    exit=animate(sheet,[{transform:fromTransform,opacity:fromOpacity},{transform:desktopCourse&&!anchored?'translateX(calc(100% + 24px))':'translateY(calc(100% + 16px))',opacity:0}],duration);
-    shade=animate(scrim,[{opacity:1},{opacity:0}],duration);
+    const duration=fromDrag?320:POP_CLOSE;
+    const options=fromDrag?{easing:EASE}:{};
+    exit=animate(sheet,[{transform:fromTransform,opacity:fromOpacity},{transform:desktopCourse&&!anchored?'translateX(calc(100% + 24px))':'translateY(calc(100% + 16px))',opacity:0}],duration,options);
+    shade=animate(scrim,[{opacity:shadeOpacity},{opacity:0}],duration,options);
     return Promise.all([exit.finished,shade.finished]).then(finish,()=>false);
+  }
+  function openSmall(trigger,{name,markup,role='dialog',label,focus,select,prepare}){
+    if(smallPopup?.trigger===trigger&&smallPopup.pop.isOpen()){smallPopup.pop.close(true);return;}
+    closeAll({immediate:true});
+    const panel=document.createElement('section');
+    panel.id=`${trigger.id||name}-pop`;panel.className=`schedule-popup ${name}`;
+    panel.setAttribute('role',role);panel.setAttribute('aria-label',label);
+    panel.innerHTML=`<div>${markup}</div>`;
+    trigger.setAttribute('aria-haspopup',role);trigger.setAttribute('aria-controls',panel.id);
+    const beforeClose=prepare?.(panel);
+    const state={trigger,panel,action:null,pop:createOriginPop(trigger,panel,{
+      onClosed:()=>{
+        beforeClose?.();
+        panel.remove();
+        if(smallPopup===state)smallPopup=null;
+        state.action?.();
+      }
+    })};
+    smallPopup=state;
+    const dismiss=action=>{state.action=action;state.pop.close(true);};
+    panel.addEventListener('click',event=>{
+      if(event.target.closest('[data-close-schedule-popup]'))dismiss(null);
+      else select?.(event.target,panel,dismiss);
+    });
+    const item=panel.querySelector(focus);
+    state.pop.open({focus:item});
+    if(role==='menu'&&item){
+      const list=panel.firstElementChild;
+      list.scrollTop=item.offsetTop-(list.clientHeight-item.offsetHeight)/2;
+      panel.addEventListener('keydown',event=>{
+        if(!['ArrowUp','ArrowDown','Home','End'].includes(event.key))return;
+        const rows=[...panel.querySelectorAll('[role=menuitemradio]')],current=rows.indexOf(document.activeElement);
+        const index=event.key==='Home'?0:event.key==='End'?rows.length-1:(current+(event.key==='ArrowDown'?1:-1)+rows.length)%rows.length;
+        event.preventDefault();rows[index]?.focus();
+      });
+    }
+    return panel;
   }
   function openWeeks({config,week,trigger:newTrigger}){
     const total=termWeeks(config);
     const chips=Array.from({length:total},(_,i)=>{
       const w=i+1,start=md(weekDates(config,w)[0]),current=w===config.week;
-      return `<button type="button" class="tt-week-chip${current?' is-current':''}" data-pick-week="${w}" aria-pressed="${w===week}" aria-label="第${w}周，${esc(start)}开始${current?'，本周':''}"><b>${w}</b><small>${esc(start)}</small>${current?'<span class="tt-week-badge">本周</span>':''}</button>`;
+      return `<button type="button" role="menuitemradio" tabindex="-1" data-pick-week="${w}" aria-checked="${w===week}"${current?' aria-current="true"':''}><span>第 ${w} 周 · ${esc(start)}${current?' · 本周':''}</span><span aria-hidden="true">✓</span></button>`;
     }).join('');
-    begin('week',`<section class="tt-panel-sheet tt-week-sheet x-glass"><div class="tt-sheet-handle" aria-hidden="true"></div><div class="tt-week-heading"><h2 id="tt-week-title">选择教学周</h2><button type="button" class="tt-sheet-close" data-close-panel aria-label="关闭选周面板">×</button></div><p class="tt-week-sub">共 ${total} 周 · 点选查看对应课程</p><div class="tt-week-grid">${chips}</div></section>`,newTrigger);
-    host.querySelector(`[data-pick-week="${week}"]`)?.focus({preventScroll:true});
+    openSmall(newTrigger,{name:'week-popup',label:'选择教学周',role:'menu',markup:chips,focus:`[data-pick-week="${week}"]`,select(target,panel,dismiss){
+      const item=target.closest('[data-pick-week]');
+      if(item)dismiss(()=>onWeekSelect(Number(item.dataset.pickWeek)));
+    }});
   }
   function openInfo({title,text,trigger:newTrigger}){
     begin('week',`<section class="tt-panel-sheet tt-week-sheet x-glass"><div class="tt-sheet-handle" aria-hidden="true"></div><div class="tt-week-heading"><h2 id="tt-week-title">${esc(title)}</h2><button type="button" class="tt-sheet-close" data-close-panel aria-label="关闭说明">×</button></div><p class="tt-week-sub">${esc(text)}</p></section>`,newTrigger);
@@ -1089,7 +1148,7 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
     const remaining=remainingCourseWeeks(data.courses,course.name,week);
     const courseDate=weekDates(config,week)[course.weekday-1]||'日期未明确';
     const courseTimeLines=timeLines(`${time.label} · ${time.clock}`,`${courseDate} ${DAYS[course.weekday-1]||'星期未明确'}`,`${time.clock} · ${time.label.replace(/^星期\S+\s*/, '')}`);
-    begin('course',`<section class="tt-panel-sheet tt-course-sheet tt-sheet-color-${color} x-glass"><div class="tt-course-top"><button type="button" class="tt-detail-handle" data-detail-handle aria-label="展开详情" aria-expanded="false"><span class="tt-sheet-handle" aria-hidden="true"></span></button><div class="tt-course-heading"><span class="tt-course-dot" aria-hidden="true"></span><h2 id="tt-course-title">${esc(course.name)}</h2><button type="button" class="tt-course-close" data-close-panel aria-label="关闭课程详情"><span>×</span></button></div></div><div class="tt-course-body" tabindex="-1" role="region" aria-label="课程详情内容"><dl class="tt-course-grid"><div class="tt-time-field"><dt>时间</dt><dd>${courseTimeLines}</dd></div><div><dt>周次</dt><dd>${esc(course.weekText||'周次未明确')}</dd></div><div class="is-wide"><dt>地点</dt><dd>${esc(cleanLocation(course.location,'地点未安排'))}</dd></div></dl><div class="tt-course-more"><div class="tt-course-separator"></div><p class="tt-course-label">老师</p><p class="tt-course-value">${esc(cleanLocation(course.teacher,'教师未注明'))}</p>${course.adjusted?'<p class="tt-course-warning">本课程有调课，以学校通知为准</p>':''}${course.tentative?'<p class="tt-course-warning">待筛选课程，请核对学校安排</p>':''}<section class="tt-course-section"><h3>${week===config.week?'本周这门课':`第 ${week} 周这门课`}${same.length?` · ${same.length} 次`:''}</h3>${slots||'<p class="tt-course-value">暂无可核对的当周记录。</p>'}</section>${remaining?`<section class="tt-course-section"><h3>剩余</h3><p class="tt-course-value">还有 ${remaining.remaining} 周，第 ${remaining.last} 周结课</p></section>`:''}</div></div></section>`,newTrigger,{fromCourseBlock:newTrigger?.matches(".x-c")});
+    begin('course',`<section class="tt-panel-sheet tt-course-sheet tt-sheet-color-${color} x-glass"><div class="tt-course-top"><button type="button" class="tt-detail-handle" data-detail-handle aria-label="展开详情" aria-expanded="false"><span class="tt-sheet-handle" aria-hidden="true"></span></button><div class="tt-course-heading"><span class="tt-course-dot" aria-hidden="true"></span><h2 id="tt-course-title">${esc(course.name)}</h2><button type="button" class="tt-course-close" data-close-panel aria-label="关闭课程详情"><span>×</span></button></div></div><div class="tt-course-body" tabindex="-1" role="region" aria-label="课程详情内容"><dl class="tt-course-grid"><div class="tt-time-field"><dt>时间</dt><dd>${courseTimeLines}</dd></div><div><dt>周次</dt><dd>${esc(course.weekText||'周次未明确')}</dd></div><div class="is-wide"><dt>地点</dt><dd>${esc(cleanLocation(course.location,'地点未安排'))}</dd></div></dl><div class="tt-course-more"><div class="tt-course-separator"></div><p class="tt-course-label">老师</p><p class="tt-course-value">${esc(cleanLocation(course.teacher,'教师未注明'))}</p>${course.adjusted?'<p class="tt-course-warning">本课程有调课，以学校通知为准</p>':''}${course.tentative?'<p class="tt-course-warning">待筛选课程，请核对学校安排</p>':''}<section class="tt-course-section"><h3>${week===config.week?'本周这门课':`第 ${week} 周这门课`}${same.length?` · ${same.length} 次`:''}</h3>${slots||'<p class="tt-course-value">暂无可核对的当周记录。</p>'}</section>${remaining?`<section class="tt-course-section"><h3>剩余</h3><p class="tt-course-value">还有 ${remaining.remaining} 周，第 ${remaining.last} 周结课</p></section>`:''}</div></div></section>`,newTrigger,{fromContent:newTrigger?.matches("[data-course],[data-course-group],#timetable-next")});
     host.querySelector('[aria-label="关闭课程详情"]').focus({preventScroll:true});
   }
   function openCourseGroup({courses,data,trigger:newTrigger}){
@@ -1098,33 +1157,42 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
       const time=courseTime(course);
       return `<details class="tt-course-slot tt-group-course"><summary><div><strong>${esc(course.name)}</strong><small>${esc(time.label)} · ${esc(time.clock)}</small><small>${locationHtml(course.location,{short:false})}</small><small>${esc(cleanLocation(course.teacher,'教师未注明'))}</small></div></summary><dl class="tt-course-grid"><div class="is-wide"><dt>周次</dt><dd>${esc(course.weekText||'周次未明确')}</dd></div>${course.adjusted?'<div class="is-wide"><dt>调课</dt><dd>有调课记录，请以学校最新安排为准</dd></div>':''}${course.tentative?'<div class="is-wide"><dt>安排</dt><dd>待筛选课程，请核对学校安排</dd></div>':''}</dl></details>`;
     }).join('');
-    begin('course',`<section class="tt-panel-sheet tt-course-sheet tt-sheet-color-${color} x-glass"><div class="tt-course-top"><div class="tt-course-heading"><h2 id="tt-course-title">${courses.length} 门课重叠</h2><button type="button" class="tt-course-close" data-close-panel aria-label="关闭重叠课程"><span>×</span></button></div></div><div class="tt-course-body" tabindex="0" role="region" aria-label="重叠课程列表">${rows}</div></section>`,newTrigger,{fromCourseBlock:newTrigger?.matches(".x-c")});
+    begin('course',`<section class="tt-panel-sheet tt-course-sheet tt-sheet-color-${color} x-glass"><div class="tt-course-top"><div class="tt-course-heading"><h2 id="tt-course-title">${courses.length} 门课重叠</h2><button type="button" class="tt-course-close" data-close-panel aria-label="关闭重叠课程"><span>×</span></button></div></div><div class="tt-course-body" tabindex="0" role="region" aria-label="重叠课程列表">${rows}</div></section>`,newTrigger,{fromContent:newTrigger?.matches("[data-course],[data-course-group],#timetable-next")});
     host.querySelector('[aria-label="关闭重叠课程"]').focus({preventScroll:true});
   }
   function openRoom({room,date,cacheMode,availabilityLabel,trigger:newTrigger,onFavorite}){
     const availability=availabilityLabel||(room.nowFree?`空到第${room.availableUntil}节`:room.nextStart!==null?`第${room.nextStart}节起空闲`:room.availability==='unknown'?'部分节次未知':'今天没有剩余空闲');
     const windows=room.spans.filter(span=>span.free).map(span=>`<div class="x-li">第${span.start}${span.end===span.start?'':`–${span.end}`}节${span.matches?'':' · 不足所选连续长度'}</div>`).join('');
-    begin('course',`<section class="tt-panel-sheet tt-course-sheet room-detail-sheet x-glass"><div class="tt-course-top"><div class="tt-course-heading"><span class="tt-course-dot" aria-hidden="true"></span><h2 id="tt-course-title">${esc(cleanRoomName(room.name))}</h2><button type="button" class="tt-course-close" data-close-panel aria-label="关闭教室详情"><span>×</span></button></div></div><div class="tt-course-body" tabindex="0" role="region" aria-label="教室详情内容"><dl class="tt-course-grid"><div class="tt-time-field"><dt>日期</dt><dd>${timeLines(date,`${date} ${dateWeekday(date)}`,`${START[0]}–${END.at(-1)} · 第1–12节`)}</dd></div>${cleanLocation(room.capacity,'')?`<div><dt>座位</dt><dd>${esc(cleanLocation(room.capacity,''))}</dd></div>`:''}<div class="is-wide"><dt>当前安排</dt><dd>${esc(availability)}</dd></div></dl><button class="x-chip" type="button" data-room-favorite aria-pressed="${room.favorite}">${room.favorite?'★ 已收藏':'☆ 收藏教室'}</button><section class="tt-course-section"><h3>全天空闲</h3>${windows||'<p class="tt-course-value">没有可确认的空闲节次。</p>'}</section><p class="x-help">${cacheMode?'上次完整缓存，不是本次实时结果。':'学校查询结果，仅表示返回空闲的节次。'}未返回空闲不等同于已占用，未知节次不合并。</p></div></section>`,newTrigger);
+    begin('course',`<section class="tt-panel-sheet tt-course-sheet room-detail-sheet x-glass"><div class="tt-course-top"><div class="tt-course-heading"><span class="tt-course-dot" aria-hidden="true"></span><h2 id="tt-course-title">${esc(cleanRoomName(room.name))}</h2><button type="button" class="tt-course-close" data-close-panel aria-label="关闭教室详情"><span>×</span></button></div></div><div class="tt-course-body" tabindex="0" role="region" aria-label="教室详情内容"><dl class="tt-course-grid"><div class="tt-time-field"><dt>日期</dt><dd>${timeLines(date,`${date} ${dateWeekday(date)}`,`${START[0]}–${END.at(-1)} · 第1–12节`)}</dd></div>${cleanLocation(room.capacity,'')?`<div><dt>座位</dt><dd>${esc(cleanLocation(room.capacity,''))}</dd></div>`:''}<div class="is-wide"><dt>当前安排</dt><dd>${esc(availability)}</dd></div></dl><button class="x-chip" type="button" data-room-favorite aria-pressed="${room.favorite}">${room.favorite?'★ 已收藏':'☆ 收藏教室'}</button><section class="tt-course-section"><h3>全天空闲</h3>${windows||'<p class="tt-course-value">没有可确认的空闲节次。</p>'}</section><p class="x-help">${cacheMode?'上次完整缓存，不是本次实时结果。':'学校查询结果，仅表示返回空闲的节次。'}未返回空闲不等同于已占用，未知节次不合并。</p></div></section>`,newTrigger,{fromContent:newTrigger?.matches('[data-room-detail]')});
     host.querySelector('[data-room-favorite]').addEventListener('click',onFavorite);
     host.querySelector('[aria-label="关闭教室详情"]').focus({preventScroll:true});
   }
   function openExam({exam,date,weekday,week,label,changed,clock,trigger:newTrigger}){
     const seat=cleanLocation(exam.seat,'');
     const fields=[['时间',exam.time||'待公布'],['地点',cleanLocation(exam.location,'待公布')],['类型',exam.kind||'考试安排'],...(seat?[['座位',seat]]:[]),['状态',label],...(date?[['日期',`${date} ${weekday}${Number.isInteger(week)&&week>0?` · 第${week}周`:''}`]]:[])];
-    begin('course',`<section class="tt-panel-sheet tt-course-sheet exam-detail-sheet x-glass"><div class="tt-course-top"><div class="tt-course-heading"><span class="tt-course-dot" aria-hidden="true"></span><h2 id="tt-course-title">${esc(exam.name)}</h2><button type="button" class="tt-course-close" data-close-panel aria-label="关闭考试详情"><span>×</span></button></div></div><div class="tt-course-body" tabindex="0" role="region" aria-label="考试详情内容"><dl class="tt-course-grid">${fields.map(([name,value])=>`<div class="is-wide${name==='时间'?' tt-time-field':''}"><dt>${esc(name)}</dt><dd>${name==='时间'?timeLines(value,date?`${date} ${weekday}`:'日期待公布',clock||exam.time||'时间待公布'):esc(value)}</dd></div>`).join('')}</dl>${changed?'<p class="tt-course-warning">考试安排有更新，请以学校最新安排为准</p>':''}${exam.note?`<section class="tt-course-section"><h3>备注</h3><p class="tt-course-value">${esc(exam.note)}</p></section>`:''}</div></section>`,newTrigger);
+    begin('course',`<section class="tt-panel-sheet tt-course-sheet exam-detail-sheet x-glass"><div class="tt-course-top"><div class="tt-course-heading"><span class="tt-course-dot" aria-hidden="true"></span><h2 id="tt-course-title">${esc(exam.name)}</h2><button type="button" class="tt-course-close" data-close-panel aria-label="关闭考试详情"><span>×</span></button></div></div><div class="tt-course-body" tabindex="0" role="region" aria-label="考试详情内容"><dl class="tt-course-grid">${fields.map(([name,value])=>`<div class="is-wide${name==='时间'?' tt-time-field':''}"><dt>${esc(name)}</dt><dd>${name==='时间'?timeLines(value,date?`${date} ${weekday}`:'日期待公布',clock||exam.time||'时间待公布'):esc(value)}</dd></div>`).join('')}</dl>${changed?'<p class="tt-course-warning">考试安排有更新，请以学校最新安排为准</p>':''}${exam.note?`<section class="tt-course-section"><h3>备注</h3><p class="tt-course-value">${esc(exam.note)}</p></section>`:''}</div></section>`,newTrigger,{fromContent:newTrigger?.matches("[data-room-detail],[data-exam-detail]")});
     selectExamOrigin(newTrigger);
     host.querySelector('[aria-label="关闭考试详情"]').focus({preventScroll:true});
   }
   function openRoomList({html,title,trigger:newTrigger,onSelect,buildings,building,onBuilding,controls=[]}){
     const choices=buildings?.length?`<div class="room-building-chips" role="group" aria-label="教学楼">${buildings.map(item=>`<button type="button" class="x-chip" data-room-building="${esc(item.value)}" aria-pressed="${building===item.value}">${esc(item.text)}</button>`).join('')}</div>`:'';
-    begin('course',`<section class="tt-panel-sheet tt-course-sheet room-list-sheet x-glass"><div class="tt-course-top"><div class="tt-course-heading"><h2 id="tt-course-title">${esc(title)}</h2><button type="button" class="tt-course-close" data-close-panel aria-label="关闭全部教室"><span>×</span></button></div></div><div class="tt-course-body" tabindex="0" role="region" aria-label="全部教室列表">${choices}<div class="room-list-controls"></div><div data-room-list-rows>${html}</div></div></section>`,newTrigger);
-    for(const mini of sheet.querySelectorAll('[data-mini-now]'))mini.style.setProperty('--mini-now',mini.dataset.miniNow);
-    measureRoomListNames(sheet.querySelector('[data-room-list-rows]'));
-    roomControls=controls.filter(Boolean).map(element=>({element,parent:element.parentNode,next:element.nextSibling}));
-    sheet.querySelector('.room-list-controls').append(...roomControls.map(({element})=>element));
-    roomListSelect=onSelect;roomBuildingSelect=onBuilding;
-    revealRoomBuilding();
-    host.querySelector('[aria-label="关闭全部教室"]').focus({preventScroll:true});
+    const list=openSmall(newTrigger,{name:'room-list-sheet',label:'全部教室',focus:'[data-close-schedule-popup]',
+      markup:`<div class="tt-course-heading"><h2>${esc(title)}</h2><button type="button" class="tt-course-close" data-close-schedule-popup aria-label="关闭全部教室"><span>×</span></button></div><div class="room-list-popup-content">${choices}<div class="room-list-controls"></div><div data-room-list-rows>${html}</div></div>`,
+      select(target,panel,dismiss){
+        const room=target.closest('[data-select-room]'),buildingChoice=target.closest('[data-room-building]');
+        if(room)dismiss(()=>onSelect(room.dataset.selectRoom));
+        if(buildingChoice)onBuilding?.(buildingChoice.dataset.roomBuilding);
+      },
+      prepare(panel){
+        const positions=controls.filter(Boolean).map(element=>({element,parent:element.parentNode,next:element.nextSibling}));
+        panel.querySelector('.room-list-controls').append(...positions.map(({element})=>element));
+        return ()=>{
+          roomNameObserver?.disconnect();
+          for(const {element,parent,next} of positions.reverse())parent.insertBefore(element,next?.parentNode===parent?next:null);
+        };
+      }
+    });
+    if(list)updateRoomList(()=>({html,title,building}));
   }
   function measureRoomListNames(rows){
     roomNameObserver?.disconnect();
@@ -1141,14 +1209,14 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
     }
   }
   function revealRoomBuilding(){
-    const selected=sheet?.querySelector('[data-room-building][aria-pressed=true]');
+    const selected=smallPopup?.panel.querySelector('[data-room-building][aria-pressed=true]');
     if(!selected)return;
     const rail=selected.parentElement,button=selected.getBoundingClientRect(),bounds=rail.getBoundingClientRect();
     if(button.left<bounds.left)rail.scrollLeft+=button.left-bounds.left;
     else if(button.right>bounds.right)rail.scrollLeft+=button.right-bounds.right;
   }
   function updateRoomList(options){
-    const rows=sheet?.querySelector('[data-room-list-rows]');
+    const panel=smallPopup?.panel,rows=panel?.querySelector('[data-room-list-rows]');
     if(!rows)return;
     const {html,title,building}=options();
     if(rows.dataset.rendered!==html){
@@ -1156,19 +1224,26 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
       for(const mini of rows.querySelectorAll('[data-mini-now]'))mini.style.setProperty('--mini-now',mini.dataset.miniNow);
       measureRoomListNames(rows);
     }
-    sheet.querySelector('h2').textContent=title;
-    const previous=sheet.querySelector('[data-room-building][aria-pressed=true]')?.dataset.roomBuilding;
-    for(const chip of sheet.querySelectorAll('[data-room-building]'))
+    panel.querySelector('h2').textContent=title;
+    const previous=panel.querySelector('[data-room-building][aria-pressed=true]')?.dataset.roomBuilding;
+    for(const chip of panel.querySelectorAll('[data-room-building]'))
       chip.setAttribute('aria-pressed',String(chip.dataset.roomBuilding===building));
     if(previous!==building)revealRoomBuilding();
   }
   function openDatePicker({date,min,max,trigger:newTrigger,onSelect}){
-    begin('course',`<section class="tt-panel-sheet tt-course-sheet room-date-sheet x-glass"><div class="tt-course-top"><div class="tt-course-heading"><h2 id="tt-course-title">选择日期</h2><button type="button" class="tt-course-close" data-close-panel aria-label="关闭日期选择"><span>×</span></button></div></div><div class="tt-course-body" tabindex="0" role="region" aria-label="日期选择"><label>日期<input type="date" data-room-picked-date value="${esc(date)}" min="${esc(min)}" max="${esc(max)}" required></label><button type="button" data-confirm-room-date>确认</button></div></section>`,newTrigger);
-    datePickerSelect=onSelect;
-    host.querySelector('[aria-label="关闭日期选择"]').focus({preventScroll:true});
+    openSmall(newTrigger,{name:'room-date-sheet',label:'选择日期',focus:'[data-close-schedule-popup]',
+      markup:`<div class="tt-course-heading"><h2>选择日期</h2><button type="button" class="tt-course-close" data-close-schedule-popup aria-label="关闭日期选择"><span>×</span></button></div><div class="room-date-popup-fields"><label>日期<input type="date" data-room-picked-date value="${esc(date)}" min="${esc(min)}" max="${esc(max)}" required></label><button type="button" data-confirm-room-date>确认</button></div>`,
+      select(target,panel,dismiss){
+        if(!target.closest('[data-confirm-room-date]'))return;
+        const input=panel.querySelector('[data-room-picked-date]');
+        if(!input.reportValidity())return;
+        const value=input.value;
+        dismiss(()=>onSelect(value));
+      }
+    });
   }
   function openReminder({title,trigger:newTrigger,full=false}){
-    begin('course',`<section class="tt-panel-sheet tt-course-sheet x-glass"><div class="tt-course-top"><div class="tt-course-heading"><h2 id="tt-reminder-title">${esc(title)}</h2><button type="button" class="tt-course-close" data-close-panel aria-label="关闭提醒设置"><span>×</span></button></div></div><div class="tt-course-body" tabindex="0" role="region" aria-label="${esc(title)}"></div></section>`,newTrigger,{initialDetent:full?2:0});
+    begin('course',`<section class="tt-panel-sheet tt-course-sheet x-glass"><div class="tt-course-top"><div class="tt-course-heading"><h2 id="tt-reminder-title">${esc(title)}</h2><button type="button" class="tt-course-close" data-close-panel aria-label="关闭提醒设置"><span>×</span></button></div></div><div class="tt-course-body" tabindex="0" role="region" aria-label="${esc(title)}"></div></section>`,newTrigger,{initialDetent:full?2:0,bottom:true});
     host.setAttribute('aria-labelledby','tt-reminder-title');
     host.querySelector('[aria-label="关闭提醒设置"]').focus({preventScroll:true});
     return sheet.querySelector('.tt-course-body');
@@ -1185,7 +1260,7 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
     sheet.querySelector('.tt-course-body').tabIndex=0;
     const target=viewport*(.9-[.32,.5,.9][detent]);
     if(!reduced()){
-      const resize=animate(sheet,[{transform:`translateY(${before}px)`},{transform:`translateY(${target}px)`}],320);
+      const resize=animate(sheet,[{transform:`translateY(${before}px)`},{transform:`translateY(${target}px)`}],320,{easing:EASE});
       resize.finished.then(()=>resize.cancel(),()=>{});
     }
   }
@@ -1249,5 +1324,5 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
   motion.addEventListener('change',()=>{if(motion.matches)for(const animation of animations)animation.finish();});
   desktop.addEventListener('change',()=>closeAll({immediate:true}));
   polishDesktop.addEventListener('change',()=>closeAll({immediate:true}));
-  return {openWeeks,openInfo,openCourse,openCourseGroup,openRoom,openExam,openRoomList,updateRoomList,openReminder,openDatePicker,closeAll};
+  return {openWeeks,openInfo,openCourse,openCourseGroup,openRoom,openExam,openRoomList,updateRoomList,openReminder,openDatePicker,closeAll,updateDetailOrigin(next){if(anchored)trigger=next;}};
 }

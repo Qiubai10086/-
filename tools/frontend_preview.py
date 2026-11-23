@@ -192,10 +192,10 @@ for(const name of ['width','theme']){
   };
 }
 '''.encode()
-FILES['/u25']=f'''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>查之 · U25 课表预览</title><link rel="stylesheet" href="/preview.css"><link rel="stylesheet" href="/u24-preview.css">
-<header><strong>查之 · U25 课表预览</strong><span>虚构数据</span><div><button data-width="360" aria-pressed="true">手机 360px</button><button data-width="1280" aria-pressed="false">电脑 1280px</button><button data-theme="light" aria-pressed="true">浅色</button><button data-theme="dark" aria-pressed="false">深色</button></div>
+FILES['/u25']=f'''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>查之 · U25 / U26 预览</title><link rel="stylesheet" href="/preview.css"><link rel="stylesheet" href="/u24-preview.css">
+<header><strong>查之 · U25 / U26 预览</strong><span>虚构数据</span><div><button data-width="360" aria-pressed="true">手机 360px</button><button data-width="1280" aria-pressed="false">电脑 1280px</button><button data-theme="light" aria-pressed="true">浅色</button><button data-theme="dark" aria-pressed="false">深色</button></div>
 <p><label for="demo-time">模拟时间</label> <input id="demo-time" type="range" min="0" max="101" value="0"> <output for="demo-time">08:00 · 0%</output></p>
-<p>点周一第 1–2 节「铁路旅客运输」打开详情。拖动模拟时间看课块进度，拖到底看下课后恢复。选楼菜单和考试周卡片可从对应标签打开。</p><small>提交 {COMMIT[:7]}</small></header>
+<p>课程表可点课块、「正在上课」或周数。空教室可点时段色块或「日历」，考试可点「下一场」或考试行。拖动模拟时间看课块进度。</p><small>提交 {COMMIT[:7]}</small></header>
 <main data-width="360"><iframe title="课程表交互预览" src="/timetable?lesson=u25&amp;buildings=1&amp;exams=u24&amp;theme=light"></iframe></main><script src="/u24-preview.js"></script><script src="/u25-preview.js"></script></html>'''.encode()
 FILES['/u25-preview.js']='''
 const demoTime=document.querySelector('#demo-time'),demoOutput=document.querySelector('output');

@@ -117,6 +117,8 @@ export function createClassroomsView(){
     if(favoriteStore&&next.account&&next.account!==favoriteAccount){favoriteAccount=next.account;favoritesOnly=false;const value=favoriteStore.read(favoriteAccount);favorites.clear();favoriteNames=new Map(value.map(r=>[r.code,r.name]));for(const r of value)favorites.add(r.code);}
     if(state&&(state.date!==next.date||state.building!==next.building)){page=1;selectedMinute=null;finishDrag(true);}
     state=next;
+    $('desktop-room-calendar').textContent=next.date;
+    $('desktop-room-calendar').disabled=false;
     const clock=schoolClock(new Date(),next.date);clockState=`${clock.date}|${clock.phase}|${clock.period}|${clock.nextPeriod}`;
     rows=classroomRows(next.periods,{minimum:next.minimum,favorites,clock});
     if(favoritesOnly)rows=rows.filter(room=>favorites.has(room.code));
@@ -218,6 +220,16 @@ export function createClassroomsView(){
       $('classroom-grid').querySelector(`[data-room-header="${CSS.escape(code)}"] button`)?.focus();
     }});
   });
+  function chooseDate(trigger,mobile){
+    if(!state)return;
+    const input=$('date');
+    panels.openDatePicker({date:state.date,min:mobile?schoolClock(new Date()).date:input.min,max:input.max,trigger,onSelect:date=>{
+      if(input.value===date)return;
+      input.value=date;
+      input.dispatchEvent(new Event('change',{bubbles:true}));
+    }});
+  }
+  $('desktop-room-calendar').addEventListener('click',event=>chooseDate(event.currentTarget,false));
   function ensureMobileControls(){
     if(desktop.matches)return;
     let controls=$('mobile-classroom-controls');
@@ -238,12 +250,7 @@ export function createClassroomsView(){
       });
       controls.querySelector('.mobile-room-dates').addEventListener('click',event=>{
         const calendar=event.target.closest('[data-room-calendar]');
-        if(calendar){
-          const input=$('date'),today=schoolClock(new Date()).date;
-          panels.openDatePicker({date:state.date,min:today,max:input.max,trigger:calendar,onSelect:date=>{
-            if(input.value===date)return;input.value=date;input.dispatchEvent(new Event('change',{bubbles:true}));
-          }});return;
-        }
+        if(calendar){chooseDate(calendar,true);return;}
         const button=event.target.closest('[data-room-date]');if(!button)return;
         const input=$('date');if(input.value===button.dataset.roomDate)return;
         input.value=button.dataset.roomDate;input.dispatchEvent(new Event('change',{bubbles:true}));
@@ -625,7 +632,12 @@ export function createClassroomsView(){
       if(favoriteStore&&!favorites.has(code)&&favorites.size>=8){const body=document.querySelector('.tt-panel-host[open] .tt-course-body');let hint=body.querySelector('[data-favorite-limit]');if(!hint){hint=document.createElement('p');hint.className='x-help';hint.dataset.favoriteLimit='';hint.setAttribute('role','alert');body.append(hint);}hint.textContent='最多收藏 8 间教室，请先取消一间收藏';return;}
       if(favorites.has(code))favorites.delete(code);else favorites.add(code);
       try{if(favoriteStore)saveNativeFavorites();else localStorage.setItem(favoriteKey,JSON.stringify([...favorites]));}catch{document.dispatchEvent(new Event('reminder-storage-error'));}
-      render();showRoom(code,$('classroom-grid').querySelector(`[data-room-detail="${CSS.escape(code)}"]`));
+      const favorite=favorites.has(code),button=document.querySelector('.tt-panel-host[open] [data-room-favorite]');
+      button.setAttribute('aria-pressed',String(favorite));button.textContent=favorite?'★ 已收藏':'☆ 收藏教室';
+      const sourceSelector=`[data-room-detail="${CSS.escape(code)}"]${trigger?.hasAttribute('data-span-start')?`[data-span-start="${trigger.dataset.spanStart}"]`:':not([data-span-start])'}`;
+      render();
+      const source=[...$('classroom-grid').querySelectorAll(sourceSelector)].find(element=>element.getClientRects().length&&element.getBoundingClientRect().right>0&&element.getBoundingClientRect().left<innerWidth);
+      panels.updateDetailOrigin(source);
     }});
   }
   $('classroom-grid').addEventListener('click',event=>{

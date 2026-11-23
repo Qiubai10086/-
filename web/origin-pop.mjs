@@ -1,5 +1,6 @@
-const easing='cubic-bezier(.2,.8,.2,1)';
-const openTime=360,closeTime=240,labelTime=80,itemsTime=120,moveFadeOutTime=90;
+export const POP_EASE='cubic-bezier(.2,.8,.2,1)';
+export const POP_OPEN=360,POP_CLOSE=240,POP_CONTENT=120;
+const easing=POP_EASE,openTime=POP_OPEN,closeTime=POP_CLOSE,itemsTime=POP_CONTENT,labelTime=80,moveFadeOutTime=90;
 let current;
 
 function textBounds(element){
@@ -14,7 +15,7 @@ export function closeOriginPop(){
   return true;
 }
 
-export function createOriginPop(trigger,panel,{triggerName,triggerArrow,selectedName,floating=false,keepOpen,onClose}={}){
+export function createOriginPop(trigger,panel,{triggerName,triggerArrow,selectedName,floating=false,keepOpen,onClose,onClosed}={}){
   const content=panel.firstElementChild;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let animations=[],sourceName,outgoing,anchor=trigger,face=trigger;
@@ -98,6 +99,14 @@ export function createOriginPop(trigger,panel,{triggerName,triggerArrow,selected
     label.style.willChange=arrow.style.willChange='';
   }
 
+  function finishClose(){
+    clearSharedText();
+    panel.hidden=true;
+    panel.style.height='';
+    if(!floating)anchor.classList.remove('origin-pop-anchor');
+    onClosed?.();
+  }
+
   function animate(target,frames,duration,delay=0){
     const animation=target.animate(frames,{duration,delay,easing,fill:'both'});
     animations.push(animation);
@@ -155,12 +164,8 @@ export function createOriginPop(trigger,panel,{triggerName,triggerArrow,selected
     }
     cycle.finished.then(()=>{
       if(animations[0]!==cycle)return;
-      clearSharedText();
-      if(!opening){
-        panel.hidden=true;
-        panel.style.height='';
-        if(!floating)anchor.classList.remove('origin-pop-anchor');
-      }
+      if(opening)clearSharedText();
+      else finishClose();
       panel.style.willChange=content.style.willChange='';
       reset();
     },()=>{});
@@ -239,8 +244,11 @@ export function createOriginPop(trigger,panel,{triggerName,triggerArrow,selected
   function outside(event){if(!panel.contains(event.target)&&!anchor.contains(event.target)&&!keepOpen?.(event))close();}
   function escape(event){if(event.key==='Escape'&&!event.defaultPrevented&&current===pop&&!(floating&&document.querySelector('dialog[open]'))){event.preventDefault();close(true);}}
 
-  function close(restoreFocus=false){
-    if(current!==pop)return;
+  function close(restoreFocus=false,{immediate=false}={}){
+    if(current!==pop){
+      if(immediate&&!panel.hidden){reset();finishClose();}
+      return;
+    }
     current=null;
     document.removeEventListener('pointerdown',outside,true);
     document.removeEventListener('keydown',escape);
@@ -250,7 +258,8 @@ export function createOriginPop(trigger,panel,{triggerName,triggerArrow,selected
     panel.inert=true;
     if(restoreFocus&&anchor.isConnected)anchor.focus({preventScroll:true});
     onClose?.();
-    transition(false);
+    if(immediate){reset();finishClose();}
+    else transition(false);
   }
 
   return {open,close,moveTo,isOpen:()=>current===pop};

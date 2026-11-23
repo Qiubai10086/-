@@ -1,4 +1,4 @@
-const EASE='cubic-bezier(.32,.72,0,1)';
+import {POP_EASE,POP_OPEN,POP_CLOSE,POP_CONTENT} from './origin-pop.mjs';
 const person='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>';
 
 export function avatarHtml(name){
@@ -9,12 +9,13 @@ export function avatarHtml(name){
 // Native modal semantics provide focus containment; history owns the Back key.
 export function createAccountSidebar({dialog,trigger}){
   const sheet=dialog.querySelector('.account-drawer'),scrim=dialog.querySelector('.account-scrim');
+  const content=[...sheet.children];
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let animations=[],closing=null,resolveClose,gesture=null,frame=null,suppressClick=false,motionRevision=0;
   if(history.state?.cevAccountDrawer)history.replaceState({...history.state,cevAccountDrawer:false},'');
   const cancelAnimations=()=>{motionRevision++;for(const a of animations)a.cancel();animations=[];};
-  function animate(element,frames,duration=320){
-    const a=element.animate(frames,{duration:reduced.matches?120:duration,easing:EASE,fill:'both'});animations.push(a);return a.finished.catch(()=>{});
+  function animate(element,frames,duration=POP_OPEN,delay=0){
+    const a=element.animate(frames,{duration,delay,easing:POP_EASE,fill:'both'});animations.push(a);return a.finished.catch(()=>{});
   }
   function open(){
     if(dialog.open)return;
@@ -23,7 +24,8 @@ export function createAccountSidebar({dialog,trigger}){
     history.pushState({...history.state,cevAccountDrawer:true},'');
     sheet.style.transform='translateX(0)';scrim.style.opacity='1';
     const revision=motionRevision;
-    Promise.all([animate(sheet,reduced.matches?[{opacity:0},{opacity:1}]:[{transform:'translateX(-100%)'},{transform:'translateX(0)'}]),animate(scrim,[{opacity:0},{opacity:1}])]).then(()=>{if(revision===motionRevision&&!closing)cancelAnimations();});
+    const fade=reduced.matches?[]:content.map(element=>animate(element,[{opacity:0},{opacity:1}],POP_CONTENT,POP_OPEN*.4));
+    Promise.all([animate(sheet,reduced.matches?[{opacity:0},{opacity:1}]:[{transform:'translateX(-100%)'},{transform:'translateX(0)'}]),animate(scrim,[{opacity:0},{opacity:1}]),...fade]).then(()=>{if(revision===motionRevision&&!closing)cancelAnimations();});
   }
   function finishClose(){
     cancelAnimations();dialog.close();sheet.style.removeProperty('transform');scrim.style.removeProperty('opacity');
@@ -34,9 +36,11 @@ export function createAccountSidebar({dialog,trigger}){
   function startClose(){
     if(!dialog.open){finishClose();return;}
     const style=getComputedStyle(sheet),transform=style.transform,sheetOpacity=style.opacity,opacity=getComputedStyle(scrim).opacity;
+    const contentOpacity=content.map(element=>getComputedStyle(element).opacity);
     cancelAnimations();
     const revision=motionRevision;
-    Promise.all([animate(sheet,reduced.matches?[{opacity:sheetOpacity},{opacity:0}]:[{transform},{transform:'translateX(-100%)'}],240),animate(scrim,[{opacity},{opacity:0}],240)]).then(()=>{if(revision===motionRevision)finishClose();});
+    const fade=reduced.matches?[]:content.map((element,i)=>animate(element,[{opacity:contentOpacity[i]},{opacity:0}],POP_CONTENT));
+    Promise.all([animate(sheet,reduced.matches?[{opacity:sheetOpacity},{opacity:0}]:[{transform},{transform:'translateX(-100%)'}],POP_CLOSE),animate(scrim,[{opacity},{opacity:0}],POP_CLOSE),...fade]).then(()=>{if(revision===motionRevision)finishClose();});
   }
   function close(){
     if(!dialog.open)return Promise.resolve();
@@ -94,7 +98,7 @@ export function createAccountSidebar({dialog,trigger}){
     if(!cancelled&&(-g.offset>=g.width*.4||(event.timeStamp-g.lastT<=100&&g.velocity<-.5))){close();return;}
     if(reduced.matches){sheet.style.transform='translateX(0)';scrim.style.opacity='1';return;}
     const revision=motionRevision;
-    Promise.all([animate(sheet,[{transform:`translateX(${g.offset}px)`},{transform:'translateX(0)'}]),animate(scrim,[{opacity:1+g.offset/g.width},{opacity:1}])]).then(()=>{if(revision===motionRevision){cancelAnimations();sheet.style.transform='translateX(0)';scrim.style.opacity='1';}});
+    Promise.all([animate(sheet,[{transform:`translateX(${g.offset}px)`},{transform:'translateX(0)'}],320),animate(scrim,[{opacity:1+g.offset/g.width},{opacity:1}],320)]).then(()=>{if(revision===motionRevision){cancelAnimations();sheet.style.transform='translateX(0)';scrim.style.opacity='1';}});
   }
   sheet.addEventListener('pointerup',event=>end(event,false));sheet.addEventListener('pointercancel',event=>end(event,true));
   return {open,close,get isOpen(){return dialog.open;}};
