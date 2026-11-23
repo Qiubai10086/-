@@ -85,6 +85,13 @@ if(lessonCase==='u25'){
     document.dispatchEvent(new Event('visibilitychange'));
   });
 }
+if(previewQuery.has('u27')){
+  const codes=['A101','A106','A203','A208','A216','C301','C305','C311','C318','C404','C408','C413','C416'];
+  for(const period of Object.values(samples['/api/day'].periods))for(const room of period.rooms)
+    room.name='知行楼 '+codes[Number(room.code.split('-').at(-1))-1];
+  const first=samples['/api/timetable'].courses[0];
+  Object.assign(first,{name:'高等数学',location:'知行楼 A201',teacher:'周老师'});
+}
 localStorage.setItem('cev-favorite-rooms-v1',JSON.stringify(['example-1','example-2','example-3','example-4','example-7']));
 localStorage.removeItem('cev-complete-v1');
 const examScenario=new URLSearchParams(location.search).get('exams')||'normal';
@@ -116,7 +123,8 @@ document.querySelector('#account').value='2026000171';for(const id of ['vpn-pass
 document.addEventListener('click',e=>{if(e.target.closest('a[href="#"]')){e.preventDefault();e.stopImmediatePropagation();}},true);
 if(['noglow','noblur','nocontain','noodo','jsheader','nohighlight','u4a','u4b','u4c'].includes(new URLSearchParams(location.search).get('perf')))await import('/preview-perf.mjs');
 if(previewQuery.get('perf')==='origin-scale')await import('/preview-origin-scale-app.mjs');else await import('/app.mjs');
-if(previewConnected){await new Promise(resolve=>{const ready=()=>{if(document.querySelector('#tab-timetable')){resolve();return true;}};if(ready())return;const observer=new MutationObserver(()=>{if(ready())observer.disconnect();});observer.observe(document.body,{childList:true,subtree:true});});document.querySelector(lessonCase==='u25'?'#tab-timetable':sampleBuildings?'#tab-classrooms':previewQuery.has('exams')?'#tab-exams':'#tab-timetable').click();}if(previewQuery.has('motion'))await import('/preview-motion.mjs');
+if(previewQuery.has('u27'))(await import('/u27-preview.mjs')).installU27(samples);
+if(previewConnected){await new Promise(resolve=>{const ready=()=>{if(document.querySelector('#tab-timetable')){resolve();return true;}};if(ready())return;const observer=new MutationObserver(()=>{if(ready())observer.disconnect();});observer.observe(document.body,{childList:true,subtree:true});});document.querySelector(previewQuery.has('u27')?'#tab-'+(previewQuery.get('view')||'classrooms'):lessonCase==='u25'?'#tab-timetable':sampleBuildings?'#tab-classrooms':previewQuery.has('exams')?'#tab-exams':'#tab-timetable').click();}if(previewQuery.has('motion'))await import('/preview-motion.mjs');
 '''.replace('DATA',json.dumps(data,ensure_ascii=False))
 FILES['/preview-boot.mjs']=boot.encode()
 FILES['/preview-perf.mjs']=(ROOT/'tools/preview-perf.mjs').read_bytes()
@@ -208,6 +216,32 @@ function syncDemoTime(){
 demoTime.addEventListener('input',syncDemoTime);
 frame.addEventListener('load',syncDemoTime);
 '''.encode()
+FILES['/u27']=f'''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>查之 · U27 弹层对照</title><link rel="stylesheet" href="/preview.css"><link rel="stylesheet" href="/u24-preview.css">
+<header><strong>查之 · U27 弹层对照</strong><span>虚构数据</span>
+<div role="group" aria-label="预览宽度"><button data-width="360" aria-pressed="true">手机 360px</button><button data-width="1280" aria-pressed="false">电脑 1280px</button></div>
+<div role="group" aria-label="主题"><button data-style="warm" aria-pressed="true">暖色</button><button data-style="mono" aria-pressed="false">黑白</button><button data-theme="light" aria-pressed="true">浅色</button><button data-theme="dark" aria-pressed="false">深色</button></div>
+<p>试点空教室色块、课块和「下一场」。再点一次或点空白收起气泡，底部卡可拖。</p><small>提交 {COMMIT[:7]} · <a href="http://127.0.0.1:3067/u25">对照 U26</a></small></header>
+<main data-width="360"><iframe title="U27 三页交互预览" src="/classrooms?u27=1&amp;buildings=1&amp;exams=u24&amp;style=warm&amp;theme=light"></iframe></main><script src="/u27-controls.js"></script></html>'''.encode()
+FILES['/u27-controls.js']='''
+const frame=document.querySelector('iframe'),stage=document.querySelector('main');
+for(const name of ['width','style','theme']){
+  const buttons=document.querySelectorAll('button[data-'+name+']');
+  for(const button of buttons)button.onclick=()=>{
+    const value=button.dataset[name];
+    for(const peer of buttons)peer.setAttribute('aria-pressed',String(peer===button));
+    if(name==='width'){stage.dataset.width=value;return;}
+    const url=new URL(frame.src),view=frame.contentWindow?.location.pathname.slice(1);
+    if(['classrooms','timetable','exams'].includes(view))url.searchParams.set('view',view);
+    url.searchParams.set(name,value);frame.src=url;
+  };
+}
+'''.encode()
+if args.worktree or subprocess.run(['git','cat-file','-e',f'{COMMIT}:tools/u27-preview.mjs'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:
+    for filename in ('u27-preview.mjs','u27-preview.css'):
+        FILES['/'+filename]=read_source('tools/'+filename)
+else:
+    FILES.pop('/u27')
+    FILES.pop('/u27-controls.js')
 for route,content in FILES.items():
     (OUT/('preview.html' if route=='/' else route.lstrip('/').replace('/','_'))).write_bytes(content)
 class Handler(BaseHTTPRequestHandler):
@@ -215,7 +249,7 @@ class Handler(BaseHTTPRequestHandler):
         route=self.path.split('?',1)[0]
         payload=FILES.get(route)
         self.send_response(200 if payload else 404)
-        self.send_header('Content-Type','text/html; charset=utf-8' if route in ['/','/app','/login','/classrooms','/timetable','/exams','/perf/control','/u24','/u25'] or route.endswith('/app') else ('text/javascript' if route.endswith(('.mjs','.js')) else mimetypes.guess_type(route)[0] or 'text/plain'))
+        self.send_header('Content-Type','text/html; charset=utf-8' if route in ['/','/app','/login','/classrooms','/timetable','/exams','/perf/control','/u24','/u25','/u27'] or route.endswith('/app') else ('text/javascript' if route.endswith(('.mjs','.js')) else mimetypes.guess_type(route)[0] or 'text/plain'))
         self.send_header('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; frame-src 'self'; frame-ancestors 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'")
         self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff')
         self.end_headers();self.wfile.write(payload or b'Not found')
