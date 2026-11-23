@@ -8,8 +8,7 @@ import {createAccountSidebar,avatarHtml} from './account-sidebar.mjs';
 import {createTimetable,createTimetablePanels,sidebarTextHtml,weekDates,termWeeks,shortLocation,coursePalette,setRefreshButton,cleanLocation,cleanRoomName} from './timetable.mjs';
 import {createExams} from './exams.mjs';
 import {createQueryCache,cacheCopy as webCacheCopy,appCacheCopy,datedCacheTime} from './query-cache.mjs';
-import {createQueryRefresh,createRoomRefreshQueue,freshQuery,remainingPeriods,roomWeekDates} from './query-refresh.mjs';
-
+import {createQueryRefresh,createRoomRefreshQueue,freshRoomOpen,remainingPeriods,roomDayBatches,schoolWeekStart} from './query-refresh.mjs';
 // Only the APK loads the native adapter; websites retain the existing /api path.
 let nativeApiPromise,nativeModulePromise;
 const nativeModule=()=>nativeModulePromise??=import('./native/entry.mjs');
@@ -116,9 +115,9 @@ async function readNativeBackground(expected=config){
   if(!nativeApi||!expected?.connected)return;
   const hintRead=++backgroundHintRead;
   try{
-    const module=await nativeModule(),{result,health}=await module.backgroundRefresh.read({account:expected.account});
+    const module=await nativeModule(),{result,health,roomWeek}=await module.backgroundRefresh.read({account:expected.account});
     if(config!==expected)return;
-    const merged=module.mergeBackgroundResults(appStorage,resultCache,expected,result);
+    const merged=module.mergeBackgroundResults(appStorage,resultCache,expected,result,roomWeek);
     if(merged.rooms&&!roomBusy)showCache();
     if(merged.exams)exams.adoptCache();
     timetable.adoptCache?.();
@@ -179,7 +178,9 @@ const exams=createExams({api,onAuthRequired:requireConnection,cache:resultCache,
 const classrooms=createClassroomsView();
 queryRefresh=createQueryRefresh({
   ...(nativeApi?{order:values=>[activeView,...['timetable','exams','classrooms'].filter(view=>view!==activeView)].filter(view=>values.includes(view)),beforeBurst:values=>nativeApi('/api/query-burst',{views:values,view:activeView},null,apiBase),onSettled:view=>nativeApi('/api/query-complete',{view},null,apiBase)}:{}),
-  load:(view,reason)=>!sessionConfirmed||!$('login-section').hidden?{skipped:true}:view==='classrooms'?refresh():view==='timetable'?timetable.load(true):exams.load(true),
+  load:view=>!sessionConfirmed||!$('login-section').hidden?{skipped:true}:view==='classrooms'
+    ?activeView==='classrooms'?refresh():{skipped:true}
+    :view==='timetable'?timetable.load(true):exams.load(true),
   onDayChange:()=>init(),
   onBlocked:()=>{error('学校查询未完成，自动刷新已暂停。请查看对应页面的提示，处理后手动刷新。');},
 });
@@ -563,7 +564,7 @@ function commitView(view,previous){
   }
   syncDesktopLayout();
   if(view==='timetable')timetable.refreshLocal();
-  if(view==='classrooms')classrooms.refreshTime();
+  if(view==='classrooms'){classrooms.refreshTime();void refresh();}
   if(view==='exams')exams.refreshLocal?.();
 }
 
@@ -613,7 +614,6 @@ async function showAccounts(selected=''){
 const cacheStorageKey=account=>account?`${storageKey}:${encodeURIComponent(account)}`:storageKey;
 function readCache(){try{return JSON.parse(appStorage.getItem(cacheStorageKey(config?.account))||'{}');}catch{return {};}}
 function validSnapshot(value){const entries=Object.entries(value?.periods||{});return value&&Number.isFinite(Date.parse(value.completedAt))&&entries.length>0&&entries.every(([n,p])=>Number.isInteger(Number(n))&&Number(n)>=1&&Number(n)<=12&&p?.complete===true&&Array.isArray(p.rooms));}
-function roomDates(){return roomWeekDates(today(),config?.maxDate);}
 function roomSnapshotTime(value,date){
   if(!validSnapshot(value))return;
   const requested=date===today()?remainingPeriods(Date.now()):Array.from({length:12},(_,i)=>i+1);
@@ -633,7 +633,7 @@ function showCache(){
 function saveCache(value,cacheKey=key()){
   try{
     const cache=readCache();cache[cacheKey]=value;
-    const entries=Object.entries(cache).filter(([,item])=>item.date>=today())
+    const entries=Object.entries(cache).filter(([,item])=>item.date>=schoolWeekStart(today()))
       .sort((a,b)=>b[1].completedAt.localeCompare(a[1].completedAt)).slice(0,Math.max(8,(config?.buildings?.length||1)*8));
     appStorage.setItem(cacheStorageKey(config?.account),JSON.stringify(Object.fromEntries(entries)));
   }catch{/* Query remains valid if storage is unavailable. */}
@@ -694,7 +694,8 @@ function setConfig(value,selectedDate,{cachedOnly=false,scheduleBackground=true}
   resultCache.activate(value);
   if(scheduleBackground)configureNativeBackground();
   readNativeBackground(value);void readNativeReminder();
-  queryRefresh.start({classrooms:roomCacheTime(),timetable:timetable.completedAt(),exams:exams.completedAt()});
+  const roomTime=roomCacheTime();
+  queryRefresh.start({classrooms:freshRoomOpen(roomTime)?roomTime:undefined,timetable:timetable.completedAt(),exams:exams.completedAt()});
 }
 async function init(selectedDate){
   $('status').setAttribute('aria-busy','true');
@@ -708,44 +709,53 @@ async function init(selectedDate){
   finally{if(id===configGeneration){configController=null;$('status').setAttribute('aria-busy','false');}}
 }
 async function refreshRoomDay(building,date,{manual,signal,epoch}){
-  const requestBase=apiBase,requestKey=`${date}|${building}`,previous=readCache()[requestKey];
-  const remaining=!manual&&date===today()&&validSnapshot(previous);
-  const requested=remaining?remainingPeriods(Date.now()):Array.from({length:12},(_,i)=>i+1);
-  if(!requested.length)return true;
-  const queryId=crypto.randomUUID();
-  try{
-    const result=await api('/api/day',{building,date,queryId,periods:requested},signal,105000);
+  const requestBase=apiBase,requestKey=date+'|'+building,previous=readCache()[requestKey];
+  const batches=roomDayBatches(date,Date.now(),manual);
+  let merged={...(validSnapshot(previous)?previous.periods:{})},failure;
+  for(const [index,requested] of batches.entries()){
     if(epoch!==roomEpoch||signal.aborted)return false;
-    if(result.complete!==true||requested.some(n=>result.periods?.[n]?.complete!==true||!Array.isArray(result.periods[n].rooms))
-      ||Object.keys(result.periods||{}).length!==requested.length)throw new QueryError('未查全所请求的节次');
-    const value={periods:{...(remaining?previous.periods:{}),...result.periods},date,building,
-      completedAt:result.completedAt||new Date().toISOString(),partialRefresh:remaining};
-    saveCache(value,requestKey);
-    if(requestKey===key()){
-      lastComplete=value;periods=value.periods;cacheMode=false;
-      render();
+    const queryId=crypto.randomUUID();
+    try{
+      const result=await api('/api/day',{building,date,queryId,periods:requested},signal,105000);
+      if(epoch!==roomEpoch||signal.aborted)return false;
+      if(result.complete!==true||requested.some(n=>result.periods?.[n]?.complete!==true||!Array.isArray(result.periods[n].rooms))
+        ||Object.keys(result.periods||{}).length!==requested.length)throw new QueryError('未查全所请求的节次');
+      merged={...merged,...result.periods};
+      const value={periods:merged,date,building,completedAt:result.completedAt||new Date().toISOString(),partialRefresh:Object.keys(merged).length<12};
+      saveCache(value,requestKey);
+      if(requestKey===key()){
+        lastComplete=value;periods=value.periods;cacheMode=false;
+        render();
+      }
+      document.dispatchEvent(new CustomEvent('school-room-stage',{detail:{date,building,priority:index===0,complete:index===batches.length-1,periods:requested.length}}));
+    }catch(error){
+      if(signal.aborted||epoch!==roomEpoch)return false;
+      if(['AUTH_REQUIRED','AUTH_EXPIRED','CAPTCHA_REQUIRED'].includes(error.code))throw error;
+      failure=error;
+    }finally{
+      if(signal.aborted&&!nativeApi)fetch((requestBase||'/api')+'/stop',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({queryId}),credentials:'same-origin',keepalive:true}).catch(()=>{});
     }
-    return true;
-  }finally{
-    if(signal.aborted&&!nativeApi)fetch((requestBase||'/api')+'/stop',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({queryId}),credentials:'same-origin',keepalive:true}).catch(()=>{});
   }
+  if(failure)throw failure;
+  return true;
 }
+
 function refresh({manual=false,extra}={}){
   if(!sessionConfirmed||!config?.connected)return {skipped:true};
-  const building=$('building').value,cache=readCache(),epoch=roomEpoch;
+  const building=$('building').value,date=extra||$('date').value,cache=readCache(),epoch=roomEpoch;
+  if(!date||!building)return {skipped:true};
   roomQueue.prioritize(building);
-  const dates=roomDates();
+  const fresh=freshRoomOpen(roomSnapshotTime(cache[date+'|'+building],date));
   const current=roomPlans.get(building);
-  if(extra&&!dates.includes(extra))dates.splice(1,0,extra);
   if(current){
-    if(extra&&!current.dates.has(extra)&&!freshQuery('classrooms',roomSnapshotTime(cache[`${extra}|${building}`],extra)))current.add(extra);
+    if(!current.dates.has(date)&&(manual||!fresh))current.add(date,manual);
     return current.promise;
   }
-  if(!manual&&dates.every(date=>freshQuery('classrooms',roomSnapshotTime(cache[`${date}|${building}`],date))))return {skipped:true};
+  if(!manual&&fresh)return {skipped:true};
   const plan={total:0,completed:0,failed:0,dates:new Map()};
   roomPlans.set(building,plan);roomFailures.delete(building);roomError('');
   const update=()=>{if(epoch===roomEpoch&&building===$('building').value)updateRoomProgress();};
-  plan.add=date=>{
+  plan.add=(date,manual)=>{
     plan.total++;
     const work=roomQueue.add(building,date,signal=>refreshRoomDay(building,date,{manual,signal,epoch}))
       .then(ok=>{if(ok===true)plan.completed++;})
@@ -757,7 +767,7 @@ function refresh({manual=false,extra}={}){
       }).finally(update);
     plan.dates.set(date,work);
   };
-  dates.forEach(plan.add);
+  plan.add(date,manual);
   update();
   return plan.promise=(async()=>{
     let count;
@@ -769,6 +779,10 @@ function refresh({manual=false,extra}={}){
     update();
     return {ok:true};
   })();
+}
+export function requestClassroomDate(date){
+  if(!config?.connected||date<schoolWeekStart(today())||date>config.maxDate)return Promise.resolve({skipped:true});
+  return Promise.resolve(refresh({extra:date}));
 }
 function loginTransition(){
   const source=$('login-section');if(source.hidden||viewMotionPreference?.matches||!source.animate)return ()=>{};
@@ -915,7 +929,7 @@ $('building').addEventListener('change',()=>{
 });
 $('date').addEventListener('change',()=>{
   showCache();
-  if(!freshQuery('classrooms',roomCacheTime()))void refresh({extra:$('date').value});
+  void refresh({extra:$('date').value});
 });
 document.querySelectorAll('#classroom-continuity [data-min]').forEach(button=>button.addEventListener('click',()=>{
   minimum=Number(button.dataset.min);

@@ -5,12 +5,13 @@ import {fetchTimetable} from './timetable.mjs';
 import {fetchExams} from './exams.mjs';
 import {createSchoolTimings} from './timing.mjs';
 import {createRequestScheduler} from './request-scheduler.mjs';
+import {schoolWeekStart} from '../query-refresh.mjs';
 
 export function conditionsFor(body,config){
   const date=String(body.date||''),ms=Date.parse(date+'T00:00:00Z'),building=String(body.building||''),period=body.period;
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(ms)||new Date(ms).toISOString().slice(0,10)!==date)throw new SchoolError('日期无效','INVALID_REQUEST');
   if(!Number.isInteger(period)||period<1||period>12)throw new SchoolError('节次无效','INVALID_REQUEST');
-  if(date<config.minDate||date>config.maxDate)throw new SchoolError('日期超出学校允许范围','INVALID_REQUEST');
+  if(date>config.maxDate||date<config.minDate&&date<schoolWeekStart(config.schoolDate))throw new SchoolError('日期超出学校允许范围','INVALID_REQUEST');
   if(!config.buildings.some(b=>b.value===building))throw new SchoolError('教学楼无效','INVALID_REQUEST');
   const anchor=(config.week-1)*7+config.weekday-1+(ms-Date.parse(config.schoolDate+'T00:00:00Z'))/86400000;
   if(anchor<0||anchor>=140)throw new SchoolError('教学周无效','INVALID_REQUEST');

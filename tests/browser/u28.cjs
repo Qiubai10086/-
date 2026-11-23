@@ -2,7 +2,9 @@ const assert=require('node:assert/strict');
 const {mkdirSync,writeFileSync}=require('node:fs');
 const {join}=require('node:path');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
-const origin=process.env.U28_PREVIEW||'http://127.0.0.1:3073';
+// Historical U28 supplement checks. Run the U29 script for the current preview.
+const origin=process.env.U28_PREVIEW;
+if(!origin)throw new Error('Set U28_PREVIEW to the U28 supplement snapshot at c722c51.');
 const out=process.env.U28_OUT||'.local/artifacts/u28';
 mkdirSync(out,{recursive:true});
 const errors=[],contrasts={};

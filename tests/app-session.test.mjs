@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 import {createQueryCache,cacheCopy,appCacheCopy,datedCacheTime} from '../web/query-cache.mjs';
-import {createQueryRefresh,createRoomRefreshQueue,roomWeekDates,remainingPeriods,freshQuery} from '../web/query-refresh.mjs';
+import {createQueryRefresh,createRoomRefreshQueue,remainingPeriods,roomDayBatches,freshRoomOpen,schoolWeekStart} from '../web/query-refresh.mjs';
 
-const source=(await readFile(new URL('../web/app.mjs',import.meta.url),'utf8')).replace(/^import .+\r?\n/gm,'');
+const source=(await readFile(new URL('../web/app.mjs',import.meta.url),'utf8')).replace(/^import .+\r?\n/gm,'').replace(/^export /gm,'');
 const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const fixedTime=Date.parse(today+'T06:46:00Z');
 class FixedDate extends Date{constructor(...args){super(...(args.length?args:[fixedTime]));}static now(){return fixedTime;}}
@@ -24,7 +24,7 @@ async function app(){
       const classes=new Set();
       elements.set(id,{id,value:'',textContent:'',innerHTML:'',disabled:false,hidden:true,checked:false,options:[],selectedOptions:[],firstElementChild:{},handlers:{},dataset:{},
         classList:{add:name=>classes.add(name),remove:name=>classes.delete(name),contains:name=>classes.has(name)},
-        content:{textContent:'',querySelectorAll(){return [];}},append(){},addEventListener(name,callback){this.handlers[name]=callback;},querySelector(selector){return id==='app-navigation'&&selector==='.x-tabs'?element('tab-list'):null;},querySelectorAll(){return [];},getBoundingClientRect(){return {left:0,top:0,width:0,height:0};},replaceChildren(){},setAttribute(){},removeAttribute(){},focus(){},scrollIntoView(){}});
+        content:{textContent:'',querySelectorAll(){return [];}},append(){},addEventListener(name,callback){this.handlers[name]=callback;},querySelector(selector){return id==='app-navigation'&&selector==='.x-tabs'?element('tab-list'):null;},querySelectorAll(){return [];},getBoundingClientRect(){return {left:0,top:0,width:0,height:0};},replaceChildren(...children){if(id==='building'){this.options=children;this.selectedOptions=children.slice(0,1);this.value=children[0]?.value||'';}},setAttribute(){},removeAttribute(){},focus(){},scrollIntoView(){}});
     }
     return elements.get(id);
   }
@@ -33,9 +33,10 @@ async function app(){
   const harness={response:async path=>path==='/api/config'?{connected:false}:path==='/api/day'?day:{}};
   const book={list:async()=>[],profile:async()=>({}),updateProfile:async()=>{},preferred:async()=>null,setPreferred:async()=>{}};
   const context=vm.createContext({
-    document:{hidden:false,getElementById:element,createElement:()=>element('created-'+elements.size),querySelectorAll:()=>[],addEventListener:(name,cb)=>events[name]=cb,removeEventListener:(name,cb)=>{if(events[name]===cb)delete events[name];}},
+    document:{hidden:false,getElementById:element,createElement:()=>element('created-'+elements.size),querySelectorAll:()=>[],addEventListener:(name,cb)=>events[name]=cb,removeEventListener:(name,cb)=>{if(events[name]===cb)delete events[name];},dispatchEvent:event=>events[event.type]?.(event)},
     localStorage,
-    createQueryCache:()=>createQueryCache(localStorage),webCacheCopy:cacheCopy,appCacheCopy,datedCacheTime,createRoomRefreshQueue,roomWeekDates,remainingPeriods,freshQuery,setRefreshButton(){},cleanLocation:value=>value,Date:FixedDate,
+    createQueryCache:()=>createQueryCache(localStorage),webCacheCopy:cacheCopy,appCacheCopy,datedCacheTime,createRoomRefreshQueue,remainingPeriods,roomDayBatches,schoolWeekStart,
+    freshRoomOpen:(stamp,at=fixedTime)=>freshRoomOpen(stamp,at),setRefreshButton(){},cleanLocation:value=>value,Date:FixedDate,CustomEvent,
     createQueryRefresh:options=>createQueryRefresh({...options,now:()=>fixedTime,hidden:()=>context.document.hidden,
       setTimer(callback,delay){const timer=setTimeout(callback,delay);timer.unref();return timer;}}),
     createAccountSidebar:()=>({close:async()=>{},open(){}}),avatarHtml:()=>'',createOriginPop:()=>({}),closeOriginPop(){},
@@ -163,7 +164,7 @@ test('B2 a new school configuration supersedes an unfinished day query instead o
   await vm.runInContext('init()',state.context);await new Promise(resolve=>setImmediate(resolve));
   const old=state.calls.findLast(call=>call.path==='/api/day');
   await vm.runInContext('init()',state.context);await new Promise(resolve=>setImmediate(resolve));
-  assert.equal(old.options.signal.aborted,true);assert.equal(dayCalls,2);
+  assert.equal(old.options.signal.aborted,true);assert.equal(dayCalls,3);
   releaseOld({...state.day,completedAt:'2000-01-01T00:00:00Z'});await new Promise(resolve=>setImmediate(resolve));
   assert.equal(vm.runInContext('lastComplete.completedAt',state.context),state.day.completedAt);
   vm.runInContext('queryRefresh.stop()',state.context);

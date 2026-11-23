@@ -5,6 +5,21 @@ export function freshQuery(view,stamp,now=Date.now()){const time=typeof stamp===
 export const schoolDate=ms=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(ms));
 const clock=ms=>new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(ms));
 export function remainingPeriods(ms){const time=clock(ms);return periodEnds.flatMap((end,i)=>end>time?[i+1]:[]);}
+const allPeriods=Array.from({length:12},(_,i)=>i+1);
+export function roomDayBatches(date,now=Date.now(),manual=false){
+  const coming=date===schoolDate(now)?remainingPeriods(now):allPeriods;
+  const first=coming.slice(0,2);
+  const rest=(manual?allPeriods:coming).filter(period=>!first.includes(period));
+  return [first,rest].filter(batch=>batch.length);
+}
+export function freshRoomOpen(stamp,now=Date.now()){
+  const time=Date.parse(stamp);
+  return Number.isFinite(time)&&now>=time&&now-time<5*minute;
+}
+export function schoolWeekStart(date){
+  const day=new Date(date);
+  return new Date(day.getTime()-((day.getUTCDay()+6)%7)*86400000).toISOString().slice(0,10);
+}
 export function nextSchoolBoundary(ms){
   const date=schoolDate(ms);
   const boundaries=[...periodStarts,...periodEnds,'24:00'].map(time=>Date.parse(`${date}T${time}:00+08:00`));

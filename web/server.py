@@ -96,11 +96,13 @@ def conditions_for(body, config):
     period = body.get('period')
     if type(period) is not int or not 1 <= period <= 12:
         raise ValueError('节次无效')
-    if not config['minDate'] <= chosen <= config['maxDate']:
+    school_day = date.fromisoformat(config['schoolDate'])
+    week_start = school_day - timedelta(days=school_day.weekday())
+    if chosen > config['maxDate'] or (chosen < config['minDate'] and selected < week_start):
         raise ValueError('日期超出学校允许范围')
     if building not in {b['value'] for b in config['buildings']}:
         raise ValueError('教学楼无效')
-    offset = (selected - date.fromisoformat(config['schoolDate'])).days
+    offset = (selected - school_day).days
     anchor = (config['week'] - 1) * 7 + config['weekday'] - 1 + offset
     if not 0 <= anchor < 20 * 7:
         raise ValueError('教学周无效')

@@ -304,7 +304,7 @@ export function installU27(samples,{original=false,preview}={}){
       localStorage.setItem('cev-favorite-rooms-v1',JSON.stringify([...favorites]));
       button.textContent=favoriteLabel();
       button.setAttribute('aria-pressed',String(favorites.has(room.code)));
-    },{initial:.81,meta:detail.meta,roomPanel:true,headerAction:favorite,opened:detail.fill});
+    },{initial:.72,meta:detail.meta,roomPanel:true,headerAction:favorite,opened:detail.fill});
     detail.position(host);
   }
 

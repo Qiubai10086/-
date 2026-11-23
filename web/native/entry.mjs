@@ -35,12 +35,17 @@ export const createNativeApi=()=>{
     const room=op==='day'&&account?{account,building:body.building,date:body.date}:null;
     try{
       if(room){
-        const claim=await backgroundRefresh.claimRoomDay(room);ticket=claim.ticket;
-        if(!ticket){
-          const periods=Object.fromEntries((body.periods||claim.day?.queriedPeriods||[]).flatMap(n=>claim.day?.periods?.[n]?[[n,claim.day.periods[n]]]:[]));
-          value=claim.day?.complete?{...claim.day,periods,queriedPeriods:Object.keys(periods).map(Number),fullDay:Object.keys(periods).length===12}:null;
-          if(!value)throw Object.assign(new Error('同一日期查询未完成，请稍后刷新'),{code:'UPSTREAM_NETWORK'});
+        for(let attempt=0;attempt<2&&!ticket&&!value;attempt++){
+          const claim=await backgroundRefresh.claimRoomDay(room);ticket=claim.ticket;
+          if(!ticket){
+            const requested=body.periods||Array.from({length:12},(_,i)=>i+1);
+            if(claim.day?.complete&&requested.every(period=>claim.day.periods?.[period]?.complete)){
+              const periods=Object.fromEntries(requested.map(period=>[period,claim.day.periods[period]]));
+              value={...claim.day,periods,queriedPeriods:requested,fullDay:requested.length===12};
+            }
+          }
         }
+        if(!ticket&&!value)throw Object.assign(new Error('同一日期查询未完成，请稍后刷新'),{code:'UPSTREAM_NETWORK'});
       }
       if(!value)value=await api(path,body,signal,base);
       if(query&&config&&value.complete&&(op!=='day'||value.fullDay)){

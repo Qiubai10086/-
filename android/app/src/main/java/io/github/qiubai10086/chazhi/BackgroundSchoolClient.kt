@@ -199,10 +199,10 @@ internal class BackgroundSchoolClient(private val wire: SchoolWire, private val 
         val n=mapOf("3" to "1","12" to "2","16" to "3")[term]
         return JSONObject().put("complete",true).put("exams",exams).put("checkedAt",Instant.ofEpochMilli(now()).toString()).put("termLabel",if(n!=null)"$year-${year.toInt()+1}学年第${n}学期" else "${year}学年")
     }
-    fun day(config: JSONObject, building: String, date: String): JSONObject {
+    fun day(config: JSONObject, building: String, date: String, budgetMs:Long=50_000): JSONObject {
         val start=now();val periods=JSONObject()
         for(period in 1..12) {
-            if(now()-start>=50000)failure("教室查询超时，尚未查全所选节次","UPSTREAM_TIMEOUT")
+            if(now()-start>=budgetMs)failure("教室查询超时，尚未查全所选节次","UPSTREAM_TIMEOUT")
             val tick=now();val result=rooms(conditions(config,building,date,period),100)
             result.put("period",period).put("elapsedSeconds",(now()-tick)/1000.0).put("checkedAt",Instant.ofEpochMilli(now()).toString());periods.put(period.toString(),result)
         }
@@ -212,9 +212,10 @@ internal class BackgroundSchoolClient(private val wire: SchoolWire, private val 
         fun conditions(config: JSONObject, building: String, date: String, period: Int): Map<String,String> {
             val day=try { LocalDate.parse(date) } catch (_:Exception) { failure("日期无效","INVALID_REQUEST") }
             if(period !in 1..12)failure("节次无效","INVALID_REQUEST")
-            if(date<config.getString("minDate")||date>config.getString("maxDate"))failure("日期超出学校允许范围","INVALID_REQUEST")
+            val schoolDay=LocalDate.parse(config.getString("schoolDate"))
+            if(date>config.getString("maxDate")||date<config.getString("minDate")&&day<RoomWeekPolicy.monday(schoolDay))failure("日期超出学校允许范围","INVALID_REQUEST")
             val buildings=config.getJSONArray("buildings");if((0 until buildings.length()).none { buildings.getJSONObject(it).getString("value")==building })failure("教学楼无效","INVALID_REQUEST")
-            val anchor=(config.getInt("week")-1)*7+config.getInt("weekday")-1+ChronoUnit.DAYS.between(LocalDate.parse(config.getString("schoolDate")),day).toInt()
+            val anchor=(config.getInt("week")-1)*7+config.getInt("weekday")-1+ChronoUnit.DAYS.between(schoolDay,day).toInt()
             if(anchor !in 0 until 140)failure("教学周无效","INVALID_REQUEST")
             val defaults=config.getJSONObject("defaults");return defaults.keys().asSequence().associateWith { defaults.getString(it) }+mapOf("lh" to building,"zcd" to (1 shl (anchor/7)).toString(),"xqj" to (anchor%7+1).toString(),"jcd" to (1 shl (period-1)).toString())
         }

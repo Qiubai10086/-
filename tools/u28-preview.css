@@ -104,6 +104,8 @@
 .u28-band i{position:absolute;left:var(--u28-left);width:var(--u28-width);top:0;bottom:0}
 .u28-free-range{background:var(--u28-later);border-radius:5px}
 .u28-free-range.is-current{background:var(--u28-live)}
+.u28-slot.u28-free-range{border-radius:3px}
+.u28-slot[data-state=unknown]{background:var(--u28-hatch)}
 .u28-band-break{background:repeating-linear-gradient(45deg,var(--u28-hatch) 0 2px,transparent 2px 5px)}
 :root[data-u28][data-style=mono] .u28-band .u28-band-break{background-image:repeating-linear-gradient(45deg,var(--u28-hatch) 0 2px,transparent 2px 5px)!important}
 .u28-band .u28-band-now{width:1px;background:var(--t1);box-shadow:0 0 0 1px var(--u28-band)}
@@ -196,17 +198,22 @@ button.u28-cell{
 .u28-room-day-tiles .u28-room-tile{height:29px;border-radius:5px}
 .u28-room-now{position:absolute;top:-3px;bottom:-4px;width:2px;background:var(--t1);box-shadow:0 0 0 1px var(--u28-page);pointer-events:none}
 .u28-room-week{margin:12px 0 7px}
-.u28-room-week-rows{display:grid;grid-template-columns:1fr}
+.u28-room-week-rows{display:grid;grid-template-columns:1fr;gap:4px}
 .u28-room-week-rows button{
   display:grid;grid-template-columns:26px minmax(0,1fr);align-items:center;gap:4px;text-align:left;
-  position:relative;min-height:44px;padding:2px 0;border:0;border-radius:4px;background:transparent;box-shadow:none;color:var(--t2);font-size:11px;
+  position:relative;min-height:16px;padding:0;border:0;border-radius:4px;background:transparent;box-shadow:none;color:var(--t2);font-size:11px;
 }
+.u28-room-week-tiles .u28-room-tile{height:16px}
+.u28-room-week-rows button[data-stale]{opacity:.58}
+.u29-room-missing{font-size:11px;text-align:left;color:var(--t2)}
 .u28-room-week-rows button[aria-pressed=true]{color:var(--t1);font-weight:700}
 .u28-room-week-rows button[aria-pressed=true] .u28-room-tile{outline:1px solid var(--u28-chart-edge)}
 .u28-room-legend{display:flex;flex-wrap:wrap;gap:4px 10px;color:var(--t2);font-size:11px}
 .u28-room-legend span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .u28-room-legend i{width:10px;height:10px;border-radius:3px}
 .u28-room-sheet .u28-room-note{margin:7px 0 0;font-size:11px;color:var(--t2)}
+.u28-room-sheet .u29-week-stamp{margin:4px 0 0;font-size:11px;color:var(--t2)}
+.u29-week-stamp:empty{display:none}
 .u28-room-sheet .u27-sheet-body{padding-inline:16px}
 @media(max-width:359px){
   .u28-tools{flex-wrap:wrap}

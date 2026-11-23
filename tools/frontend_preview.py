@@ -86,7 +86,10 @@ const NativeDate=Date,lessonCase=previewQuery.get('lesson');
 const u25Start=NativeDate.parse('2026-10-26T00:00:00Z'),u25Duration=95*60000;
 let sampleNow=({next:'2026-10-25T23:40:00Z',current:'2026-10-26T00:20:00Z',done:'2026-10-26T14:00:00Z',weekend:'2026-10-31T14:00:00Z',u25:u25Start})[lessonCase]??'2026-10-26T02:22:30Z';
 if(u28&&previewQuery.get('u28case')==='before')sampleNow='2026-10-25T23:40:00Z';
-const previewStarted=performance.now(),clockTime=()=>new NativeDate(sampleNow).getTime()+(u28?performance.now()-previewStarted:0);
+const previewStarted=performance.now(),clockKey='cev-u28-clock:'+sampleNow;
+const previewOffset=u28?Number(sessionStorage.getItem(clockKey)||0):0;
+const clockTime=()=>new NativeDate(sampleNow).getTime()+(u28?previewOffset+performance.now()-previewStarted:0);
+if(u28)addEventListener('pagehide',()=>sessionStorage.setItem(clockKey,String(previewOffset+performance.now()-previewStarted)));
 globalThis.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:[clockTime()]));}static now(){return clockTime();}};
 if(lessonCase==='u25'){
   for(const [i,course] of samples['/api/timetable'].courses.entries()){
@@ -124,8 +127,11 @@ if(examScenario==='u24'){
 if(examScenario==='empty')samples['/api/exams'].exams=[];
 if(['today','tomorrow'].includes(examScenario))samples['/api/exams'].exams[3].time=`2026-10-${examScenario==='today'?'26':'27'} 19:00–20:30`;
 if(examScenario==='pending')samples['/api/exams'].exams=[{name:'待安排课程（示例）',time:'',location:'',kind:'待公布 · 虚构样例',seat:'',note:'时间地点尚未公布的虚构样例'}];
-if(u28)u28.prepare(samples);
-const roomDemoInFlight=new Map(),roomDemoDetailCache=new Map();
+if(u28){
+  u28.prepare(samples);
+  if(previewQuery.get('u29case')==='delta')document.addEventListener('u29-demo-change',u28.change,{once:true});
+}
+const roomDemoInFlight=new Map();
 const allDemoPeriods=Array.from({length:12},(_,i)=>i+1);
 const roomDemoKey=(account,building,date)=>JSON.stringify([account,building,date]);
 function demoRoomRequest(account,{building,date,periods=allDemoPeriods}){
@@ -141,17 +147,7 @@ function demoRoomRequest(account,{building,date,periods=allDemoPeriods}){
   }
   return {work,started};
 }
-const readDemoDay=(building,date)=>{
-  const main=JSON.parse(localStorage.getItem('cev-complete-v1:'+encodeURIComponent(previewAccount))||'{}')[date+'|'+building];
-  const detail=roomDemoDetailCache.get(roomDemoKey(previewAccount,building,date));
-  return main&&detail?{...main,periods:{...detail.periods,...main.periods}}:main??detail;
-};
-async function loadDemoDay(building,date){
-  const account=previewAccount,key=roomDemoKey(account,building,date);
-  const {work,started}=demoRoomRequest(account,{building,date});
-  roomDemoDetailCache.set(key,await work);
-  return started;
-}
+const readDemoDay=(building,date)=>JSON.parse(localStorage.getItem('cev-complete-v1:'+encodeURIComponent(previewAccount))||'{}')[date+'|'+building];
 let examFetches=0;
 window.fetch=async(input,options={})=>{let path=new URL(typeof input==='string'?input:input.url,location.href).pathname;const scope=new RegExp('^/api/accounts/([ab]{32})/[cd]{32}(/.*)$').exec(path);if(scope)path='/api'+scope[2];
 const scopedAccount=scope?.[1][0]==='b'?'2026000272':'2026000171';
@@ -170,10 +166,10 @@ if(path==='/api/exams'&&++examFetches>1&&samples[path].exams.length)samples[path
 document.querySelector('#account').value='2026000171';for(const id of ['vpn-password','jw-password'])document.getElementById(id).value='fictional-preview';
 document.addEventListener('click',e=>{if(e.target.closest('a[href="#"]')){e.preventDefault();e.stopImmediatePropagation();}},true);
 if(['noglow','noblur','nocontain','noodo','jsheader','nohighlight','u4a','u4b','u4c'].includes(new URLSearchParams(location.search).get('perf')))await import('/preview-perf.mjs');
-if(previewQuery.get('perf')==='origin-scale')await import('/preview-origin-scale-app.mjs');else await import('/app.mjs');
+const appModule=previewQuery.get('perf')==='origin-scale'?await import('/preview-origin-scale-app.mjs'):await import('/app.mjs');
 if(u28){
   const demo=(await import('/u28-preview.mjs')).installU28(samples,{
-    day:readDemoDay,loadDay:loadDemoDay,
+    day:readDemoDay,loadDay:appModule.requestClassroomDate,
     demoReminderMinutes:u28.reminderMinutes
   });
   (await import('/u27-preview.mjs')).installU27(samples,{preview:demo});

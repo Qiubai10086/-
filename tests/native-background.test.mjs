@@ -8,6 +8,17 @@ const stamp='2026-11-08T02:00:00Z',older='2026-11-08T01:00:00Z',newer='2026-11-0
 const config={account:'synthetic-a',defaults:{xnm:'2026',xqm:'3'},buildings:[{value:'11'}]};
 function result(){return {...structuredClone(config),date:'2026-11-08',building:'11',checkedAt:stamp,day:{complete:true,fullDay:true,completedAt:stamp,periods:Object.fromEntries(Array.from({length:12},(_,i)=>[i+1,{complete:true,period:i+1,checkedAt:stamp,rooms:[],pages:0,total:0}]))},exams:{complete:true,checkedAt:stamp,exams:[],termLabel:'2026-2027学年第1学期'}};}
 const setup=()=>{const storage=createMemoryStorage();return {storage,cache:createQueryCache(storage)};};
+test('U29 imports weekly days and keeps newer foreground periods',()=>{
+  const {storage,cache}=setup(),value=result().day;
+  const date='2026-11-10',key='cev-complete-v1:synthetic-a',id=date+'|11';
+  storage.setItem(key,JSON.stringify({[id]:{periods:{3:{...value.periods[3],checkedAt:newer}},completedAt:newer,partialRefresh:true}}));
+  const output=mergeBackgroundResults(storage,cache,config,null,[{date,building:'11',data:value,backgroundAt:stamp}]);
+  assert.equal(output.rooms,true);
+  const snapshot=JSON.parse(storage.getItem(key))[id];
+  assert.equal(snapshot.periods[3].checkedAt,newer);
+  assert.equal(Object.keys(snapshot.periods).length,12);
+  assert.equal(snapshot.backgroundAt,stamp);
+});
 test('background import merges newer complete room and exam caches, never creates a session or timetable',()=>{
   const {storage,cache}=setup(),r=mergeBackgroundResults(storage,cache,config,result());
   assert.deepEqual(r,{rooms:true,exams:true,backgroundAt:stamp});

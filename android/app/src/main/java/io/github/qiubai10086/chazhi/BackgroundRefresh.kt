@@ -15,9 +15,11 @@ import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
 import org.json.JSONObject
+import org.json.JSONArray
 import java.io.File
 import java.security.MessageDigest
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
@@ -68,7 +70,7 @@ internal class BackgroundFiles(directory: File) {
         val f=path(key,kind);val stream=f.startWrite()
         try { stream.write(value.toString().toByteArray(Charsets.UTF_8)); f.finishWrite(stream) } catch(e:Exception) { f.failWrite(stream);throw e }
     }
-    fun remove(key: String) { path(key,"plan").delete();path(key,"result").delete() }
+    fun remove(key: String) { path(key,"plan").delete();path(key,"result").delete();path(key,"week").delete() }
 }
 
 // Foreground, hourly worker and reminder digest share an in-flight day.
@@ -90,11 +92,18 @@ internal object RoomDayRequests {
         request?.result?.complete(value)
     }
     fun day(account:String,building:String,date:String,load:()->JSONObject):JSONObject? {
-        val (request,owner)=claim(account,building,date)
-        if(!owner)return request.result.get(105,TimeUnit.SECONDS)?.takeIf { it.optBoolean("fullDay") }
-        var value:JSONObject?=null
-        try { value=load();return value }
-        finally { finish(account,building,date,request.id,value) }
+        repeat(2){
+            val (request,owner)=claim(account,building,date)
+            if(!owner){
+                val ready=request.result.get(105,TimeUnit.SECONDS)
+                if(ready==null||ready.optBoolean("fullDay"))return ready
+            }else{
+                var value:JSONObject?=null
+                try { value=load();return value }
+                finally { finish(account,building,date,request.id,value) }
+            }
+        }
+        return null
     }
 }
 
@@ -122,15 +131,45 @@ internal class BackgroundJobs(private val context: Context) {
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).setRequiresBatteryNotLow(true).build())
             .setInputData(androidx.work.workDataOf("key" to key)).build()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(name(key),ExistingPeriodicWorkPolicy.KEEP,request)
+        RoomWeekJobs.schedule(context,key)
     }
     fun cancel(account: String) = synchronized(AndroidAccounts.lock) {
-        val key=files.key(account);WorkManager.getInstance(context).cancelUniqueWork(name(key));files.remove(key)
+        val key=files.key(account);WorkManager.getInstance(context).cancelUniqueWork(name(key));RoomWeekJobs.cancel(context,key);files.remove(key)
         synchronized(ReminderState.lock){RoomSummaryJobs.cancel(context,account);ReminderCenter.replan(context)}
     }
     fun read(account: String): JSONObject? = synchronized(AndroidAccounts.lock) {
         val record=AndroidAccounts.vault(context).list().find { it.account==account }
         if(record==null||!record.eligible(System.currentTimeMillis()))return@synchronized null
         files.read(files.key(account),"result")
+    }
+    fun cachedRoomDay(account:String,building:String,date:String):JSONObject? = synchronized(AndroidAccounts.lock) {
+        val key=files.key(account)
+        val week=files.read(key,"week")?.optJSONObject("$date|$building")?.optJSONObject("data")
+        val last=files.read(key,"result")?.takeIf{it.optString("date")==date&&it.optString("building")==building}?.optJSONObject("day")
+        if(week!=null&&last!=null)RoomWeekPolicy.merge(week,last) else week?:last
+    }
+    fun storeRoomWeek(account:String,building:String,date:String,day:JSONObject,background:Boolean=false)=synchronized(AndroidAccounts.lock){
+        val key=files.key(account)
+        if(files.read(key,"plan")==null||!day.optBoolean("complete"))return@synchronized
+        val week=files.read(key,"week")?:JSONObject()
+        val stamp=LocalDate.now(ZoneId.of("Asia/Shanghai"))
+        val first=RoomWeekPolicy.monday(stamp).toString()
+        val last=stamp.plusDays(7).toString()
+        if(date !in first..last)return@synchronized
+        for(old in week.keys().asSequence().filter{it.substringBefore('|') !in first..last}.toList())week.remove(old)
+        val id="$date|$building"
+        val previous=week.optJSONObject(id)
+        val merged=RoomWeekPolicy.merge(previous?.optJSONObject("data"),day)
+        week.put(id,JSONObject().put("date",date).put("building",building).put("data",merged)
+            .put("backgroundAt",if(background)Instant.now().toString() else previous?.optString("backgroundAt").orEmpty()))
+        files.write(key,"week",week)
+    }
+    fun readRoomWeek(account:String):JSONArray = synchronized(AndroidAccounts.lock){
+        val key=files.key(account)
+        val record=AndroidAccounts.vault(context).list().find{it.account==account}
+        if(record?.eligible(System.currentTimeMillis())!=true)return@synchronized JSONArray()
+        val week=files.read(key,"week")?:return@synchronized JSONArray()
+        JSONArray(week.keys().asSequence().map{week.getJSONObject(it)}.toList())
     }
     fun health(account:String,workActive:Boolean,guideAt:Long,updatedAt:Long):JSONObject = synchronized(AndroidAccounts.lock) {
         val now=System.currentTimeMillis()
@@ -253,8 +292,10 @@ class BackgroundRefreshPlugin : Plugin() {
         }
     }
     @PluginMethod fun finishRoomDay(call:PluginCall)=perform(call) {
-        RoomDayRequests.finish(requireNotNull(call.getString("account")),requireNotNull(call.getString("building")),
-            requireNotNull(call.getString("date")),requireNotNull(call.getString("ticket")),call.getObject("day"))
+        val account=requireNotNull(call.getString("account"));val building=requireNotNull(call.getString("building"))
+        val date=requireNotNull(call.getString("date"));val day=call.getObject("day")
+        RoomDayRequests.finish(account,building,date,requireNotNull(call.getString("ticket")),day)
+        if(day!=null)BackgroundJobs(context).storeRoomWeek(account,building,date,day)
         JSObject().put("ok",true)
     }
     @PluginMethod fun configure(call: PluginCall) = perform(call) {
@@ -267,7 +308,7 @@ class BackgroundRefreshPlugin : Plugin() {
         val guideAt=synchronized(ReminderState.lock){ReminderFiles(context).meta().optLong("guideConfiguredAt")}
         @Suppress("DEPRECATION")
         val updatedAt=context.packageManager.getPackageInfo(context.packageName,0).lastUpdateTime
-        JSObject().put("result",result?:JSONObject.NULL).put("job",status?:JSONObject.NULL)
+        JSObject().put("result",result?:JSONObject.NULL).put("roomWeek",jobs.readRoomWeek(account)).put("job",status?:JSONObject.NULL)
             .put("health",jobs.health(account,status?.optBoolean("active")==true,guideAt,updatedAt))
     }
     @PluginMethod fun cancel(call: PluginCall) = perform(call) { BackgroundJobs(context).cancel(requireNotNull(call.getString("account")));JSObject().put("ok",true) }

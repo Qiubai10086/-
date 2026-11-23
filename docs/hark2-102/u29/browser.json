@@ -1,0 +1,48 @@
+{
+  "clock": "虚构第3节",
+  "coldStages": [
+    {
+      "date": "2026-10-26",
+      "building": "sample",
+      "priority": true,
+      "complete": false,
+      "periods": 2,
+      "at": 1136
+    },
+    {
+      "date": "2026-10-26",
+      "building": "sample",
+      "priority": false,
+      "complete": true,
+      "periods": 8,
+      "at": 1447
+    }
+  ],
+  "hotRequests": 0,
+  "delta": {
+    "flashes": 1,
+    "sameRow": true,
+    "sameCell": true,
+    "sameAdjacent": true,
+    "durations": [
+      300
+    ],
+    "target": "9",
+    "properties": [
+      [
+        "opacity"
+      ],
+      [
+        "opacity"
+      ],
+      [
+        "opacity"
+      ]
+    ]
+  },
+  "geometry": {
+    "rowGap": 4,
+    "tile": 16,
+    "stamp": "这周数据更新于 10-26 10:22"
+  }
+}

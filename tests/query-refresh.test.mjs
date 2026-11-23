@@ -1,9 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createQueryRefresh,remainingPeriods,nextSchoolBoundary,freshQuery,createRoomRefreshQueue,roomWeekDates} from '../web/query-refresh.mjs';
+import {createQueryRefresh,remainingPeriods,nextSchoolBoundary,freshQuery,createRoomRefreshQueue,roomWeekDates,roomDayBatches,freshRoomOpen,schoolWeekStart} from '../web/query-refresh.mjs';
 import {createRequestScheduler} from '../web/native/request-scheduler.mjs';
 import {createQueryCache,cacheCopy,appCacheCopy} from '../web/query-cache.mjs';
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
+test('U29 sends current and next periods first, then only remaining periods in order',()=>{
+  const now=Date.parse('2026-11-23T02:22:00Z');
+  assert.deepEqual(roomDayBatches('2026-11-23',now),[[3,4],[5,6,7,8,9,10,11,12]]);
+  assert.deepEqual(roomDayBatches('2026-11-23',now,true),[[3,4],[1,2,5,6,7,8,9,10,11,12]]);
+  assert.deepEqual(roomDayBatches('2026-11-24',now),[[1,2],[3,4,5,6,7,8,9,10,11,12]]);
+  assert.deepEqual(roomDayBatches('2026-11-23',Date.parse('2026-11-23T13:36:00Z')),[]);
+});
+test('U29 classroom entry cache expires at exactly five minutes and the week begins on Monday',()=>{
+  const stamp='2026-11-23T02:22:00Z',start=Date.parse(stamp);
+  assert.equal(freshRoomOpen(stamp,start+299999),true);
+  assert.equal(freshRoomOpen(stamp,start+300000),false);
+  assert.equal(freshRoomOpen(stamp,start-1),false);
+  assert.equal(schoolWeekStart('2026-11-29'),'2026-11-23');
+});
 test('App prepares reservations before starting a current-page-first burst, stop cancels pending preparation',async()=>{
  const events=[];let ready;
  const h=setup({beforeBurst:views=>{events.push(['prepare',...views]);return new Promise(resolve=>ready=resolve);},order:values=>['classrooms','timetable','exams'].filter(v=>values.includes(v)),load:async view=>(events.push(['load',view]),{ok:true})});

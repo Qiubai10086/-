@@ -15,6 +15,7 @@ const chartExampleWeek=[
 ];
 
 export function u28Fixture(){
+  let changed=false;
   const day=(building='sample',date='2026-10-26')=>{
     const buildingName=buildingNames[building]??buildingNames.sample;
     const shift=date==='2026-10-26'?0:1;
@@ -25,15 +26,15 @@ export function u28Fixture(){
       periods[period]={complete:true,checkedAt,rooms:catalog.flatMap(([code,spans],index)=>{
         const example=building==='sample'&&code==='A203';
         const ranges=example?chartExampleWeek[exampleDay]:spans.map(([a,b])=>[Math.min(12,a+shift),Math.min(12,b+shift)]);
-        return ranges.some(([start,end])=>period>=start&&period<=end)
+        return (example&&changed&&date==='2026-10-26'&&period===9||ranges.some(([start,end])=>period>=start&&period<=end))
           ?[{code:building+'-'+code,name:buildingName+' '+code,building,capacity:40+(index%7)*5}]:[];
       })};
-      if(building==='sample'&&date==='2026-10-26'&&[9,10,11,12].includes(period))periods[period].demoUnreported=['sample-A203'];
+      if(building==='sample'&&date==='2026-10-26'&&[9,10,11,12].includes(period)&&!(changed&&period===9))periods[period].demoUnreported=['sample-A203'];
     }
     return {complete:true,periods,completedAt:checkedAt};
   };
   return {
-    day,reminderMinutes:15,favorites:['sample-A208','sample-A101','sample-A106','sample-A306'],
+    day,change:()=>{changed=true;},reminderMinutes:15,favorites:['sample-A208','sample-A101','sample-A106','sample-A306'],
     prepare(samples){
       const config=samples['/api/config'];
       config.buildings=Object.entries(buildingNames).map(([value,text])=>({value,text}));

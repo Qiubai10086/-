@@ -24,6 +24,43 @@ const awake=(room,min)=>room.spans.find(span=>span.free&&startOf(span)<=min&&end
 const upcoming=(room,min)=>room.spans.find(span=>span.free&&startOf(span)>min);
 const rangeData=(start,end)=>'data-left="'+percent(start)+'" data-width="'+(percent(end)-percent(start))+'"';
 const slotOrder=(a,b)=>a.start-b.start||b.end-a.end;
+const roomNodeKey=node=>node.nodeType===1
+  ?node.getAttribute('data-u29-cell')||node.getAttribute('data-room-detail')||node.getAttribute('data-u28-floor')||node.getAttribute('data-u28-week-date')
+  :null;
+function syncRoomNode(node,next,reduced){
+  if(node.nodeType===3){if(node.data!==next.data)node.data=next.data;return;}
+  const changed=node.hasAttribute('data-u29-cell')&&node.dataset.state!==next.dataset.state;
+  for(const attribute of [...node.attributes])if(!next.hasAttribute(attribute.name))node.removeAttribute(attribute.name);
+  for(const attribute of next.attributes)if(node.getAttribute(attribute.name)!==attribute.value)node.setAttribute(attribute.name,attribute.value);
+  syncRoomChildren(node,next,reduced);
+  if(changed&&!reduced.matches){
+    node.getAnimations().forEach(animation=>animation.cancel());
+    node.animate([{opacity:1},{opacity:.38},{opacity:1}],{duration:300});
+  }
+}
+function syncRoomChildren(parent,next,reduced){
+  const prior=[...parent.childNodes],keys=new Map(prior.filter(roomNodeKey).map(node=>[roomNodeKey(node),node]));
+  const keep=new Set();
+  let cursor=parent.firstChild;
+  for(const expected of [...next.childNodes]){
+    const key=roomNodeKey(expected);
+    let existing=key?keys.get(key):cursor&&!roomNodeKey(cursor)&&cursor.nodeName===expected.nodeName?cursor:null;
+    if(!existing)existing=expected;
+    else syncRoomNode(existing,expected,reduced);
+    if(existing!==cursor)parent.insertBefore(existing,cursor);
+    keep.add(existing);cursor=existing.nextSibling;
+  }
+  for(const node of prior)if(!keep.has(node))node.remove();
+}
+function patchRoomMarkup(node,html,reduced){
+  const template=document.createElement('template');
+  template.innerHTML=html;
+  for(const cell of template.content.querySelectorAll('[data-left]')){
+    cell.style.setProperty('--u28-left',cell.dataset.left+'%');
+    if(cell.dataset.width)cell.style.setProperty('--u28-width',cell.dataset.width+'%');
+  }
+  syncRoomChildren(node,template.content,reduced);
+}
 const duration=min=>{const rounded=Math.ceil(min),h=Math.floor(rounded/60),m=rounded%60;return (h?h+'小时':'')+(m||!h?m+'分':'');};
 const symbol={
   timeline:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h12M8 12h12M4 18h9"/></svg>',
@@ -38,7 +75,7 @@ export function installU28(samples,{day,loadDay,demoReminderMinutes}){
   const config=samples['/api/config'],data=samples['/api/timetable'],examData=samples['/api/exams'];
   const reduced=matchMedia('(prefers-reduced-motion: reduce)'),key='chazhi-preview-u28-room-view';
   const buildings=orderedRoomBuildings(config.buildings);
-  let mode=localStorage.getItem(key),slot=null,selected=null,card,content,recommendation,frame,fade=[];
+  let mode=localStorage.getItem(key),slot=null,selected=null,card,content,recommendation,frame,heroFade,fade=[];
   const formDate=$('#date'),formBuilding=$('#building');
   const activeMode=()=>['timeline','floors'].includes(mode)?mode:document.documentElement.dataset.style==='mono'?'floors':'timeline';
   const selectedDate=()=>formDate.value||schoolClock().date;
@@ -57,7 +94,8 @@ export function installU28(samples,{day,loadDay,demoReminderMinutes}){
   }
 
   function timeBand({rows,clock,snapshot},allowFocus=false){
-    if(!snapshot)return {html:'<p class="u28-empty" role="status">正在读取这一天的空教室。</p>'};
+    if(!snapshot)return {html:'<p class="u28-empty" role="status">'+
+      (clock.isToday&&clock.phase==='after'?'今天课已结束':'正在读取这一天的空教室。')+'</p>'};
     const today=clock.isToday,min=Math.floor(clock.minute);
     const rowSlots=rows.map(room=>({room,current:today?awake(room,min):null,next:today?upcoming(room,min):room.spans.find(span=>span.free)}));
     const active=rowSlots.filter(entry=>entry.current);
@@ -73,10 +111,11 @@ export function installU28(samples,{day,loadDay,demoReminderMinutes}){
     if(rec){
       const {room,current}=rec,loc=locationParts(room.name,buildings),end=endOf(current),start=startOf(current);
       const elapsed=today?Math.max(0,Math.min(1,(min-start)/(end-start))):0;
-      hero='<div class="u28-hero-main"><div><span class="u28-kicker">'+(today?'现在去这间 · '+timeAt(min):'这天空得最久')+'</span>'+
+      const limit=room.cells[current.end]==='unknown'?'已确认空到 ':'一直空到 ';
+      hero='<div class="u28-hero-main" data-u29-hero="'+esc(room.code)+'"><div><span class="u28-kicker">'+(today?'现在去这间 · '+timeAt(min):'这天空得最久')+'</span>'+
         '<div class="u28-hero-room"><button type="button" data-room-detail="'+esc(room.code)+'">'+esc(loc.room)+'</button>'+
         (room.favorite?'<span>已收藏</span>':'')+'</div></div>'+summaryHtml+'</div>'+
-        '<div class="u28-hero-time"><strong>'+duration(end-(today?min:start))+'</strong><span>一直空到 '+timeAt(end)+'（第 '+current.end+' 节）</span></div>'+
+        '<div class="u28-hero-time"><strong>'+duration(end-(today?min:start))+'</strong><span>'+limit+timeAt(end)+'（第 '+current.end+' 节）</span></div>'+
         (today?'<div class="u28-hero-progress" role="progressbar" aria-label="当前空闲段已过" aria-valuenow="'+Math.round(elapsed*100)+'"><i data-progress="'+elapsed+'"></i></div>':'');
     }else{
       hero='<div class="u28-hero-main"><div><span class="u28-kicker">'+(today?'现在 · '+timeAt(min):'这一天')+'</span><h2>'+(today?'现在没有空教室':'当天没有可确认的空闲')+'</h2></div>'+summaryHtml+'</div>'+
@@ -88,7 +127,11 @@ export function installU28(samples,{day,loadDay,demoReminderMinutes}){
       const location=locationParts(room.name,buildings),unknown=!current&&!next&&room.cells.includes('unknown');
       const status=current?timeAt(endOf(current)):next?timeAt(startOf(next))+'起':unknown?'待查询':today?'今天满':'无空闲';
       const tone=current?'now':next?'later':'full';
-      const spans=room.spans.filter(span=>span.free).map(span=>'<i class="u28-free-range'+(span===current?' is-current':'')+'" '+rangeData(startOf(span),endOf(span))+'></i>');
+      const spans=room.cells.map((value,index)=>{
+        const free=value==='free',state=free&&current&&index+1>=current.start&&index+1<=current.end?'current':value;
+        const classes='u28-slot'+(free?' u28-free-range':'')+(state==='current'?' is-current':'');
+        return '<i class="'+classes+'" data-u29-cell="'+(index+1)+'" data-state="'+esc(state)+'" '+rangeData(...ranges[index])+'></i>';
+      });
       const breaks=[[3,4],[7,8]].map(([before,after])=>'<i class="u28-band-break" '+rangeData(ranges[before][1],ranges[after][0])+'></i>');
       const line=today&&min>=dayStart&&min<=dayEnd?'<i class="u28-band-now" data-left="'+percent(min)+'"></i>':'';
       return '<button type="button" class="u28-band-row" data-room-detail="'+esc(room.code)+'" data-u28-tone="'+tone+'" '+(allowFocus&&selected===room.code?'data-u28-selected ':'')+
@@ -120,12 +163,13 @@ export function installU28(samples,{day,loadDay,demoReminderMinutes}){
       groups.get(floor).push(item);
     }
     const decks=[...groups].sort(([a],[b])=>(b??-1)-(a??-1)).map(([floor,items])=>{
-      const cards=items.map(({room,location,state,text})=>'<button type="button" class="u28-cell" data-u28-state="'+state+'" data-room-detail="'+esc(room.code)+'"'+(selected===room.code?' data-u28-selected':'')+' aria-label="'+esc([room.favorite?'已收藏':'',room.name,text].filter(Boolean).join(' · '))+'"><strong>'+(room.favorite?'<i aria-hidden="true">★</i>':'')+esc(location.room)+'</strong><small>'+esc(text)+'</small></button>').join('');
-      return '<section class="u28-floor"><h3>'+(floor==null?'楼层未知':floor+' 层')+'<span>空 '+items.filter(item=>item.free).length+' / '+items.length+'</span></h3><div class="u28-floor-grid">'+cards+'</div></section>';
+      const cards=items.map(({room,location,state,text})=>'<button type="button" class="u28-cell" data-u29-cell="'+esc(room.code)+'|'+first+'" data-state="'+state+'" data-u28-state="'+state+'" data-room-detail="'+esc(room.code)+'"'+(selected===room.code?' data-u28-selected':'')+' aria-label="'+esc([room.favorite?'已收藏':'',room.name,text].filter(Boolean).join(' · '))+'"><strong>'+(room.favorite?'<i aria-hidden="true">★</i>':'')+esc(location.room)+'</strong><small>'+esc(text)+'</small></button>').join('');
+      return '<section class="u28-floor" data-u28-floor="'+(floor??'unknown')+'"><h3>'+(floor==null?'楼层未知':floor+' 层')+'<span>空 '+items.filter(item=>item.free).length+' / '+items.length+'</span></h3><div class="u28-floor-grid">'+cards+'</div></section>';
     }).join('');
     const date=selectedDate(),headline='<div class="u28-floor-head"><div><strong>'+(snapshot?counts:'–')+'</strong> 间空着</div><span>'+weekday(date)+' · '+Number(date.slice(5,7))+'/'+Number(date.slice(8))+(active==='now'?' · '+timeAt(clock.minute):'')+'<br>'+lessonText(first,last)+'</span></div>';
     return headline+'<div class="u28-slots" role="group" aria-label="查看时段">'+choices.map(([id,label])=>choice(id,label,id===active)).join('')+'</div>'+
-      (snapshot?decks||'<p class="u28-empty">没有符合条件的教室。</p>':'<p class="u28-empty" role="status">正在读取这一天的空教室。</p>')+
+      (snapshot?decks||'<p class="u28-empty">没有符合条件的教室。</p>':'<p class="u28-empty" role="status">'+
+      (clock.isToday&&clock.phase==='after'?'今天课已结束':'正在读取这一天的空教室。')+'</p>')+
       (decks?'<div class="u28-legend"><span data-u28-state="free"><i></i>空 2 节以上</span><span data-u28-state="soon"><i></i>快要有课</span><span data-u28-state="busy"><i></i>上课中</span></div>':'');
   }
 
@@ -151,18 +195,29 @@ export function installU28(samples,{day,loadDay,demoReminderMinutes}){
     setRefreshButton($('[data-u28-refresh]',card),'空教室',$('#room-status')?.dataset.phase==='loading',!$('#refresh').disabled);
     if(document.querySelector('dialog.u27-dialog[open]'))return;
     const {hero='',html}=active==='timeline'?timeBand(state,true):{html:floorGrid(state)};
-    if(recommendation.dataset.markup!==hero){
-      recommendation.innerHTML=hero;recommendation.dataset.markup=hero;recommendation.hidden=!hero;
-      const progress=$('[data-progress]',recommendation);
-      if(progress)progress.style.transform='scaleX('+progress.dataset.progress+')';
+    const scope=active+'|'+selectedBuilding()+'|'+date;
+    const sameScope=content.dataset.scope===scope;
+    if(!sameScope){content.replaceChildren();recommendation.replaceChildren();content.dataset.scope=scope;}
+    if(recommendation.dataset.markup!==hero||!sameScope){
+      recommendation.dataset.markup=hero;
+      const previous=$('[data-u29-hero]',recommendation)?.dataset.u29Hero;
+      const next=hero.match(/data-u29-hero="([^"]+)"/)?.[1];
+      const paint=()=>{
+        patchRoomMarkup(recommendation,recommendation.dataset.markup,reduced);
+        recommendation.hidden=!recommendation.dataset.markup;
+        const progress=$('[data-progress]',recommendation);
+        if(progress)progress.style.transform='scaleX('+progress.dataset.progress+')';
+      };
+      if(previous!==next&&previous&&sameScope&&!reduced.matches){
+        if(!heroFade){
+          heroFade=recommendation.animate([{opacity:1},{opacity:0}],{duration:75});
+          void heroFade.finished.then(()=>{heroFade=null;paint();recommendation.animate([{opacity:0},{opacity:1}],{duration:75});},()=>{heroFade=null;});
+        }
+      }else if(!heroFade)paint();
     }
-    if(content.dataset.markup!==html){
+    if(content.dataset.markup!==html||!sameScope){
       const focused=document.activeElement,slotKey=focused?.dataset.u28Slot,code=content.contains(focused)?focused?.dataset.roomDetail:null;
-      content.innerHTML=html;content.dataset.markup=html;
-      for(const node of content.querySelectorAll('[data-left]')){
-        node.style.setProperty('--u28-left',node.dataset.left+'%');
-        if(node.dataset.width)node.style.setProperty('--u28-width',node.dataset.width+'%');
-      }
+      patchRoomMarkup(content,html,reduced);content.dataset.markup=html;
       if(slotKey)$(`[data-u28-slot="${CSS.escape(slotKey)}"]`,content)?.focus({preventScroll:true});
       if(code)$(`[data-room-detail="${CSS.escape(code)}"]`,content)?.focus({preventScroll:true});
     }
@@ -209,6 +264,8 @@ export function installU28(samples,{day,loadDay,demoReminderMinutes}){
   observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-style','data-theme']});
   formBuilding.addEventListener('change',schedule);formDate.addEventListener('change',schedule);
   document.addEventListener('visibilitychange',schedule);
+  document.addEventListener('school-room-stage',schedule);
+  document.addEventListener('close',schedule,true);
   setInterval(schedule,15000);
   mount();schedule();
 
@@ -235,7 +292,7 @@ export function installU28(samples,{day,loadDay,demoReminderMinutes}){
     const monday=Date.parse(date)-((new Date(date).getUTCDay()+6)%7)*86400000;
     const weekend=data.courses.some(course=>course.weekday>=6&&course.periods?.length);
     const dates=Array.from({length:weekend?7:5},(_,i)=>new Date(monday+i*86400000).toISOString().slice(0,10));
-    const unavailable=new Set();
+    const pending=new Set();
     const stateCopy={current:'当前空闲',free:'其他空闲',busy:'没空',unknown:'学校没返回',loading:'待补'};
     const getDay=date=>day(building,date);
     const covered=(snapshot,period)=>snapshot?.periods?.[period]?.complete===true;
@@ -245,7 +302,8 @@ export function installU28(samples,{day,loadDay,demoReminderMinutes}){
       if(!period?.complete||period.demoUnreported?.includes(room.code))return 'unknown';
       return period.rooms.some(item=>item.code===room.code)?'free':'busy';
     });
-    const tile=state=>'<i class="u28-room-tile" data-state="'+state+'" aria-hidden="true"></i>';
+    const tile=(state,index,value)=>'<i class="u28-room-tile" data-state="'+state+'"'+
+      (value?' data-u29-cell="'+esc(building+'|'+value+'|'+(index+1)+'|'+room.code)+'"':'')+' aria-hidden="true"></i>';
     const describe=states=>states.map((state,i)=>'第'+(i+1)+'节'+stateCopy[state]).join('，');
     function daily(){
       const snapshot=getDay(date),clock=schoolClock(new Date(),date),cells=cellsOf(snapshot);
@@ -268,33 +326,42 @@ export function installU28(samples,{day,loadDay,demoReminderMinutes}){
       const marker=clock.isToday&&clock.position!=null?'<i class="u28-room-now" data-u28-room-marker="'+(clock.position/12*100)+'" aria-hidden="true"></i>':'';
       return '<section class="u28-room-status"><small>'+header+'</small><div><strong>'+headline+'</strong>'+(later?'<span>'+later+'</span>':'')+'</div></section>'+
         '<section class="u28-room-day"><h3><span>'+(clock.isToday?'今天':weekday(date)+' '+date.slice(5).replace('-','/'))+'</span><small>第 1–12 节</small></h3>'+
-        '<div class="u28-room-day-tiles" role="img" aria-label="'+describe(display)+'">'+display.map(tile).join('')+marker+'</div>'+
+        '<div class="u28-room-day-tiles" role="img" aria-label="'+describe(display)+'">'+display.map((state,i)=>tile(state,i,date)).join('')+marker+'</div>'+
         '<div class="u28-room-ruler" aria-hidden="true">'+display.map((_,i)=>'<span>'+(i+1)+'</span>').join('')+'</div></section>';
     }
     function weekRow(value){
       const snapshot=getDay(value);
-      const cells=cellsOf(snapshot).map((state,i)=>!covered(snapshot,i+1)&&!unavailable.has(value)?'loading':state);
-      return '<span>'+weekday(value)+'</span><div class="u28-room-week-tiles" aria-hidden="true">'+cells.map(tile).join('')+'</div>';
+      if(!snapshot)return '<span>'+weekday(value)+'</span><small class="u29-room-missing">'+(pending.has(value)?'正在查询':'待查询')+'</small>';
+      return '<span>'+weekday(value)+'</span><div class="u28-room-week-tiles" aria-hidden="true">'+cellsOf(snapshot).map((state,i)=>tile(state,i,value)).join('')+'</div>';
     }
     const rows=dates.map(value=>'<button type="button" data-u28-week-date="'+value+'" aria-pressed="'+(value===date)+'" aria-label="'+
-      weekday(value)+' '+value+'">'+weekRow(value)+'</button>').join('');
+      weekday(value)+' '+value+'"'+(isStale(value)?' data-stale':'')+'>'+weekRow(value)+'</button>').join('');
     const legend=Object.entries(stateCopy).filter(([state])=>state!=='loading').map(([state,label])=>'<span>'+tile(state)+label+'</span>').join('');
     const html='<div class="u28-room-chart"><div data-u28-room-daily>'+daily()+'</div>'+
       '<section class="u28-room-week"><h3><span>这周空闲</span><small>点一天切过去</small></h3>'+
       '<div class="u28-room-week-rows">'+rows+'</div></section><div class="u28-room-legend">'+legend+'</div>'+
-      '<p class="u28-room-note">空闲以学校查询结果为准；没返回的节次不等于有课。</p></div>';
+      '<p class="u28-room-note">空闲以学校查询结果为准；没返回的节次不等于有课。</p><p class="u29-week-stamp">'+weekStamp()+'</p></div>';
+    function isStale(value){return Date.now()-Date.parse(getDay(value)?.completedAt)>86400000;}
+    function weekStamp(){
+      const recent=dates.map(value=>Date.parse(getDay(value)?.completedAt)).filter(Number.isFinite);
+      if(!recent.length)return '';
+      const format=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+      return '这周数据更新于 '+format.format(new Date(Math.max(...recent))).slice(5);
+    }
     function position(host){
       const marker=$('[data-u28-room-marker]',host);
       if(marker)marker.style.left=marker.dataset.u28RoomMarker+'%';
     }
     function updateDay(host){
-      $('[data-u28-room-daily]',host).innerHTML=daily();
+      patchRoomMarkup($('[data-u28-room-daily]',host),daily(),reduced);
       position(host);
     }
     function updateRow(host,value){
       const row=$('[data-u28-week-date="'+value+'"]',host),snapshot=getDay(value);
-      row.innerHTML=weekRow(value);
-      row.setAttribute('aria-label',weekday(value)+' '+value+'，'+(snapshot?describe(cellsOf(snapshot)):unavailable.has(value)?'未查到':'待补'));
+      patchRoomMarkup(row,weekRow(value),reduced);
+      row.toggleAttribute('data-stale',isStale(value));
+      row.setAttribute('aria-label',weekday(value)+' '+value+'，'+(snapshot?describe(cellsOf(snapshot)):pending.has(value)?'正在查询':'待查询'));
+      $('.u29-week-stamp',host).textContent=weekStamp();
     }
     function choose(target,host){
       const row=target.closest('[data-u28-week-date]');
@@ -302,23 +369,22 @@ export function installU28(samples,{day,loadDay,demoReminderMinutes}){
       date=row.dataset.u28WeekDate;
       for(const other of host.querySelectorAll('[data-u28-week-date]'))other.setAttribute('aria-pressed',String(other===row));
       updateDay(host);
+      if(complete(getDay(date))||pending.has(date)||!loadDay)return;
+      const requested=date;
+      pending.add(requested);updateRow(host,requested);
+      void Promise.resolve(loadDay(requested)).finally(()=>{
+        pending.delete(requested);
+        if(host.isConnected){updateRow(host,requested);if(requested===date)updateDay(host);}
+      }).catch(()=>{});
     }
-    async function fill(host){
-      const start=performance.now(),missing=dates.filter(value=>!complete(getDay(value)));
-      let requests=0,filled=0;
-      for(const value of dates){
-        if(!host.isConnected)return;
-        if(!complete(getDay(value))){
-          try{
-            if(await loadDay(building,value))requests++;
-            filled++;
-          }catch{unavailable.add(value);}
-        }
-        if(!host.isConnected)return;
-        updateRow(host,value);
-        if(value===date&&missing.includes(date))updateDay(host);
-      }
-      performance.measure('u28-room-week',{start,detail:{days:dates.length,missing:missing.length,requests,filled}});
+    function fill(host){
+      const update=({detail})=>{
+        if(detail.building!==building||!dates.includes(detail.date))return;
+        updateRow(host,detail.date);
+        if(detail.date===date)updateDay(host);
+      };
+      document.addEventListener('school-room-stage',update);
+      host.addEventListener('close',()=>document.removeEventListener('school-room-stage',update),{once:true});
     }
     return {title,meta,html,position,choose,fill};
   }

@@ -25,6 +25,15 @@ class B2QueryTests(unittest.TestCase):
             self.token = portal.seal(school, self.config, self.code)
         self.body = {'date': self.config['schoolDate'], 'building': '07'}
 
+    def test_u29_week_rows_allow_current_monday_but_not_previous_week(self):
+        config = {**self.config, 'schoolDate': '2026-11-25', 'minDate': '2026-11-25',
+                  'maxDate': '2026-11-28', 'weekday': 3}
+        body = {**self.body, 'period': 1}
+        self.assertEqual(portal.conditions_for({**body, 'date': '2026-11-23'}, config)['xqj'], '1')
+        for outside in ('2026-11-22', '2026-11-29'):
+            with self.subTest(date=outside), self.assertRaises(ValueError):
+                portal.conditions_for({**body, 'date': outside}, config)
+
     def test_remaining_periods_are_deduplicated_and_do_not_invent_other_results(self):
         queried = []
 
