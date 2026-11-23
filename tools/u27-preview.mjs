@@ -13,7 +13,7 @@ const bell='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="
 const field=(title,value,full=false)=>`<div${full?' class="u27-full"':''}><dt>${esc(title)}</dt><dd>${esc(value)}</dd></div>`;
 const lessonRange=(start,end)=>start===end?`第 ${start} 节`:`第 ${start}–${end} 节`;
 
-export function installU27(samples,{original=false}={}){
+export function installU27(samples,{original=false,preview}={}){
   const css=document.createElement('link');
   css.rel='stylesheet';css.href='/u27-preview.css';
   document.head.append(css);
@@ -129,7 +129,7 @@ export function installU27(samples,{original=false}={}){
     (active||$('button, input',panel))?.focus({preventScroll:true});
   }
 
-  function sheet(anchor,title,html,select,{compact=false,color}={}){
+  function sheet(anchor,title,html,select,{compact=false,color,initial,meta}={}){
     const host=document.createElement('dialog');
     host.className='u27-dialog';
     host.setAttribute('aria-label',title);
@@ -138,13 +138,18 @@ export function installU27(samples,{original=false}={}){
       <h2>${esc(title)}</h2><button type="button" class="u27-close" data-u27-close aria-label="关闭">×</button></header>
       <div class="u27-sheet-body">${html}</div></section>`;
     const panel=$('.u27-sheet',host),dim=$('.u27-dimmer',host),handle=$('.u27-handle',host);
-    if(compact){
+    if(initial){
+      panel.classList.add('u28-course-sheet','tt-sheet-color-'+color);
+      panel.style.setProperty('--u28-sheet-stop',initial*100+'dvh');
+      panel.style.setProperty('--u28-sheet-shift',(90-initial*100)+'dvh');
+      if(meta) $('h2',panel).insertAdjacentHTML('afterend','<p class="u28-course-meta">'+esc(meta)+'</p>');
+    }else if(compact){
       panel.classList.add('u27-legacy-detail',`tt-sheet-color-${color??0}`);
       panel.dataset.compact='';
       if(color!==undefined)$('h2',panel).classList.add('u27-colored-title');
     }
     const layer=begin('sheet',anchor,host,panel,dim);
-    const stops=compact?[.32,.5,.9]:[.5,.9];
+    const stops=initial?[initial,.9]:compact?[.32,.5,.9]:[.5,.9];
     const pose=level=>`translateY(${Math.round((.9-stops[level])*100)}dvh)`;
     let level=0;
     if(!wide.matches)layer.rest=pose(0);
@@ -216,6 +221,7 @@ export function installU27(samples,{original=false}={}){
   }
 
   function roomState(){
+    if(preview)return preview.roomState(favorites);
     const clock=schoolClock(new Date(),$('#date')?.value);
     const minimum=Number($('#classroom-continuity [aria-pressed=true]')?.dataset.min||1);
     return {clock,rows:classroomRows(samples['/api/day'].periods,{clock,favorites,minimum})};
@@ -262,6 +268,7 @@ export function installU27(samples,{original=false}={}){
     const {rows}=roomState();
     const room=rows.find(item=>item.code===anchor.dataset.roomDetail);
     if(!room)return;
+    preview?.selectRoom(room.code);
     const date=$('#date').value;
     const availability=room.nowFree?`空到第${room.availableUntil}节`:room.nextStart!=null?`第${room.nextStart}节起空闲`
       :room.availability==='unknown'?'部分节次未知':'今天没有剩余空闲';
@@ -276,6 +283,7 @@ export function installU27(samples,{original=false}={}){
         const favorite=target.closest('.u27-room-favorite');
         if(!favorite)return;
         if(favorites.has(room.code))favorites.delete(room.code);else favorites.add(room.code);
+        if(preview)localStorage.setItem('cev-favorite-rooms-v1',JSON.stringify([...favorites]));
         favorite.textContent=favoriteLabel();
         favorite.setAttribute('aria-pressed',String(favorites.has(room.code)));
       },{compact:true,color:0});
@@ -320,12 +328,24 @@ export function installU27(samples,{original=false}={}){
   function openCourse(anchor){
     if(anchor.id==='timetable-next'){
       const state=nextLessonState(timetable,config),course=state.course||state.future?.course;
-      if(course)courseSheet(anchor,[course]);
+      if(course){
+        if(preview)openPreviewCourse(anchor,course,state.future?.week??config.week);
+        else courseSheet(anchor,[course]);
+      }
       return;
     }
     const ids=(anchor.dataset.courseGroup||anchor.dataset.course).split(',').map(Number);
     const courses=ids.map(index=>timetable.courses[index]).filter(Boolean);
     if(!courses.length)return;
+    if(preview){
+      const week=Number($('#week')?.value)||config.week;
+      if(courses.length===1)openPreviewCourse(anchor,courses[0],week);
+      else sheet(anchor,courses.length+' 门课重叠',courses.map((course,index)=>'<button type="button" class="tt-course-slot" data-u28-overlap="'+index+'">'+esc(course.name)+'</button>').join(''),target=>{
+        const button=target.closest('[data-u28-overlap]');
+        if(button)openPreviewCourse(anchor,courses[Number(button.dataset.u28Overlap)],week);
+      });
+      return;
+    }
     if(!original&&anchor.matches('.x-c')){legacyCourse(anchor,courses,Number($('#week')?.value)||config.week);return;}
     if(!anchor.matches('.x-c')){courseSheet(anchor,courses);return;}
     const course=courses[0],time=courseTime(course);
@@ -335,14 +355,31 @@ export function installU27(samples,{original=false}={}){
       select(target){if(target.closest('[data-u27-action]'))courseSheet(anchor,courses);}});
   }
 
-  function openExam(anchor){
-    const exam=examRows[Number(anchor.dataset.examDetail)];
+  function openPreviewCourse(anchor,course,week){
+    const {html,meta}=preview.courseContent(course,week,preferences.get('课前提醒')!==false);
+    const color=coursePalette(timetable.courses).get(String(course.name||''))||0;
+    sheet(anchor,course.name,html,target=>{
+      const exam=target.closest('[data-u28-exam]'),study=target.closest('[data-u28-study]');
+      if(exam){
+        const index=exam.dataset.u28Exam;
+        $('#tab-exams').click();
+        openExam($('#tab-exams'),{index});
+      }else if(study){
+        const {u28Study:code,u28StudyBuilding:building,u28StudyDate:date}=study.dataset;
+        dismiss({next:()=>preview.locateRoom(code,{building,date})});
+      }
+    },{initial:.76,color,meta});
+  }
+
+  function openExam(anchor,{index=anchor.dataset.examDetail}={}){
+    const exam=examRows[Number(index)];
     if(!exam)return;
     sheet(anchor,exam.name,`<dl class="u27-fields">${field('时间',exam.time||'待公布',true)}${field('地点',exam.location||'待公布',true)}
       ${field('类型',exam.kind||'考试')}${exam.seat?field('座位',exam.seat):''}</dl>${exam.note?`<p>${esc(exam.note)}</p>`:''}`);
   }
 
   function locateRoom(code){
+    if(preview){preview.locateRoom(code);return;}
     const headerSelector=`[data-room-header="${CSS.escape(code)}"]`;
     const viewport=$('.mobile-room-pages');
     function flash(header){
@@ -397,9 +434,9 @@ export function installU27(samples,{original=false}={}){
     filters.innerHTML=[...document.querySelectorAll('#classroom-continuity [data-min]')].map(button=>
       `<button type="button" class="x-chip" data-u27-min="${esc(button.dataset.min)}">${esc(button.textContent)}</button>`).join('');
     function render(){
-      const {clock,rows}=roomState(),building=select.selectedOptions[0]?.textContent;
+      const {clock,rows,building:chosen}=roomState(),building=chosen??select.selectedOptions[0]?.textContent;
       $('strong',panel).textContent=`${building||'全部教室'} · ${rows.length} 间教室`;
-      list.innerHTML=classroomRoomListHtml(rows,clock,'知行楼')||'<p>没有符合条件的教室。</p>';
+      list.innerHTML=classroomRoomListHtml(rows,clock,chosen??'知行楼')||'<p>没有符合条件的教室。</p>';
       list.querySelectorAll('[data-mini-now]').forEach(mini=>mini.style.setProperty('--mini-now',mini.dataset.miniNow));
       const selected=list.querySelector(`[data-select-room="${CSS.escape(selectedRoom??'')}"]`);
       selected?.setAttribute('aria-current','true');
@@ -411,7 +448,7 @@ export function installU27(samples,{original=false}={}){
     }
     anchor.removeAttribute('aria-haspopup');
     anchor.setAttribute('aria-controls',panel.id);
-    const layer=begin('inline',anchor,clip,panel,null,anchor.closest('.mobile-room-title,.actions')||anchor);
+    const layer=begin('inline',anchor,clip,panel,null,anchor.closest('.u28-tools,.mobile-room-title,.actions')||anchor);
     render();
     const selectedBuilding=$('[aria-pressed=true]',buildings);
     if(selectedBuilding)buildings.scrollLeft=Math.max(0,selectedBuilding.offsetLeft-buildings.offsetLeft);
@@ -457,6 +494,7 @@ export function installU27(samples,{original=false}={}){
 
   function reminders(anchor,view){
     const options={classrooms:['空教室每日摘要','只看常用教室'],timetable:['课前提醒','课程变动','明日预告'],exams:['新考试','考试时间地点变动','考前提醒','复习提醒']};
+    if(preview&&!preferences.has('课前提醒'))preferences.set('课前提醒',true);
     sheet(anchor,fullTitle[view],`<div class="u27-preferences">${options[view].map(label=>`<label>${esc(label)}<input type="checkbox" ${preferences.get(label)?'checked':''}></label>`).join('')}</div><button type="button" class="x-tbtn" data-u27-guide>提醒不准时？</button>`,target=>{
       if(target.matches('input[type=checkbox]'))preferences.set(target.parentElement.textContent.trim(),target.checked);
       if(target.closest('[data-u27-guide]'))sheet(anchor,'让提醒更准时','<p>在手机设置里打开通知，并允许查之在后台运行。</p>');
@@ -467,6 +505,7 @@ export function installU27(samples,{original=false}={}){
     const slots=wide.matches
       ?{classrooms:'#classroom-tools .actions',timetable:'#timetable-tools .x-bar',exams:'#exam-refresh-slot'}
       :{classrooms:'#mobile-room-actions',timetable:'#timetable-mobile-actions',exams:'#exam-mobile-actions'};
+    if(preview)slots.classrooms='[data-u28-bell-slot]';
     for(const [view,selector] of Object.entries(slots)){
       const slot=$(selector);
       if(!slot)continue;
@@ -495,7 +534,7 @@ export function installU27(samples,{original=false}={}){
   window.addEventListener('resize',()=>dismiss({immediate:true}));
   window.addEventListener('scroll',()=>{if(current&&!current.dim&&current.kind!=='inline')dismiss();},{passive:true});
   document.addEventListener('click',event=>{
-    const anchor=event.target.closest('[data-room-detail],[data-course],[data-course-group],[data-exam-detail],#timetable-next,#week-picker,#desktop-building-picker,#mobile-building-picker,#desktop-room-calendar,[data-room-calendar],.mobile-all-rooms,#desktop-room-list,[data-u27-bell],#login-privacy-more');
+    const anchor=event.target.closest('[data-room-detail],[data-course],[data-course-group],[data-exam-detail],#timetable-next,#week-picker,#desktop-building-picker,#mobile-building-picker,[data-u28-building],[data-u28-continuity],#desktop-room-calendar,[data-room-calendar],.mobile-all-rooms,#desktop-room-list,[data-u27-bell],#login-privacy-more');
     if(!anchor||anchor.disabled)return;
     if(anchor.id==='timetable-next'&&anchor.getAttribute('role')!=='button')return;
     event.preventDefault();event.stopImmediatePropagation();
@@ -507,7 +546,11 @@ export function installU27(samples,{original=false}={}){
     else if(anchor.matches('#week-picker')){
       const select=$('#week');
       menu(anchor,{label:'选择教学周',value:select.value,items:[...select.options].map(({value})=>[value,`第 ${value} 周 · ${weekDates(config,Number(value))[0].slice(5).replace('-','/')}`]),choose:value=>update(select,value)});
-    }else if(anchor.matches('#desktop-building-picker,#mobile-building-picker')){
+    }else if(anchor.matches('[data-u28-continuity]')){
+      const options=[...document.querySelectorAll('#classroom-continuity [data-min]')];
+      menu(anchor,{label:'连续空闲',value:options.find(button=>button.getAttribute('aria-pressed')==='true')?.dataset.min,
+        items:options.map(button=>[button.dataset.min,button.textContent]),choose:value=>options.find(button=>button.dataset.min===value)?.click()});
+    }else if(anchor.matches('#desktop-building-picker,#mobile-building-picker,[data-u28-building]')){
       const select=$('#building');
       menu(anchor,{label:'选择教学楼',value:select.value,items:orderedRoomBuildings(config.buildings).map(item=>[item.value,item.text]),choose:value=>update(select,value)});
     }else if(anchor.dataset.u27Bell)reminders(anchor,anchor.dataset.u27Bell);

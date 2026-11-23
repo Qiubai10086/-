@@ -58,6 +58,19 @@ data={
  '/api/stop':dict(stopped=True)}
 boot='''const samples=DATA;
 const previewQuery=new URLSearchParams(location.search);
+const u28=previewQuery.has('u28')?(await import('/u28-fixture.mjs')).u28Fixture():null;
+if(u28){
+  for(const method of ['pushState','replaceState']){
+    const navigate=history[method].bind(history);
+    history[method]=(state,title,target)=>{
+      if(!target)return navigate(state,title,target);
+      const url=new URL(target,location.href);
+      for(const [key,value] of previewQuery)if(!url.searchParams.has(key))url.searchParams.set(key,value);
+      if(['/classrooms','/timetable','/exams'].includes(url.pathname))url.searchParams.set('view',url.pathname.slice(1));
+      return navigate(state,title,url);
+    };
+  }
+}
 const sampleBuildings=previewQuery.has('buildings');
 if(sampleBuildings){
   samples['/api/config'].buildings=[{value:'east',text:'实验教学楼'},{value:'tongfang',text:'通方楼'},{value:'sample',text:'知行楼'},{value:'siyuan',text:'思源楼'}];
@@ -72,7 +85,9 @@ const previewProfile=account=>({...samples['/api/config'],account,name:account==
 const NativeDate=Date,lessonCase=previewQuery.get('lesson');
 const u25Start=NativeDate.parse('2026-10-26T00:00:00Z'),u25Duration=95*60000;
 let sampleNow=({next:'2026-10-25T23:40:00Z',current:'2026-10-26T00:20:00Z',done:'2026-10-26T14:00:00Z',weekend:'2026-10-31T14:00:00Z',u25:u25Start})[lessonCase]??'2026-10-26T02:22:30Z';
-globalThis.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:[sampleNow]));}static now(){return new NativeDate(sampleNow).getTime();}};
+if(u28&&previewQuery.get('u28case')==='before')sampleNow='2026-10-25T23:40:00Z';
+const previewStarted=performance.now(),clockTime=()=>new NativeDate(sampleNow).getTime()+(u28?performance.now()-previewStarted:0);
+globalThis.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:[clockTime()]));}static now(){return clockTime();}};
 if(lessonCase==='u25'){
   for(const [i,course] of samples['/api/timetable'].courses.entries()){
     course.location=`${'ABC'[i%3]}${123+i*3}`;
@@ -92,8 +107,9 @@ if(previewQuery.has('u27')){
   const first=samples['/api/timetable'].courses[0];
   Object.assign(first,{name:'高等数学',location:'知行楼 A201',teacher:'周老师'});
 }
-localStorage.setItem('cev-favorite-rooms-v1',JSON.stringify(['example-1','example-2','example-3','example-4','example-7']));
-localStorage.removeItem('cev-complete-v1');
+if(!u28||!localStorage.getItem('cev-favorite-rooms-v1'))
+  localStorage.setItem('cev-favorite-rooms-v1',JSON.stringify(u28?u28.favorites:['example-1','example-2','example-3','example-4','example-7']));
+if(!u28)localStorage.removeItem('cev-complete-v1');
 const examScenario=new URLSearchParams(location.search).get('exams')||'normal';
 if(examScenario==='u24'){
   samples['/api/exams'].exams=[
@@ -108,6 +124,7 @@ if(examScenario==='u24'){
 if(examScenario==='empty')samples['/api/exams'].exams=[];
 if(['today','tomorrow'].includes(examScenario))samples['/api/exams'].exams[3].time=`2026-10-${examScenario==='today'?'26':'27'} 19:00–20:30`;
 if(examScenario==='pending')samples['/api/exams'].exams=[{name:'待安排课程（示例）',time:'',location:'',kind:'待公布 · 虚构样例',seat:'',note:'时间地点尚未公布的虚构样例'}];
+if(u28)u28.prepare(samples);
 let examFetches=0;
 window.fetch=async(input,options={})=>{let path=new URL(typeof input==='string'?input:input.url,location.href).pathname;const scope=new RegExp('^/api/accounts/([ab]{32})/[cd]{32}(/.*)$').exec(path);if(scope)path='/api'+scope[2];await new Promise(r=>setTimeout(r,300));
 const scopedAccount=scope?.[1][0]==='b'?'2026000272':'2026000171';
@@ -116,15 +133,23 @@ if(path==='/api/select'){if(!previewSessions.has(scopedAccount))return Response.
 if(path==='/api/disconnect'){const account=scope?scopedAccount:previewAccount;previewSessions.delete(account);if(account===previewAccount)previewConnected=false;return Response.json({ok:true});}
 if(path==='/api/login-progress')return Response.json({step:previewStage});
 if(path==='/api/connect'){previewStage='登录教务…';await new Promise(r=>setTimeout(r,700));previewStage='正在查询…';await new Promise(r=>setTimeout(r,500));previewAccount=JSON.parse(options.body||'{}').account||previewAccount;previewSessions.add(previewAccount);previewConnected=true;return Response.json(previewProfile(previewAccount));}
-if(path==='/api/day'){const requested=JSON.parse(options.body||'{}').periods||Array.from({length:12},(_,i)=>i+1);return Response.json({...samples[path],queriedPeriods:requested,fullDay:requested.length===12,periods:Object.fromEntries(requested.map(n=>[n,samples[path].periods[n]]))});}
+if(path==='/api/day'){const query=JSON.parse(options.body||'{}'),requested=query.periods||Array.from({length:12},(_,i)=>i+1);
+  const day=u28?u28.day(query.building,query.date):samples[path];
+  return Response.json({...day,queriedPeriods:requested,fullDay:requested.length===12,periods:Object.fromEntries(requested.map(n=>[n,day.periods[n]]))});}
 if(path==='/api/exams'&&++examFetches>1&&samples[path].exams.length)samples[path].exams.find(e=>e.name==='轨道交通基础（示例）')&&(samples[path].exams.find(e=>e.name==='轨道交通基础（示例）').location='示例楼 B202 · 示例校区（变动样例）');return new Response(JSON.stringify(samples[path]??{error:'这是纯前端预览，不提供登录或学校连接'}),{status:samples[path]?200:403,headers:{'Content-Type':'application/json'}});};
 // Every request is intercepted; the CSP independently blocks network connections.
 document.querySelector('#account').value='2026000171';for(const id of ['vpn-password','jw-password'])document.getElementById(id).value='fictional-preview';
 document.addEventListener('click',e=>{if(e.target.closest('a[href="#"]')){e.preventDefault();e.stopImmediatePropagation();}},true);
 if(['noglow','noblur','nocontain','noodo','jsheader','nohighlight','u4a','u4b','u4c'].includes(new URLSearchParams(location.search).get('perf')))await import('/preview-perf.mjs');
 if(previewQuery.get('perf')==='origin-scale')await import('/preview-origin-scale-app.mjs');else await import('/app.mjs');
-if(previewQuery.has('u27'))(await import('/u27-preview.mjs')).installU27(samples,{original:previewQuery.get('u27')==='original'});
-if(previewConnected){await new Promise(resolve=>{const ready=()=>{if(document.querySelector('#tab-timetable')){resolve();return true;}};if(ready())return;const observer=new MutationObserver(()=>{if(ready())observer.disconnect();});observer.observe(document.body,{childList:true,subtree:true});});document.querySelector(previewQuery.has('u27')?'#tab-'+(previewQuery.get('view')||'classrooms'):lessonCase==='u25'?'#tab-timetable':sampleBuildings?'#tab-classrooms':previewQuery.has('exams')?'#tab-exams':'#tab-timetable').click();}if(previewQuery.has('motion'))await import('/preview-motion.mjs');
+if(u28){
+  const demo=(await import('/u28-preview.mjs')).installU28(samples,{
+    day:(building,date)=>JSON.parse(localStorage.getItem('cev-complete-v1:'+encodeURIComponent(previewAccount))||'{}')[date+'|'+building],
+    demoReminderMinutes:u28.reminderMinutes
+  });
+  (await import('/u27-preview.mjs')).installU27(samples,{preview:demo});
+}else if(previewQuery.has('u27'))(await import('/u27-preview.mjs')).installU27(samples,{original:previewQuery.get('u27')==='original'});
+if(previewConnected){await new Promise(resolve=>{const ready=()=>{if(document.querySelector('#tab-timetable')){resolve();return true;}};if(ready())return;const observer=new MutationObserver(()=>{if(ready())observer.disconnect();});observer.observe(document.body,{childList:true,subtree:true});});document.querySelector(u28||previewQuery.has('u27')?'#tab-'+(previewQuery.get('view')||'classrooms'):lessonCase==='u25'?'#tab-timetable':sampleBuildings?'#tab-classrooms':previewQuery.has('exams')?'#tab-exams':'#tab-timetable').click();}if(previewQuery.has('motion'))await import('/preview-motion.mjs');
 '''.replace('DATA',json.dumps(data,ensure_ascii=False))
 FILES['/preview-boot.mjs']=boot.encode()
 FILES['/preview-perf.mjs']=(ROOT/'tools/preview-perf.mjs').read_bytes()
@@ -246,6 +271,14 @@ if args.worktree or subprocess.run(['git','cat-file','-e',f'{COMMIT}:tools/u27-p
 else:
     FILES.pop('/u27')
     FILES.pop('/u27-controls.js')
+if '/u27' in FILES and (args.worktree or subprocess.run(['git','cat-file','-e',f'{COMMIT}:tools/u28-preview.mjs'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0):
+    for filename in ('u28-preview.mjs','u28-preview.css','u28-fixture.mjs'):
+        FILES['/'+filename]=read_source('tools/'+filename)
+    FILES['/u28']=FILES['/u27'].decode().replace('U27 弹层对照','U28 空教室与课程详情').replace(
+        '点「N 间」展开教室小格。点时段、列头或课块打开详情，拖动顶部把手可以调整高度。',
+        '在空教室切换「时间带 / 楼层格」。到课程表点「高等数学」看新版课程详情。'
+    ).replace('<a href="/u27?original=1">U27 气泡版</a> · <a href="http://127.0.0.1:3067/u25">对照 U26</a>',
+        '<a href="http://127.0.0.1:3071/u27">对照 U27 补充 1</a>').replace('u27=1&amp;buildings=1','u28=1&amp;buildings=1').encode()
 for route,content in FILES.items():
     (OUT/('preview.html' if route=='/' else route.lstrip('/').replace('/','_'))).write_bytes(content)
 class Handler(BaseHTTPRequestHandler):
@@ -253,7 +286,7 @@ class Handler(BaseHTTPRequestHandler):
         route=self.path.split('?',1)[0]
         payload=FILES.get(route)
         self.send_response(200 if payload else 404)
-        self.send_header('Content-Type','text/html; charset=utf-8' if route in ['/','/app','/login','/classrooms','/timetable','/exams','/perf/control','/u24','/u25','/u27'] or route.endswith('/app') else ('text/javascript' if route.endswith(('.mjs','.js')) else mimetypes.guess_type(route)[0] or 'text/plain'))
+        self.send_header('Content-Type','text/html; charset=utf-8' if route in ['/','/app','/login','/classrooms','/timetable','/exams','/perf/control','/u24','/u25','/u27','/u28'] or route.endswith('/app') else ('text/javascript' if route.endswith(('.mjs','.js')) else mimetypes.guess_type(route)[0] or 'text/plain'))
         self.send_header('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; frame-src 'self'; frame-ancestors 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'")
         self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff')
         self.end_headers();self.wfile.write(payload or b'Not found')
