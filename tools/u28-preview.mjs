@@ -32,7 +32,7 @@ const symbol={
 const choice=(key,label,active)=>'<button type="button" class="x-chip" data-u28-slot="'+key+'" aria-pressed="'+active+'">'+label+'</button>';
 const copyCard=(label,copy,suffix,data='')=>'<'+(data?'button type="button" '+data:'div')+' class="u28-course-card '+(data.includes('exam')?'is-exam':'')+'"><span><small>'+esc(label)+'</small><strong>'+esc(copy)+'</strong></span>'+(suffix?'<b>'+esc(suffix)+'</b>':'')+'</'+(data?'button':'div')+'>';
 
-export function installU28(samples,{day,demoReminderMinutes}){
+export function installU28(samples,{day,loadDay,demoReminderMinutes}){
   document.documentElement.dataset.u28='';
   const css=document.createElement('link');css.rel='stylesheet';css.href='/u28-preview.css';document.head.append(css);
   const config=samples['/api/config'],data=samples['/api/timetable'],examData=samples['/api/exams'];
@@ -58,10 +58,13 @@ export function installU28(samples,{day,demoReminderMinutes}){
 
   function timeBand({rows,clock,snapshot},allowFocus=false){
     if(!snapshot)return {html:'<p class="u28-empty" role="status">正在读取这一天的空教室。</p>'};
-    if(!rows.length)return {html:'<p class="u28-empty">没有符合条件的教室。</p>'};
     const today=clock.isToday,min=Math.floor(clock.minute);
     const rowSlots=rows.map(room=>({room,current:today?awake(room,min):null,next:today?upcoming(room,min):room.spans.find(span=>span.free)}));
     const active=rowSlots.filter(entry=>entry.current);
+    const allRows=minimum()===1?rows:classroomRows(snapshot.periods,{clock});
+    const summary=today?'共 '+allRows.length+' 间 · 现在空 '+allRows.filter(room=>awake(room,min)).length+' 间'
+      :'这天有空的 '+allRows.filter(room=>room.spans.some(span=>span.free)).length+' 间';
+    const summaryHtml='<small class="u28-hero-count">'+summary+'</small>';
     const next=rowSlots.filter(entry=>entry.next).sort((a,b)=>slotOrder(a.next,b.next))[0];
     const longest=today?null:rows.flatMap(room=>room.spans.filter(span=>span.free).map(span=>({room,span})))
       .sort((a,b)=>(endOf(b.span)-startOf(b.span))-(endOf(a.span)-startOf(a.span))||slotOrder(a.span,b.span))[0];
@@ -72,13 +75,12 @@ export function installU28(samples,{day,demoReminderMinutes}){
       const elapsed=today?Math.max(0,Math.min(1,(min-start)/(end-start))):0;
       hero='<div class="u28-hero-main"><div><span class="u28-kicker">'+(today?'现在去这间 · '+timeAt(min):'这天空得最久')+'</span>'+
         '<div class="u28-hero-room"><button type="button" data-room-detail="'+esc(room.code)+'">'+esc(loc.room)+'</button>'+
-        '<span>'+[loc.floor?loc.floor+' 层':'',room.favorite?'已收藏':''].filter(Boolean).join(' · ')+'</span></div></div>'+
-        (today&&active.length>1?'<button type="button" class="u28-more" data-u28-more>还有 '+(active.length-1)+' 间 ›</button>':'')+'</div>'+
+        (room.favorite?'<span>已收藏</span>':'')+'</div></div>'+summaryHtml+'</div>'+
         '<div class="u28-hero-time"><strong>'+duration(end-(today?min:start))+'</strong><span>一直空到 '+timeAt(end)+'（第 '+current.end+' 节）</span></div>'+
         (today?'<div class="u28-hero-progress" role="progressbar" aria-label="当前空闲段已过" aria-valuenow="'+Math.round(elapsed*100)+'"><i data-progress="'+elapsed+'"></i></div>':'');
     }else{
-      hero='<div class="u28-hero-main"><div><span class="u28-kicker">'+(today?'现在 · '+timeAt(min):'这一天')+'</span><h2>现在没有空教室</h2></div></div>'+
-        '<p>'+(next?'最早空出来 · '+esc(locationParts(next.room.name,buildings).room)+' · '+timeAt(startOf(next.next))+' 起':'今天没有剩余空闲时段')+'</p>';
+      hero='<div class="u28-hero-main"><div><span class="u28-kicker">'+(today?'现在 · '+timeAt(min):'这一天')+'</span><h2>'+(today?'现在没有空教室':'当天没有可确认的空闲')+'</h2></div>'+summaryHtml+'</div>'+
+        '<p>'+(next?'最早空出来 · '+esc(locationParts(next.room.name,buildings).room)+' · '+timeAt(startOf(next.next))+' 起':'没有剩余空闲时段')+'</p>';
     }
     const ticks=['08:00','12:00','16:00','21:00'];
     const axis='<div id="u28-room-list" tabindex="-1" class="u28-band-axis"><div aria-hidden="true">'+ticks.map(t=>'<span data-left="'+percent(mins(t))+'">'+t+'</span>').join('')+'</div></div>';
@@ -93,7 +95,8 @@ export function installU28(samples,{day,demoReminderMinutes}){
         'aria-label="'+esc([room.favorite?'已收藏':'',room.name,current?'空闲到 '+status:status].filter(Boolean).join(' · '))+'"><strong>'+
         (room.favorite?'<i aria-hidden="true">★</i>':'')+esc(location.room)+'</strong><span class="u28-band" aria-hidden="true">'+spans.join('')+breaks.join('')+line+'</span><span>'+status+'</span></button>';
     }).join('');
-    return {hero:'<section class="u28-hero">'+hero+'</section>',html:axis+'<div class="u28-band-rows">'+lines+'</div>'};
+    return {hero:'<section class="u28-hero">'+hero+'</section>',html:lines?axis+'<div class="u28-band-rows">'+lines+'</div>'
+      :'<p class="u28-empty">没有符合条件的教室。</p>'};
   }
 
   function floorGrid({rows,clock,snapshot}){
@@ -131,7 +134,6 @@ export function installU28(samples,{day,demoReminderMinutes}){
     if(!card?.isConnected||$('#workspace').hidden||$('#classrooms-panel').hidden)return;
     const state=roomState(),active=activeMode(),date=selectedDate(),today=state.clock.date;
     $('[data-u28-building] span',card).textContent=state.building;
-    $('.mobile-all-rooms',card).textContent=state.rows.length+' 间';
     for(const control of card.querySelectorAll('[data-u28-mode]'))control.setAttribute('aria-pressed',String(control.dataset.u28Mode===active));
     const rail=$('.u28-dates',card),max=formDate.max||today,dates=[];
     for(let index=0;index<7;index++){
@@ -174,8 +176,7 @@ export function installU28(samples,{day,demoReminderMinutes}){
     if(!workspace)return;
     card=document.createElement('div');card.className='u28-rooms';
     card.innerHTML='<header class="u28-tools"><div class="u28-pickers"><button type="button" class="x-chip" data-u28-building aria-label="选择教学楼"><span></span> ▾</button>'+
-      '<div class="u28-modes" role="group" aria-label="空教室看法"><button type="button" data-u28-mode="timeline" aria-label="时间带" title="时间带">'+symbol.timeline+'</button><button type="button" data-u28-mode="floors" aria-label="楼层格" title="楼层格">'+symbol.floors+'</button></div>'+
-      '<button type="button" class="x-chip mobile-all-rooms" aria-label="查看全部教室小格"></button></div>'+
+      '<div class="u28-modes" role="group" aria-label="空教室看法"><button type="button" data-u28-mode="timeline" aria-label="时间带" title="时间带">'+symbol.timeline+'</button><button type="button" data-u28-mode="floors" aria-label="楼层格" title="楼层格">'+symbol.floors+'</button></div></div>'+
       '<div class="u28-tools-actions"><button type="button" class="x-ico refresh-button" data-u28-refresh aria-label="刷新空教室"></button><div data-u28-bell-slot></div></div></header>'+
       '<p class="u28-status"><span role="status"></span><small>演示数据</small></p><div class="u28-recommendation" hidden></div>'+
       '<div class="u28-date-controls"><div class="u28-dates" role="group" aria-label="查询日期"></div><button type="button" class="x-chip" data-u28-continuity></button></div>'+
@@ -199,11 +200,6 @@ export function installU28(samples,{day,demoReminderMinutes}){
       }else if(target.dataset.u28Slot){slot=target.dataset.u28Slot;render();}
       else if(target.dataset.u28Date){slot=null;setValue(formDate,target.dataset.u28Date);schedule();}
       else if(target.hasAttribute('data-u28-refresh'))$('#filters').requestSubmit();
-      else if(target.hasAttribute('data-u28-more')){
-        const list=$('#u28-room-list');
-        list?.focus({preventScroll:true});
-        list?.scrollIntoView({behavior:reduced.matches?'instant':'smooth',block:'start'});
-      }
     });
   }
   const observer=new MutationObserver(schedule);
@@ -230,6 +226,101 @@ export function installU28(samples,{day,demoReminderMinutes}){
     const row=content.querySelector(`[data-room-detail="${CSS.escape(code)}"]:not(.u28-hero-room button)`);
     row?.scrollIntoView({block:'center',behavior:reduced.matches?'instant':'smooth'});
     row?.focus({preventScroll:true});
+  }
+
+  function roomDetail(room){
+    const building=selectedBuilding(),name=locationParts(room.name,buildings);
+    const title=name.room,meta=[name.building,room.capacity?room.capacity+' 座':''].filter(Boolean).join(' · ');
+    let date=selectedDate();
+    const monday=Date.parse(date)-((new Date(date).getUTCDay()+6)%7)*86400000;
+    const weekend=data.courses.some(course=>course.weekday>=6&&course.periods?.length);
+    const dates=Array.from({length:weekend?7:5},(_,i)=>new Date(monday+i*86400000).toISOString().slice(0,10));
+    const unavailable=new Set();
+    const stateCopy={current:'当前空闲',free:'其他空闲',busy:'没空',unknown:'学校没返回',loading:'待补'};
+    const getDay=date=>day(building,date);
+    const covered=(snapshot,period)=>snapshot?.periods?.[period]?.complete===true;
+    const complete=snapshot=>Array.from({length:12},(_,i)=>i+1).every(period=>covered(snapshot,period));
+    const cellsOf=snapshot=>Array.from({length:12},(_,i)=>{
+      const period=snapshot?.periods?.[i+1];
+      if(!period?.complete||period.demoUnreported?.includes(room.code))return 'unknown';
+      return period.rooms.some(item=>item.code===room.code)?'free':'busy';
+    });
+    const tile=state=>'<i class="u28-room-tile" data-state="'+state+'" aria-hidden="true"></i>';
+    const describe=states=>states.map((state,i)=>'第'+(i+1)+'节'+stateCopy[state]).join('，');
+    function daily(){
+      const snapshot=getDay(date),clock=schoolClock(new Date(),date),cells=cellsOf(snapshot);
+      const spans=[];
+      for(let index=0;index<cells.length;index++){
+        if(cells[index]!=='free')continue;
+        const last=spans.at(-1);
+        if(last?.end===index)last.end=index+1; else spans.push({start:index+1,end:index+1});
+      }
+      const current=clock.isToday&&spans.find(span=>startOf(span)<=clock.minute&&endOf(span)>clock.minute);
+      const next=clock.isToday?spans.find(span=>startOf(span)>clock.minute):spans[0];
+      const after=current?next:next?spans[spans.indexOf(next)+1]:null;
+      const inspected=clock.period??Math.min(clock.nextPeriod,12);
+      const header=clock.isToday?'现在 '+timeAt(clock.minute)+(clock.phase==='lesson'?' · 第 '+inspected+' 节':'')
+        :weekday(date)+' '+date.slice(5).replace('-','/')+' · 首段空闲';
+      const headline=current?'空到 '+timeAt(endOf(current)):next?clock.isToday?timeAt(startOf(next))+' 起空闲':timeAt(startOf(next))+'–'+timeAt(endOf(next))
+        :!snapshot?'正在补数据':cells.includes('unknown')?'暂无可确认的空闲':'暂无空闲';
+      const later=after?'之后'+lessonText(after.start,after.end)+'再空':'';
+      const display=cells.map((state,i)=>state==='free'&&current&&i+1>=current.start&&i+1<=current.end?'current':state);
+      const marker=clock.isToday&&clock.position!=null?'<i class="u28-room-now" data-u28-room-marker="'+(clock.position/12*100)+'" aria-hidden="true"></i>':'';
+      return '<section class="u28-room-status"><small>'+header+'</small><div><strong>'+headline+'</strong>'+(later?'<span>'+later+'</span>':'')+'</div></section>'+
+        '<section class="u28-room-day"><h3><span>'+(clock.isToday?'今天':weekday(date)+' '+date.slice(5).replace('-','/'))+'</span><small>第 1–12 节</small></h3>'+
+        '<div class="u28-room-day-tiles" role="img" aria-label="'+describe(display)+'">'+display.map(tile).join('')+marker+'</div>'+
+        '<div class="u28-room-ruler" aria-hidden="true">'+display.map((_,i)=>'<span>'+(i+1)+'</span>').join('')+'</div></section>';
+    }
+    function weekRow(value){
+      const snapshot=getDay(value);
+      const cells=cellsOf(snapshot).map((state,i)=>!covered(snapshot,i+1)&&!unavailable.has(value)?'loading':state);
+      return '<span>'+weekday(value)+'</span><div class="u28-room-week-tiles" aria-hidden="true">'+cells.map(tile).join('')+'</div>';
+    }
+    const rows=dates.map(value=>'<button type="button" data-u28-week-date="'+value+'" aria-pressed="'+(value===date)+'" aria-label="'+
+      weekday(value)+' '+value+'">'+weekRow(value)+'</button>').join('');
+    const legend=Object.entries(stateCopy).filter(([state])=>state!=='loading').map(([state,label])=>'<span>'+tile(state)+label+'</span>').join('');
+    const html='<div class="u28-room-chart"><div data-u28-room-daily>'+daily()+'</div>'+
+      '<section class="u28-room-week"><h3><span>这周空闲</span><small>点一天切过去</small></h3>'+
+      '<div class="u28-room-week-rows">'+rows+'</div></section><div class="u28-room-legend">'+legend+'</div>'+
+      '<p class="u28-room-note">空闲以学校查询结果为准；没返回的节次不等于有课。</p></div>';
+    function position(host){
+      const marker=$('[data-u28-room-marker]',host);
+      if(marker)marker.style.left=marker.dataset.u28RoomMarker+'%';
+    }
+    function updateDay(host){
+      $('[data-u28-room-daily]',host).innerHTML=daily();
+      position(host);
+    }
+    function updateRow(host,value){
+      const row=$('[data-u28-week-date="'+value+'"]',host),snapshot=getDay(value);
+      row.innerHTML=weekRow(value);
+      row.setAttribute('aria-label',weekday(value)+' '+value+'，'+(snapshot?describe(cellsOf(snapshot)):unavailable.has(value)?'未查到':'待补'));
+    }
+    function choose(target,host){
+      const row=target.closest('[data-u28-week-date]');
+      if(!row)return;
+      date=row.dataset.u28WeekDate;
+      for(const other of host.querySelectorAll('[data-u28-week-date]'))other.setAttribute('aria-pressed',String(other===row));
+      updateDay(host);
+    }
+    async function fill(host){
+      const start=performance.now(),missing=dates.filter(value=>!complete(getDay(value)));
+      let requests=0,filled=0;
+      for(const value of dates){
+        if(!host.isConnected)return;
+        if(!complete(getDay(value))){
+          try{
+            if(await loadDay(building,value))requests++;
+            filled++;
+          }catch{unavailable.add(value);}
+        }
+        if(!host.isConnected)return;
+        updateRow(host,value);
+        if(value===date&&missing.includes(date))updateDay(host);
+      }
+      performance.measure('u28-room-week',{start,detail:{days:dates.length,missing:missing.length,requests,filled}});
+    }
+    return {title,meta,html,position,choose,fill};
   }
 
   function courseContent(course,viewWeek,reminderEnabled){
@@ -268,16 +359,16 @@ export function installU28(samples,{day,demoReminderMinutes}){
     }):[];
     choices.sort((a,b)=>Number(b.sameBuilding)-Number(a.sameBuilding)||Number(b.sameFloor)-Number(a.sameFloor)||endOf(b.span)-endOf(a.span));
     const study=choices[0];
-    const studyCard=study?copyCard('下课后就近自习',[(study.sameBuilding?'':study.building.text+' ')+study.loc.room+(study.sameFloor?' 同层':''),'空到 '+timeAt(endOf(study.span))].join(' · '),'去看 ›',
+    const studyCard=study?copyCard('下课后就近自习',[(study.sameBuilding?'':study.building.text+' ')+study.loc.room,'空到 '+timeAt(endOf(study.span))].join(' · '),'去看 ›',
       `data-u28-study="${esc(study.room.code)}" data-u28-study-building="${esc(study.building.value)}" data-u28-study-date="${esc(date)}"`):'';
     const overlap=date&&course.periods?.length?data.courses.filter(item=>item!==course&&item.weekday===course.weekday&&item.weeks?.includes(viewWeek)&&item.periods?.some(p=>course.periods.includes(p))):null;
     const footer=[overlap?'同一节还有：'+(overlap.length?overlap.length+' 门课':'无冲突'):'',reminderEnabled?'提醒：课前 '+demoReminderMinutes+' 分钟':''].filter(Boolean);
     const timeCard=date&&info.clock!=='时间待核实'?'<div><small>'+esc(dateLabel(date,today)+' · '+info.label.replace(/^星期\S+\s*/,''))+'</small><strong>'+esc(clock[0])+'</strong>'+(clock[1]?'<span> – '+esc(clock[1])+'</span>':'')+'</div>':'';
-    const locCard=location.name?'<div>'+ (location.building?'<small>'+esc(location.building)+'</small>':'')+'<strong>'+esc(location.room)+'</strong>'+(location.floor?'<span> '+location.floor+' 层</span>':'')+'</div>':'';
+    const locCard=location.name?'<div>'+ (location.building?'<small>'+esc(location.building)+'</small>':'')+'<strong>'+esc(location.room)+'</strong></div>':'';
     const meta=[cleanLocation(course.teacher,''),[course.category,Number.isFinite(course.credits)?course.credits+' 学分':null].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
     return {meta,html:'<div class="u28-course-content">'+(timeCard||locCard?'<div class="u28-course-facts">'+timeCard+locCard+'</div>':'')+progress+examCard+nextCard+studyCard+
       (footer.length?'<div class="u28-course-foot">'+footer.map(item=>'<span>'+esc(item)+'</span>').join('')+'</div>':'')+'</div>'};
   }
 
-  return {roomState,selectRoom,locateRoom,courseContent};
+  return {roomState,selectRoom,locateRoom,courseContent,roomDetail};
 }

@@ -1,0 +1,57 @@
+{
+  "browser": "158.0.4370.33",
+  "measures": {
+    "warm-light": {
+      "days": 7,
+      "missing": 6,
+      "requests": 6,
+      "filled": 6,
+      "elapsedMs": 1850.7999999970198
+    },
+    "reopen": {
+      "days": 7,
+      "missing": 0,
+      "requests": 0,
+      "filled": 0,
+      "elapsedMs": 1.4000000022351742
+    },
+    "dark": {
+      "days": 7,
+      "missing": 0,
+      "requests": 0,
+      "filled": 0,
+      "elapsedMs": 4.700000002980232
+    },
+    "light": {
+      "days": 7,
+      "missing": 0,
+      "requests": 0,
+      "filled": 0,
+      "elapsedMs": 4.799999997019768
+    }
+  },
+  "chartContrast": {
+    "dark": {
+      "tileEdges": {
+        "current": 13.917128176449094,
+        "free": 4.845313999064901,
+        "busy": 4.845313999064901,
+        "unknown": 4.845313999064901
+      },
+      "currentVsOther": 3.151893855561985,
+      "otherVsBusy": 3.5766956311395743,
+      "stripeVsUnknown": 5.485756652726231
+    },
+    "light": {
+      "tileEdges": {
+        "current": 15.133529408889883,
+        "free": 5.408789320592422,
+        "busy": 5.408789320592422,
+        "unknown": 5.408789320592422
+      },
+      "currentVsOther": 4.15664110927666,
+      "otherVsBusy": 3.3102260943865467,
+      "stripeVsUnknown": 4.249598076169065
+    }
+  }
+}

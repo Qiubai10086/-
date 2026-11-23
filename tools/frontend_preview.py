@@ -125,16 +125,45 @@ if(examScenario==='empty')samples['/api/exams'].exams=[];
 if(['today','tomorrow'].includes(examScenario))samples['/api/exams'].exams[3].time=`2026-10-${examScenario==='today'?'26':'27'} 19:00–20:30`;
 if(examScenario==='pending')samples['/api/exams'].exams=[{name:'待安排课程（示例）',time:'',location:'',kind:'待公布 · 虚构样例',seat:'',note:'时间地点尚未公布的虚构样例'}];
 if(u28)u28.prepare(samples);
+const roomDemoInFlight=new Map(),roomDemoDetailCache=new Map();
+const allDemoPeriods=Array.from({length:12},(_,i)=>i+1);
+const roomDemoKey=(account,building,date)=>JSON.stringify([account,building,date]);
+function demoRoomRequest(account,{building,date,periods=allDemoPeriods}){
+  const key=JSON.stringify([roomDemoKey(account,building,date),periods]);
+  let work=roomDemoInFlight.get(key);
+  const started=!work;
+  if(!work){
+    work=new Promise(resolve=>setTimeout(resolve,300)).then(()=>{
+      const data=u28.day(building,date);
+      return {...data,queriedPeriods:periods,fullDay:periods.length===12,periods:Object.fromEntries(periods.map(n=>[n,data.periods[n]]))};
+    }).finally(()=>roomDemoInFlight.delete(key));
+    roomDemoInFlight.set(key,work);
+  }
+  return {work,started};
+}
+const readDemoDay=(building,date)=>{
+  const main=JSON.parse(localStorage.getItem('cev-complete-v1:'+encodeURIComponent(previewAccount))||'{}')[date+'|'+building];
+  const detail=roomDemoDetailCache.get(roomDemoKey(previewAccount,building,date));
+  return main&&detail?{...main,periods:{...detail.periods,...main.periods}}:main??detail;
+};
+async function loadDemoDay(building,date){
+  const account=previewAccount,key=roomDemoKey(account,building,date);
+  const {work,started}=demoRoomRequest(account,{building,date});
+  roomDemoDetailCache.set(key,await work);
+  return started;
+}
 let examFetches=0;
-window.fetch=async(input,options={})=>{let path=new URL(typeof input==='string'?input:input.url,location.href).pathname;const scope=new RegExp('^/api/accounts/([ab]{32})/[cd]{32}(/.*)$').exec(path);if(scope)path='/api'+scope[2];await new Promise(r=>setTimeout(r,300));
+window.fetch=async(input,options={})=>{let path=new URL(typeof input==='string'?input:input.url,location.href).pathname;const scope=new RegExp('^/api/accounts/([ab]{32})/[cd]{32}(/.*)$').exec(path);if(scope)path='/api'+scope[2];
 const scopedAccount=scope?.[1][0]==='b'?'2026000272':'2026000171';
+if(u28&&path==='/api/day')return Response.json(await demoRoomRequest(scope?scopedAccount:previewAccount,JSON.parse(options.body||'{}')).work);
+await new Promise(r=>setTimeout(r,300));
 if(path==='/api/config')return Response.json(scope?(previewSessions.has(scopedAccount)?previewProfile(scopedAccount):{connected:false}):(previewConnected?previewProfile(previewAccount):{connected:false}));
 if(path==='/api/select'){if(!previewSessions.has(scopedAccount))return Response.json({error:'示例会话已退出，请重新登录',code:'AUTH_REQUIRED'},{status:401});previewAccount=scopedAccount;previewConnected=true;return Response.json(previewProfile(previewAccount));}
 if(path==='/api/disconnect'){const account=scope?scopedAccount:previewAccount;previewSessions.delete(account);if(account===previewAccount)previewConnected=false;return Response.json({ok:true});}
 if(path==='/api/login-progress')return Response.json({step:previewStage});
 if(path==='/api/connect'){previewStage='登录教务…';await new Promise(r=>setTimeout(r,700));previewStage='正在查询…';await new Promise(r=>setTimeout(r,500));previewAccount=JSON.parse(options.body||'{}').account||previewAccount;previewSessions.add(previewAccount);previewConnected=true;return Response.json(previewProfile(previewAccount));}
 if(path==='/api/day'){const query=JSON.parse(options.body||'{}'),requested=query.periods||Array.from({length:12},(_,i)=>i+1);
-  const day=u28?u28.day(query.building,query.date):samples[path];
+  const day=samples[path];
   return Response.json({...day,queriedPeriods:requested,fullDay:requested.length===12,periods:Object.fromEntries(requested.map(n=>[n,day.periods[n]]))});}
 if(path==='/api/exams'&&++examFetches>1&&samples[path].exams.length)samples[path].exams.find(e=>e.name==='轨道交通基础（示例）')&&(samples[path].exams.find(e=>e.name==='轨道交通基础（示例）').location='示例楼 B202 · 示例校区（变动样例）');return new Response(JSON.stringify(samples[path]??{error:'这是纯前端预览，不提供登录或学校连接'}),{status:samples[path]?200:403,headers:{'Content-Type':'application/json'}});};
 // Every request is intercepted; the CSP independently blocks network connections.
@@ -144,7 +173,7 @@ if(['noglow','noblur','nocontain','noodo','jsheader','nohighlight','u4a','u4b','
 if(previewQuery.get('perf')==='origin-scale')await import('/preview-origin-scale-app.mjs');else await import('/app.mjs');
 if(u28){
   const demo=(await import('/u28-preview.mjs')).installU28(samples,{
-    day:(building,date)=>JSON.parse(localStorage.getItem('cev-complete-v1:'+encodeURIComponent(previewAccount))||'{}')[date+'|'+building],
+    day:readDemoDay,loadDay:loadDemoDay,
     demoReminderMinutes:u28.reminderMinutes
   });
   (await import('/u27-preview.mjs')).installU27(samples,{preview:demo});

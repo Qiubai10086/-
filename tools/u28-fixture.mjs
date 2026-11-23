@@ -10,17 +10,25 @@ const rooms=[
   ['C405',[[4,4],[8,9]]],['C410',[[3,8]]],['C412',[[5,6]]]
 ];
 const buildingNames={sample:'知行楼',siyuan:'思源楼',tongfang:'通方楼',east:'实验教学楼'};
+const chartExampleWeek=[
+  [[3,3],[6,7]],[[2,4],[7,9]],[[1,2],[5,6]],[[3,4],[10,12]],[[1,3],[5,9]],[[2,6]],[[4,8]]
+];
 
 export function u28Fixture(){
   const day=(building='sample',date='2026-10-26')=>{
     const buildingName=buildingNames[building]??buildingNames.sample;
     const shift=date==='2026-10-26'?0:1;
+    const exampleDay=(new Date(date).getUTCDay()+6)%7;
     const catalog=rooms.slice(0,building==='sample'?rooms.length:12);
     const checkedAt=new Date().toISOString(),periods={};
     for(let period=1;period<=12;period++){
-      periods[period]={complete:true,checkedAt,rooms:catalog.flatMap(([code,spans],index)=>
-        spans.some(([start,end])=>period>=Math.min(12,start+shift)&&period<=Math.min(12,end+shift))
-          ?[{code:building+'-'+code,name:buildingName+' '+code,building,capacity:40+(index%7)*5}]:[])};
+      periods[period]={complete:true,checkedAt,rooms:catalog.flatMap(([code,spans],index)=>{
+        const example=building==='sample'&&code==='A203';
+        const ranges=example?chartExampleWeek[exampleDay]:spans.map(([a,b])=>[Math.min(12,a+shift),Math.min(12,b+shift)]);
+        return ranges.some(([start,end])=>period>=start&&period<=end)
+          ?[{code:building+'-'+code,name:buildingName+' '+code,building,capacity:40+(index%7)*5}]:[];
+      })};
+      if(building==='sample'&&date==='2026-10-26'&&[9,10,11,12].includes(period))periods[period].demoUnreported=['sample-A203'];
     }
     return {complete:true,periods,completedAt:checkedAt};
   };

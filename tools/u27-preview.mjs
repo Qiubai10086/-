@@ -129,7 +129,7 @@ export function installU27(samples,{original=false,preview}={}){
     (active||$('button, input',panel))?.focus({preventScroll:true});
   }
 
-  function sheet(anchor,title,html,select,{compact=false,color,initial,meta}={}){
+  function sheet(anchor,title,html,select,{compact=false,color,initial,meta,roomPanel=false,headerAction,opened}={}){
     const host=document.createElement('dialog');
     host.className='u27-dialog';
     host.setAttribute('aria-label',title);
@@ -139,10 +139,12 @@ export function installU27(samples,{original=false,preview}={}){
       <div class="u27-sheet-body">${html}</div></section>`;
     const panel=$('.u27-sheet',host),dim=$('.u27-dimmer',host),handle=$('.u27-handle',host);
     if(initial){
-      panel.classList.add('u28-course-sheet','tt-sheet-color-'+color);
+      panel.classList.add(roomPanel?'u28-room-sheet':'u28-course-sheet');
+      if(color!==undefined)panel.classList.add('tt-sheet-color-'+color);
       panel.style.setProperty('--u28-sheet-stop',initial*100+'dvh');
       panel.style.setProperty('--u28-sheet-shift',(90-initial*100)+'dvh');
-      if(meta) $('h2',panel).insertAdjacentHTML('afterend','<p class="u28-course-meta">'+esc(meta)+'</p>');
+      if(meta) $('h2',panel).insertAdjacentHTML('afterend','<p class="u28-sheet-meta">'+esc(meta)+'</p>');
+      if(headerAction)$('[data-u27-close]',panel).insertAdjacentHTML('beforebegin',headerAction);
     }else if(compact){
       panel.classList.add('u27-legacy-detail',`tt-sheet-color-${color??0}`);
       panel.dataset.compact='';
@@ -161,7 +163,8 @@ export function installU27(samples,{original=false,preview}={}){
       else select?.(event.target,host);
     });
     $('[data-u27-close]',host).focus({preventScroll:true});
-    movement(layer,true);
+    const opening=movement(layer,true);
+    if(opened)void opening.then(()=>{if(host.isConnected&&!layer.closing)void opened(host);});
 
     function snap(target,from){
       const expanded=stops[target]===.9,rest=pose(target);
@@ -218,6 +221,7 @@ export function installU27(samples,{original=false,preview}={}){
     handle.addEventListener('click',event=>{
       if(event.detail===0)snap((level+1)%stops.length,getComputedStyle(panel).transform);
     });
+    return host;
   }
 
   function roomState(){
@@ -268,7 +272,7 @@ export function installU27(samples,{original=false,preview}={}){
     const {rows}=roomState();
     const room=rows.find(item=>item.code===anchor.dataset.roomDetail);
     if(!room)return;
-    preview?.selectRoom(room.code);
+    if(preview){openPreviewRoom(anchor,room);return;}
     const date=$('#date').value;
     const availability=room.nowFree?`空到第${room.availableUntil}节`:room.nextStart!=null?`第${room.nextStart}节起空闲`
       :room.availability==='unknown'?'部分节次未知':'今天没有剩余空闲';
@@ -283,10 +287,25 @@ export function installU27(samples,{original=false,preview}={}){
         const favorite=target.closest('.u27-room-favorite');
         if(!favorite)return;
         if(favorites.has(room.code))favorites.delete(room.code);else favorites.add(room.code);
-        if(preview)localStorage.setItem('cev-favorite-rooms-v1',JSON.stringify([...favorites]));
         favorite.textContent=favoriteLabel();
         favorite.setAttribute('aria-pressed',String(favorites.has(room.code)));
       },{compact:true,color:0});
+  }
+
+  function openPreviewRoom(anchor,room){
+    preview.selectRoom(room.code);
+    const detail=preview.roomDetail(room);
+    const favoriteLabel=()=>favorites.has(room.code)?'★ 已收藏':'☆ 收藏';
+    const favorite='<button type="button" class="x-chip u27-room-favorite" aria-pressed="'+favorites.has(room.code)+'">'+favoriteLabel()+'</button>';
+    const host=sheet(anchor,detail.title,detail.html,(target,host)=>{
+      const button=target.closest('.u27-room-favorite');
+      if(!button){detail.choose(target,host);return;}
+      if(favorites.has(room.code))favorites.delete(room.code);else favorites.add(room.code);
+      localStorage.setItem('cev-favorite-rooms-v1',JSON.stringify([...favorites]));
+      button.textContent=favoriteLabel();
+      button.setAttribute('aria-pressed',String(favorites.has(room.code)));
+    },{initial:.81,meta:detail.meta,roomPanel:true,headerAction:favorite,opened:detail.fill});
+    detail.position(host);
   }
 
   function legacyCourse(anchor,courses,week){
