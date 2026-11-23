@@ -1,0 +1,46 @@
+{
+  "corners": {
+    "building": {
+      "inner": 4,
+      "outer": 4,
+      "padding": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "exam": {
+      "inner": 4,
+      "outer": 16,
+      "padding": [
+        12,
+        16,
+        12,
+        16
+      ]
+    }
+  },
+  "contrast": {
+    "light-360": {
+      "paletteCount": 8,
+      "plain": 5.1391591413033755,
+      "filled": 4.895838505038553
+    },
+    "dark-360": {
+      "paletteCount": 8,
+      "plain": 5.429476040968133,
+      "filled": 5.8739402777455725
+    },
+    "light-1280": {
+      "paletteCount": 8,
+      "plain": 4.749770693096408,
+      "filled": 4.541175423647348
+    },
+    "dark-1280": {
+      "paletteCount": 8,
+      "plain": 4.444025551432332,
+      "filled": 5.109480207125257
+    }
+  }
+}

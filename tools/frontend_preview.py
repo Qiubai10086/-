@@ -69,7 +69,22 @@ let previewAccount='2026000171';
 const previewSessions=new Set(['2026000171','2026000272']);
 const previewProfile=account=>({...samples['/api/config'],account,name:account==='2026000171'?'林小雨':'陈明',accountRoute:'/api/accounts/'+(account==='2026000171'?'a':'b').repeat(32)+'/'+(account==='2026000171'?'c':'d').repeat(32)});
 // Freeze a public, fictional Monday at period 3; never expose local real data.
-const NativeDate=Date,lessonCase=new URLSearchParams(location.search).get('lesson');const sampleNow=({next:'2026-10-25T23:40:00Z',current:'2026-10-26T00:20:00Z',done:'2026-10-26T14:00:00Z',weekend:'2026-10-31T14:00:00Z'})[lessonCase]||'2026-10-26T02:22:30Z';globalThis.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:[sampleNow]));}static now(){return new NativeDate(sampleNow).getTime();}};
+const NativeDate=Date,lessonCase=previewQuery.get('lesson');
+const u25Start=NativeDate.parse('2026-10-26T00:00:00Z'),u25Duration=95*60000;
+let sampleNow=({next:'2026-10-25T23:40:00Z',current:'2026-10-26T00:20:00Z',done:'2026-10-26T14:00:00Z',weekend:'2026-10-31T14:00:00Z',u25:u25Start})[lessonCase]??'2026-10-26T02:22:30Z';
+globalThis.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:[sampleNow]));}static now(){return new NativeDate(sampleNow).getTime();}};
+if(lessonCase==='u25'){
+  for(const [i,course] of samples['/api/timetable'].courses.entries()){
+    course.location=`${'ABC'[i%3]}${123+i*3}`;
+    course.teacher='周老师';
+  }
+  addEventListener('message',event=>{
+    const value=event.data?.value;
+    if(event.origin!==location.origin||event.source!==parent||event.data?.kind!=='u25-time'||!Number.isInteger(value)||value<0||value>101)return;
+    sampleNow=u25Start+(value===100?u25Duration-1:u25Duration*value/100);
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+}
 localStorage.setItem('cev-favorite-rooms-v1',JSON.stringify(['example-1','example-2','example-3','example-4','example-7']));
 localStorage.removeItem('cev-complete-v1');
 const examScenario=new URLSearchParams(location.search).get('exams')||'normal';
@@ -101,7 +116,7 @@ document.querySelector('#account').value='2026000171';for(const id of ['vpn-pass
 document.addEventListener('click',e=>{if(e.target.closest('a[href="#"]')){e.preventDefault();e.stopImmediatePropagation();}},true);
 if(['noglow','noblur','nocontain','noodo','jsheader','nohighlight','u4a','u4b','u4c'].includes(new URLSearchParams(location.search).get('perf')))await import('/preview-perf.mjs');
 if(previewQuery.get('perf')==='origin-scale')await import('/preview-origin-scale-app.mjs');else await import('/app.mjs');
-if(previewConnected){await new Promise(resolve=>{const ready=()=>{if(document.querySelector('#tab-timetable')){resolve();return true;}};if(ready())return;const observer=new MutationObserver(()=>{if(ready())observer.disconnect();});observer.observe(document.body,{childList:true,subtree:true});});document.querySelector(sampleBuildings?'#tab-classrooms':previewQuery.has('exams')?'#tab-exams':'#tab-timetable').click();}if(previewQuery.has('motion'))await import('/preview-motion.mjs');
+if(previewConnected){await new Promise(resolve=>{const ready=()=>{if(document.querySelector('#tab-timetable')){resolve();return true;}};if(ready())return;const observer=new MutationObserver(()=>{if(ready())observer.disconnect();});observer.observe(document.body,{childList:true,subtree:true});});document.querySelector(lessonCase==='u25'?'#tab-timetable':sampleBuildings?'#tab-classrooms':previewQuery.has('exams')?'#tab-exams':'#tab-timetable').click();}if(previewQuery.has('motion'))await import('/preview-motion.mjs');
 '''.replace('DATA',json.dumps(data,ensure_ascii=False))
 FILES['/preview-boot.mjs']=boot.encode()
 FILES['/preview-perf.mjs']=(ROOT/'tools/preview-perf.mjs').read_bytes()
@@ -177,6 +192,22 @@ for(const name of ['width','theme']){
   };
 }
 '''.encode()
+FILES['/u25']=f'''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>查之 · U25 课表预览</title><link rel="stylesheet" href="/preview.css"><link rel="stylesheet" href="/u24-preview.css">
+<header><strong>查之 · U25 课表预览</strong><span>虚构数据</span><div><button data-width="360" aria-pressed="true">手机 360px</button><button data-width="1280" aria-pressed="false">电脑 1280px</button><button data-theme="light" aria-pressed="true">浅色</button><button data-theme="dark" aria-pressed="false">深色</button></div>
+<p><label for="demo-time">模拟时间</label> <input id="demo-time" type="range" min="0" max="101" value="0"> <output for="demo-time">08:00 · 0%</output></p>
+<p>点周一第 1–2 节「铁路旅客运输」打开详情。拖动模拟时间看课块进度，拖到底看下课后恢复。选楼菜单和考试周卡片可从对应标签打开。</p><small>提交 {COMMIT[:7]}</small></header>
+<main data-width="360"><iframe title="课程表交互预览" src="/timetable?lesson=u25&amp;buildings=1&amp;exams=u24&amp;theme=light"></iframe></main><script src="/u24-preview.js"></script><script src="/u25-preview.js"></script></html>'''.encode()
+FILES['/u25-preview.js']='''
+const demoTime=document.querySelector('#demo-time'),demoOutput=document.querySelector('output');
+function syncDemoTime(){
+  const value=Number(demoTime.value),minute=Math.min(575,480+Math.floor(value*.95));
+  const clock=String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');
+  demoOutput.value=clock+(value===101?' · 已下课':' · '+value+'%');
+  frame.contentWindow.postMessage({kind:'u25-time',value},location.origin);
+}
+demoTime.addEventListener('input',syncDemoTime);
+frame.addEventListener('load',syncDemoTime);
+'''.encode()
 for route,content in FILES.items():
     (OUT/('preview.html' if route=='/' else route.lstrip('/').replace('/','_'))).write_bytes(content)
 class Handler(BaseHTTPRequestHandler):
@@ -184,7 +215,7 @@ class Handler(BaseHTTPRequestHandler):
         route=self.path.split('?',1)[0]
         payload=FILES.get(route)
         self.send_response(200 if payload else 404)
-        self.send_header('Content-Type','text/html; charset=utf-8' if route in ['/','/app','/login','/classrooms','/timetable','/exams','/perf/control','/u24'] or route.endswith('/app') else ('text/javascript' if route.endswith(('.mjs','.js')) else mimetypes.guess_type(route)[0] or 'text/plain'))
+        self.send_header('Content-Type','text/html; charset=utf-8' if route in ['/','/app','/login','/classrooms','/timetable','/exams','/perf/control','/u24','/u25'] or route.endswith('/app') else ('text/javascript' if route.endswith(('.mjs','.js')) else mimetypes.guess_type(route)[0] or 'text/plain'))
         self.send_header('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; frame-src 'self'; frame-ancestors 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'")
         self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff')
         self.end_headers();self.wfile.write(payload or b'Not found')

@@ -119,20 +119,22 @@ export function locationHtml(value,{short=true}={}){
   return text.split(/((?:[A-Za-z][-－]?)?\d{3,5})/).map((part,i)=>i%2?`<wbr><span class="location-code">${esc(part)}</span><wbr>`:esc(part)).join('');
 }
 
-function courseCard(course,index,palette,classes=''){
+function courseCard(course,index,palette,classes,start,end){
   const name=shortCourseName(course.name),words=gridWords.get(name);
   const nameHtml=words?words.map(word=>`<span class="tt-word">${esc(word)}</span>`).join('<wbr>'):esc(name);
   const fullLocation=cleanRoomName(course.location);
   const time=`${dayNames[course.weekday-1]||'星期未明确'} · ${course.periodText||'节次未明确'}`;
   const flags=[course.adjusted?'有调课记录':'',course.tentative?'待筛选课程':''].filter(Boolean).join('，');
-  return `<button type="button" class="x-c tt-color-${palette.get(String(course.name||''))} ${classes}" data-course="${index}" aria-haspopup="dialog" aria-label="${esc(`${course.name}，${time}，${cleanLocation(course.location)}${flags?'，'+flags:''}，查看详情`)}"><span class="mobile-course-fields"><span class="n">${nameHtml}</span><span class="r">${locationHtml(course.location)}</span></span><span class="desktop-course-fields"><span class="tt-full-name">${esc(course.name)}</span><span class="tt-full-room">${locationHtml(fullLocation,{short:false})}</span>${cleanLocation(course.teacher,'')?`<span class="tt-full-teacher">${esc(cleanLocation(course.teacher,''))}</span>`:''}</span></button>`;
+  const color=palette.get(String(course.name||''));
+  return `<button type="button" class="x-c tt-color-${color} ${classes}" data-course="${index}" data-live-lesson="${course.weekday}:${start}:${end}" aria-haspopup="dialog" aria-label="${esc(`${course.name}，${time}，${cleanLocation(course.location)}${flags?'，'+flags:''}，查看详情`)}"><span class="mobile-course-fields"><span class="n">${nameHtml}</span><span class="r">${locationHtml(course.location)}</span></span><span class="desktop-course-fields"><span class="tt-full-name">${esc(course.name)}</span><span class="tt-full-room">${locationHtml(fullLocation,{short:false})}</span>${cleanLocation(course.teacher,'')?`<span class="tt-full-teacher">${esc(cleanLocation(course.teacher,''))}</span>`:''}</span></button>`;
 }
 
 function mergedCourseCard(group,data,palette){
   const courses=group.courses,first=palette.get(String(courses[0].name||'')),second=palette.get(String(courses[1].name||''));
   const indices=courses.map(course=>data.courses.indexOf(course)).join(',');
   const label=`${courses.length} 门课重叠：${courses.map(course=>`${course.name} ${shortLocation(course.location)}`).join('；')}，查看详情`;
-  return `<button type="button" class="x-c tt-merged-card tt-color-${first}" style="--overlap-second:var(--course-${second}-hue)" data-course-group="${indices}" aria-haspopup="dialog" aria-label="${esc(label)}"><b class="tt-merged-count">${courses.length} 门课</b>${courses.map(course=>`<span class="tt-merged-place">${locationHtml(course.location)}</span>`).join('')}<span class="tt-merged-more" hidden></span></button>`;
+  const ranges=group.spans.map(({start,end})=>`${start}:${end}`).join(',');
+  return `<button type="button" class="x-c tt-merged-card tt-color-${first}" style="--overlap-second:var(--course-${second}-hue)" data-live-lesson="${group.weekday}:${group.start}:${group.end}" data-live-spans="${ranges}" data-course-group="${indices}" aria-haspopup="dialog" aria-label="${esc(label)}"><b class="tt-merged-count">${courses.length} 门课</b>${courses.map(course=>`<span class="tt-merged-place">${locationHtml(course.location)}</span>`).join('')}<span class="tt-merged-more" hidden></span></button>`;
 }
 
 export function courseDetailHtml(course){
@@ -175,7 +177,7 @@ export function timetableParts(data,config,week,{desktop=false,skipGrid=false,se
   const weekdays=placed.filter(c=>c.weekday<=5);
   const lessons=skipGrid?'':lessonGroups(weekdays).map(group=>{
     const size=gridRow(group.end)-gridRow(group.start)+1;
-    return `<div class="tt-lessons tt-day-${group.weekday} tt-start-${group.start} tt-length-${size}">${group.spans.map(span=>courseCard(span.course,data.courses.indexOf(span.course),palette,`tt-offset-${gridRow(span.start)-gridRow(group.start)+1} tt-length-${gridRow(span.end)-gridRow(span.start)+1}`)).join('')}${group.courses.length>1?mergedCourseCard(group,data,palette):''}</div>`;
+    return `<div class="tt-lessons tt-day-${group.weekday} tt-start-${group.start} tt-length-${size}">${group.spans.map(span=>courseCard(span.course,data.courses.indexOf(span.course),palette,`tt-offset-${gridRow(span.start)-gridRow(group.start)+1} tt-length-${gridRow(span.end)-gridRow(span.start)+1}`,span.start,span.end)).join('')}${group.courses.length>1?mergedCourseCard(group,data,palette):''}</div>`;
   }).join('');
   const noWeekdays=!weekdays.length;
   const empty=noWeekdays?`<div class="x-empty">${placed.length?'本周工作日没有课程安排':unplaced.length?'本周没有能准确放入格子的课程，请查看下方待核对安排。':'本周没有课程安排'}</div>`:'';
@@ -190,15 +192,26 @@ export function timetableParts(data,config,week,{desktop=false,skipGrid=false,se
 
 export function timetableHtml(data,config,week){const parts=timetableParts(data,config,week);return parts.grid+parts.arrangements;}
 
+const schoolClock=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const clock=s=>Number(s.slice(0,2))*60+Number(s.slice(3));
+function lessonClock(config,now){
+  const parts=Object.fromEntries(schoolClock.formatToParts(now).map(p=>[p.type,p.value]));
+  const date=`${parts.year}-${parts.month}-${parts.day}`,weekday=new Date(`${date}T00:00:00Z`).getUTCDay()||7;
+  const actualWeek=Math.floor((dateValue(date)-dateValue(weekDates(config,1)[0]))/dayMs/7)+1;
+  return {date,weekday,actualWeek,minute:Number(parts.hour)*60+Number(parts.minute)};
+}
+
+export function lessonFill(start,end,minute){
+  const from=clock(periodStarts[start-1]),to=clock(periodEnds[end-1]);
+  return minute>=from&&minute<to?(minute-from)/(to-from):null;
+}
+
 // Today's actual lessons, independent of the teaching week currently being browsed.
 export function nextLessonState(data,config,now=new Date()){
   if(!data||!config)return {visible:false};
-  const parts=Object.fromEntries(new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now).map(p=>[p.type,p.value]));
-  const date=`${parts.year}-${parts.month}-${parts.day}`,weekday=new Date(`${date}T00:00:00Z`).getUTCDay()||7;
-  const actualWeek=Math.floor((dateValue(date)-dateValue(weekDates(config,1)[0]))/dayMs/7)+1;
-  const clock=s=>Number(s.slice(0,2))*60+Number(s.slice(3));
+  const {date,weekday,actualWeek,minute}=lessonClock(config,now);
   const forDay=(day,w)=>lessonGroups(weekCourses(data,w).placed.filter(c=>c.weekday===day)).flatMap(group=>group.spans.map(span=>({...span,group,startMinute:clock(periodStarts[span.start-1]),endMinute:clock(periodEnds[span.end-1])}))).sort((a,b)=>a.startMinute-b.startMinute);
-  const spans=forDay(weekday,actualWeek),minute=Number(parts.hour)*60+Number(parts.minute);
+  const spans=forDay(weekday,actualWeek);
   const current=spans.find(span=>span.startMinute<=minute&&span.endMinute>minute),next=current||spans.find(span=>span.startMinute>minute);
   if(next)return {visible:true,phase:current?'current':'next',date,week:actualWeek,course:next.course,firstCourse:next.group.courses[0],overlapCount:next.group.courses.length,start:periodStarts[next.start-1],minutes:(current?next.endMinute:next.startMinute)-minute,progress:current?(minute-next.startMinute)/(next.endMinute-next.startMinute):0};
   // The revised P10 always reserves its slot, including days without a lesson.
@@ -225,6 +238,30 @@ export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired,c
   const daySelections=new Map(),tinyPreference=globalThis.matchMedia('(max-width:339.98px)');
   const desktopPreference=globalThis.matchMedia('(min-width:900px)');
   const nextNumbers=createOdometer();let nextSignature='',nextDetail=null;
+  let liveLessons=new Set();
+  function updateLessonFills(){
+    const active=new Set();
+    if(config&&data){
+      const now=new Date(),{weekday,actualWeek,minute}=lessonClock(config,now);
+      const time=minute+now.getUTCSeconds()/60+now.getUTCMilliseconds()/60000;
+      const page=$('timetable-results').querySelector(`[data-pager-week="${actualWeek}"]`);
+      for(const card of page?.querySelectorAll(`[data-live-lesson^="${weekday}:"]`)||[]){
+        const [,start,end]=card.dataset.liveLesson.split(':').map(Number);
+        if(card.dataset.liveSpans&&!card.dataset.liveSpans.split(',').some(range=>lessonFill(...range.split(':').map(Number),time)!==null))continue;
+        const fill=lessonFill(start,end,time);
+        if(fill===null)continue;
+        active.add(card);
+        const value=String(fill);
+        if(!liveLessons.has(card))card.setAttribute('data-lesson-ongoing','');
+        if(card.style.getPropertyValue('--lesson-fill')!==value)card.style.setProperty('--lesson-fill',value);
+      }
+    }
+    for(const card of liveLessons)if(!active.has(card)){
+      card.removeAttribute('data-lesson-ongoing');
+      card.style.removeProperty('--lesson-fill');
+    }
+    liveLessons=active;
+  }
   function updateNext(){
     const bar=$('timetable-next');if(!bar)return;
     const state=config?.connected?nextLessonState(data,config):{visible:false};
@@ -415,6 +452,7 @@ export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired,c
       if(!reduced())$('timetable-arrangements').animate?.([{opacity:0},{opacity:1}],{duration:140,easing:'cubic-bezier(.32,.72,0,1)'});
     }
     else{$('timetable-results').innerHTML=busy?timetableLoadingHtml(config,week):failed?'<div class="x-empty tt-failed-empty"><h3>课程表未能读取</h3><p>尚未取得可用课表，请重新连接学校后再试。</p><button type="button" data-reconnect-school>重新连接</button></div>':'<div class="x-empty">尚未取得课程表。</div>';$('timetable-arrangements').innerHTML='';}
+    updateLessonFills();
     $('timetable-updated').textContent=data?(stale?cacheLabel(data.checkedAt,{refreshing:busy||(!config.connected&&!config.cacheOnly),old:failed}):`读取时间 ${stamp(data.checkedAt)}`):'';
   }
   function cancel({query=true}={}){
@@ -496,10 +534,11 @@ export function createTimetable({api,onAuthRequired,onReconnect=onAuthRequired,c
     if(!event.target.closest('#timetable-panel,#desktop-timetable-tools')||event.target.closest('input,select,textarea,[contenteditable]'))return;
     event.preventDefault();changeWeek(navigationWeek()+(event.key==='ArrowRight'?1:-1));
   });
-  setInterval(()=>{if(!document.hidden&&config?.connected)updateNext();},60000);
+  setInterval(()=>{if(!document.hidden&&config?.connected){updateNext();updateLessonFills();}},60000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){updateNext();updateLessonFills();}});
   reset();
   function adoptCache(){const next=config&&cache?.get(config,'timetable');if(!busy&&next&&(!data||Date.parse(next.checkedAt)>Date.parse(data.checkedAt))){data=next;stale=true;render();}}
-  return {configure,load,cancel,reset,setConnected,adoptCache,refreshLocal(replay=false){if(replay)nextNumbers.reset();updateNext();},isBusy:()=>busy,completedAt:()=>data?.checkedAt};
+  return {configure,load,cancel,reset,setConnected,adoptCache,refreshLocal(replay=false){if(replay)nextNumbers.reset();updateNext();updateLessonFills();},isBusy:()=>busy,completedAt:()=>data?.checkedAt};
 }
 
 
@@ -783,7 +822,7 @@ export function mobileDetailSnap(level,dy,velocity,startHeight,viewport){
 export function createTimetablePanels({weekDates,termWeeks,shortLocation,coursePalette,onWeekSelect,focusFallback}){
   let host,scrim,sheet,trigger,kind='',expanded=false,desktopCourse=false,closing=false,generation=0,drag=null,dragAnimation,scrimDragAnimation,suppressClickUntil=0;
   let contentAnimations=[],examSelection=null,examSelectionAnimation=null,detent=0,roomListSelect=null,datePickerSelect=null,roomBuildingSelect=null,roomControls=[],sheetFrame=null,pendingSheetFrame=null;
-  let roomNameObserver;
+  let roomNameObserver,anchored=false,anchorFrame=null,anchorEntry=[];
   const polishDesktop=globalThis.matchMedia('(min-width:900px)');
   const animations=new Set();
   const motion=globalThis.matchMedia('(prefers-reduced-motion: reduce)');
@@ -791,13 +830,69 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
   const reduced=()=>motion.matches;
   const fallbackFocus=()=>focusFallback?.()||document.getElementById('week-picker')||document.getElementById('week-current')||document.getElementById('tab-timetable');
 
-  function animate(element,frames,duration){
-    const animation=element.animate(frames,{duration:reduced()?0:duration,easing:EASE,fill:'both'});
+  function animate(element,frames,duration,{easing=EASE,delay=0,keepReduced=false}={}){
+    const animation=element.animate(frames,{duration:reduced()&&!keepReduced?0:duration,easing,delay,fill:'both'});
     animations.add(animation);
     animation.finished.then(()=>animations.delete(animation),()=>animations.delete(animation));
     return animation;
   }
-  function cancelAnimations(){for(const animation of animations)animation.cancel();animations.clear();}
+  function cancelAnchorFrame(){
+    if(anchorFrame!==null){cancelAnimationFrame(anchorFrame);anchorFrame=null;}
+  }
+  function cancelAnimations(){
+    cancelAnchorFrame();anchorEntry=[];
+    for(const animation of animations)animation.cancel();
+    animations.clear();
+  }
+  function settleAnchorEntry(){
+    cancelAnchorFrame();
+    for(const animation of anchorEntry)animation.cancel();
+    anchorEntry=[];
+  }
+  const coursePopEase='cubic-bezier(.2,.8,.2,1)';
+  function courseOrigin(card){
+    if(!card?.isConnected||!card.closest('.tt-pager-current'))return null;
+    const rect=card.getBoundingClientRect();
+    if(!rect.width||!rect.height||rect.right<=0||rect.bottom<=0||rect.left>=innerWidth||rect.top>=innerHeight)return null;
+    return {rect,radius:getComputedStyle(card).borderRadius};
+  }
+  function anchorPoses(origin){
+    const box=sheet.getBoundingClientRect(),style=getComputedStyle(sheet);
+    const base=new DOMMatrixReadOnly(style.transform==='none'?undefined:style.transform);
+    const height=Math.min(box.height,innerHeight-box.top);
+    const {rect,radius}=origin;
+    const x=Math.max(0,Math.min(rect.left-box.left,box.width-rect.width));
+    const y=Math.max(0,Math.min(rect.top-box.top,height-rect.height));
+    return {
+      anchor:{
+        clipPath:`inset(${y}px ${box.width-x-rect.width}px ${box.height-y-rect.height}px ${x}px round ${radius})`,
+        transform:`translate(${base.m41+rect.left-box.left-x}px,${base.m42+rect.top-box.top-y}px)`
+      },
+      dock:{
+        clipPath:`inset(0px 0px ${box.height-height}px 0px round ${style.borderRadius})`,
+        transform:style.transform
+      }
+    };
+  }
+  function openFromCourse(origin){
+    const duration=360,options={easing:coursePopEase,keepReduced:true};
+    const poses=reduced()?null:anchorPoses(origin);
+    const entry=animate(sheet,poses?[poses.anchor,poses.dock]:[{opacity:0},{opacity:1}],duration,options);
+    const shade=animate(scrim,[{opacity:0},{opacity:1}],duration,options);
+    const content=poses?[...sheet.children].map(child=>animate(child,[{opacity:0},{opacity:1}],120,{...options,delay:duration*.4})):[];
+    const group=[entry,shade,...content];
+    if(poses){
+      anchorEntry=group;
+      for(const animation of group){animation.pause();animation.currentTime=0;}
+      anchorFrame=requestAnimationFrame(()=>{
+        anchorFrame=null;for(const animation of group)animation.play();
+      });
+    }
+    Promise.all(group.map(animation=>animation.finished)).then(()=>{
+      for(const animation of group)animation.cancel();
+      if(anchorEntry===group)anchorEntry=[];
+    },()=>{});
+  }
   function clearExamSelection({immediate=false}={}){
     const ring=examSelection;if(!ring)return;examSelection=null;
     const opacity=getComputedStyle(ring).opacity;examSelectionAnimation?.cancel();examSelectionAnimation=null;
@@ -831,7 +926,7 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
     document.addEventListener('keydown',event=>{if(host.open&&desktopCourse&&event.key==='Escape'){event.preventDefault();closeAll();}});
     document.addEventListener('click',event=>{
       const path=event.composedPath();
-      if(host.open&&desktopCourse&&!path.includes(host)&&!path.includes(trigger)&&!event.target.closest('#timetable-results [data-course],#timetable-arrangements [data-course],[data-room-detail],[data-exam-detail]'))closeAll();
+      if(host.open&&desktopCourse&&!path.includes(host)&&!path.includes(trigger)&&!event.target.closest('#timetable-results [data-course],#timetable-results [data-course-group],#timetable-arrangements [data-course],[data-room-detail],[data-exam-detail]'))closeAll();
     });
     host.addEventListener('click',event=>{
       if(performance.now()<suppressClickUntil)return;
@@ -874,10 +969,10 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
       if(Math.abs(event.deltaY)>4){event.preventDefault();setDetent(Math.max(0,Math.min(2,detent+(event.deltaY>0?1:-1))));}
     },{passive:false});
   }
-  function begin(type,html,newTrigger,{initialDetent=0}={}){
+  function begin(type,html,newTrigger,{initialDetent=0,fromCourseBlock=false}={}){
     clearExamSelection();
     roomNameObserver?.disconnect();
-    if(type==='course'&&desktop.matches&&desktopCourse&&host?.open&&kind==='course'){
+    if(!fromCourseBlock&&!anchored&&type==='course'&&desktop.matches&&desktopCourse&&host?.open&&kind==='course'){
       const from=getComputedStyle(sheet),transform=from.transform,opacity=from.opacity;
       const wasClosing=closing;
       generation++;closing=false;trigger=newTrigger;
@@ -898,8 +993,11 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
       return;
     }
     closeAll({immediate:true});ensureHost();
+    const origin=fromCourseBlock&&courseOrigin(newTrigger);
     generation++;closing=false;kind=type;trigger=newTrigger;desktopCourse=type==='course'&&desktop.matches;detent=initialDetent;expanded=desktopCourse||detent>0;roomListSelect=null;datePickerSelect=null;roomBuildingSelect=null;
+    anchored=Boolean(origin);
     host.classList.toggle('is-course-panel',type==='course');
+    host.classList.toggle('is-anchored-course',anchored);
     host.classList.toggle('is-desktop-panel',desktopCourse);host.setAttribute('aria-modal',String(!desktopCourse));
     host.setAttribute('aria-labelledby',type==='course'?'tt-course-title':'tt-week-title');
     host.innerHTML=`<div class="tt-panel-scrim" data-close-panel></div>${html}`;
@@ -917,15 +1015,19 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
       host.show();sheet.classList.add('is-expanded');
       sheet.querySelector('.tt-course-body').tabIndex=0;
     }else{host.showModal();document.documentElement.classList.add('tt-modal-open');}
+    if(anchored){openFromCourse(origin);return;}
     const duration=type==='week'?360:320;
     const settled=type==='course'&&!desktopCourse&&!expanded?'translateY(58dvh)':'translate(0)';
     const entry=animate(sheet,[{transform:desktopCourse?'translateX(calc(100% + 24px))':'translateY(calc(100% + 16px))',opacity:0},{transform:settled,opacity:1}],duration);
     const shade=animate(scrim,[{opacity:0},{opacity:1}],duration);
     Promise.all([entry.finished,shade.finished]).then(()=>{entry.cancel();shade.cancel();},()=>{});
   }
-  function closeAll({immediate=false}={}){
+  function closeAll({immediate=false,fromDrag=false}={}){
+    if(anchored&&closing&&!immediate)return Promise.resolve(false);
     const id=++generation;
-    const from=sheet?getComputedStyle(sheet):null,fromTransform=from?.transform||'none',fromOpacity=from?.opacity||1;
+    const from=sheet?getComputedStyle(sheet):null,fromTransform=from?.transform||'none',fromOpacity=from?.opacity||1,fromClip=from?.clipPath||'none';
+    const shadeOpacity=anchored?getComputedStyle(scrim).opacity:1;
+    const content=anchored&&!immediate?[...sheet.children].map(child=>[child,getComputedStyle(child).opacity]):[];
     let exit,shade;
     stopDrag();cancelAnimations();
     clearExamSelection({immediate});
@@ -940,14 +1042,27 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
       roomControls=[];
       host.close();host.innerHTML='';kind='';sheet=null;scrim=null;
       document.documentElement.classList.remove('tt-modal-open');
-      desktopCourse=false;closing=false;contentAnimations=[];roomListSelect=null;datePickerSelect=null;roomBuildingSelect=null;detent=0;
+      desktopCourse=false;anchored=false;closing=false;contentAnimations=[];roomListSelect=null;datePickerSelect=null;roomBuildingSelect=null;detent=0;
       const focus=trigger?.isConnected?trigger:fallbackFocus();trigger=null;
       if(restoreFocus)focus?.focus({preventScroll:true});
       return true;
     };
-    if(immediate||reduced())return Promise.resolve(finish());
+    if(immediate||(reduced()&&!anchored))return Promise.resolve(finish());
+    if(anchored&&reduced()){
+      exit=animate(sheet,[{opacity:fromOpacity},{opacity:0}],240,{keepReduced:true});
+      shade=animate(scrim,[{opacity:shadeOpacity},{opacity:0}],240,{keepReduced:true});
+      return Promise.all([exit.finished,shade.finished]).then(finish,()=>false);
+    }
+    const origin=anchored&&!fromDrag&&courseOrigin(trigger);
+    if(origin){
+      const {anchor,dock}=anchorPoses(origin),options={easing:coursePopEase};
+      exit=animate(sheet,[{transform:fromTransform,clipPath:fromClip==='none'?dock.clipPath:fromClip},anchor],240,options);
+      shade=animate(scrim,[{opacity:shadeOpacity},{opacity:0}],240,options);
+      for(const [child,opacity] of content)animate(child,[{opacity},{opacity:0}],144,options);
+      return Promise.all([exit.finished,shade.finished]).then(finish,()=>false);
+    }
     const duration=kind==='week'?360:320;
-    exit=animate(sheet,[{transform:fromTransform,opacity:fromOpacity},{transform:desktopCourse?'translateX(calc(100% + 24px))':'translateY(calc(100% + 16px))',opacity:0}],duration);
+    exit=animate(sheet,[{transform:fromTransform,opacity:fromOpacity},{transform:desktopCourse&&!anchored?'translateX(calc(100% + 24px))':'translateY(calc(100% + 16px))',opacity:0}],duration);
     shade=animate(scrim,[{opacity:1},{opacity:0}],duration);
     return Promise.all([exit.finished,shade.finished]).then(finish,()=>false);
   }
@@ -974,7 +1089,7 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
     const remaining=remainingCourseWeeks(data.courses,course.name,week);
     const courseDate=weekDates(config,week)[course.weekday-1]||'日期未明确';
     const courseTimeLines=timeLines(`${time.label} · ${time.clock}`,`${courseDate} ${DAYS[course.weekday-1]||'星期未明确'}`,`${time.clock} · ${time.label.replace(/^星期\S+\s*/, '')}`);
-    begin('course',`<section class="tt-panel-sheet tt-course-sheet tt-sheet-color-${color} x-glass"><div class="tt-course-top"><button type="button" class="tt-detail-handle" data-detail-handle aria-label="展开详情" aria-expanded="false"><span class="tt-sheet-handle" aria-hidden="true"></span></button><div class="tt-course-heading"><span class="tt-course-dot" aria-hidden="true"></span><h2 id="tt-course-title">${esc(course.name)}</h2><button type="button" class="tt-course-close" data-close-panel aria-label="关闭课程详情"><span>×</span></button></div></div><div class="tt-course-body" tabindex="-1" role="region" aria-label="课程详情内容"><dl class="tt-course-grid"><div class="tt-time-field"><dt>时间</dt><dd>${courseTimeLines}</dd></div><div><dt>周次</dt><dd>${esc(course.weekText||'周次未明确')}</dd></div><div class="is-wide"><dt>地点</dt><dd>${esc(cleanLocation(course.location,'地点未安排'))}</dd></div></dl><div class="tt-course-more"><div class="tt-course-separator"></div><p class="tt-course-label">老师</p><p class="tt-course-value">${esc(cleanLocation(course.teacher,'教师未注明'))}</p>${course.adjusted?'<p class="tt-course-warning">本课程有调课，以学校通知为准</p>':''}${course.tentative?'<p class="tt-course-warning">待筛选课程，请核对学校安排</p>':''}<section class="tt-course-section"><h3>${week===config.week?'本周这门课':`第 ${week} 周这门课`}${same.length?` · ${same.length} 次`:''}</h3>${slots||'<p class="tt-course-value">暂无可核对的当周记录。</p>'}</section>${remaining?`<section class="tt-course-section"><h3>剩余</h3><p class="tt-course-value">还有 ${remaining.remaining} 周，第 ${remaining.last} 周结课</p></section>`:''}</div></div></section>`,newTrigger);
+    begin('course',`<section class="tt-panel-sheet tt-course-sheet tt-sheet-color-${color} x-glass"><div class="tt-course-top"><button type="button" class="tt-detail-handle" data-detail-handle aria-label="展开详情" aria-expanded="false"><span class="tt-sheet-handle" aria-hidden="true"></span></button><div class="tt-course-heading"><span class="tt-course-dot" aria-hidden="true"></span><h2 id="tt-course-title">${esc(course.name)}</h2><button type="button" class="tt-course-close" data-close-panel aria-label="关闭课程详情"><span>×</span></button></div></div><div class="tt-course-body" tabindex="-1" role="region" aria-label="课程详情内容"><dl class="tt-course-grid"><div class="tt-time-field"><dt>时间</dt><dd>${courseTimeLines}</dd></div><div><dt>周次</dt><dd>${esc(course.weekText||'周次未明确')}</dd></div><div class="is-wide"><dt>地点</dt><dd>${esc(cleanLocation(course.location,'地点未安排'))}</dd></div></dl><div class="tt-course-more"><div class="tt-course-separator"></div><p class="tt-course-label">老师</p><p class="tt-course-value">${esc(cleanLocation(course.teacher,'教师未注明'))}</p>${course.adjusted?'<p class="tt-course-warning">本课程有调课，以学校通知为准</p>':''}${course.tentative?'<p class="tt-course-warning">待筛选课程，请核对学校安排</p>':''}<section class="tt-course-section"><h3>${week===config.week?'本周这门课':`第 ${week} 周这门课`}${same.length?` · ${same.length} 次`:''}</h3>${slots||'<p class="tt-course-value">暂无可核对的当周记录。</p>'}</section>${remaining?`<section class="tt-course-section"><h3>剩余</h3><p class="tt-course-value">还有 ${remaining.remaining} 周，第 ${remaining.last} 周结课</p></section>`:''}</div></div></section>`,newTrigger,{fromCourseBlock:newTrigger?.matches(".x-c")});
     host.querySelector('[aria-label="关闭课程详情"]').focus({preventScroll:true});
   }
   function openCourseGroup({courses,data,trigger:newTrigger}){
@@ -983,7 +1098,7 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
       const time=courseTime(course);
       return `<details class="tt-course-slot tt-group-course"><summary><div><strong>${esc(course.name)}</strong><small>${esc(time.label)} · ${esc(time.clock)}</small><small>${locationHtml(course.location,{short:false})}</small><small>${esc(cleanLocation(course.teacher,'教师未注明'))}</small></div></summary><dl class="tt-course-grid"><div class="is-wide"><dt>周次</dt><dd>${esc(course.weekText||'周次未明确')}</dd></div>${course.adjusted?'<div class="is-wide"><dt>调课</dt><dd>有调课记录，请以学校最新安排为准</dd></div>':''}${course.tentative?'<div class="is-wide"><dt>安排</dt><dd>待筛选课程，请核对学校安排</dd></div>':''}</dl></details>`;
     }).join('');
-    begin('course',`<section class="tt-panel-sheet tt-course-sheet tt-sheet-color-${color} x-glass"><div class="tt-course-top"><div class="tt-course-heading"><h2 id="tt-course-title">${courses.length} 门课重叠</h2><button type="button" class="tt-course-close" data-close-panel aria-label="关闭重叠课程"><span>×</span></button></div></div><div class="tt-course-body" tabindex="0" role="region" aria-label="重叠课程列表">${rows}</div></section>`,newTrigger);
+    begin('course',`<section class="tt-panel-sheet tt-course-sheet tt-sheet-color-${color} x-glass"><div class="tt-course-top"><div class="tt-course-heading"><h2 id="tt-course-title">${courses.length} 门课重叠</h2><button type="button" class="tt-course-close" data-close-panel aria-label="关闭重叠课程"><span>×</span></button></div></div><div class="tt-course-body" tabindex="0" role="region" aria-label="重叠课程列表">${rows}</div></section>`,newTrigger,{fromCourseBlock:newTrigger?.matches(".x-c")});
     host.querySelector('[aria-label="关闭重叠课程"]').focus({preventScroll:true});
   }
   function openRoom({room,date,cacheMode,availabilityLabel,trigger:newTrigger,onFavorite}){
@@ -1060,6 +1175,7 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
   }
   function setDetent(level,{fromHeight,fromOffset=0}={}){
     if(kind!=='course'||!host.open||desktopCourse)return;
+    if(anchorEntry.length)settleAnchorEntry();
     const viewport=host.getBoundingClientRect().height;
     const before=fromHeight!==undefined?viewport*.9-fromHeight+fromOffset:new DOMMatrixReadOnly(getComputedStyle(sheet).transform).m42;
     stopDrag();cancelAnimations();detent=Math.max(0,Math.min(2,Number(level)));expanded=detent>0;
@@ -1078,6 +1194,7 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
     if(!event.target.closest('.tt-course-sheet'))return;
     if(event.target.closest('[data-close-panel]'))return;
     if(event.target.closest('input,select,summary,a'))return;
+    if(anchorEntry.length)settleAnchorEntry();
     const body=event.target.closest('.tt-course-body');
     const viewport=host.getBoundingClientRect().height,offset=new DOMMatrixReadOnly(getComputedStyle(sheet).transform).m42;
     drag={id:event.pointerId,x:event.clientX,y:event.clientY,lastY:event.clientY,lastTime:event.timeStamp,velocity:0,dy:0,locked:false,level:detent,viewport,startHeight:viewport*.9-offset,body,scrolling:detent===2&&Boolean(body)};
@@ -1126,7 +1243,7 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
     if(cancelled){setDetent(state.level,{fromHeight:height});return;}
     const viewport=state.viewport;
     const level=mobileDetailSnap(state.level,state.dy,velocity,state.startHeight,viewport);
-    if(level<0){closeAll();return;}
+    if(level<0){closeAll({fromDrag:true});return;}
     setDetent(level,{fromHeight:height});
   }
   motion.addEventListener('change',()=>{if(motion.matches)for(const animation of animations)animation.finish();});

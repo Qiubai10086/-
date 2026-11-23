@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {weekDates,termWeeks,weekCourses,lessonGroups,timetableHtml,timetableParts,timetableDayListHtml,timetableLoadingHtml,coursePalette,courseDetailHtml,shortLocation,locationHtml,shortCourseName,nextLessonState,sidebarTextHtml} from '../web/timetable.mjs';
+import {weekDates,termWeeks,weekCourses,lessonGroups,timetableHtml,timetableParts,timetableDayListHtml,timetableLoadingHtml,coursePalette,courseDetailHtml,shortLocation,locationHtml,shortCourseName,nextLessonState,lessonFill,sidebarTextHtml} from '../web/timetable.mjs';
+
+test('live course fill uses the whole consecutive class, including its short break',()=>{
+  assert.equal(lessonFill(1,2,479),null);
+  assert.equal(lessonFill(1,2,480),0);
+  assert.equal(lessonFill(1,2,527.5),.5);
+  assert.equal(lessonFill(1,2,575),null);
+});
 
 const config={schoolDate:'2026-10-25',week:7,weekday:7,maxDate:'2027-01-24'};
 const course={name:'合成测试课程',teacher:'测试教师',location:'测试楼101',weekday:1,periods:[1,2],weeks:[7,9],weekText:'7-9周(单)',periodText:'1-2节',adjusted:false,tentative:false};
