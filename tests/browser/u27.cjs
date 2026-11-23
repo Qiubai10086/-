@@ -19,7 +19,7 @@ async function setup(browser,{view='classrooms',style='warm',theme='light',width
   page.setDefaultTimeout(7500);
   const faults=[];
   page.on('pageerror',error=>faults.push(error.message));
-  await page.goto(`${origin}/${view}?u27=1&buildings=1&exams=u24&view=${view}&style=${style}&theme=${theme}`);
+  await page.goto(`${origin}/${view}?u27=original&buildings=1&exams=u24&view=${view}&style=${style}&theme=${theme}`);
   try{await page.locator(`#${view}-panel`).waitFor();}
   catch(error){if(faults.length)throw new Error(faults.join('\n'));throw error;}
   await page.waitForFunction(()=>[...document.styleSheets].some(s=>s.href?.endsWith('/u27-preview.css')));

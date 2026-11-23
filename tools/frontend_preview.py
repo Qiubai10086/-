@@ -123,7 +123,7 @@ document.querySelector('#account').value='2026000171';for(const id of ['vpn-pass
 document.addEventListener('click',e=>{if(e.target.closest('a[href="#"]')){e.preventDefault();e.stopImmediatePropagation();}},true);
 if(['noglow','noblur','nocontain','noodo','jsheader','nohighlight','u4a','u4b','u4c'].includes(new URLSearchParams(location.search).get('perf')))await import('/preview-perf.mjs');
 if(previewQuery.get('perf')==='origin-scale')await import('/preview-origin-scale-app.mjs');else await import('/app.mjs');
-if(previewQuery.has('u27'))(await import('/u27-preview.mjs')).installU27(samples);
+if(previewQuery.has('u27'))(await import('/u27-preview.mjs')).installU27(samples,{original:previewQuery.get('u27')==='original'});
 if(previewConnected){await new Promise(resolve=>{const ready=()=>{if(document.querySelector('#tab-timetable')){resolve();return true;}};if(ready())return;const observer=new MutationObserver(()=>{if(ready())observer.disconnect();});observer.observe(document.body,{childList:true,subtree:true});});document.querySelector(previewQuery.has('u27')?'#tab-'+(previewQuery.get('view')||'classrooms'):lessonCase==='u25'?'#tab-timetable':sampleBuildings?'#tab-classrooms':previewQuery.has('exams')?'#tab-exams':'#tab-timetable').click();}if(previewQuery.has('motion'))await import('/preview-motion.mjs');
 '''.replace('DATA',json.dumps(data,ensure_ascii=False))
 FILES['/preview-boot.mjs']=boot.encode()
@@ -220,10 +220,14 @@ FILES['/u27']=f'''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta 
 <header><strong>查之 · U27 弹层对照</strong><span>虚构数据</span>
 <div role="group" aria-label="预览宽度"><button data-width="360" aria-pressed="true">手机 360px</button><button data-width="1280" aria-pressed="false">电脑 1280px</button></div>
 <div role="group" aria-label="主题"><button data-style="warm" aria-pressed="true">暖色</button><button data-style="mono" aria-pressed="false">黑白</button><button data-theme="light" aria-pressed="true">浅色</button><button data-theme="dark" aria-pressed="false">深色</button></div>
-<p>试点空教室色块、课块和「下一场」。再点一次或点空白收起气泡，底部卡可拖。</p><small>提交 {COMMIT[:7]} · <a href="http://127.0.0.1:3067/u25">对照 U26</a></small></header>
+<p data-u27-hint>点「N 间」展开教室小格。点时段、列头或课块打开详情，拖动顶部把手可以调整高度。</p><small>提交 {COMMIT[:7]} · <a href="/u27?original=1">U27 气泡版</a> · <a href="http://127.0.0.1:3067/u25">对照 U26</a></small></header>
 <main data-width="360"><iframe title="U27 三页交互预览" src="/classrooms?u27=1&amp;buildings=1&amp;exams=u24&amp;style=warm&amp;theme=light"></iframe></main><script src="/u27-controls.js"></script></html>'''.encode()
 FILES['/u27-controls.js']='''
 const frame=document.querySelector('iframe'),stage=document.querySelector('main');
+if(new URLSearchParams(location.search).has('original')){
+  const url=new URL(frame.src);url.searchParams.set('u27','original');frame.src=url;
+  document.querySelector('[data-u27-hint]').textContent='U27 原预览。点空教室色块或课块查看气泡。';
+}
 for(const name of ['width','style','theme']){
   const buttons=document.querySelectorAll('button[data-'+name+']');
   for(const button of buttons)button.onclick=()=>{

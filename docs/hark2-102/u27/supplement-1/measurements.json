@@ -1,0 +1,256 @@
+{
+  "frames": {
+    "warm-classroom-list": [
+      {
+        "time": 0,
+        "height": 464,
+        "transform": "matrix(1, 0, 0, 1, 0, -10)",
+        "opacity": 0,
+        "blur": "none",
+        "motions": [
+          {
+            "duration": 200,
+            "properties": [
+              "transform",
+              "opacity"
+            ]
+          }
+        ]
+      },
+      {
+        "time": 100,
+        "height": 464,
+        "transform": "matrix(1, 0, 0, 1, 0, -0.539205)",
+        "opacity": 0.946079,
+        "blur": "none",
+        "motions": [
+          {
+            "duration": 200,
+            "properties": [
+              "transform",
+              "opacity"
+            ]
+          }
+        ]
+      },
+      {
+        "time": 200,
+        "height": 464,
+        "transform": "matrix(1, 0, 0, 1, 0, 0)",
+        "opacity": 1,
+        "blur": "none",
+        "motions": [
+          {
+            "duration": 200,
+            "properties": [
+              "transform",
+              "opacity"
+            ]
+          }
+        ]
+      }
+    ],
+    "warm-course-detail": [
+      {
+        "time": 0,
+        "height": 760,
+        "transform": "matrix(1, 0, 0, 1, 0, 759.6)",
+        "opacity": 1,
+        "blur": "none",
+        "motions": [
+          {
+            "duration": 300,
+            "properties": [
+              "transform",
+              "opacity"
+            ]
+          },
+          {
+            "duration": 300,
+            "properties": [
+              "opacity"
+            ]
+          }
+        ]
+      },
+      {
+        "time": 150,
+        "height": 760,
+        "transform": "matrix(1, 0, 0, 1, 0, 504.083)",
+        "opacity": 1,
+        "blur": "none",
+        "motions": [
+          {
+            "duration": 300,
+            "properties": [
+              "transform",
+              "opacity"
+            ]
+          },
+          {
+            "duration": 300,
+            "properties": [
+              "opacity"
+            ]
+          }
+        ]
+      },
+      {
+        "time": 300,
+        "height": 760,
+        "transform": "matrix(1, 0, 0, 1, 0, 489.52)",
+        "opacity": 1,
+        "blur": "none",
+        "motions": [
+          {
+            "duration": 300,
+            "properties": [
+              "transform",
+              "opacity"
+            ]
+          },
+          {
+            "duration": 300,
+            "properties": [
+              "opacity"
+            ]
+          }
+        ]
+      }
+    ],
+    "mono-classroom-list": [
+      {
+        "time": 0,
+        "height": 464,
+        "transform": "matrix(1, 0, 0, 1, 0, -10)",
+        "opacity": 0,
+        "blur": "none",
+        "motions": [
+          {
+            "duration": 200,
+            "properties": [
+              "transform",
+              "opacity"
+            ]
+          }
+        ]
+      },
+      {
+        "time": 100,
+        "height": 464,
+        "transform": "matrix(1, 0, 0, 1, 0, -0.539205)",
+        "opacity": 0.946079,
+        "blur": "none",
+        "motions": [
+          {
+            "duration": 200,
+            "properties": [
+              "transform",
+              "opacity"
+            ]
+          }
+        ]
+      },
+      {
+        "time": 200,
+        "height": 464,
+        "transform": "matrix(1, 0, 0, 1, 0, 0)",
+        "opacity": 1,
+        "blur": "none",
+        "motions": [
+          {
+            "duration": 200,
+            "properties": [
+              "transform",
+              "opacity"
+            ]
+          }
+        ]
+      }
+    ],
+    "mono-course-detail": [
+      {
+        "time": 0,
+        "height": 760,
+        "transform": "matrix(1, 0, 0, 1, 0, 759.6)",
+        "opacity": 1,
+        "blur": "none",
+        "motions": [
+          {
+            "duration": 300,
+            "properties": [
+              "transform",
+              "opacity"
+            ]
+          },
+          {
+            "duration": 300,
+            "properties": [
+              "opacity"
+            ]
+          }
+        ]
+      },
+      {
+        "time": 150,
+        "height": 760,
+        "transform": "matrix(1, 0, 0, 1, 0, 504.083)",
+        "opacity": 1,
+        "blur": "none",
+        "motions": [
+          {
+            "duration": 300,
+            "properties": [
+              "transform",
+              "opacity"
+            ]
+          },
+          {
+            "duration": 300,
+            "properties": [
+              "opacity"
+            ]
+          }
+        ]
+      },
+      {
+        "time": 300,
+        "height": 760,
+        "transform": "matrix(1, 0, 0, 1, 0, 489.52)",
+        "opacity": 1,
+        "blur": "none",
+        "motions": [
+          {
+            "duration": 300,
+            "properties": [
+              "transform",
+              "opacity"
+            ]
+          },
+          {
+            "duration": 300,
+            "properties": [
+              "opacity"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "contrast": {
+    "light": {
+      "cells": 156,
+      "minimum": 3.524461978862769,
+      "freeVsBusy": 13.043554523691476,
+      "favorite": "\"★\"",
+      "selected": "\"✓\""
+    },
+    "dark": {
+      "cells": 156,
+      "minimum": 5.805573923293201,
+      "freeVsBusy": 10.792079305642005,
+      "favorite": "\"★\"",
+      "selected": "\"✓\""
+    }
+  }
+}
