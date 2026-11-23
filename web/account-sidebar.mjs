@@ -1,4 +1,5 @@
 import {POP_EASE,POP_OPEN,POP_CLOSE,POP_CONTENT} from './origin-pop.mjs';
+import {settleOdometers} from './odometer.mjs';
 const person='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>';
 
 export function avatarHtml(name){
@@ -19,6 +20,7 @@ export function createAccountSidebar({dialog,trigger}){
   }
   function open(){
     if(dialog.open)return;
+    settleOdometers();
     cancelAnimations();closing=null;dialog.showModal();
     document.documentElement.classList.add('account-modal-open');trigger.setAttribute('aria-expanded','true');
     history.pushState({...history.state,cevAccountDrawer:true},'');
@@ -35,6 +37,7 @@ export function createAccountSidebar({dialog,trigger}){
   }
   function startClose(){
     if(!dialog.open){finishClose();return;}
+    settleOdometers();
     const style=getComputedStyle(sheet),transform=style.transform,sheetOpacity=style.opacity,opacity=getComputedStyle(scrim).opacity;
     const contentOpacity=content.map(element=>getComputedStyle(element).opacity);
     cancelAnimations();

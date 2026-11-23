@@ -1,5 +1,10 @@
 const EASE='cubic-bezier(.32,.72,0,1)';
 const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const activeOdometers=new Set();
+
+export function settleOdometers(){
+  for(const settle of activeOdometers)settle();
+}
 
 // Width and baseline come from an invisible, real text run. Only each digit's
 // one-line viewport clips its vertical strip; units remain normal inline text.
@@ -28,6 +33,7 @@ export function createOdometer(){
     record.animation.cancel();record.strip.innerHTML=`<span>${record.digit}</span>`;
     record.strip.style.transform='none';record.strip.style.filter='none';
     if(![...running].some(other=>other.box===record.box))record.box.removeAttribute('data-odo-moving');
+    if(!running.size)activeOdometers.delete(settle);
   }
   function settle(){for(const record of [...running])finish(record);}
   motion?.addEventListener('change',event=>{if(event.matches)settle();});
@@ -48,6 +54,7 @@ export function createOdometer(){
         strip.style.transform=`translateY(-${distance}em)`;
         const animation=strip.animate([{transform:'translateY(0)',filter:'blur(2px)'},{transform:`translateY(-${distance}em)`,filter:'blur(0px)'}],{duration:700,easing:EASE});
         const record={box,strip,animation,digit};running.add(record);box.setAttribute('data-odo-moving','true');
+        activeOdometers.add(settle);
         animation.finished.then(()=>finish(record),()=>finish(record));
       }
     }

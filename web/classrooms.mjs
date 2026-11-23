@@ -658,5 +658,5 @@ export function createClassroomsView(){
     if(clock.isToday&&clockState!==`${clock.date}|${clock.phase}|${clock.period}|${clock.nextPeriod}`)render();
     else updateNow(selectedMinute!==null||!clock.isToday?inspectClock():clock);
   },60000);
-  return {render,cancel,isDraggingTime:()=>Boolean(drag?.measured),setFavoriteStore(store){favoriteStore=store;if(state)render();},resetFavorites(){if(favoriteStore){favorites.clear();favoriteNames.clear();favoriteAccount='';favoritesOnly=false;}},onlyFavorites(value){favoritesOnly=Boolean(value);page=1;render();},refreshTime(replay=false){if(replay)freeNumbers.reset();updateNow();}};
+  return {render,cancel,isDraggingTime:()=>Boolean(drag?.measured),setFavoriteStore(store){favoriteStore=store;if(state)render();},resetFavorites(){freeNumbers.reset();if(favoriteStore){favorites.clear();favoriteNames.clear();favoriteAccount='';favoritesOnly=false;}},onlyFavorites(value){favoritesOnly=Boolean(value);page=1;render();},refreshTime:updateNow};
 }

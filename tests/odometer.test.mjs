@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createOdometer,odometerHtml,odometerSteps} from '../web/odometer.mjs';
+import {createOdometer,odometerHtml,odometerSteps,settleOdometers} from '../web/odometer.mjs';
 
 test('numeric strips finish at their real digit and units travel furthest',()=>{
   for(const [before,after] of [[null,13],[99,100],[13,12],[8,8]]){
@@ -14,7 +14,7 @@ test('numeric strips finish at their real digit and units travel furthest',()=>{
   assert.equal(odometerHtml('<text>','x'),'&lt;text&gt;');
 });
 
-test('same-value remounts do not replay; explicit entry reset replays and clears filters; reduce settles immediately',()=>{
+test('same-value remounts do not replay; reset and reduced motion settle immediately',()=>{
   const saved=globalThis.matchMedia;
   const desktop={matches:true,addEventListener(){}},motion={matches:false,addEventListener(name,callback){this.change=callback;}};
   globalThis.matchMedia=query=>query.includes('min-width')?desktop:motion;
@@ -36,8 +36,13 @@ test('same-value remounts do not replay; explicit entry reset replays and clears
     mount(view,box(11));assert.equal(calls.length,4);
     motion.matches=false;desktop.matches=false;mount(view,box(10));assert.equal(calls.length,6);
     desktop.matches=true;mount(view,box(10));assert.equal(calls.length,6);
-    view.reset();mount(view,box(10));assert.equal(calls.length,8);view.settle();
-    view.mount({querySelectorAll:()=>[box(20)]},{animate:false});assert.equal(calls.length,8);
-    mount(view,box(20));assert.equal(calls.length,8);
+    view.reset();mount(view,box(10));assert.equal(calls.length,8);
+    const secondView=createOdometer(),second=box(8);mount(secondView,second);
+    settleOdometers();
+    assert.ok(calls.every(call=>call.animation.cancelled));
+    assert.ok(second.strips.every(strip=>strip.style.transform==='none'));
+    mount(view,box(10));mount(secondView,box(8));assert.equal(calls.length,9);
+    view.mount({querySelectorAll:()=>[box(20)]},{animate:false});assert.equal(calls.length,9);
+    mount(view,box(20));assert.equal(calls.length,9);
   }finally{globalThis.matchMedia=saved;}
 });

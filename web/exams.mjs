@@ -146,7 +146,7 @@ export function centerExamWeek(container){
 }
 export function examNextHtml(row,changes=new Set()){
   if(!row)return '<div class="x-glass x-card exam-next-card exam-next-empty"><p>暂时没有考试安排，教务发布后可刷新查看</p></div>';
-  const countdown=row.countdown===null?'<span class="exam-countdown-pending">待公布</span>':`<b>${odometerHtml(row.countdown,`exam-next:${row.key}:${row.index}`)}</b><small>${row.countdown===0?'今天':row.countdown===1?'明天':'天后'}</small>`;
+  const countdown=row.countdown===null?'<span class="exam-countdown-pending">待公布</span>':`<b>${odometerHtml(row.countdown,'exam-next')}</b><small>${row.countdown===0?'今天':row.countdown===1?'明天':'天后'}</small>`;
   return `<button type="button" class="x-glass x-card exam-next-card" data-exam-detail="${row.index}" aria-label="下一场，${esc(row.exam.name)}，${esc(examDayLabel(row))}，查看考试详情"><span class="exam-next-copy"><span class="exam-next-label">下一场${changes.has(row.key)?'<span class="tt-course-tag exam-change">有更新</span>':''}</span><strong>${esc(row.exam.name)}</strong><span>${esc(row.date?`${row.date} ${row.weekdayLabel} ${examClockLabel(row)}`:'时间待公布')}</span><span>${locationHtml(cleanLocation(row.exam.location,'地点待公布'),{short:false})}</span></span><span class="exam-countdown">${countdown}</span></button>`;
 }
 export function examMonthListHtml(rows,{mode='upcoming',nextIndex,changes=new Set()}={}){
@@ -291,11 +291,10 @@ export function createExams({api,onAuthRequired,cache,onQuerySuccess,onQueryErro
     if(weekCentered||desktop?.matches||$('exams-panel').hidden)return;
     weekCentered=centerExamWeek($('exam-distribution'));
   }
-  function refreshLocal(replay=false){
+  function refreshLocal(){
     if($('exams-panel').hidden)return;
-    if(replay)odometer.reset();
     centerMobileWeek();
-    mountNumbers($('exam-next'));mountNumbers($('exam-months'),replay);
+    mountNumbers($('exam-next'));mountNumbers($('exam-months'));
   }
   function cancel({query=true}={}){selectWeek(null);odometer.settle();panels?.closeAll({immediate:true});listMotion?.cancel();if(!query||!busy)return;generation++;controller?.abort();busy=false;stale=Boolean(data);$('exams-status').textContent='读取已停止';render();}
   function reset(){weekPop?.close();odometer.reset();panels?.closeAll({immediate:true});listMotion?.cancel();generation++;controller?.abort();config=null;data=null;identity='';busy=false;stale=false;mode='upcoming';changes=new Set();rows=[];loadedAt=0;weekCentered=false;$('exams-status').textContent='';$('exams-error').hidden=true;render();}

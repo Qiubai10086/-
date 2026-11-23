@@ -562,9 +562,9 @@ function commitView(view,previous){
     $(`tab-${name}`).tabIndex=name===view?0:-1;
   }
   syncDesktopLayout();
-  if(view==='timetable')timetable.refreshLocal(true);
-  if(view==='classrooms')classrooms.refreshTime(true);
-  if(view==='exams')exams.refreshLocal?.(true);
+  if(view==='timetable')timetable.refreshLocal();
+  if(view==='classrooms')classrooms.refreshTime();
+  if(view==='exams')exams.refreshLocal?.();
 }
 
 // P12 uses the existing border only; never a moving card or an outer glow.

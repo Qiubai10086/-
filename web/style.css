@@ -634,16 +634,16 @@ body:has(#tab-exams[aria-selected=true]) .x-bgl .a{--glow-x:30vw}
  .has-edge-light::after{content:'';position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:radial-gradient(120px circle at var(--edge-x) var(--edge-y),var(--edge-light-hot),var(--control-line));-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
 }
 
-/* P8 numeric windows only; static text stays unchanged on phones. */
+/* Use the clipped strips only during a roll. Resting digits are ordinary text. */
 .odo{display:inline-grid;position:relative;vertical-align:baseline;font:inherit;font-variant-numeric:tabular-nums;line-height:1.25}
 .odo-placeholder{grid-area:1/1}
 .odo-live{display:none}
+.odo[data-odo-moving] .odo-placeholder{visibility:hidden}
+.odo[data-odo-moving] .odo-live{position:absolute;inset:0;display:flex;align-items:baseline}
+.odo-digit{display:inline-block;width:1ch;height:1.25em;line-height:1.25;overflow:hidden}
+.odo-strip{display:flex;flex-direction:column;line-height:1.25}
+.odo-strip>span{display:block;flex:0 0 1.25em;height:1.25em;line-height:1.25}
 @media(min-width:900px){
- .odo-placeholder{visibility:hidden}
- .odo-live{position:absolute;inset:0;display:flex;align-items:baseline}
- .odo-digit{display:inline-block;width:1ch;height:1.25em;line-height:1.25;overflow:hidden}
- .odo-strip{display:flex;flex-direction:column;line-height:1.25}
- .odo-strip>span{display:block;flex:0 0 1.25em;height:1.25em;line-height:1.25}
  .exam-row-remaining{display:inline-flex;align-items:baseline}
 }
 @media(prefers-reduced-motion:reduce){.odo-strip{filter:none!important}}
@@ -893,12 +893,6 @@ body:has(#tab-exams[aria-selected=true]) .x-bgl .a{--glow-x:30vw}
  .exam-row.is-past .exam-row-title strong{color:var(--t2)}
  .exam-change{background:var(--free-bg);color:var(--free-fg);font-weight:400}
  .exam-list-empty{font-size:14px;line-height:1.6;color:var(--t3);margin:16px 0}
- /* The same P8 numeric windows used by the desktop views. */
- .odo-placeholder{visibility:hidden}
- .odo-live{position:absolute;inset:0;display:flex;align-items:baseline}
- .odo-digit{display:inline-block;width:1ch;height:1.25em;line-height:1.25;overflow:hidden}
- .odo-strip{display:flex;flex-direction:column;line-height:1.25}
- .odo-strip>span{display:block;flex:0 0 1.25em;height:1.25em;line-height:1.25}
 }
 
 /* M3/M9: all detail types share the phone sheet; desktop is untouched. */
@@ -960,7 +954,6 @@ body:has(#tab-exams[aria-selected=true]) .x-bgl .a{--glow-x:30vw}
 .x-ind.is-slider-held::after{opacity:1;transition-duration:var(--glass-highlight-in)}
 .x-tab{transition:color 120ms var(--ez)}
 .x-tab.is-slider-target{color:var(--t1)}
-.exam-selection-outline{position:absolute;inset:-1px;border:1px solid var(--free-fg);border-radius:inherit;pointer-events:none}
 .x-wk{position:relative;overflow:visible}
 .x-wk b,.x-wk small{white-space:nowrap;overflow:visible}
 .x-wk small{display:block}

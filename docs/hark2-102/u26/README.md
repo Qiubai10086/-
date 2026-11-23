@@ -1,5 +1,7 @@
 # U25 补充 2 与 U26 电脑预览
 
+[U26 补充 1 的原因、验证和截图](supplement-1/)。
+
 依据 [合并执行确认](https://github.com/Qiubai10086/-/issues/1#issuecomment-7092269006)。从 `fbeb22f91fecdda59b29e6bad735ba5ca7bd932c` 继续。运行 `python -B tools/frontend_preview.py --port 3067` 后，在 [原预览地址](http://127.0.0.1:3067/u25) 使用 360px 和 1280px 宽度检查三页。数据均为虚构。
 
 ## U25 补充 2

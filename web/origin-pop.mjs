@@ -1,3 +1,5 @@
+import {settleOdometers} from './odometer.mjs';
+
 export const POP_EASE='cubic-bezier(.2,.8,.2,1)';
 export const POP_OPEN=360,POP_CLOSE=240,POP_CONTENT=120;
 const easing=POP_EASE,openTime=POP_OPEN,closeTime=POP_CLOSE,itemsTime=POP_CONTENT,labelTime=80,moveFadeOutTime=90;
@@ -173,6 +175,7 @@ export function createOriginPop(trigger,panel,{triggerName,triggerArrow,selected
 
   function open({focus,button=trigger,visual=button}={}){
     if(current===pop)return;
+    settleOdometers();
     current?.close();
     reset();current=pop;
     anchor=button;face=visual;
@@ -249,6 +252,7 @@ export function createOriginPop(trigger,panel,{triggerName,triggerArrow,selected
       if(immediate&&!panel.hidden){reset();finishClose();}
       return;
     }
+    settleOdometers();
     current=null;
     document.removeEventListener('pointerdown',outside,true);
     document.removeEventListener('keydown',escape);
