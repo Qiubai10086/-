@@ -1,0 +1,31 @@
+# U30 卡顿诊断
+
+代码对照覆盖 vivo 已装过的 U26 试用包来源 `33a9d07` 和 U29 `29d2860`。两者的 `style.css`、`timetable.mjs`、`origin-pop.mjs`、`classrooms.mjs` 内容相同。U29 改了学校数据到达后触发渲染的频率。U27/U28 的替代弹层、时段图和楼层格属于电脑预览，以下逐项注明适用范围。真机报告需用性能录制确认布局、重绘、样式重算各占多少毫秒。[U26 试用包](https://github.com/Qiubai10086/-/issues/1#issuecomment-7095046819) · [预览装载入口](../../../tools/frontend_preview.py#L171)
+
+## 按处理优先级排查
+
+| 元素和顺序 | 驱动、实际变动的属性 | 与查询、布局的关系 | 已确认的代码事实和待验建议 |
+|---|---|---|---|
+| **布局开销 · 查询时 · 选楼** | 试用包楼栋菜单用 WAAPI 插值 `clip-path: inset(… round …)`。共享楼名用 `transform: translate() scale()`，箭头和选项区用 `opacity`。静止阴影和面板圆角没有单独做动画。U28 预览小菜单使用 WAAPI 的 `transform: translateY() scale()`、`opacity`。 | 试用包打开前重建全部楼栋选项。点选时先同步派发 `change`，显示缓存并启动查询，再开始关菜单。一个缓存渲染或每批请求回包都可重建整个隐藏兼容表和可见格子，有列表开着还更新列表。菜单定位、共享文字有一轮写入和测量交错。U28 菜单在退出结束后派发选楼，但仍有共享网格重建和预览层更新。 | **代码已确认**同步 DOM 替换和缓存/回包的渲染顺序，无逐帧重建。 `top/left/width/max-height` 在开场测量时赋值，不插值。**待真机**看缓存渲染是否挤掉关闭起始帧，及回包是否撞上关闭。先按节点就地更新、批量读写分离，再比较把缓存渲染让到关门首帧之后的收益。网络可以照常发。[app.mjs 第 27、58、654、711、925 行](../../../web/app.mjs#L27) · [origin-pop.mjs 第 45、68、118 行](../../../web/origin-pop.mjs#L45) · [预览选楼](../../../tools/u27-preview.mjs#L491) |
+| **布局开销 · 查询时 · 全部教室展开** | 试用包使用同一套 WAAPI 小弹层，浮动面板同时动 `clip-path` 和 `translate`，列表 `opacity`；菜单切换若高度不同，固定一次外框 `height`，插值的是裁切。U27 候选的内嵌形式用 WAAPI `translateY(-10px → 0)`、`opacity`，插入、移除内嵌元素会立即改变文档流。U28 页面本身不显示内嵌「全部教室」入口。 | 试用包先生成列表、移动筛选控件，打开后若内容不同就整批替换所有行，读取所有标签宽度再写继承变量 `--room-list-name-width`，同时注册尺寸观察。U27 内嵌版也会在入口同步渲染行并测宽。U29 分批回包可在动画或列表打开期间触发行更新。 | **代码已确认**列表安装与测宽同在开场，整行重排由内容变更触发。变量只随测量/重建更新，没有逐帧改；每行 `--mini-now` 只在换内容时写。**待真机**比较行数较多时起步和回包的开销。先减少重复换行、复用不变的行和量宽结果，再试一次挂载后从已排好的列表淡入。[timetable.mjs 第 1075、1162、1182、1203 行](../../../web/timetable.mjs#L1162) · [origin-pop.mjs 第 195 行](../../../web/origin-pop.mjs#L195) · [U27 内嵌版](../../../tools/u27-preview.mjs#L441) · [U28 页头](../../../tools/u28-preview.mjs#L233) |
+| **布局开销 · 通常空闲，可与课表读取重叠 · 翻周** | 手机拖动由 JS 和 rAF 更新暂停的 WAAPI 帧，吸附由 WAAPI 插值父级 `--tt-x`、`--tt-alpha`，它们经继承变成星期轨道和课块轨道的 `translateX`、`opacity`。电脑直接插值轨道 `transform`、`opacity`。周进度走 WAAPI `scaleX`，标题、日期和其他安排走 `opacity`。 | 翻周用已读的学期课表，本身不另发学校请求。缺的相邻页通常在空闲回调补，但快速连翻时，按下和发起切周都可同步补邻页，跨多周会重建轨道。结束后还会重做其他安排区。两条大轨道有常驻 `will-change: transform`，星期玻璃底条静止。 | **代码已确认**无逐帧 `height/width/top/margin/padding` 或框架重渲染。手机把变量挂在大容器上，单次拖动帧更新会传入整棵轨道子树。**待真机**分辨继承变量成本与同步补页成本。先用两条轨道共享的时间与参数直接同步 `transform` 和 `opacity`，再比较快速连翻时是否还需调整补页时机。保留两条轨道同帧。[timetable.mjs 第 362、442、577、587、669、675、687、722 行](../../../web/timetable.mjs#L577) · [style.css 第 915、937、987 行](../../../web/style.css#L915) |
+| **重绘 · 可与查询重叠 · 空教室时段块「飞出」** | 试用包点时段块走详情专用的 WAAPI。面板插值 `transform: translate() scale()` 和圆角 `clip-path`，附加的表面片另插值 `clip-path`，表面片、遮罩、详情内容用 `opacity`。按下原按钮另有 CSS `transform` 160ms。U28 使用 U27 的平移面板，WAAPI 插值 `transform`、`opacity`；数据到达时变化格可单独做 300ms 的 `opacity` 闪动。 | 试用包开场读取原块几何、计算样式和祖先底色，挂上新表面，再在下一帧一起播放。U29 前台回包会换格子节点，期间旧触发器可能脱离页面，关闭时降回普通平移。已装旧包和预览的入场方式不同。 | **代码已确认**没有逐帧改盒子高度或位置，两处动态圆角裁切和静态阴影所在的表面比原块大。**待真机**确认栅格化、负载和回包时刻。先比较单层 `transform + opacity`，固定圆角，拿掉重复裁切作对照，再查是否需要保留稳定的触发器或其快照。[classrooms.mjs 第 629、643 行](../../../web/classrooms.mjs#L629) · [timetable.mjs 第 855、870、898、911、1060 行](../../../web/timetable.mjs#L855) · [CSS 按下反馈](../../../web/style.css#L291) · [预览格子局部更新](../../../tools/u28-preview.mjs#L27) |
+| **重绘 · 多数在空闲操作 · 其他弹层开启、关闭** | 小弹层用 WAAPI 动 `clip-path`、浮动时 `transform`、正文及文字的 `opacity/transform`；普通底部详情走 `translateY + opacity`，遮罩和正文 `opacity`。拖底板的 JS 每帧只经 rAF 改 `transform`、遮罩 `opacity` 的 WAAPI 帧。试用包位置固定时有 `will-change: transform`，小弹层给整面板临时设 `will-change: clip-path[, transform]`、正文临时设 `opacity`，结束后清理。预览使用 WAAPI `transform/opacity`，开场会先挂节点再等两帧，有自己的大面板 `will-change: opacity` 规则。 | 开关本身不发学校请求。开场的 HTML 挂载、文字测量、关闭时读取当前动画样式都在首帧附近。U29 页面打开时的回包仍可和这些操作同时发生。 | **代码已确认**布局读写发生在初始/收尾或打断时，拖动仅更新动画帧与手势状态，不换内容树；未发现弹层专用的逐帧 `filter` 或 `box-shadow` 插值。**待真机**比较开闭首帧和稳定播帧。先把首帧测量集中起来、复用已量过的范围；按内容大小比较整面板裁切与小范围变形，确认收益后再动。[origin-pop.mjs 第 118、176、250 行](../../../web/origin-pop.mjs#L118) · [timetable.mjs 第 974、1022、1054、1284 行](../../../web/timetable.mjs#L1022) · [预览动画](../../../tools/u27-preview.mjs#L37) · [预览层提示](../../../tools/u27-preview.css#L169) |
+
+这五条路径没有发现生效的 `transition: all`。相关 CSS 简写实际指定了属性。按钮为 `transform` 160ms，玻璃按钮另有 `background-color`、`color` 各 120ms。教室表头忙闲和行定位高亮用 `opacity`，定位滚动另有 rAF 每帧写 `scrollLeft`，它发生在**选中教室并定位**时。动画中的圆角由 `clip-path` 的 `round` 插值。逐帧模糊未超过 20px：暖调光晕是固定 80px 模糊的图层，静止玻璃模糊为 30px，切标签另有 10/12px 模糊，数字滚动另有 2px 模糊。静态模糊图层叠在移动内容上仍可能增加合成负担，哪些图层在 vivo 上重绘需录制确认。[style.css 第 105、522、929、966 行](../../../web/style.css#L966) · [教室定位](../../../web/classrooms.mjs#L191) · [切页](../../../web/app.mjs#L453) · [数字滚动](../../../web/odometer.mjs#L55)
+
+先录查询期间的选楼与列表展开，分别标记缓存显示和两个数据批次回包。再在缓存命中时重播同一动作，以及点时段块、开关弹层、快速连翻。对比 Layout、Recalculate Style、Paint、Raster 各段，才能确认时间卡在开场工作、栅格化或逐帧合成。[Animation performance](https://github.com/emilkowalski/skills/blob/main/skills/animation-performance/SKILL.md)
+
+## 手机网页基础检查
+
+| 检查项 | 从代码核对的现状 |
+|---|---|
+| 点按高亮色 | 按钮、输入框、下拉框、链接设了透明高亮，未设在 `html`，自定义可点击容器覆盖不全。[style.css 第 109 行](../../../web/style.css#L109) |
+| `touch-action: manipulation` | 未给普通点按控件设置。翻周、表格横滚、详情拖拽已经分别使用 `pan-y`、`pan-x pan-y` 和 `none`，需要保留这些手势规则。[style.css 第 357、795、904、952 行](../../../web/style.css#L795) |
+| 按下即反馈 | 大多数按钮在 `:active` 时缩放，标签、面板手柄和部分考试按钮有意不缩放。小弹层通过 `click` 打开，触屏上的实际按下反馈需观察。[style.css 第 291、579、853 行](../../../web/style.css#L291) · [app.mjs 第 54 行](../../../web/app.mjs#L54) |
+| `:hover` 仅鼠标生效 | 部分规则已有 `(hover:hover) and (pointer:fine)`。选周按钮、选周菜单、楼栋菜单，以及 U27 预览的菜单和列表仍有未作输入能力判断的 `:hover`。[style.css 第 177、632、1369、1387 行](../../../web/style.css#L1369) · [u27-preview.css 第 65、154 行](../../../tools/u27-preview.css#L65) |
+| 输入字号至少 16px | 登录的三项文本输入显式为 16px。日期选择器的可见 `input[type=date]` 用继承字号，没有明确设 16px，须在 iOS Safari 验证聚焦行为。视口允许缩放。[style.css 第 109、159、1383 行](../../../web/style.css#L159) · [日期输入](../../../web/timetable.mjs#L1218) · [视口声明](../../../web/index.html#L3) |
+| `100dvh` | 主体、面板、抽屉都在用，固定面板还有 `inset: 0`。部分高度声明没有先写旧浏览器兜底；节高测量另有 `visualViewport` 回退。[style.css 第 102、365、901、1120、1360 行](../../../web/style.css#L365) · [节高测量](../../../web/app.mjs#L364) |
+| `overscroll-behavior` | 诊断、弹层列表、详情正文和抽屉用 `contain`，根页面未阻断浏览器下拉刷新或滚动回弹。根页面是否需要接管，要看真机和现有手势是否冲突。[style.css 第 3、370、394、1125、1361 行](../../../web/style.css#L370) |
+
+[Mobile native](https://github.com/emilkowalski/skills/blob/main/skills/mobile-native/SKILL.md)

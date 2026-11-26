@@ -13,6 +13,7 @@ import org.json.JSONObject
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 internal object RoomWeekPolicy {
@@ -36,6 +37,32 @@ internal object RoomWeekPolicy {
         }
     }
     private fun millis(stamp: String): Long? = runCatching { Instant.parse(stamp).toEpochMilli() }.getOrNull()
+
+    fun refill(
+        dates: List<String>,
+        stopped: () -> Boolean,
+        alreadyFresh: (String) -> Boolean,
+        authenticate: () -> JSONObject,
+        query: (JSONObject, String) -> JSONObject?,
+        store: (String, JSONObject) -> Boolean,
+    ): Int {
+        if (dates.isEmpty() || stopped()) return 0
+        val school = authenticate()
+        val last = LocalDate.parse(school.getString("maxDate"))
+        var saved = 0
+        for (date in dates) {
+            if (stopped()) break
+            if (LocalDate.parse(date) > last || alreadyFresh(date)) continue
+            val day = try { query(school, date) } catch (error: BackgroundSchoolFailure) {
+                if (error.reason == "PASSWORD_INVALID" || error.reason == "CAPTCHA_REQUIRED" ||
+                    error.code in listOf("AUTH_REQUIRED", "AUTH_EXPIRED", "CAPTCHA_REQUIRED", "CANCELLED")) throw error
+                continue // A failed date keeps its older snapshot.
+            } ?: continue
+            if (stopped()) break
+            if (RoomSummary.complete(day) && store(date, day)) saved++
+        }
+        return saved
+    }
 
     fun merge(previous: JSONObject?, next: JSONObject): JSONObject {
         val periods = JSONObject(previous?.optJSONObject("periods")?.toString() ?: "{}")
@@ -80,7 +107,7 @@ class RoomWeekWorker(context:Context,params:WorkerParameters):Worker(context,par
         val account=plan.optString("account")
         val today=LocalDate.now(ZoneId.of("Asia/Shanghai"))
         var retry=false
-        var loginAt=0L
+        val periods = Executors.newFixedThreadPool(3)
         try {
             // The notification task may prepare shortly before delivery. Let
             // it finish first, regardless of whether it will send a notification.
@@ -93,55 +120,52 @@ class RoomWeekWorker(context:Context,params:WorkerParameters):Worker(context,par
             val record=synchronized(AndroidAccounts.lock){AndroidAccounts.vault(context).load(account)}
             val now=System.currentTimeMillis()
             if(!record.eligible(now))return Result.success()
-            loginAt=record.lastManualLogin
             val building=plan.getString("building")
             val dates=RoomWeekPolicy.due(today,RoomWeekPolicy.monday(today).plusDays(6),now) { jobs.cachedRoomDay(account,building,it) }
             if(dates.isEmpty())return Result.success(workDataOf("days" to 0))
             val sessions=AndroidSchoolSessions.pool(context)
             val transport=TransportSchoolWire(SchoolTransport(sessions::client),sessions,account)
             wire=transport
-            val client=BackgroundSchoolClient(transport,stopped={isStopped||!record.eligible(System.currentTimeMillis())})
-            var config:JSONObject?=null
-            try {
-                if(transport.beginSession()) try { config=client.validateSession() } catch(e:BackgroundSchoolFailure) {
-                    if(e.reason=="CAPTCHA_REQUIRED"||e.code !in listOf("AUTH_REQUIRED","AUTH_EXPIRED"))throw e
-                    transport.discardSession()
-                }
-                if(config==null) config=client.authenticate(account,record.vpnPassword,record.jwPassword)
-            }finally{transport.finishSession()}
-            val school=requireNotNull(config)
-            val maximum=LocalDate.parse(school.getString("maxDate"))
-            var cached=0
-            for(date in dates){
-                if(isStopped||!samePlan(jobs,key,plan)||LocalDate.now(ZoneId.of("Asia/Shanghai"))!=today)break
-                if(LocalDate.parse(date)>maximum||RoomWeekPolicy.fresh(jobs.cachedRoomDay(account,building,date),System.currentTimeMillis()))continue
-                val day=try{RoomDayRequests.day(account,building,date){client.day(school,building,date,budgetMs=90_000)}}catch(e:BackgroundSchoolFailure){
-                    if(e.reason in listOf("PASSWORD_INVALID","CAPTCHA_REQUIRED")||e.code in listOf("AUTH_REQUIRED","AUTH_EXPIRED","CAPTCHA_REQUIRED","CANCELLED"))throw e
-                    continue // Keep an older snapshot for this date.
-                }?:continue
-                synchronized(AndroidAccounts.lock){
-                    val active=AndroidAccounts.vault(context).load(account)
-                    if(!isStopped&&active.lastManualLogin==record.lastManualLogin&&active.eligible(System.currentTimeMillis())&&samePlan(jobs,key,plan)){
-                        jobs.storeRoomWeek(account,building,date,day,background=true)
-                        cached++
+            fun cancelled() = isStopped || !record.eligible(System.currentTimeMillis())
+            fun stopped() = cancelled() || !samePlan(jobs,key,plan) || LocalDate.now(ZoneId.of("Asia/Shanghai")) != today
+            val client=BackgroundSchoolClient(transport,stopped=::cancelled)
+            val cached = RoomWeekPolicy.refill(
+                dates, ::stopped,
+                alreadyFresh = { RoomWeekPolicy.fresh(jobs.cachedRoomDay(account,building,it),System.currentTimeMillis()) },
+                authenticate = {
+                    try {
+                        var config: JSONObject? = null
+                        if (transport.beginSession()) try { config = client.validateSession() } catch (error: BackgroundSchoolFailure) {
+                            if (error.reason == "CAPTCHA_REQUIRED" || error.code !in listOf("AUTH_REQUIRED","AUTH_EXPIRED")) throw error
+                            transport.discardSession()
+                        }
+                        config ?: client.authenticate(account,record.vpnPassword,record.jwPassword)
+                    } finally {
+                        transport.finishSession()
+                    }
+                },
+                query = { school, date ->
+                    RoomDayRequests.day(account,building,date) { client.day(school,building,date,budgetMs=90_000,executor=periods) }
+                },
+                store = { date, day ->
+                    synchronized(AndroidAccounts.lock) {
+                        val active = AndroidAccounts.vault(context).load(account)
+                        if (stopped() || active.lastManualLogin != record.lastManualLogin || !active.eligible(System.currentTimeMillis())) false
+                        else {
+                            jobs.storeRoomWeek(account,building,date,day,background=true)
+                            true
+                        }
                     }
                 }
-            }
+            )
             return Result.success(workDataOf("days" to cached))
         } catch(e:BackgroundSchoolFailure){
-            if(e.reason in listOf("PASSWORD_INVALID","CAPTCHA_REQUIRED")||e.code=="CAPTCHA_REQUIRED") synchronized(AndroidAccounts.lock){
-                val vault=AndroidAccounts.vault(context)
-                if(samePlan(jobs,key,plan)&&vault.list().any{it.account==account&&it.lastManualLogin==loginAt}){
-                    vault.save(account,invalidReason=e.reason?:"CAPTCHA_REQUIRED",autoLoginEnabled=false)
-                    AndroidSchoolSessions.pool(context).discard(account)
-                    jobs.cancel(account)
-                    ReminderCenter.deactivate(context,account)
-                }
-            }
+            // A failed background login must leave the saved week and foreground login available.
             return Result.success(workDataOf("outcome" to (e.reason?:e.code)))
         } catch(_:Exception){
             return Result.success(workDataOf("outcome" to "UNAVAILABLE"))
         } finally {
+            periods.shutdownNow()
             wire?.close()
             if(!retry&&!isStopped&&jobs.files.read(key,"plan")!=null) RoomWeekJobs.schedule(context,key,true)
         }

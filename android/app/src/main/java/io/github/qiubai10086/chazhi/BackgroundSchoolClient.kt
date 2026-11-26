@@ -15,6 +15,11 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import java.util.Base64
 import java.util.UUID
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.ExecutorCompletionService
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Future
+import java.util.concurrent.TimeUnit
 
 internal const val SCHOOL = "https://jw.vpn.czjtu.edu.cn"
 internal const val VPN = "https://vpn.czjtu.edu.cn"
@@ -65,7 +70,7 @@ internal class TransportSchoolWire(private val transport: SchoolTransport = Scho
 internal class BackgroundSchoolClient(private val wire: SchoolWire, private val now: () -> Long = System::currentTimeMillis,
     private val pause: () -> Unit = { Thread.sleep(200) }, private val stopped: () -> Boolean = { false }) {
     private fun request(method: String, url: String, fields: Map<String,String>? = null, headers: Map<String,String> = emptyMap()): SchoolReply {
-        if (stopped()) failure("查询已取消", "CANCELLED")
+        if (Thread.currentThread().isInterrupted || stopped()) failure("查询已取消", "CANCELLED")
         return wire.request(method,url,fields,headers)
     }
     private fun doc(r: SchoolReply) = Jsoup.parse(r.body)
@@ -199,12 +204,42 @@ internal class BackgroundSchoolClient(private val wire: SchoolWire, private val 
         val n=mapOf("3" to "1","12" to "2","16" to "3")[term]
         return JSONObject().put("complete",true).put("exams",exams).put("checkedAt",Instant.ofEpochMilli(now()).toString()).put("termLabel",if(n!=null)"$year-${year.toInt()+1}学年第${n}学期" else "${year}学年")
     }
-    fun day(config: JSONObject, building: String, date: String, budgetMs:Long=50_000): JSONObject {
-        val start=now();val periods=JSONObject()
-        for(period in 1..12) {
-            if(now()-start>=budgetMs)failure("教室查询超时，尚未查全所选节次","UPSTREAM_TIMEOUT")
-            val tick=now();val result=rooms(conditions(config,building,date,period),100)
-            result.put("period",period).put("elapsedSeconds",(now()-tick)/1000.0).put("checkedAt",Instant.ofEpochMilli(now()).toString());periods.put(period.toString(),result)
+    fun day(config: JSONObject, building: String, date: String, budgetMs: Long = 50_000, executor: ExecutorService? = null): JSONObject {
+        val start = now()
+        fun timeout(): Nothing = failure("教室查询超时，尚未查全所选节次", "UPSTREAM_TIMEOUT")
+        fun load(period: Int, filters: Map<String, String>): JSONObject {
+            val tick = now()
+            if (tick - start >= budgetMs) timeout()
+            return rooms(filters, 100).put("period", period)
+                .put("elapsedSeconds", (now() - tick) / 1000.0)
+                .put("checkedAt", Instant.ofEpochMilli(now()).toString())
+        }
+        val periods = JSONObject()
+        if (executor == null) {
+            for (period in 1..12) periods.put(period.toString(), load(period, conditions(config, building, date, period)))
+        } else {
+            val completed = ExecutorCompletionService<JSONObject>(executor)
+            val pending = mutableSetOf<Future<JSONObject>>()
+            var next = 1
+            fun enqueue() {
+                val period = next++
+                val filters = conditions(config, building, date, period)
+                pending.add(completed.submit { load(period, filters) })
+            }
+            try {
+                repeat(3) { enqueue() }
+                while (pending.isNotEmpty()) {
+                    val done = completed.poll((budgetMs - (now() - start)).coerceAtLeast(0), TimeUnit.MILLISECONDS)
+                        ?: timeout()
+                    pending.remove(done)
+                    val result = try { done.get() } catch (error: ExecutionException) { throw error.cause ?: error }
+                    periods.put(result.getInt("period").toString(), result)
+                    if (next <= 12 && !stopped()) enqueue()
+                }
+                if (stopped()) failure("查询已取消", "CANCELLED")
+            } finally {
+                pending.forEach { it.cancel(true) }
+            }
         }
         return JSONObject().put("periods",periods).put("queriedPeriods",JSONArray((1..12).toList())).put("fullDay",true).put("complete",true).put("completedAt",Instant.ofEpochMilli(now()).toString()).put("elapsedSeconds",(now()-start)/1000.0)
     }
