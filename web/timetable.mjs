@@ -574,9 +574,20 @@ export function createWeekPager({viewport,renderPage,onCommit,onTarget}){
       if(current)page.removeAttribute('aria-hidden');else page.setAttribute('aria-hidden','true');
     }
   }
-  // One inherited animation owns both tracks, including drag interruption/bounce.
-  const frame=(x,opacity)=>phone.matches?{'--tt-x':x,'--tt-alpha':opacity}:{transform:`translateX(${x})`,opacity};
-  const animate=(frames,options)=>(phone.matches?viewport:track).animate(frames,options);
+  const frame=(x,opacity)=>({transform:`translateX(${x})`,opacity});
+  function animate(frames,options){
+    const content=track.animate(frames,options);
+    if(!headingTrack)return content;
+    const heading=headingTrack.animate(frames,options),timelineTime=viewport.ownerDocument.timeline?.currentTime;
+    if(timelineTime!=null)content.startTime=heading.startTime=timelineTime;
+    return {
+      finished:content.finished,
+      cancel(){content.cancel();heading.cancel();},
+      pause(){content.pause();heading.pause();},
+      set currentTime(time){content.currentTime=heading.currentTime=time;},
+      effect:{setKeyframes(value){content.effect.setKeyframes(value);heading.effect.setKeyframes(value);}},
+    };
+  }
 
   function cancelNeighbors(){
     if(idleNeighbors!==null){
@@ -669,7 +680,9 @@ export function createWeekPager({viewport,renderPage,onCommit,onTarget}){
     paintFrame=null;if(!pendingPaint||!track)return;
     const {offset,opacity}=pendingPaint;pendingPaint=null;
     const frames=[frame(`calc(-100% + ${offset}px)`,opacity),frame(`calc(-100% + ${offset}px)`,opacity)];
-    if(!paint){paint=animate(frames,{duration:1,fill:'both'});paint.pause();paint.currentTime=0;}
+    if(!paint){
+      paint=animate(frames,{duration:1,fill:'both'});paint.finished.catch(()=>{});paint.pause();paint.currentTime=0;
+    }
     else paint.effect.setKeyframes(frames);
   }
   function finish(current){
@@ -701,8 +714,7 @@ export function createWeekPager({viewport,renderPage,onCommit,onTarget}){
       return Promise.resolve(changed);
     }
     if(previewed)rebuild(target);
-    const fadeKey=phone.matches?'--tt-alpha':'opacity';
-    const frames=previewed?[{[fadeKey]:wasFading||from.opacity<1?from.opacity:0},{[fadeKey]:1}]:[
+    const frames=previewed?[{opacity:wasFading||from.opacity<1?from.opacity:0},{opacity:1}]:[
       frame(`calc(-100% + ${offset}px)`,from.opacity),
       frame(`${distance>0?-200:distance<0?0:-100}%`,1),
     ];
@@ -820,10 +832,25 @@ export function mobileDetailSnap(level,dy,velocity,startHeight,viewport){
   return [.32,.5,.9].reduce((best,value,index,stops)=>Math.abs(value-height/viewport)<Math.abs(stops[best]-height/viewport)?index:best,0);
 }
 
+export function reconcileRoomNodes(parent,previous,next,key,update,end=null){
+  const remaining=new Map(previous.map(node=>[key(node),node]));
+  let cursor=previous[0]??end;
+  for(const desired of next){
+    const id=key(desired),existing=remaining.get(id);
+    if(existing){remaining.delete(id);update(existing,desired);}
+    const node=existing??desired;
+    if(node!==cursor)parent.insertBefore(node,cursor);
+    cursor=node.nextElementSibling;
+  }
+  for(const node of remaining.values())node.remove();
+}
+
 export function createTimetablePanels({weekDates,termWeeks,shortLocation,coursePalette,onWeekSelect,focusFallback}){
   let host,scrim,sheet,trigger,kind='',expanded=false,desktopCourse=false,closing=false,generation=0,drag=null,dragAnimation,scrimDragAnimation,suppressClickUntil=0;
   let contentAnimations=[],detent=0,smallPopup,sheetFrame=null,pendingSheetFrame=null;
   let roomNameObserver,anchored=false,anchorFrame=null,anchorEntry=[],originSkin;
+  const roomLabelWidths=new Map();
+  let roomLabelViewport;
   const polishDesktop=globalThis.matchMedia('(min-width:900px)');
   const animations=new Set();
   const motion=globalThis.matchMedia('(prefers-reduced-motion: reduce)');
@@ -1169,6 +1196,9 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
         if(buildingChoice)onBuilding?.(buildingChoice.dataset.roomBuilding);
       },
       prepare(panel){
+        const rows=panel.querySelector('[data-room-list-rows]');
+        rows.dataset.rendered=html;
+        for(const mini of rows.querySelectorAll('[data-mini-now]'))mini.style.setProperty('--mini-now',mini.dataset.miniNow);
         const positions=controls.filter(Boolean).map(element=>({element,parent:element.parentNode,next:element.nextSibling}));
         panel.querySelector('.room-list-controls').append(...positions.map(({element})=>element));
         return ()=>{
@@ -1177,20 +1207,29 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
         };
       }
     });
-    if(list)updateRoomList(()=>({html,title,building}));
+    if(list){measureRoomListNames(list.querySelector('[data-room-list-rows]'));revealRoomBuilding();}
   }
   function measureRoomListNames(rows){
     roomNameObserver?.disconnect();
     const labels=[...rows.querySelectorAll('.mobile-room-list-label')];
     if(!labels.length){rows.style.removeProperty('--room-list-name-width');return;}
     const update=()=>{
-      const width=Math.max(...labels.map(label=>label.getBoundingClientRect().width));
-      rows.style.setProperty('--room-list-name-width',`${width}px`);
+      if(roomLabelViewport!==innerWidth){roomLabelViewport=innerWidth;roomLabelWidths.clear();}
+      const width=Math.max(...labels.map(label=>{
+        const key=label.innerHTML;
+        if(!roomLabelWidths.has(key))roomLabelWidths.set(key,label.getBoundingClientRect().width);
+        return roomLabelWidths.get(key);
+      }));
+      const value=`${width}px`;
+      if(rows.style.getPropertyValue('--room-list-name-width')!==value)rows.style.setProperty('--room-list-name-width',value);
     };
     update();
+    if(document.fonts?.status==='loading')document.fonts.ready.then(()=>{
+      if(rows.isConnected){roomLabelWidths.clear();measureRoomListNames(rows);}
+    });
     if(globalThis.ResizeObserver){
       roomNameObserver=new ResizeObserver(update);
-      for(const label of labels)roomNameObserver.observe(label);
+      roomNameObserver.observe(document.documentElement);
     }
   }
   function revealRoomBuilding(){
@@ -1205,15 +1244,38 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
     if(!rows)return;
     const {html,title,building}=options();
     if(rows.dataset.rendered!==html){
-      rows.innerHTML=html;rows.dataset.rendered=html;
-      for(const mini of rows.querySelectorAll('[data-mini-now]'))mini.style.setProperty('--mini-now',mini.dataset.miniNow);
+      const template=document.createElement('template');template.innerHTML=html;
+      if(!rows.firstElementChild?.hasAttribute('data-select-room')||!template.content.firstElementChild?.hasAttribute('data-select-room')){
+        rows.replaceChildren(template.content);
+      }else reconcileRoomNodes(rows,[...rows.children],[...template.content.children],row=>row.dataset.selectRoom,(row,next)=>{
+        if(row.className!==next.className)row.className=next.className;
+        if(row.getAttribute('aria-label')!==next.getAttribute('aria-label'))row.setAttribute('aria-label',next.getAttribute('aria-label'));
+        if(row.firstElementChild.innerHTML!==next.firstElementChild.innerHTML)row.firstElementChild.replaceChildren(...next.firstElementChild.childNodes);
+        const mini=row.lastElementChild,newMini=next.lastElementChild;
+        const description=newMini.getAttribute('aria-label');
+        if(mini.getAttribute('aria-label')!==description){
+          mini.setAttribute('aria-label',description);
+          for(let i=0;i<mini.children.length;i++){
+            const value=newMini.children[i].className;
+            if(mini.children[i].className!==value)mini.children[i].className=value;
+          }
+        }
+        if(mini.dataset.miniNow!==newMini.dataset.miniNow)mini.dataset.miniNow=newMini.dataset.miniNow;
+      });
+      rows.dataset.rendered=html;
+      for(const mini of rows.querySelectorAll('[data-mini-now]')){
+        if(mini.style.getPropertyValue('--mini-now')!==mini.dataset.miniNow)mini.style.setProperty('--mini-now',mini.dataset.miniNow);
+      }
       measureRoomListNames(rows);
     }
-    panel.querySelector('h2').textContent=title;
+    const heading=panel.querySelector('h2');
+    if(heading.textContent!==title)heading.textContent=title;
     const previous=panel.querySelector('[data-room-building][aria-pressed=true]')?.dataset.roomBuilding;
-    for(const chip of panel.querySelectorAll('[data-room-building]'))
-      chip.setAttribute('aria-pressed',String(chip.dataset.roomBuilding===building));
-    if(previous!==building)revealRoomBuilding();
+    if(previous!==building){
+      for(const chip of panel.querySelectorAll('[data-room-building]'))
+        chip.setAttribute('aria-pressed',String(chip.dataset.roomBuilding===building));
+      revealRoomBuilding();
+    }
   }
   function openDatePicker({date,min,max,trigger:newTrigger,onSelect}){
     openSmall(newTrigger,{name:'room-date-sheet',label:'选择日期',focus:'[data-close-schedule-popup]',

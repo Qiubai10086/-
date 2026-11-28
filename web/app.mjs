@@ -61,7 +61,7 @@ function mountBuildingPicker(trigger){
       options.querySelector('[aria-checked="true"]')?.setAttribute('aria-checked','false');
       row.setAttribute('aria-checked','true');
       input.value=row.dataset.building;
-      input.dispatchEvent(new Event('change',{bubbles:true}));
+      input.dispatchEvent(new CustomEvent('change',{bubbles:true,detail:{afterMenu:true}}));
     }
     pop.close(true);
   });
@@ -81,9 +81,10 @@ function syncBuildingPickers(){
   const input=$('building'),name=input.selectedOptions[0]?.textContent||'教学楼';
   for(const id of ['desktop-building-picker','mobile-building-picker']){
     const button=$(id);if(!button)continue;
-    button.firstElementChild.textContent=name;
-    button.setAttribute('aria-label',`选择教学楼：${name}`);
-    button.disabled=input.disabled||!input.options.length;
+    if(button.firstElementChild.textContent!==name)button.firstElementChild.textContent=name;
+    const label=`选择教学楼：${name}`,disabled=input.disabled||!input.options.length;
+    if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label);
+    if(button.disabled!==disabled)button.disabled=disabled;
   }
 }
 let addingAccount=false,loginBusy=false;
@@ -107,7 +108,7 @@ function mountAuthShell(connected){
 }
 let config,periods={},minimum=1,cacheMode=false,lastComplete=null;
 const roomQueue=createRoomRefreshQueue(),roomPlans=new Map(),roomFailures=new Set();
-let roomEpoch=0;
+let roomEpoch=0,roomCacheFrame=null;
 let sessionConfirmed=false,queryRefresh,roomBusy=false;
 const resultCache=createQueryCache(appStorage);
 let backgroundHintRead=0;
@@ -506,6 +507,7 @@ function error(message){const inLogin=!$('login-section').hidden;for(const id of
 function roomError(message){$('room-error').textContent=message;$('room-error').hidden=!message;}
 function cancelInit(){configGeneration++;configController?.abort();configController=null;}
 function stopRooms(){
+  cancelRoomCachePaint();
   roomEpoch++;roomQueue.clear();roomPlans.clear();roomFailures.clear();roomBusy=false;
   if($('background-limit-hint'))$('background-limit-hint').hidden=true;
   $('refresh').disabled=!config?.connected;$('cancel').hidden=true;
@@ -622,13 +624,25 @@ function roomSnapshotTime(value,date){
   return times.every(Number.isFinite)?new Date(Math.min(...times)).toISOString():undefined;
 }
 function roomCacheTime(){return roomSnapshotTime(readCache()[key()],$('date').value);}
+function cancelRoomCachePaint(){
+  if(roomCacheFrame===null)return;
+  cancelAnimationFrame(roomCacheFrame);
+  roomCacheFrame=null;
+}
 function showCache(){
+  cancelRoomCachePaint();
   const value=readCache()[key()];
   roomError('');
   lastComplete=validSnapshot(value)?value:null;
   periods=lastComplete?.periods||{};cacheMode=Boolean(lastComplete);
   updateRoomProgress();
   render();
+}
+function showRoomCacheAfterMenu(){
+  cancelRoomCachePaint();
+  roomCacheFrame=requestAnimationFrame(()=>{
+    roomCacheFrame=requestAnimationFrame(showCache);
+  });
 }
 function saveCache(value,cacheKey=key()){
   try{
@@ -655,6 +669,7 @@ function render(){
   const rows=classrooms.render({periods,minimum,date:$('date').value,building:$('building').selectedOptions[0]?.textContent||'',buildingValue:$('building').value,buildings:config?.buildings.filter(item=>item.value)||[],cacheMode,account:config?.account});
   syncBuildingPickers();
   syncMobileLayout();classrooms.refreshTime?.();
+  if(!desktopPreference.matches)return;
   const done=Object.keys(periods).length;
   if(!rows.length){$('results').innerHTML=`<p class="empty">${!done?'尚无可确认的空闲结果':done<12?'正在查询，未查到的节次保持未知':'当前完整结果中没有符合条件的教室'}</p>`;return;}
   const building=$('building').value?$('building').selectedOptions[0]?.textContent:'';
@@ -723,7 +738,7 @@ async function refreshRoomDay(building,date,{manual,signal,epoch}){
       merged={...merged,...result.periods};
       const value={periods:merged,date,building,completedAt:result.completedAt||new Date().toISOString(),partialRefresh:Object.keys(merged).length<12};
       saveCache(value,requestKey);
-      if(requestKey===key()){
+      if(requestKey===key()&&roomCacheFrame===null){
         lastComplete=value;periods=value.periods;cacheMode=false;
         render();
       }
@@ -922,10 +937,11 @@ $('clear-accounts').addEventListener('click',async()=>{
 });
 $('filters').addEventListener('submit',e=>{e.preventDefault();manualRefresh();void refresh({manual:true});});
 $('cancel').addEventListener('click',()=>{stopRooms();updateRoomProgress();});
-$('building').addEventListener('change',()=>{
+$('building').addEventListener('change',event=>{
   $('date').value=today();
   appStorage.setItem('cev-building',$('building').value);configureNativeBackground();
-  showCache();void refresh();
+  if(event.detail?.afterMenu){syncBuildingPickers();showRoomCacheAfterMenu();}else showCache();
+  void refresh();
 });
 $('date').addEventListener('change',()=>{
   showCache();

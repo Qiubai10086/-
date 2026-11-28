@@ -21,10 +21,10 @@ async function app(){
   const media={matches:false,addEventListener(name,callback){if(name==='change')mediaListeners.add(callback);},change(event){for(const callback of mediaListeners)callback(event);}};
   function element(id){
     if(!elements.has(id)){
-      const classes=new Set();
+      const classes=new Set(),attributes=new Map();
       elements.set(id,{id,value:'',textContent:'',innerHTML:'',disabled:false,hidden:true,checked:false,options:[],selectedOptions:[],firstElementChild:{},handlers:{},dataset:{},
         classList:{add:name=>classes.add(name),remove:name=>classes.delete(name),contains:name=>classes.has(name)},
-        content:{textContent:'',querySelectorAll(){return [];}},append(){},addEventListener(name,callback){this.handlers[name]=callback;},querySelector(selector){return id==='app-navigation'&&selector==='.x-tabs'?element('tab-list'):null;},querySelectorAll(){return [];},getBoundingClientRect(){return {left:0,top:0,width:0,height:0};},replaceChildren(...children){if(id==='building'){this.options=children;this.selectedOptions=children.slice(0,1);this.value=children[0]?.value||'';}},setAttribute(){},removeAttribute(){},focus(){},scrollIntoView(){}});
+        content:{textContent:'',querySelectorAll(){return [];}},append(){},addEventListener(name,callback){this.handlers[name]=callback;},querySelector(selector){return id==='app-navigation'&&selector==='.x-tabs'?element('tab-list'):null;},querySelectorAll(){return [];},getBoundingClientRect(){return {left:0,top:0,width:0,height:0};},replaceChildren(...children){if(id==='building'){this.options=children;this.selectedOptions=children.slice(0,1);this.value=children[0]?.value||'';}},getAttribute(name){return attributes.get(name)??null;},setAttribute(name,value){attributes.set(name,String(value));},removeAttribute(name){attributes.delete(name);},focus(){},scrollIntoView(){}});
     }
     return elements.get(id);
   }

@@ -1,7 +1,7 @@
 import {classroomRows,classroomPage,roomFilterEmptyMessage,orderedRoomBuildings,schoolClock,classroomClockAtMinute,snapClassroomMinute,classroomTimeLabel,classroomStatusAt,CLASSROOM_TIMES} from './classrooms-data.mjs';
 import {scheduleAxisHtml,periodRow} from './schedule-axis.mjs';
 import {roomLabel} from './core.mjs';
-import {createTimetablePanels,locationHtml,shortLocation,cleanRoomName,cleanLocation} from './timetable.mjs';
+import {createTimetablePanels,reconcileRoomNodes,locationHtml,shortLocation,cleanRoomName,cleanLocation} from './timetable.mjs';
 import {odometerHtml,createOdometer} from './odometer.mjs';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -34,6 +34,48 @@ export function classroomMobilePagesHtml(rows,building){
     return {html,headings:`<div class="mobile-room-head-page" data-mobile-head-page="${i+1}">${headings}</div>`};
   });
   return `<div class="mobile-room-sticky"><div class="mobile-room-headings" aria-label="教室列头"><div class="mobile-room-head-track">${pages.map(p=>p.headings).join('')}</div></div></div><div class="mobile-room-pages" role="region" aria-label="左右滑动查看每页四间教室">${pages.map(p=>p.html).join('')}</div>`;
+}
+
+function copyRoomAttributes(node,desired,names){
+  for(const name of names){
+    const value=desired.getAttribute(name);
+    if(node.getAttribute(name)!==value)node.setAttribute(name,value);
+  }
+}
+
+function patchRoomHeadings(current,desired){
+  const headers=parent=>[...parent.querySelectorAll(':scope > [data-room-header]')];
+  reconcileRoomNodes(current,headers(current),headers(desired),node=>node.dataset.roomHeader||node.className,(node,next)=>{
+    copyRoomAttributes(node,next,['class']);
+    const button=node.querySelector('button'),nextButton=next.querySelector('button');
+    if(!button||!nextButton)return;
+    copyRoomAttributes(button,nextButton,['title','aria-label']);
+    const name=button.querySelector('b'),nextName=nextButton.querySelector('b');
+    if(name.innerHTML!==nextName.innerHTML)name.replaceChildren(...nextName.childNodes);
+  },current.querySelector(':scope > .tt-corner').nextElementSibling);
+}
+
+function patchMobileRoomGrid(grid,html){
+  const template=document.createElement('template');template.innerHTML=html;
+  const patchPages=(selector,key,update)=>{
+    const live=grid.querySelector(selector),next=template.content.querySelector(selector);
+    reconcileRoomNodes(live,[...live.children],[...next.children],node=>node.dataset[key],update);
+  };
+  patchPages('.mobile-room-head-track','mobileHeadPage',patchRoomHeadings);
+  patchPages('.mobile-room-pages','mobileRoomPage',(page,next)=>{
+    const live=page.querySelector('.x-grid'),desired=next.querySelector('.x-grid');
+    patchRoomHeadings(live,desired);
+    const blocks=parent=>[...parent.querySelectorAll(':scope > .room-window')];
+    const divider=live.querySelector('.room-divider'),newDivider=desired.querySelector('.room-divider');
+    reconcileRoomNodes(live,blocks(live),blocks(desired),node=>node.dataset.roomDetail+'|'+node.dataset.spanStart,(node,wanted)=>{
+      copyRoomAttributes(node,wanted,['class','data-span-end','aria-label']);
+      if(node.firstElementChild.textContent!==wanted.firstElementChild.textContent)
+        node.firstElementChild.textContent=wanted.firstElementChild.textContent;
+    },divider);
+    if(divider&&newDivider)copyRoomAttributes(divider,newDivider,['class']);
+    else if(newDivider)live.append(newDivider);
+    else divider?.remove();
+  });
 }
 
 function miniClockPosition(clock){
@@ -69,7 +111,7 @@ export function createClassroomsView(){
   let filterEmpty='',detailCode='',clockState='',selectedMinute=null,drag=null,dragFrame=null,snapMotion=[];
   const freeNumbers=createOdometer();
   const panels=createTimetablePanels({focusFallback:()=>$('classroom-grid').querySelector(`[data-room-detail="${CSS.escape(detailCode)}"]`)||$('tab-classrooms')});
-  let state,rows=[],page=1,jumpFrame=null,jumpAnimation=null,highlightAnimation=null,desktopColumns=10,labelCanvas;
+  let state,rows=[],page=1,jumpFrame=null,jumpAnimation=null,highlightAnimation=null,desktopColumns=10,labelCanvas,mobileMarkup;
   const desktop=globalThis.matchMedia('(min-width:900px)');
   const reducedMotion=globalThis.matchMedia('(prefers-reduced-motion: reduce)');
   reducedMotion.addEventListener('change',event=>{if(event.matches)stopSnap();});
@@ -115,7 +157,8 @@ export function createClassroomsView(){
     if(!next)return;
     if(drag&&!desktop.matches)finishDrag(true);
     if(favoriteStore&&next.account&&next.account!==favoriteAccount){favoriteAccount=next.account;favoritesOnly=false;const value=favoriteStore.read(favoriteAccount);favorites.clear();favoriteNames=new Map(value.map(r=>[r.code,r.name]));for(const r of value)favorites.add(r.code);}
-    if(state&&(state.date!==next.date||state.building!==next.building)){page=1;selectedMinute=null;finishDrag(true);}
+    const newBuilding=state&&state.buildingValue!==next.buildingValue;
+    if(state&&(state.date!==next.date||newBuilding)){page=1;selectedMinute=null;finishDrag(true);}
     state=next;
     $('desktop-room-calendar').textContent=next.date;
     $('desktop-room-calendar').disabled=false;
@@ -136,20 +179,34 @@ export function createClassroomsView(){
     let current=classroomPage(rows,page,desktop.matches?desktopColumns:4);page=current.page;
     const grid=$('classroom-grid'),bar=$('classroom-time-bar');
     if(desktop.matches){
+      mobileMarkup=null;
       if(grid.contains(bar))$('classroom-grid-card').before(bar);
       grid.innerHTML=classroomGridHtml(current,next.building,{columns:desktopColumns});
       const count=measuredColumns();
       if(count!==desktopColumns){desktopColumns=count;current=classroomPage(rows,page,count);page=current.page;$('classroom-grid').innerHTML=classroomGridHtml(current,next.building,{columns:count});}
     }
     else{
-      const focused=bar.contains(document.activeElement)?document.activeElement:null;
-      grid.innerHTML=classroomMobilePagesHtml(rows,next.building);
-      grid.querySelector('.mobile-room-sticky').prepend(bar);
-      focused?.focus({preventScroll:true});
+      const html=classroomMobilePagesHtml(rows,next.building),existing=grid.querySelector('.mobile-room-pages');
+      if(!existing||newBuilding){
+        stopRoomJump();
+        highlightAnimation?.cancel();
+        const focused=bar.contains(document.activeElement)?document.activeElement:null;
+        grid.innerHTML=html;
+        grid.querySelector('.mobile-room-sticky').prepend(bar);
+        focused?.focus({preventScroll:true});
+        const viewport=grid.querySelector('.mobile-room-pages');
+        viewport.addEventListener('scroll',syncMobilePage,{passive:true});
+        viewport.addEventListener('pointerdown',stopRoomJump,{passive:true});
+      }else if(html!==mobileMarkup){
+        stopRoomJump();
+        highlightAnimation?.cancel();
+        patchMobileRoomGrid(grid,html);
+      }
+      mobileMarkup=html;
       const viewport=grid.querySelector('.mobile-room-pages');
-      viewport.scrollLeft=(page-1)*viewport.clientWidth;syncMobilePage();
-      viewport.addEventListener('scroll',syncMobilePage,{passive:true});
-      viewport.addEventListener('pointerdown',stopRoomJump,{passive:true});
+      const left=(page-1)*viewport.clientWidth;
+      if(viewport.scrollLeft!==left)viewport.scrollLeft=left;
+      syncMobilePage();
       ensureMobileControls();
     }
     document.querySelector('[data-room-favorites-filter]')?.remove();

@@ -29,7 +29,11 @@ function harness({week=5,maxWeek=20,reducedMotion=false,mobile=false,resetOnComm
   }
   const viewport={
     clientWidth:400,html:'',classList:{add:value=>classes.add(value),remove:value=>classes.delete(value)},
-    ownerDocument:{createElement:()=>{const node=pageNode(0);node.dataset={};return node;}},
+    ownerDocument:{timeline:{currentTime:42},createElement:()=>{
+      const node=pageNode(0);node.dataset={};
+      node.animate=(frames,options)=>Object.assign(new Animation(frames,options),{heading:true});
+      return node;
+    }},
     animate:(frames,options)=>new Animation(frames,options),
     set innerHTML(value){this.html=value;this.glass=pageNode(0);this.track=Object.assign(pageNode(0),{visualOffset:0,visualOpacity:1,getBoundingClientRect(){return {left:-400+this.visualOffset,width:400};},animate:(frames,options)=>new Animation(frames,options)});for(const match of value.matchAll(/data-pager-week="(-?\d+)"/g))this.track.append(pageNode(Number(match[1])));},
     get innerHTML(){return this.html;},querySelector(selector){return selector==='.tt-week-glass'?this.glass:this.track;},
@@ -48,7 +52,7 @@ function harness({week=5,maxWeek=20,reducedMotion=false,mobile=false,resetOnComm
       preventDefault(){this.prevented=true;},stopImmediatePropagation(){this.stopped=true;},...props};
     handlers.get(name)?.(value);if(flush)flushFrames();return value;
   }
-  const moving=()=>animations.findLast(a=>!a.paused&&!a.cancelled);
+  const moving=()=>animations.findLast(a=>!a.heading&&!a.paused&&!a.cancelled);
   return {pager,viewport,media,phoneMedia,animations,commits,rendered,targets,event,moving,handlers,flushFrames};
 }
 
@@ -85,13 +89,18 @@ test('U4 crossing the mobile breakpoint restores an announced but uncommitted ta
   assert.deepEqual(h.targets,[6,5]);assert.deepEqual(h.commits,[]);
 });
 
-test('phone headings and courses share one parent animation for dragging, settling and bounce',async()=>{
+test('phone headings and courses use synchronized track animations for dragging and settling',async()=>{
   const h=harness({mobile:true});
   h.event('pointerdown');h.event('pointermove',{clientX:40,timeStamp:100});
-  assert.deepEqual(h.animations[0].frames[0],{'--tt-x':'calc(-100% + -160px)','--tt-alpha':1});
+  assert.deepEqual(h.animations[0].frames[0],{transform:'translateX(calc(-100% + -160px))',opacity:1});
+  assert.deepEqual(h.animations[0].frames,h.animations[1].frames);
+  assert.equal(h.animations[0].currentTime,h.animations[1].currentTime);
   h.event('pointerup',{clientX:40,timeStamp:120});
   assert.equal(h.moving().options.duration,320);
-  assert.equal(h.moving().frames[1]['--tt-x'],'-200%');
+  assert.equal(h.moving().frames[1].transform,'translateX(-200%)');
+  const companion=h.animations.at(-1);
+  assert.equal(h.moving().startTime,companion.startTime);
+  assert.deepEqual(h.moving().frames,companion.frames);
   h.moving().finish();await Promise.resolve();
   assert.deepEqual(h.viewport.glass.children[0].children.map(node=>Number(node.dataset.headingWeek)),[5,6,7]);
   assert.equal(h.viewport.glass.children[0].children[1].classList.contains('tt-heading-current'),true);
