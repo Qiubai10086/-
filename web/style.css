@@ -1372,9 +1372,7 @@ select#building[hidden]{display:none}
 .building-option-menu button[aria-checked=true]{background:var(--surface-strong)}
 .building-option-menu button:focus-visible{outline-width:1px;outline-offset:-3px}
 .building-option-menu button[aria-checked=false] span:last-child{visibility:hidden}
-.tt-panel-host.is-anchored-course .tt-course-sheet{background:var(--sheet-surface);backdrop-filter:none;-webkit-backdrop-filter:none}
-.tt-origin-skin,.tt-origin-skin>span{position:absolute;inset:0;pointer-events:none}
-.tt-origin-skin{z-index:2}
+.tt-panel-host.is-anchored-course .tt-course-sheet{background:var(--sheet-surface);border-radius:22px!important;backdrop-filter:none;-webkit-backdrop-filter:none}
 .tt-panel-host.is-anchored-course .tt-course-sheet{transform-origin:0 0}
 .schedule-popup{background:var(--sheet-surface);border:1px solid var(--pop-edge);border-radius:var(--r-md);box-shadow:var(--pop-shadow);color:var(--t1)}
 .schedule-popup .tt-course-heading{padding:8px 16px 0}

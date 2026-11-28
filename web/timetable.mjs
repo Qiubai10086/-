@@ -848,7 +848,7 @@ export function reconcileRoomNodes(parent,previous,next,key,update,end=null){
 export function createTimetablePanels({weekDates,termWeeks,shortLocation,coursePalette,onWeekSelect,focusFallback}){
   let host,scrim,sheet,trigger,kind='',expanded=false,desktopCourse=false,closing=false,generation=0,drag=null,dragAnimation,scrimDragAnimation,suppressClickUntil=0;
   let contentAnimations=[],detent=0,smallPopup,sheetFrame=null,pendingSheetFrame=null;
-  let roomNameObserver,anchored=false,anchorFrame=null,anchorEntry=[],originSkin;
+  let roomNameObserver,anchored=false,anchorFrame=null,anchorEntry=[];
   const roomLabelWidths=new Map();
   let roomLabelViewport;
   const polishDesktop=globalThis.matchMedia('(min-width:900px)');
@@ -871,76 +871,32 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
     cancelAnchorFrame();anchorEntry=[];
     for(const animation of animations)animation.cancel();
     animations.clear();
-    originSkin?.remove();originSkin=null;
   }
   function settleAnchorEntry(){
     cancelAnchorFrame();
     for(const animation of anchorEntry)animation.cancel();
     anchorEntry=[];
-    originSkin?.remove();originSkin=null;
   }
   function contentOrigin(card){
     if(!card?.isConnected||card.closest('.tt-pager-page:not(.tt-pager-current)'))return null;
     const rect=card.getBoundingClientRect();
     if(!rect.width||!rect.height||rect.right<=0||rect.bottom<=0||rect.left>=innerWidth||rect.top>=innerHeight)return null;
-    const style=getComputedStyle(card);
-    const radii=['TopLeft','TopRight','BottomRight','BottomLeft'].map(corner=>parseFloat(style[`border${corner}Radius`])||0);
-    const colors=[];
-    for(let node=card;node&&node!==document.documentElement;node=node.parentElement){
-      const color=node===card?style.backgroundColor:getComputedStyle(node).backgroundColor;
-      if(color==='transparent'||color==='rgba(0, 0, 0, 0)')continue;
-      colors.push(color);
-      if(color.startsWith('rgb(')||!color.startsWith('rgba(')&&!color.includes('/'))break;
-    }
-    return {rect,radii,colors,edge:style.borderTopColor,edgeWidth:parseFloat(style.borderTopWidth)||0};
+    return rect;
   }
-  function anchorPoses(origin){
+  function anchorPoses(rect){
     const box=sheet.getBoundingClientRect(),style=getComputedStyle(sheet);
     const base=new DOMMatrixReadOnly(style.transform==='none'?undefined:style.transform);
-    const height=Math.min(box.height,innerHeight-box.top);
-    const {rect,radii}=origin;
-    const scaleX=Math.max(1,rect.width/box.width),scaleY=Math.max(1,rect.height/height);
-    const width=rect.width/scaleX,localHeight=rect.height/scaleY;
-    const x=Math.max(0,Math.min(rect.left-box.left,box.width-width));
-    const y=Math.max(0,Math.min(rect.top-box.top,height-localHeight));
-    const clipped=(edge=0)=>{
-      const horizontal=edge/scaleX,vertical=edge/scaleY;
-      const values=radii.map(radius=>Math.max(0,Math.min(radius,rect.width/2,rect.height/2)-edge));
-      const rx=values.map(value=>`${value/scaleX}px`).join(' ');
-      const ry=values.map(value=>`${value/scaleY}px`).join(' ');
-      return `inset(${y+vertical}px ${box.width-x-width+horizontal}px ${box.height-y-localHeight+vertical}px ${x+horizontal}px round ${rx}${rx===ry?'':' / '+ry})`;
-    };
+    const x=base.m41+rect.left-box.left,y=base.m42+rect.top-box.top;
     return {
-      anchor:{
-        clipPath:clipped(),
-        transform:`translate(${base.m41+rect.left-box.left-x*scaleX}px,${base.m42+rect.top-box.top-y*scaleY}px) scale(${scaleX},${scaleY})`
-      },
-      dock:{
-        clipPath:`inset(0px 0px ${box.height-height}px 0px round ${style.borderRadius})`,
-        transform:style.transform
-      },
-      fillClip:clipped(origin.edgeWidth)
+      anchor:{transform:`translate(${x}px,${y}px) scale(${rect.width/box.width},${rect.height/box.height})`,opacity:.88},
+      dock:{transform:style.transform,opacity:1},
     };
-  }
-  function paintOrigin(origin,poses,opening,previousOpacity){
-    const surface=document.createElement('span'),fill=document.createElement('span');
-    surface.className='tt-origin-skin';surface.setAttribute('aria-hidden','true');
-    const layers=origin.colors.map(color=>`linear-gradient(${color},${color})`);
-    const material=[...layers,'var(--bg)'].join(',');
-    fill.style.background=material;
-    surface.style.background=origin.edgeWidth?`linear-gradient(${origin.edge},${origin.edge}),${material}`:material;
-    surface.append(fill);sheet.append(surface);originSkin=surface;
-    const opacity=animate(surface,opening?[{opacity:1},{opacity:0}]:[{opacity:previousOpacity},{opacity:1}],opening?POP_OPEN*.4:POP_CLOSE*.4,{delay:opening?0:POP_CLOSE*.6});
-    const clip=[{clipPath:poses.fillClip},{clipPath:poses.dock.clipPath}];
-    const shape=animate(fill,opening?clip:clip.reverse(),opening?POP_OPEN:POP_CLOSE);
-    return [opacity,shape];
   }
   function openFromCourse(origin){
     const poses=reduced()?null:anchorPoses(origin);
     const entry=animate(sheet,poses?[poses.anchor,poses.dock]:[{opacity:0},{opacity:1}],POP_OPEN);
     const shade=animate(scrim,[{opacity:0},{opacity:1}],POP_OPEN);
     const content=poses?[...sheet.children].map(child=>animate(child,[{opacity:0},{opacity:1}],POP_CONTENT,{delay:POP_OPEN*.4})):[];
-    if(poses)content.push(...paintOrigin(origin,poses,true));
     const group=[entry,shade,...content];
     if(poses){
       anchorEntry=group;
@@ -951,7 +907,7 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
     }
     Promise.all(group.map(animation=>animation.finished)).then(()=>{
       for(const animation of group)animation.cancel();
-      if(anchorEntry===group){anchorEntry=[];originSkin?.remove();originSkin=null;}
+      if(anchorEntry===group)anchorEntry=[];
     },()=>{});
   }
   const timeLines=(original,first,second)=>`<span class="tt-time-original">${esc(original)}</span><span class="tt-time-lines"><span>${esc(first)}</span><span>${esc(second)}</span></span>`;
@@ -1058,10 +1014,9 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
     if(anchored&&closing&&!immediate)return Promise.resolve(false);
     if(host?.open)settleOdometers();
     const id=++generation;
-    const from=sheet?getComputedStyle(sheet):null,fromTransform=from?.transform||'none',fromOpacity=from?.opacity||1,fromClip=from?.clipPath||'none';
+    const from=sheet?getComputedStyle(sheet):null,fromTransform=from?.transform||'none',fromOpacity=from?.opacity||1;
     const shadeOpacity=scrim?getComputedStyle(scrim).opacity:1;
-    const skinOpacity=originSkin?Number(getComputedStyle(originSkin).opacity):0;
-    const content=sheet&&!immediate&&!fromDrag&&!reduced()?[...sheet.children].filter(child=>child!==originSkin).map(child=>[child,getComputedStyle(child).opacity]):[];
+    const content=sheet&&!immediate&&!fromDrag&&!reduced()?[...sheet.children].map(child=>[child,getComputedStyle(child).opacity]):[];
     let exit,shade;
     stopDrag();cancelAnimations();
     if(!host?.open)return Promise.resolve(false);
@@ -1088,9 +1043,8 @@ export function createTimetablePanels({weekDates,termWeeks,shortLocation,courseP
     for(const [child,opacity] of content)animate(child,[{opacity},{opacity:0}],POP_CONTENT);
     if(origin){
       const poses=anchorPoses(origin);
-      exit=animate(sheet,[{transform:fromTransform,clipPath:fromClip==='none'?poses.dock.clipPath:fromClip},poses.anchor],POP_CLOSE);
+      exit=animate(sheet,[{transform:fromTransform,opacity:fromOpacity},poses.anchor],POP_CLOSE);
       shade=animate(scrim,[{opacity:shadeOpacity},{opacity:0}],POP_CLOSE);
-      paintOrigin(origin,poses,false,skinOpacity);
       return Promise.all([exit.finished,shade.finished]).then(finish,()=>false);
     }
     const duration=fromDrag?320:POP_CLOSE;

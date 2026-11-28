@@ -14,18 +14,14 @@ const cases=[
   {name:'week',path:'/timetable?lesson=u25',source:'#week-picker',panel:'.week-popup'},
   {name:'date',path:'/classrooms?buildings=1',source:'[data-room-calendar]',desktop:'#desktop-room-calendar',panel:'.room-date-sheet'}
 ];
-const rect=node=>node.evaluate(el=>{
-  const {x,y,width,height}=el.getBoundingClientRect();
-  return [x,y,width,height];
-});
 const closeEnough=(actual,expected)=>actual.forEach((value,i)=>assert.ok(Math.abs(value-expected[i])<1,`${actual} vs ${expected}`));
 const tick=page=>page.waitForTimeout(430);
 
-async function openPage(browser,width,path){
-  const page=await browser.newPage({viewport:{width,height:844},colorScheme:'light'});
+async function openPage(browser,width,path,theme='light'){
+  const page=await browser.newPage({viewport:{width,height:844},colorScheme:theme});
   page.setDefaultTimeout(8000);
   const faults=[];page.on('pageerror',error=>faults.push(error.message));
-  await page.goto(origin+path+'&theme=light');
+  await page.goto(origin+path+'&theme='+theme);
   return {page,faults};
 }
 
@@ -49,43 +45,64 @@ async function seek(panel,time){
     const [top,right=top,bottom=top,left=right]=insets;
     return {rect:[x+left*boxScaleX,y+top*boxScaleY,width-(right+left)*boxScaleX,height-(top+bottom)*boxScaleY],
       content:Number(getComputedStyle(node.firstElementChild).opacity),
-      skin:node.querySelector('.tt-origin-skin')?Number(getComputedStyle(node.querySelector('.tt-origin-skin')).opacity):null,
+      skin:node.querySelector('.tt-origin-skin')!==null,clip:style.clipPath,background:style.backgroundColor,
       blur:style.backdropFilter,shadow:style.boxShadow,radius:style.borderTopLeftRadius,
       transitions:node.getAnimations({subtree:true}).map(animation=>({duration:animation.effect.getTiming().duration,keys:Object.keys(animation.effect.getKeyframes()[0])}))};
   },time);
 }
 
-async function screenshotFrames(browser,{name,path,source,desktop,panel:selector},width){
-  const {page,faults}=await openPage(browser,width,path);
+async function screenshotFrames(browser,{name,path,source,desktop,panel:selector},width,theme){
+  const {page,faults}=await openPage(browser,width,path,theme);
   const anchor=page.locator(width>=900&&desktop?desktop:source).filter({visible:true}).first();
   await anchor.scrollIntoViewIfNeeded();
   await page.waitForTimeout(120);
-  const start=await rect(anchor),panel=page.locator(selector);
+  const panel=page.locator(selector),sourceSelector=width>=900&&desktop?desktop:source;
+  await page.evaluate(sourceSelector=>{
+    document.addEventListener('click',event=>{
+      const source=event.target.closest(sourceSelector);
+      if(!source)return;
+      source.dataset.detailTestSource='';
+      const {x,y,width,height}=source.getBoundingClientRect();
+      window.detailTestSource=[x,y,width,height];
+    },{capture:true,once:true});
+  },sourceSelector);
   await freeze(page,selector);
   await anchor.click();
   await panel.waitFor();
-  closeEnough((await seek(panel,0)).rect,start);
+  const start=await page.evaluate(()=>window.detailTestSource);
+  assert.ok(start,'The clicked element must match '+sourceSelector);
+  const firstFrame=await seek(panel,0);
+  closeEnough(firstFrame.rect,start);
+  const motionKey=selector===details?'transform':'clipPath';
   if(width<900){
     for(const time of [0,180,360]){
       const frame=await seek(panel,time);
       assert.equal(frame.blur,'none');assert.equal(frame.radius,'22px');
-      assert.ok(frame.transitions.some(animation=>animation.duration===360&&animation.keys.includes('clipPath')));
+      assert.ok(frame.transitions.some(animation=>animation.duration===360&&animation.keys.includes(motionKey)));
+      if(selector===details){
+        assert.equal(frame.skin,false);
+        assert.equal(frame.clip,'none');
+        assert.equal(frame.background,firstFrame.background);
+        assert.ok(frame.transitions.every(animation=>!animation.keys.includes('clipPath')));
+      }
       if(time===0){
         closeEnough(frame.rect,start);
         assert.equal(frame.content,0);
-        if(selector===details)assert.equal(frame.skin,1);
       }
-      if(time===180&&selector===details)assert.equal(frame.skin,0);
-      await page.screenshot({path:join(out,`${name}-360-open-${time}ms.png`)});
+      await page.screenshot({path:join(out,`${name}-${width}-open-${time}ms.png`)});
     }
+    const returnTo=await page.locator('[data-detail-test-source]').evaluate(element=>{
+      const {x,y,width,height}=element.getBoundingClientRect();
+      return [x,y,width,height];
+    });
     await page.keyboard.press('Escape');
     const closing=await seek(panel,120);
     assert.equal(closing.content,0);
-    assert.ok(closing.transitions.some(animation=>animation.duration===240&&animation.keys.includes('clipPath')));
-    await page.screenshot({path:join(out,`${name}-360-close-120ms.png`)});
+    assert.ok(closing.transitions.some(animation=>animation.duration===240&&animation.keys.includes(motionKey)));
+    if(selector===details)assert.equal(closing.clip,'none');
+    await page.screenshot({path:join(out,`${name}-${width}-close-120ms.png`)});
     const returned=await seek(panel,240);
-    closeEnough(returned.rect,start);
-    if(selector===details)assert.equal(returned.skin,1);
+    closeEnough(returned.rect,returnTo);
   }else{
     await panel.evaluate(node=>node.getAnimations({subtree:true}).forEach(animation=>animation.finish()));
     await tick(page);
@@ -152,7 +169,8 @@ async function checkEntries(browser){
   const browser=await chromium.launch({channel:'msedge'});
   try{
     for(const entry of cases)for(const width of [360,1280])await screenshotFrames(browser,entry,width);
+    await screenshotFrames(browser,cases[1],390,'dark');
     await checkEntries(browser);
-    console.log('U26 Edge interaction checks passed; 20 screenshots saved.');
+    console.log('Detail and menu Edge interaction checks passed; 24 screenshots saved.');
   }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
