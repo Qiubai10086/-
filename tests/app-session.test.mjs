@@ -352,3 +352,39 @@ test('U10 a fresh focus batch cannot make stale or missing remaining periods cou
  assert.equal(vm.runInContext('roomCacheTime()',state.context),snapshot.periods[12].checkedAt);
  delete snapshot.periods[12];state.storage.set('cev-complete-v1',JSON.stringify({[today+'|11']:snapshot}));assert.equal(vm.runInContext('roomCacheTime()',state.context),undefined);
 });
+
+test('U31 reads a fresh building before the menu closes and queries stale data before painting it',async()=>{
+  const state=await app(),config=configuration('account-A'),frames=new Map();
+  config.buildings.push({value:'22',text:'示例楼二'},{value:'33',text:'示例楼三'});
+  const stamped=(building,age=0)=>({...state.day,date:today,building,periods:Object.fromEntries(
+    Object.entries(state.day.periods).map(([index,period])=>[index,{...period,checkedAt:new Date(fixedTime-age).toISOString()}]))});
+  state.storage.set('cev-complete-v1:account-A',JSON.stringify({
+    [today+'|11']:stamped('11'),[today+'|22']:stamped('22'),[today+'|33']:stamped('33',301000),
+  }));
+  let id=0;
+  state.context.requestAnimationFrame=fn=>{frames.set(++id,fn);return id;};
+  state.context.cancelAnimationFrame=key=>frames.delete(key);
+  vm.runInContext(`setConfig(${JSON.stringify(config)})`,state.context);
+  const input=state.element('building'),pick=building=>{
+    input.value=building;input.selectedOptions=[input.options.find(option=>option.value===building)];
+    input.handlers.change({detail:{afterMenu:true}});
+  };
+  const displayed=()=>vm.runInContext('lastComplete.building',state.context);
+  const calls=()=>state.calls.filter(call=>call.path==='/api/day').length;
+  const flush=()=>{const batch=[...frames.values()];frames.clear();for(const fn of batch)fn();};
+  const count=calls();
+  pick('22');
+  assert.equal(displayed(),'22');
+  assert.equal(frames.size,0);
+  assert.equal(calls(),count);
+  state.setResponse(path=>path==='/api/day'?new Promise(()=>{}):{});
+  pick('33');
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(calls(),count+1);
+  assert.equal(displayed(),'22');
+  flush();
+  assert.equal(displayed(),'22');
+  flush();
+  assert.equal(displayed(),'33');
+  vm.runInContext('queryRefresh.stop()',state.context);
+});

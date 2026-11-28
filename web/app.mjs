@@ -629,9 +629,8 @@ function cancelRoomCachePaint(){
   cancelAnimationFrame(roomCacheFrame);
   roomCacheFrame=null;
 }
-function showCache(){
+function showCache(value=readCache()[key()]){
   cancelRoomCachePaint();
-  const value=readCache()[key()];
   roomError('');
   lastComplete=validSnapshot(value)?value:null;
   periods=lastComplete?.periods||{};cacheMode=Boolean(lastComplete);
@@ -641,7 +640,7 @@ function showCache(){
 function showRoomCacheAfterMenu(){
   cancelRoomCachePaint();
   roomCacheFrame=requestAnimationFrame(()=>{
-    roomCacheFrame=requestAnimationFrame(showCache);
+    roomCacheFrame=requestAnimationFrame(()=>showCache());
   });
 }
 function saveCache(value,cacheKey=key()){
@@ -755,12 +754,12 @@ async function refreshRoomDay(building,date,{manual,signal,epoch}){
   return true;
 }
 
-function refresh({manual=false,extra}={}){
+function refresh({manual=false,extra,cacheFresh}={}){
   if(!sessionConfirmed||!config?.connected)return {skipped:true};
-  const building=$('building').value,date=extra||$('date').value,cache=readCache(),epoch=roomEpoch;
+  const building=$('building').value,date=extra||$('date').value,epoch=roomEpoch;
   if(!date||!building)return {skipped:true};
   roomQueue.prioritize(building);
-  const fresh=freshRoomOpen(roomSnapshotTime(cache[date+'|'+building],date));
+  const fresh=cacheFresh??freshRoomOpen(roomSnapshotTime(readCache()[date+'|'+building],date));
   const current=roomPlans.get(building);
   if(current){
     if(!current.dates.has(date)&&(manual||!fresh))current.add(date,manual);
@@ -940,8 +939,9 @@ $('cancel').addEventListener('click',()=>{stopRooms();updateRoomProgress();});
 $('building').addEventListener('change',event=>{
   $('date').value=today();
   appStorage.setItem('cev-building',$('building').value);configureNativeBackground();
-  if(event.detail?.afterMenu){syncBuildingPickers();showRoomCacheAfterMenu();}else showCache();
-  void refresh();
+  const cached=readCache()[key()]??null,fresh=freshRoomOpen(roomSnapshotTime(cached,$('date').value));
+  if(event.detail?.afterMenu&&!fresh){syncBuildingPickers();showRoomCacheAfterMenu();}else showCache(cached);
+  void refresh({cacheFresh:fresh});
 });
 $('date').addEventListener('change',()=>{
   showCache();

@@ -1,0 +1,1061 @@
+{
+  "buildingSwitch": {
+    "before": {
+      "browser": "Chrome/157.0.8103.80",
+      "viewport": {
+        "width": 360,
+        "height": 708,
+        "dpr": 3.5,
+        "visualScale": 1
+      },
+      "actions": {
+        "building-query": [
+          {
+            "droppedFrames": 137,
+            "longestFrameMs": 139.888,
+            "longestPresentedGapMs": 99.451,
+            "beginFrameMedianMs": 16.591,
+            "layout": {
+              "ms": 30.54,
+              "count": 42
+            },
+            "recalculateStyle": {
+              "ms": 142.406,
+              "count": 142
+            },
+            "paint": {
+              "ms": 6.724,
+              "count": 38
+            },
+            "raster": {
+              "ms": 20.891,
+              "count": 164
+            },
+            "markers": {
+              "cache": 924.007,
+              "batch-1": 1381.598,
+              "batch-2": 2107.232
+            }
+          },
+          {
+            "droppedFrames": 112,
+            "longestFrameMs": 107.031,
+            "longestPresentedGapMs": 82.856,
+            "beginFrameMedianMs": 16.551,
+            "layout": {
+              "ms": 24.563,
+              "count": 41
+            },
+            "recalculateStyle": {
+              "ms": 114.46,
+              "count": 129
+            },
+            "paint": {
+              "ms": 6.638,
+              "count": 35
+            },
+            "raster": {
+              "ms": 18.128,
+              "count": 141
+            },
+            "markers": {
+              "cache": 634.437,
+              "batch-1": 1111.081,
+              "batch-2": 1791.309
+            }
+          },
+          {
+            "droppedFrames": 116,
+            "longestFrameMs": 123.576,
+            "longestPresentedGapMs": 49.727,
+            "beginFrameMedianMs": 16.591,
+            "layout": {
+              "ms": 28.615,
+              "count": 41
+            },
+            "recalculateStyle": {
+              "ms": 122.27,
+              "count": 130
+            },
+            "paint": {
+              "ms": 4.885,
+              "count": 35
+            },
+            "raster": {
+              "ms": 13.275,
+              "count": 144
+            },
+            "markers": {
+              "cache": 591.792,
+              "batch-1": 1067.152,
+              "batch-2": 1780.289
+            }
+          }
+        ],
+        "building-cache": [
+          {
+            "droppedFrames": 53,
+            "longestFrameMs": 106.947,
+            "longestPresentedGapMs": 66.28,
+            "beginFrameMedianMs": 16.573,
+            "layout": {
+              "ms": 10.779,
+              "count": 25
+            },
+            "recalculateStyle": {
+              "ms": 68.732,
+              "count": 60
+            },
+            "paint": {
+              "ms": 2.962,
+              "count": 27
+            },
+            "raster": {
+              "ms": 13.186,
+              "count": 106
+            },
+            "markers": {
+              "cache": 646.898
+            }
+          },
+          {
+            "droppedFrames": 55,
+            "longestFrameMs": 123.285,
+            "longestPresentedGapMs": 66.342,
+            "beginFrameMedianMs": 16.52,
+            "layout": {
+              "ms": 13.482,
+              "count": 25
+            },
+            "recalculateStyle": {
+              "ms": 72.747,
+              "count": 60
+            },
+            "paint": {
+              "ms": 4.138,
+              "count": 27
+            },
+            "raster": {
+              "ms": 15.395,
+              "count": 104
+            },
+            "markers": {
+              "cache": 665.557
+            }
+          },
+          {
+            "droppedFrames": 57,
+            "longestFrameMs": 106.817,
+            "longestPresentedGapMs": 82.826,
+            "beginFrameMedianMs": 16.645,
+            "layout": {
+              "ms": 11.3,
+              "count": 25
+            },
+            "recalculateStyle": {
+              "ms": 66.586,
+              "count": 58
+            },
+            "paint": {
+              "ms": 4.921,
+              "count": 27
+            },
+            "raster": {
+              "ms": 17.477,
+              "count": 105
+            },
+            "markers": {
+              "cache": 631.401
+            }
+          }
+        ]
+      }
+    },
+    "current": {
+      "browser": "Chrome/157.0.8103.80",
+      "viewport": {
+        "width": 360,
+        "height": 708,
+        "dpr": 3.5,
+        "visualScale": 1
+      },
+      "actions": {
+        "building-query": [
+          {
+            "droppedFrames": 124,
+            "longestFrameMs": 123.512,
+            "longestPresentedGapMs": 99.355,
+            "beginFrameMedianMs": 16.555,
+            "layout": {
+              "ms": 17.397,
+              "count": 39
+            },
+            "recalculateStyle": {
+              "ms": 135.211,
+              "count": 139
+            },
+            "paint": {
+              "ms": 6.266,
+              "count": 68
+            },
+            "raster": {
+              "ms": 21.105,
+              "count": 167
+            },
+            "markers": {
+              "cache": 871.478,
+              "batch-1": 1308.127,
+              "batch-2": 1996.273
+            }
+          },
+          {
+            "droppedFrames": 103,
+            "longestFrameMs": 91.078,
+            "longestPresentedGapMs": 82.871,
+            "beginFrameMedianMs": 16.601,
+            "layout": {
+              "ms": 15.299,
+              "count": 38
+            },
+            "recalculateStyle": {
+              "ms": 116.196,
+              "count": 121
+            },
+            "paint": {
+              "ms": 5.905,
+              "count": 67
+            },
+            "raster": {
+              "ms": 21.54,
+              "count": 146
+            },
+            "markers": {
+              "cache": 684.778,
+              "batch-1": 1069.843,
+              "batch-2": 1706.298
+            }
+          },
+          {
+            "droppedFrames": 101,
+            "longestFrameMs": 106.748,
+            "longestPresentedGapMs": 82.861,
+            "beginFrameMedianMs": 16.625,
+            "layout": {
+              "ms": 18.277,
+              "count": 38
+            },
+            "recalculateStyle": {
+              "ms": 132.715,
+              "count": 124
+            },
+            "paint": {
+              "ms": 5.374,
+              "count": 65
+            },
+            "raster": {
+              "ms": 14.496,
+              "count": 135
+            },
+            "markers": {
+              "cache": 659.946,
+              "batch-1": 1051.56,
+              "batch-2": 1731.935
+            }
+          }
+        ],
+        "building-cache": [
+          {
+            "droppedFrames": 52,
+            "longestFrameMs": 106.797,
+            "longestPresentedGapMs": 82.875,
+            "beginFrameMedianMs": 16.589,
+            "layout": {
+              "ms": 10.596,
+              "count": 25
+            },
+            "recalculateStyle": {
+              "ms": 61.551,
+              "count": 58
+            },
+            "paint": {
+              "ms": 3.791,
+              "count": 27
+            },
+            "raster": {
+              "ms": 13.017,
+              "count": 104
+            },
+            "markers": {
+              "cache": 623.097
+            }
+          },
+          {
+            "droppedFrames": 57,
+            "longestFrameMs": 123.227,
+            "longestPresentedGapMs": 66.33,
+            "beginFrameMedianMs": 16.566,
+            "layout": {
+              "ms": 13.045,
+              "count": 25
+            },
+            "recalculateStyle": {
+              "ms": 68.489,
+              "count": 62
+            },
+            "paint": {
+              "ms": 4.412,
+              "count": 27
+            },
+            "raster": {
+              "ms": 17.629,
+              "count": 107
+            },
+            "markers": {
+              "cache": 604.606
+            }
+          },
+          {
+            "droppedFrames": 53,
+            "longestFrameMs": 123.284,
+            "longestPresentedGapMs": 82.887,
+            "beginFrameMedianMs": 16.641,
+            "layout": {
+              "ms": 10.945,
+              "count": 25
+            },
+            "recalculateStyle": {
+              "ms": 64.355,
+              "count": 59
+            },
+            "paint": {
+              "ms": 4.285,
+              "count": 27
+            },
+            "raster": {
+              "ms": 16.163,
+              "count": 105
+            },
+            "markers": {
+              "cache": 631.191
+            }
+          }
+        ]
+      }
+    },
+    "currentFirstRun": {
+      "browser": "Chrome/157.0.8103.80",
+      "viewport": {
+        "width": 360,
+        "height": 708,
+        "dpr": 3.5,
+        "visualScale": 1
+      },
+      "actions": {
+        "building-query": [
+          {
+            "droppedFrames": 119,
+            "longestFrameMs": 115.016,
+            "longestPresentedGapMs": 82.938,
+            "beginFrameMedianMs": 16.623,
+            "layout": {
+              "ms": 15.9,
+              "count": 39
+            },
+            "recalculateStyle": {
+              "ms": 132.059,
+              "count": 140
+            },
+            "paint": {
+              "ms": 6.504,
+              "count": 68
+            },
+            "raster": {
+              "ms": 25.753,
+              "count": 156
+            },
+            "markers": {
+              "cache": 879.831,
+              "batch-1": 1285.072,
+              "batch-2": 2018.661
+            }
+          },
+          {
+            "droppedFrames": 94,
+            "longestFrameMs": 106.713,
+            "longestPresentedGapMs": 66.264,
+            "beginFrameMedianMs": 16.543,
+            "layout": {
+              "ms": 13.971,
+              "count": 38
+            },
+            "recalculateStyle": {
+              "ms": 116.63,
+              "count": 121
+            },
+            "paint": {
+              "ms": 5.236,
+              "count": 67
+            },
+            "raster": {
+              "ms": 21.254,
+              "count": 137
+            },
+            "markers": {
+              "cache": 654.934,
+              "batch-1": 1033.81,
+              "batch-2": 1631.964
+            }
+          },
+          {
+            "droppedFrames": 112,
+            "longestFrameMs": 123.52,
+            "longestPresentedGapMs": 66.272,
+            "beginFrameMedianMs": 16.548,
+            "layout": {
+              "ms": 17.902,
+              "count": 38
+            },
+            "recalculateStyle": {
+              "ms": 130.045,
+              "count": 130
+            },
+            "paint": {
+              "ms": 5.351,
+              "count": 39
+            },
+            "raster": {
+              "ms": 22.323,
+              "count": 132
+            },
+            "markers": {
+              "cache": 648.069,
+              "batch-1": 1080.13,
+              "batch-2": 1798.445
+            }
+          }
+        ],
+        "building-cache": [
+          {
+            "droppedFrames": 51,
+            "longestFrameMs": 110.306,
+            "longestPresentedGapMs": 66.342,
+            "beginFrameMedianMs": 16.631,
+            "layout": {
+              "ms": 10.064,
+              "count": 25
+            },
+            "recalculateStyle": {
+              "ms": 62.557,
+              "count": 59
+            },
+            "paint": {
+              "ms": 5.095,
+              "count": 27
+            },
+            "raster": {
+              "ms": 15.693,
+              "count": 102
+            },
+            "markers": {
+              "cache": 604.639
+            }
+          },
+          {
+            "droppedFrames": 54,
+            "longestFrameMs": 126.078,
+            "longestPresentedGapMs": 82.85,
+            "beginFrameMedianMs": 16.551,
+            "layout": {
+              "ms": 13.849,
+              "count": 25
+            },
+            "recalculateStyle": {
+              "ms": 71.438,
+              "count": 61
+            },
+            "paint": {
+              "ms": 4.14,
+              "count": 27
+            },
+            "raster": {
+              "ms": 13.481,
+              "count": 104
+            },
+            "markers": {
+              "cache": 666.807
+            }
+          },
+          {
+            "droppedFrames": 54,
+            "longestFrameMs": 90.327,
+            "longestPresentedGapMs": 82.843,
+            "beginFrameMedianMs": 16.661,
+            "layout": {
+              "ms": 11.006,
+              "count": 25
+            },
+            "recalculateStyle": {
+              "ms": 68.877,
+              "count": 61
+            },
+            "paint": {
+              "ms": 3.944,
+              "count": 27
+            },
+            "raster": {
+              "ms": 15.736,
+              "count": 103
+            },
+            "markers": {
+              "cache": 629.999
+            }
+          }
+        ]
+      }
+    }
+  },
+  "roomFlight": {
+    "before": {
+      "building": "知行楼",
+      "room": "知行楼A102",
+      "period": [
+        1,
+        12
+      ],
+      "scroll": 344.28570556640625,
+      "rect": [
+        56.86,
+        11.14,
+        68.07,
+        616
+      ],
+      "point": {
+        "x": 90.89286422729492,
+        "y": 383.57142877578735
+      },
+      "samples": [
+        {
+          "droppedFrames": 84,
+          "longestFrameMs": 272.511,
+          "longestPresentedGapMs": 149.241,
+          "beginFrameMedianMs": 16.493,
+          "layout": {
+            "ms": 2.334,
+            "count": 8
+          },
+          "recalculateStyle": {
+            "ms": 60.75,
+            "count": 40
+          },
+          "paint": {
+            "ms": 2.458,
+            "count": 14
+          },
+          "raster": {
+            "ms": 78.309,
+            "count": 727
+          },
+          "markers": {},
+          "flight": {
+            "open": {
+              "first100": {
+                "layout": 1.591,
+                "style": 18.255,
+                "paint": 0.765,
+                "raster": 21.808
+              },
+              "rest": {
+                "layout": 0,
+                "style": 5,
+                "paint": 0,
+                "raster": 18.192
+              }
+            },
+            "close": {
+              "first100": {
+                "layout": 0.51,
+                "style": 6.078,
+                "paint": 0.34,
+                "raster": 3.068
+              },
+              "rest": {
+                "layout": 0,
+                "style": 2.456,
+                "paint": 0,
+                "raster": 17.375
+              }
+            }
+          }
+        },
+        {
+          "droppedFrames": 67,
+          "longestFrameMs": 223.05,
+          "longestPresentedGapMs": 116.503,
+          "beginFrameMedianMs": 16.47,
+          "layout": {
+            "ms": 1.875,
+            "count": 7
+          },
+          "recalculateStyle": {
+            "ms": 70.304,
+            "count": 35
+          },
+          "paint": {
+            "ms": 2.835,
+            "count": 14
+          },
+          "raster": {
+            "ms": 84.123,
+            "count": 714
+          },
+          "markers": {},
+          "flight": {
+            "open": {
+              "first100": {
+                "layout": 1.1,
+                "style": 19.496,
+                "paint": 0.568,
+                "raster": 17.898
+              },
+              "rest": {
+                "layout": 0,
+                "style": 10.862,
+                "paint": 0,
+                "raster": 34.198
+              }
+            },
+            "close": {
+              "first100": {
+                "layout": 0.503,
+                "style": 10.997,
+                "paint": 0.304,
+                "raster": 8.055
+              },
+              "rest": {
+                "layout": 0,
+                "style": 1.002,
+                "paint": 0,
+                "raster": 6.025
+              }
+            }
+          }
+        },
+        {
+          "droppedFrames": 70,
+          "longestFrameMs": 256.421,
+          "longestPresentedGapMs": 149.245,
+          "beginFrameMedianMs": 16.502,
+          "layout": {
+            "ms": 1.331,
+            "count": 8
+          },
+          "recalculateStyle": {
+            "ms": 46.441,
+            "count": 31
+          },
+          "paint": {
+            "ms": 2.5,
+            "count": 14
+          },
+          "raster": {
+            "ms": 67.734,
+            "count": 715
+          },
+          "markers": {},
+          "flight": {
+            "open": {
+              "first100": {
+                "layout": 0.505,
+                "style": 12.691,
+                "paint": 0.576,
+                "raster": 15.967
+              },
+              "rest": {
+                "layout": 0,
+                "style": 5.895,
+                "paint": 0,
+                "raster": 17.168
+              }
+            },
+            "close": {
+              "first100": {
+                "layout": 0.609,
+                "style": 7.402,
+                "paint": 0.325,
+                "raster": 3.882
+              },
+              "rest": {
+                "layout": 0,
+                "style": 3.182,
+                "paint": 0,
+                "raster": 16.353
+              }
+            }
+          }
+        }
+      ]
+    },
+    "current": {
+      "building": "知行楼",
+      "room": "知行楼A102",
+      "period": [
+        1,
+        12
+      ],
+      "scroll": 344.28570556640625,
+      "rect": [
+        56.86,
+        11.14,
+        68.07,
+        616
+      ],
+      "point": {
+        "x": 90.89286422729492,
+        "y": 383.57142877578735
+      },
+      "samples": [
+        {
+          "droppedFrames": 80,
+          "longestFrameMs": 305.662,
+          "longestPresentedGapMs": 198.79,
+          "beginFrameMedianMs": 16.475,
+          "layout": {
+            "ms": 1.697,
+            "count": 8
+          },
+          "recalculateStyle": {
+            "ms": 70.964,
+            "count": 41
+          },
+          "paint": {
+            "ms": 2.293,
+            "count": 14
+          },
+          "raster": {
+            "ms": 55.738,
+            "count": 655
+          },
+          "markers": {},
+          "flight": {
+            "open": {
+              "first100": {
+                "layout": 1.003,
+                "style": 17.12,
+                "paint": 0.695,
+                "raster": 8.541
+              },
+              "rest": {
+                "layout": 0,
+                "style": 6.575,
+                "paint": 0,
+                "raster": 14.219
+              }
+            },
+            "close": {
+              "first100": {
+                "layout": 0.469,
+                "style": 8.812,
+                "paint": 0.386,
+                "raster": 2.906
+              },
+              "rest": {
+                "layout": 0,
+                "style": 2.854,
+                "paint": 0,
+                "raster": 11.848
+              }
+            }
+          }
+        },
+        {
+          "droppedFrames": 57,
+          "longestFrameMs": 173.404,
+          "longestPresentedGapMs": 66.045,
+          "beginFrameMedianMs": 16.52,
+          "layout": {
+            "ms": 1.743,
+            "count": 8
+          },
+          "recalculateStyle": {
+            "ms": 58.478,
+            "count": 37
+          },
+          "paint": {
+            "ms": 4.73,
+            "count": 17
+          },
+          "raster": {
+            "ms": 64.872,
+            "count": 982
+          },
+          "markers": {},
+          "flight": {
+            "open": {
+              "first100": {
+                "layout": 0.794,
+                "style": 19.868,
+                "paint": 0.814,
+                "raster": 9.242
+              },
+              "rest": {
+                "layout": 0,
+                "style": 6.313,
+                "paint": 0,
+                "raster": 15.692
+              }
+            },
+            "close": {
+              "first100": {
+                "layout": 0.452,
+                "style": 3.796,
+                "paint": 0.519,
+                "raster": 9.283
+              },
+              "rest": {
+                "layout": 0,
+                "style": 2.034,
+                "paint": 0,
+                "raster": 9.701
+              }
+            }
+          }
+        },
+        {
+          "droppedFrames": 72,
+          "longestFrameMs": 239.384,
+          "longestPresentedGapMs": 116.026,
+          "beginFrameMedianMs": 16.59,
+          "layout": {
+            "ms": 1.826,
+            "count": 8
+          },
+          "recalculateStyle": {
+            "ms": 60.174,
+            "count": 26
+          },
+          "paint": {
+            "ms": 3.842,
+            "count": 17
+          },
+          "raster": {
+            "ms": 74.712,
+            "count": 666
+          },
+          "markers": {},
+          "flight": {
+            "open": {
+              "first100": {
+                "layout": 0.887,
+                "style": 23.972,
+                "paint": 0.884,
+                "raster": 18.046
+              },
+              "rest": {
+                "layout": 0,
+                "style": 3.526,
+                "paint": 0,
+                "raster": 20.049
+              }
+            },
+            "close": {
+              "first100": {
+                "layout": 0.451,
+                "style": 5.547,
+                "paint": 0.745,
+                "raster": 10.459
+              },
+              "rest": {
+                "layout": 0,
+                "style": 0,
+                "paint": 0,
+                "raster": 9.399
+              }
+            }
+          }
+        }
+      ],
+      "backdrop": []
+    },
+    "trial": {
+      "building": "知行楼",
+      "room": "知行楼A102",
+      "period": [
+        1,
+        12
+      ],
+      "scroll": 344.28570556640625,
+      "rect": [
+        56.86,
+        11.14,
+        68.07,
+        616
+      ],
+      "point": {
+        "x": 90.89286422729492,
+        "y": 383.57142877578735
+      },
+      "samples": [
+        {
+          "droppedFrames": 56,
+          "longestFrameMs": 90.22,
+          "longestPresentedGapMs": 66.279,
+          "beginFrameMedianMs": 16.49,
+          "layout": {
+            "ms": 2.496,
+            "count": 9
+          },
+          "recalculateStyle": {
+            "ms": 57.837,
+            "count": 48
+          },
+          "paint": {
+            "ms": 3.129,
+            "count": 17
+          },
+          "raster": {
+            "ms": 6.659,
+            "count": 66
+          },
+          "markers": {},
+          "flight": {
+            "open": {
+              "first100": {
+                "layout": 1.005,
+                "style": 17.45,
+                "paint": 0.686,
+                "raster": 2.154
+              },
+              "rest": {
+                "layout": 0,
+                "style": 5.502,
+                "paint": 0,
+                "raster": 0
+              }
+            },
+            "close": {
+              "first100": {
+                "layout": 0.856,
+                "style": 6.369,
+                "paint": 0.639,
+                "raster": 2.337
+              },
+              "rest": {
+                "layout": 0,
+                "style": 4.102,
+                "paint": 0,
+                "raster": 0
+              }
+            }
+          }
+        },
+        {
+          "droppedFrames": 48,
+          "longestFrameMs": 107.152,
+          "longestPresentedGapMs": 99.426,
+          "beginFrameMedianMs": 16.666,
+          "layout": {
+            "ms": 3.461,
+            "count": 8
+          },
+          "recalculateStyle": {
+            "ms": 69.312,
+            "count": 38
+          },
+          "paint": {
+            "ms": 4.338,
+            "count": 17
+          },
+          "raster": {
+            "ms": 9.073,
+            "count": 60
+          },
+          "markers": {},
+          "flight": {
+            "open": {
+              "first100": {
+                "layout": 0.798,
+                "style": 21.315,
+                "paint": 0.893,
+                "raster": 2.573
+              },
+              "rest": {
+                "layout": 0,
+                "style": 5.911,
+                "paint": 0,
+                "raster": 0
+              }
+            },
+            "close": {
+              "first100": {
+                "layout": 1.047,
+                "style": 7.313,
+                "paint": 0.954,
+                "raster": 3.692
+              },
+              "rest": {
+                "layout": 0,
+                "style": 4.12,
+                "paint": 0,
+                "raster": 0
+              }
+            }
+          }
+        },
+        {
+          "droppedFrames": 48,
+          "longestFrameMs": 122.782,
+          "longestPresentedGapMs": 66.21,
+          "beginFrameMedianMs": 16.78,
+          "layout": {
+            "ms": 3.542,
+            "count": 8
+          },
+          "recalculateStyle": {
+            "ms": 62.365,
+            "count": 36
+          },
+          "paint": {
+            "ms": 4.61,
+            "count": 17
+          },
+          "raster": {
+            "ms": 10.518,
+            "count": 63
+          },
+          "markers": {},
+          "flight": {
+            "open": {
+              "first100": {
+                "layout": 0.898,
+                "style": 21.788,
+                "paint": 1.058,
+                "raster": 4.108
+              },
+              "rest": {
+                "layout": 0,
+                "style": 5.616,
+                "paint": 0,
+                "raster": 0
+              }
+            },
+            "close": {
+              "first100": {
+                "layout": 1.108,
+                "style": 4.362,
+                "paint": 0.679,
+                "raster": 2.722
+              },
+              "rest": {
+                "layout": 0,
+                "style": 3.654,
+                "paint": 0,
+                "raster": 0
+              }
+            }
+          }
+        }
+      ],
+      "backdrop": []
+    }
+  }
+}
