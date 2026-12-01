@@ -43,6 +43,13 @@ if args.worktree or subprocess.run(['git','cat-file','-e',f'{COMMIT}:web/theme.j
     FILES['/theme.js']=read_source('web/theme.js')
 FILES['/account-book.mjs']="const accounts=['2026000171','2026000272'],profiles={'2026000171':{name:'林小雨',accountRoute:'/api/accounts/'+ 'a'.repeat(32)+'/'+'c'.repeat(32)},'2026000272':{name:'陈明',accountRoute:'/api/accounts/'+'b'.repeat(32)+'/'+'d'.repeat(32)}};export function createAccountBook(){return {list:async()=>accounts.slice(),profile:async account=>profiles[account]||{},updateProfile:async(account,value)=>{profiles[account]={...profiles[account],...value}},preferred:async()=>null,setPreferred:async()=>{},load:async account=>({account,vpnPassword:'fictional-preview',jwPassword:'fictional-preview'}),save:async()=>{},forget:async account=>{const i=accounts.indexOf(account);if(i>=0)accounts.splice(i,1);},clear:async()=>{accounts.length=0;}};}".encode()
 FILES['/preview-motion.mjs']=read_source('tools/preview-motion.mjs')
+has_u33=args.worktree and (ROOT/'tools/u33-preview.mjs').is_file() or subprocess.run(
+    ['git','cat-file','-e',f'{COMMIT}:tools/u33-preview.mjs'],cwd=ROOT,
+    stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0
+if has_u33:
+    for asset in ('u33-preview.mjs','u33-preview.css','u33-controls.js','u33-controls.css'):
+        FILES['/'+asset]=read_source('tools/'+asset)
+    FILES['/u33']=read_source('tools/u33-preview.html')
 fixture=json.loads(read_source('tests/fixtures/timetable-motion.json'))
 exam_fixture=json.loads(read_source('tests/fixtures/exams-motion.json'))
 rooms=[dict(code=f'example-{i}',name=f'示例楼 A{100+i}',building='sample',capacity=None if i==13 else 40+i*5) for i in range(1,14)]
@@ -58,13 +65,14 @@ data={
  '/api/stop':dict(stopped=True)}
 boot='''const samples=DATA;
 const previewQuery=new URLSearchParams(location.search);
+U33_SETUP
 let previewConnected=location.pathname!=='/login'&&!previewQuery.has('login'),previewStage='连接 VPN…';
 if(!previewConnected)localStorage.removeItem('cev-results-v1:active');
 let previewAccount='2026000171';
 const previewSessions=new Set(['2026000171','2026000272']);
 const previewProfile=account=>({...samples['/api/config'],account,name:account==='2026000171'?'林小雨':'陈明',accountRoute:'/api/accounts/'+(account==='2026000171'?'a':'b').repeat(32)+'/'+(account==='2026000171'?'c':'d').repeat(32)});
 // Freeze a public, fictional Monday at period 3; never expose local real data.
-const NativeDate=Date,lessonCase=new URLSearchParams(location.search).get('lesson');const sampleNow=({next:'2026-10-25T23:40:00Z',current:'2026-10-26T00:20:00Z',done:'2026-10-26T14:00:00Z',weekend:'2026-10-31T14:00:00Z'})[lessonCase]||'2026-10-26T02:22:30Z';globalThis.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:[sampleNow]));}static now(){return new NativeDate(sampleNow).getTime();}};
+const NativeDate=Date,lessonCase=previewQuery.get('lesson');const sampleNow=U33_CLOCK({next:'2026-10-25T23:40:00Z',current:'2026-10-26T00:20:00Z',done:'2026-10-26T14:00:00Z',weekend:'2026-10-31T14:00:00Z'})[lessonCase]||'2026-10-26T02:22:30Z';globalThis.Date=class extends NativeDate{constructor(...args){super(...(args.length?args:[sampleNow]));}static now(){return new NativeDate(sampleNow).getTime();}};
 localStorage.setItem('cev-favorite-rooms-v1',JSON.stringify(['example-1','example-2','example-3','example-4','example-7']));
 localStorage.removeItem('cev-complete-v1');
 const examScenario=new URLSearchParams(location.search).get('exams')||'normal';
@@ -86,7 +94,16 @@ document.querySelector('#account').value='2026000171';for(const id of ['vpn-pass
 document.addEventListener('click',e=>{if(e.target.closest('a[href="#"]')){e.preventDefault();e.stopImmediatePropagation();}},true);
 if(['noglow','noblur','nocontain','noodo','jsheader','nohighlight','u4a','u4b','u4c'].includes(new URLSearchParams(location.search).get('perf')))await import('/preview-perf.mjs');
 await import('/app.mjs');if(previewConnected){await new Promise(resolve=>{const ready=()=>{if(document.querySelector('#tab-timetable')){resolve();return true;}};if(ready())return;const observer=new MutationObserver(()=>{if(ready())observer.disconnect();});observer.observe(document.body,{childList:true,subtree:true});});document.querySelector(previewQuery.has('exams')?'#tab-exams':'#tab-timetable').click();}if(previewQuery.has('motion'))await import('/preview-motion.mjs');
+U33_MOUNT
 '''.replace('DATA',json.dumps(data,ensure_ascii=False))
+if has_u33:
+    u33_setup="""const u33Module=location.pathname==='/exams'&&previewQuery.has('u33')&&matchMedia('(max-width:899px)').matches?await import('/u33-preview.mjs'):null;
+const u33=u33Module?.prepareU33(samples,previewQuery.get('u33'));
+if(u33){const css=document.createElement('link');css.rel='stylesheet';css.href='/u33-preview.css';document.head.append(css);}"""
+    u33_mount="if(u33&&previewConnected)u33Module.mountU33(u33);"
+else:
+    u33_setup=u33_mount=''
+boot=boot.replace('U33_SETUP',u33_setup).replace('U33_CLOCK','u33?.now||' if has_u33 else '').replace('U33_MOUNT',u33_mount)
 FILES['/preview-boot.mjs']=boot.encode()
 FILES['/preview-perf.mjs']=(ROOT/'tools/preview-perf.mjs').read_bytes()
 FILES['/preview-perf-noglow.css']=b'.x-bgl{display:none!important}'
@@ -143,7 +160,7 @@ class Handler(BaseHTTPRequestHandler):
         route=self.path.split('?',1)[0]
         payload=FILES.get(route)
         self.send_response(200 if payload else 404)
-        self.send_header('Content-Type','text/html; charset=utf-8' if route in ['/','/app','/login','/classrooms','/timetable','/exams','/perf/control'] or route.endswith('/app') else ('text/javascript' if route.endswith(('.mjs','.js')) else mimetypes.guess_type(route)[0] or 'text/plain'))
+        self.send_header('Content-Type','text/html; charset=utf-8' if route in ['/','/app','/login','/classrooms','/timetable','/exams','/u33','/perf/control'] or route.endswith('/app') else ('text/javascript' if route.endswith(('.mjs','.js')) else mimetypes.guess_type(route)[0] or 'text/plain'))
         self.send_header('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; frame-src 'self'; frame-ancestors 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'")
         self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff')
         self.end_headers();self.wfile.write(payload or b'Not found')
