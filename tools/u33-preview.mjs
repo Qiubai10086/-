@@ -112,6 +112,7 @@ export function mountU33(state){
   const {issued,failed,fresh}=stats(term.rows);
   let layout;
   const examUpdate=document.getElementById('exams-updated');
+  const calendarButton=document.querySelector('#exams-tools .exam-calendar-button');
   function formatExamUpdate(){
     if(layout==='mobile'&&state.checkedAt&&examUpdate.textContent.startsWith('更新于 ')&&!examUpdate.querySelector('time')){
       const checkedAt=new Date(new Date(state.checkedAt).getTime()+8*60*60*1000).toISOString().slice(0,19)+'+08:00';
@@ -162,6 +163,7 @@ export function mountU33(state){
       panel.querySelectorAll('[data-u33-added],.u33-makeup-badge').forEach(node=>node.remove());
     }
     layout=nextLayout;
+    if(state.isFinished&&calendarButton)calendarButton.disabled=layout==='desktop';
     panel.dataset.u33=state.key;
     const insert=(element,selector,position)=>{
       element.dataset.u33Added='';

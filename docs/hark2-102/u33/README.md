@@ -1,12 +1,14 @@
 # U33 · 考试与成绩预览
 
-[要求](https://github.com/Qiubai10086/-/issues/1#issuecomment-7304506270) · [第一步调查回执](https://github.com/Qiubai10086/-/issues/1#issuecomment-7304777400) · [补充 1](https://github.com/Qiubai10086/-/issues/1#issuecomment-7305188561) · [补充 2](https://github.com/Qiubai10086/-/issues/1#issuecomment-7305759007)
+[要求](https://github.com/Qiubai10086/-/issues/1#issuecomment-7304506270) · [第一步调查回执](https://github.com/Qiubai10086/-/issues/1#issuecomment-7304777400) · [补充 1](https://github.com/Qiubai10086/-/issues/1#issuecomment-7305188561) · [补充 2](https://github.com/Qiubai10086/-/issues/1#issuecomment-7305759007) · [左栏修正](https://github.com/Qiubai10086/-/issues/1#issuecomment-7306004891)
 
 基线为正式版 1.0.10（16）对应的 `ca3a1ea62e530a522a5f8eb8928fa2f2c3bb01d4`。预览路径 `/u33`，所有成绩、补考和通知均为示意数据。预览服务只监听本机地址，禁止向学校发请求。
 
 ## 电脑预览（1440×900）
 
 小框、成绩卡和上学期成绩入口都在右边主栏。考完出分时，小框在标题下，成绩卡在考试分布后，展示前六门。全部成绩复用右侧 360px 详情面板。从左栏可以继续筛选考试、查看原网页提醒或刷新。
+
+考完出分和全部成绩状态也保留同一张网页提醒卡和文案。没有可导出的未考考试时，「加到日历」按钮停用。
 
 | 电脑状态 | 浅色 | 深色 |
 | --- | --- | --- |
