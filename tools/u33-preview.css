@@ -12,7 +12,7 @@
   .u33-status .is-failed,.u33-grade-summary .is-failed,.u33-grade-mark.is-failed,.u33-grade-stats .is-failed,.u33-grade-entry .is-failed{color:var(--danger)}
   .u33-grade-card{order:3;padding:16px}
   #exams-panel[data-u33] #exam-months{order:4}
-  #exams-panel[data-u33=makeup] .u33-grade-entry{order:-1}
+  #exams-panel[data-u33=makeup] .u33-grade-entry{order:4}
   .u33-grade-entry{order:9;width:100%;min-height:64px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left}
   .u33-grade-entry>span:first-child{min-width:0;display:grid;gap:5px}
   .u33-grade-entry strong{font-size:14px}
