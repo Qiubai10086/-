@@ -21,6 +21,15 @@ export function mergeBackgroundResults(storage,cache,config,result){
   }
   const timetable=result.timetable;
   if(validQueryResult('timetable',timetable)&&newer(timetable.checkedAt,cache.get(config,'timetable')?.checkedAt))cache.put(config,'timetable',{...timetable,backgroundAt:result.checkedAt});
+  for(const kind of ['grades','makeups']){
+    const incoming=result[kind],current=cache.get(config,kind);
+    if(!validQueryResult(kind,incoming)||!newer(incoming.checkedAt,current?.checkedAt))continue;
+    if(kind==='grades'&&current){
+      const terms=[...incoming.terms,...current.terms.filter(term=>!incoming.terms.some(row=>row.year===term.year&&row.term===term.term))];
+      cache.put(config,kind,{...incoming,terms});
+    }else cache.put(config,kind,incoming);
+    exams=true;
+  }
   const backgroundAt=[snapshots[key]?.backgroundAt,cache.get(config,'exams')?.backgroundAt,cache.get(config,'timetable')?.backgroundAt].filter(t=>Number.isFinite(Date.parse(t))).sort((a,b)=>Date.parse(b)-Date.parse(a))[0]||null;
   return {rooms,exams,backgroundAt};
 }

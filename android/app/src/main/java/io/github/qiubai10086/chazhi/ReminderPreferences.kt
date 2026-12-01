@@ -4,10 +4,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 internal object ReminderPreferences {
-    val switches=listOf("classes","classChanges","tomorrow","examNew","examChanges","examBefore","examDayBefore","examLead","examStudy","roomSummary")
+    val switches=listOf("classes","classChanges","tomorrow","examNew","examChanges","examBefore","examDayBefore","examLead","examStudy","gradeNew","roomSummary")
     fun defaults()=JSONObject().put("schema",2)
         .put("classes",true).put("classLead",15).put("firstOnly",false).put("classChanges",true).put("tomorrow",false)
-        .put("examNew",true).put("examChanges",true).put("examBefore",true).put("examDayBefore",true).put("examDayBeforeTime","20:00").put("examLead",true).put("examLeadMinutes",60).put("examStudy",false).put("examStudyDays",7).put("examStudyTime","20:00").put("tomorrowTime","21:00")
+        .put("examNew",true).put("examChanges",true).put("examBefore",true).put("examDayBefore",true).put("examDayBeforeTime","20:00").put("examLead",true).put("examLeadMinutes",60).put("examStudy",false).put("gradeNew",true).put("examStudyDays",7).put("examStudyTime","20:00").put("tomorrowTime","21:00")
         .put("roomSummary",false).put("roomTime","07:30").put("favoritesOnly",false).put("favorites",JSONArray())
     fun withDefaults(saved:JSONObject)=defaults().apply{
         for(key in saved.keys())put(key,saved.get(key))

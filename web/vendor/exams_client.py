@@ -29,7 +29,7 @@ class _Page(HTMLParser):
             self.ids.add(attrs['id'])
         if tag == 'input':
             name = attrs.get('id') or attrs.get('name')
-            if name in ('isXs', 'xh_id', 'xskszh'):
+            if name in ('isXs', 'xh_id', 'xskszh', 'jsxx'):
                 self.fields[name] = attrs.get('value', '')
             if attrs.get('name') in ('user[login]', 'yhm', 'mm'):
                 self.login = True
@@ -57,52 +57,55 @@ def _text(value):
     return ' '.join(''.join(_Text(str(value)).parts).split())
 
 
-def _request(session, url, deadline, payload=None):
+def _request(session, url, deadline, payload=None, *, index=INDEX_URL, module='考试', required=('tabGrid', 'cx_xnm', 'cx_xqm')):
     if time.monotonic() >= deadline:
-        raise QueryError('考试查询超时，尚未查全，请稍后重试', 'UPSTREAM_TIMEOUT')
+        raise QueryError(f'{module}查询超时，尚未查全，请稍后重试', 'UPSTREAM_TIMEOUT')
     try:
         if payload is None:
             response = session.get(url, timeout=(6, 18))
         else:
             response = session.post(url, data=payload, timeout=(6, 18),
-                                    headers={'Referer': INDEX_URL, 'X-Requested-With': 'XMLHttpRequest'})
+                                    headers={'Referer': index, 'X-Requested-With': 'XMLHttpRequest'})
     except requests.Timeout as exc:
-        raise QueryError('学校考试查询超时，请稍后重试', 'UPSTREAM_TIMEOUT') from exc
+        raise QueryError(f'学校{module}查询超时，请稍后重试', 'UPSTREAM_TIMEOUT') from exc
     except requests.RequestException as exc:
         raise QueryError('暂时无法连接学校，请稍后重试', 'UPSTREAM_NETWORK') from exc
     if (response.status_code in (401, 403, 901) or '/users/sign_in' in response.url
             or '/login_' in response.url or urlsplit(response.url).hostname != 'jw.vpn.czjtu.edu.cn'):
         raise QueryError('学校登录已失效，请重新连接学校', 'AUTH_EXPIRED')
     if response.status_code != 200:
-        raise QueryError(f'学校考试服务返回错误（{response.status_code}）', 'UPSTREAM_HTTP')
+        raise QueryError(f'学校{module}服务返回错误（{response.status_code}）', 'UPSTREAM_HTTP')
     if payload is None:
         page = _Page(response.text)
         if page.login:
             raise QueryError('学校登录已失效，请重新连接学校', 'AUTH_EXPIRED')
-        if not {'tabGrid', 'cx_xnm', 'cx_xqm'} <= page.ids or page.fields.get('isXs') != 'true':
+        role, expected = ('isXs', 'true') if module == '考试' else ('jsxx', 'xs')
+        if not set(required) <= page.ids or page.fields.get(role) != expected:
+            if module != '考试':
+                raise QueryError('学校未返回个人成绩查询页面', 'GRADES_UNAVAILABLE')
             raise QueryError('学校未开放个人考试查询，请到学校页面确认', 'EXAMS_UNAVAILABLE')
         return page
     if 'json' not in response.headers.get('Content-Type', '').lower():
         if _Page(response.text).login:
             raise QueryError('学校登录已失效，请重新连接学校', 'AUTH_EXPIRED')
-        raise QueryError('学校没有返回考试数据，请到学校页面确认后重试')
+        raise QueryError(f'学校没有返回{module}数据，请到学校页面确认后重试')
     try:
         data = response.json()
     except (TypeError, ValueError) as exc:
-        raise QueryError('学校考试数据无法读取，请稍后重试') from exc
+        raise QueryError(f'学校{module}数据无法读取，请稍后重试') from exc
     if not isinstance(data, dict):
-        raise QueryError('学校考试返回格式异常，请稍后重试')
+        raise QueryError(f'学校{module}返回格式异常，请稍后重试')
     return data
 
 
-def _rows(session, url, conditions, deadline):
+def _rows(session, url, conditions, deadline, *, index=INDEX_URL, module='考试'):
     rows, seen = [], set()
     expected = None
     for page in range(1, 101):
         payload = {**conditions, '_search': 'false', 'nd': str(int(time.time() * 1000)),
                    'queryModel.currentPage': str(page), 'queryModel.showCount': '100',
                    'queryModel.sortName': '', 'queryModel.sortOrder': 'asc', 'time': '1'}
-        data = _request(session, url, deadline, payload)
+        data = _request(session, url, deadline, payload) if module == '考试' else _request(session, url, deadline, payload, index=index, module=module)
         try:
             counts = [data[key] for key in ('currentPage', 'totalPage', 'totalResult')]
             if any(isinstance(value, bool) or not str(value).isdigit() for value in counts):
@@ -110,38 +113,38 @@ def _rows(session, url, conditions, deadline):
             current, pages, total = map(int, counts)
             items = data['items']
         except (KeyError, TypeError, ValueError) as exc:
-            raise QueryError('学校考试分页格式异常，尚未查全') from exc
+            raise QueryError(f'学校{module}分页格式异常，尚未查全') from exc
         if (current != page or not 0 <= pages <= 100 or total < 0 or (total > 0 and pages == 0)
                 or not isinstance(items, list) or any(not isinstance(item, dict) for item in items)):
-            raise QueryError('学校考试分页格式异常，尚未查全')
+            raise QueryError(f'学校{module}分页格式异常，尚未查全')
         if expected is not None and expected != (pages, total):
-            raise QueryError('学校考试列表发生变化，请重新查询')
+            raise QueryError(f'学校{module}列表发生变化，请重新查询')
         expected = (pages, total)
         for item in items:
             fingerprint = json.dumps(item, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
             if fingerprint in seen:
-                raise QueryError('学校考试分页出现重复记录，尚未查全')
+                raise QueryError(f'学校{module}分页出现重复记录，尚未查全')
             seen.add(fingerprint)
             rows.append(item)
         if page >= pages:
             if len(rows) != total:
-                raise QueryError('学校考试记录数量不完整，请重新查询')
+                raise QueryError(f'学校{module}记录数量不完整，请重新查询')
             return rows
         if not items:
-            raise QueryError('学校考试分页缺少记录，尚未查全')
+            raise QueryError(f'学校{module}分页缺少记录，尚未查全')
         time.sleep(0.2)
-    raise QueryError('学校考试分页超出查询范围，尚未查全')
+    raise QueryError(f'学校{module}分页超出查询范围，尚未查全')
 
 
-def fetch_exams(session, config):
+def fetch_exams(session, config, *, year=None, term=None, include_course_code=False, scheduled_only=False):
     deadline = time.monotonic() + 50
     page = _request(session, INDEX_URL, deadline)
-    year = str(config['defaults']['xnm'])
-    term = str(config['defaults']['xqm'])
+    year = str(year or config['defaults']['xnm'])
+    term = str(term or config['defaults']['xqm'])
     conditions = {'xnm': year, 'xqm': term, 'ksmcdmb_id': '', 'kch': '',
                   'kc': '', 'ksrq': '', 'kkbm_id': ''}
     sources = [(QUERY_URL, False)]
-    if 'wpkskcGrid' in page.ids:
+    if not scheduled_only and 'wpkskcGrid' in page.ids:
         sources.append((UNARRANGED_URL, True))
     exams = []
     for url, unarranged in sources:
@@ -165,7 +168,8 @@ def fetch_exams(session, config):
             exams.append({'name': name, 'time': _text(row.get('kssj')),
                           'location': _text(row.get('cdmc')),
                           'seat': _text(row.get('zwh')) if page.fields.get('xskszh') == '1' else '',
-                          'kind': _text(row.get('ksmc')), 'note': '；'.join(notes)})
+                          'kind': _text(row.get('ksmc')), 'note': '；'.join(notes),
+                          **({'code': _text(row.get('kch'))} if include_course_code else {})})
     term_number = {'3': '1', '12': '2', '16': '3'}.get(term)
     term_label = f'{year}-{int(year) + 1}学年第{term_number}学期' if term_number else f'{year}学年'
     return {'complete': True, 'exams': exams, 'checkedAt': datetime.now(timezone.utc).isoformat(),

@@ -11,7 +11,7 @@ internal class ReminderFiles(context:Context) {
     private val root=File(context.noBackupFilesDir,"reminders").apply {check(isDirectory||mkdirs())}
     fun key(account:String)=MessageDigest.getInstance("SHA-256").digest(account.toByteArray()).joinToString(""){"%02x".format(it)}
     private fun file(account:String,kind:String):AtomicFile {
-        require(kind in setOf("prefs","timetable","exams","rooms","pending","schedule","summary"))
+        require(kind in setOf("prefs","timetable","exams","rooms","grades","pending","schedule","summary"))
         return AtomicFile(File(root,key(account)+".$kind.json"))
     }
     private fun read(file:AtomicFile):JSONObject? {
@@ -29,7 +29,7 @@ internal class ReminderFiles(context:Context) {
     }
     fun meta()=read(AtomicFile(File(root,"device.json")))?:JSONObject()
     fun meta(data:JSONObject)=write(AtomicFile(File(root,"device.json")),data)
-    fun forget(account:String) {for(kind in listOf("prefs","timetable","exams","rooms","pending","schedule","summary"))file(account,kind).delete()}
+    fun forget(account:String) {for(kind in listOf("prefs","timetable","exams","rooms","grades","pending","schedule","summary"))file(account,kind).delete()}
 }
 
 internal object ReminderState {

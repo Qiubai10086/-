@@ -1,0 +1,70 @@
+package io.github.qiubai10086.chazhi
+
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Test
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+
+class GradePollingTest {
+    private val zone=ZoneId.of("Asia/Shanghai")
+    private fun at(value:String)=Instant.parse(value)
+    private fun current()=GradeTerm("2026","3")
+    private fun row(name:String,score:String?=null)=JSONObject().put("name",name).put("score",score?:JSONObject.NULL)
+    private fun exam(vararg rows:JSONObject)=JSONObject().put("complete",true).put("exams",JSONArray(rows.toList()))
+    private fun scores(vararg rows:JSONObject)=JSONObject().put("year","2026").put("term","3").put("rows",JSONArray(rows.toList()))
+
+    @Test fun pollingOnlyBetweenEightAndTenAndAtLeastThreeHoursAfterAttempt(){
+        val eight=at("2027-01-06T00:00:00Z")
+        assertFalse(GradePolling.due(0,eight.minusMillis(1),zone))
+        assertTrue(GradePolling.due(0,eight,zone))
+        assertFalse(GradePolling.due(eight.toEpochMilli(),eight.plusSeconds(10799),zone))
+        assertTrue(GradePolling.due(eight.toEpochMilli(),eight.plusSeconds(10800),zone))
+        assertFalse(GradePolling.due(0,at("2027-01-06T14:00:00Z"),zone))
+    }
+    @Test fun waitsForTheEndOfEveryExamAndACompleteRosterBeforeStopping(){
+        val a=row("虚构甲").put("time","2027-01-06 09:00–11:00")
+        val b=row("虚构乙").put("time","2027-01-06 12:00–13:00")
+        val schedule=exam(a,b)
+        val after=at("2027-01-06T05:00:00Z")
+        val start=LocalDate.parse("2026-09-07")
+        assertFalse(GradePolling.ended(schedule,after.minusMillis(1),start))
+        assertTrue(GradePolling.ended(schedule,after,start))
+        assertFalse(GradePolling.ended(exam(a,row("未公布")),after,start))
+        val timetable=JSONObject().put("complete",true).put("courses",JSONArray(listOf(row("虚构丙"))))
+        val issued=scores(row("虚构甲","80"),row("虚构乙","合格"),row("虚构丙","90"))
+        assertFalse(GradePolling.allIssued(null,schedule,issued))
+        assertFalse(GradePolling.allIssued(timetable,schedule,scores(row("虚构甲","80"),row("虚构乙","合格"))))
+        assertTrue(GradePolling.allIssued(timetable,schedule,issued))
+    }
+    @Test fun percentageOverridesLabelAndEachNewCourseIsCountedOnce(){
+        val result=GradePolling.parse(JSONObject().put("kcmc","虚构分数").put("cj","合格").put("bfzcj","59"))!!
+        assertTrue(result.getBoolean("failed"))
+        val now=at("2027-01-06T05:00:00Z")
+        val term=current()
+        val first=GradePolling.withTerm(null,term,scores(row("甲"),row("乙","优")),now,false)
+        assertEquals(0,GradePolling.freshCount(first,term))
+        val entered=scores(row("甲","70"),row("乙","优"),row("甲","70"))
+        val next=GradePolling.withTerm(first,term,entered,now.plusSeconds(10800),true)
+        assertEquals(1,GradePolling.freshCount(next,term))
+        val same=GradePolling.withTerm(next,term,entered,now.plusSeconds(21600),true)
+        assertEquals(0,GradePolling.freshCount(same,term))
+    }
+    @Test fun verifiedCalendarKeepsTheSameMakeupWindowAcrossTermChange(){
+        val config=JSONObject().put("defaults",JSONObject().put("xnm","2026").put("xqm","3"))
+        assertNull(GradePolling.makeupWindow(config,current(),LocalDate.parse("2027-02-14")))
+        val window=GradePolling.makeupWindow(config,current(),LocalDate.parse("2027-02-15"))!!
+        assertEquals(LocalDate.parse("2027-03-08"),window.opening)
+        val nextConfig=JSONObject().put("defaults",JSONObject().put("xnm","2026").put("xqm","12"))
+        assertEquals(window,GradePolling.makeupWindow(nextConfig,window.next,LocalDate.parse("2027-03-08")))
+        val match=row("虚构课程").put("code","A").put("time","2027-03-04 13:00-15:00")
+        val failures=listOf(row("旧课名").put("code","A").put("failed",true))
+        val matches=GradePolling.matchMakeups(window,failures,exam(match),exam(match,row("其他").put("time",match.getString("time"))))
+        assertEquals(1,matches.size)
+        assertTrue(matches.single().getBoolean("makeup"))
+        assertTrue(GradePolling.newMakeups(null,matches,exam(match)).isEmpty())
+        assertEquals(1,GradePolling.newMakeups(null,matches,exam()).size)
+    }
+}

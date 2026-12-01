@@ -22,6 +22,8 @@ internal const val ROOM_INDEX = "$SCHOOL/cdjy/cdjy_cxKxcdlb.html?gnmkdm=N2155&la
 internal const val ROOM_QUERY = "$SCHOOL/cdjy/cdjy_cxKxcdlb.html?doType=query&gnmkdm=N2155"
 internal const val EXAM_INDEX = "$SCHOOL/kwgl/kscx_cxXsksxxIndex.html?gnmkdm=N358105&layout=default"
 internal const val EXAM_QUERY = "$SCHOOL/kwgl/kscx_cxXsksxxIndex.html?doType=query&gnmkdm=N358105"
+internal const val GRADE_INDEX = "$SCHOOL/cjcx/cjcx_cxDgXscj.html?gnmkdm=N305005&layout=default"
+internal const val GRADE_QUERY = "$SCHOOL/cjcx/cjcx_cxXsgrcj.html?doType=query&gnmkdm=N305005"
 internal data class SchoolReply(val status: Int, val url: String, val body: String, val mime: String = "text/html", val location: String? = null)
 internal class BackgroundSchoolFailure(val code: String, message: String, val reason: String? = null, val diagnostic: JSONObject? = null) : RuntimeException(message)
 internal fun failure(message: String, code: String = "INVALID_RESPONSE"): Nothing = throw BackgroundSchoolFailure(code, message)
@@ -154,50 +156,72 @@ internal class BackgroundSchoolClient(private val wire: SchoolWire, private val 
         }
         failure("Page limit reached without completing the query")
     }
-    private fun query(url: String, data: Map<String,String>?, deadline: Long): SchoolReply {
-        if (now()>=deadline) failure("考试查询超时，尚未查全，请稍后重试","UPSTREAM_TIMEOUT")
-        val r=request(if(data==null)"GET" else "POST",url,data,if(data==null)emptyMap() else mapOf("Referer" to EXAM_INDEX,"X-Requested-With" to "XMLHttpRequest"))
+    private fun query(url: String, data: Map<String,String>?, deadline: Long, index:String=EXAM_INDEX, kind:String="考试"): SchoolReply {
+        if (now()>=deadline) failure("${kind}查询超时，尚未查全，请稍后重试","UPSTREAM_TIMEOUT")
+        val r=request(if(data==null)"GET" else "POST",url,data,if(data==null)emptyMap() else mapOf("Referer" to index,"X-Requested-With" to "XMLHttpRequest"))
         if (r.status in listOf(401,403,901)||r.url.contains("/users/sign_in")||r.url.contains("/login_")||r.url.toHttpUrl().host!="jw.vpn.czjtu.edu.cn") failure("学校登录已失效，请重新连接学校","AUTH_EXPIRED")
-        if (r.status!=200) failure("学校考试服务返回错误（${r.status}）","UPSTREAM_HTTP")
+        if (r.status!=200) failure("学校${kind}服务返回错误（${r.status}）","UPSTREAM_HTTP")
         val p=doc(r)
         if (captcha(p)) failure("学校需要验证码，请先在官方页面完成验证","CAPTCHA_REQUIRED")
         if (login(p)) failure("学校登录已失效，请重新连接学校","AUTH_EXPIRED")
         return r
     }
-    fun exams(config: JSONObject): JSONObject {
+    fun exams(config: JSONObject, year:String=config.getJSONObject("defaults").getString("xnm"),
+              term:String=config.getJSONObject("defaults").getString("xqm"), scheduledOnly:Boolean=false): JSONObject {
         val deadline=now()+50000; val p=doc(query(EXAM_INDEX,null,deadline))
         if(listOf("tabGrid","cx_xnm","cx_xqm").any { p.getElementById(it)==null }||p.getElementById("isXs")?.attr("value")!="true") failure("学校未开放个人考试查询，请到学校页面确认","EXAMS_UNAVAILABLE")
-        val year=config.getJSONObject("defaults").getString("xnm"); val term=config.getJSONObject("defaults").getString("xqm")
         val conditions=mapOf("xnm" to year,"xqm" to term,"ksmcdmb_id" to "","kch" to "","kc" to "","ksrq" to "","kkbm_id" to "")
-        val sources=mutableListOf(EXAM_QUERY to false); if(p.getElementById("wpkskcGrid")!=null)sources.add("$SCHOOL/kwgl/kscx_cxWpkskcList.html?doType=query&gnmkdm=N358105" to true)
+        val sources=mutableListOf(EXAM_QUERY to false); if(!scheduledOnly&&p.getElementById("wpkskcGrid")!=null)sources.add("$SCHOOL/kwgl/kscx_cxWpkskcList.html?doType=query&gnmkdm=N358105" to true)
         val exams=JSONArray()
         for ((url,unarranged) in sources) {
-            var expected: Pair<Int,Int>?=null; val seen=mutableSetOf<String>(); var count=0
-            for(page in 1..100) {
-                val r=query(url,conditions+mapOf("_search" to "false","nd" to now().toString(),"queryModel.currentPage" to page.toString(),"queryModel.showCount" to "100","queryModel.sortName" to "","queryModel.sortOrder" to "asc","time" to "1"),deadline)
-                if(!r.mime.lowercase().contains("json"))failure("学校没有返回考试数据，请到学校页面确认后重试")
-                val d=try { JSONObject(r.body) } catch (_:Exception) { failure("学校考试数据无法读取，请稍后重试") }
-                if(listOf("currentPage","totalPage","totalResult").any { !Regex("\\d+").matches(d.opt(it).toString()) })failure("学校考试分页格式异常，尚未查全")
-                val current=d.getInt("currentPage");val pages=d.getInt("totalPage");val total=d.getInt("totalResult");val items=d.optJSONArray("items")
-                if(current!=page||pages !in 0..100||total<0||total>0&&pages==0||items==null||(0 until items.length()).any { items.optJSONObject(it)==null })failure("学校考试分页格式异常，尚未查全")
-                if(expected!=null&&expected!=pages to total)failure("学校考试列表发生变化，请重新查询");expected=pages to total
-                for(i in 0 until items.length()) {
-                    val row=items.getJSONObject(i)
-                    if(!seen.add(ordered(row)))failure("学校考试分页出现重复记录，尚未查全");count++
-                    for((key,want) in listOf("xnm" to year,"xqm" to term))if(!row.isNull(key)&&row.optString(key)!=""&&row.optString(key)!=want)failure("学校返回的考试学期不一致，请重新查询")
-                    if(listOf("xh_id" to (p.getElementById("xh_id")?.attr("value")?:""),"xh" to config.optString("account")).any { (key,want) -> !row.isNull(key)&&row.optString(key)!=""&&row.optString(key)!=want })failure("学校返回的考试账号不一致，请重新连接学校","AUTH_REQUIRED")
-                    val name=examText(row.opt("kcmc"));if(name.isEmpty())failure("学校考试记录缺少课程名称，请重新查询")
-                    val notes=mutableListOf<String>();if(unarranged)notes.add("尚未安排考试")
-                    for((key,label) in listOf("ksbz" to "备注","ksfs" to "考试方式","khfs" to "考核方式")) {val text=examText(row.opt(key));if(text.isNotEmpty())notes.add("$label：$text")}
-                    exams.put(JSONObject().put("name",name).put("time",examText(row.opt("kssj"))).put("location",examText(row.opt("cdmc")))
-                        .put("seat",if(p.getElementById("xskszh")?.attr("value")=="1")examText(row.opt("zwh")) else "").put("kind",examText(row.opt("ksmc"))).put("note",notes.joinToString("；")))
-                }
-                if(page>=pages){if(count!=total)failure("学校考试记录数量不完整，请重新查询");break}
-                if(items.length()==0)failure("学校考试分页缺少记录，尚未查全");pause()
+            for(row in gridRows(url,conditions,deadline)){
+                for((key,want) in listOf("xnm" to year,"xqm" to term))if(!row.isNull(key)&&row.optString(key)!=""&&row.optString(key)!=want)failure("学校返回的考试学期不一致，请重新查询")
+                if(listOf("xh_id" to (p.getElementById("xh_id")?.attr("value")?:""),"xh" to config.optString("account")).any { (key,want) -> !row.isNull(key)&&row.optString(key)!=""&&row.optString(key)!=want })failure("学校返回的考试账号不一致，请重新连接学校","AUTH_REQUIRED")
+                val name=examText(row.opt("kcmc"));if(name.isEmpty())failure("学校考试记录缺少课程名称，请重新查询")
+                val notes=mutableListOf<String>();if(unarranged)notes.add("尚未安排考试")
+                for((key,label) in listOf("ksbz" to "备注","ksfs" to "考试方式","khfs" to "考核方式")) {val text=examText(row.opt(key));if(text.isNotEmpty())notes.add("$label：$text")}
+                exams.put(JSONObject().put("name",name).put("time",examText(row.opt("kssj"))).put("location",examText(row.opt("cdmc")))
+                    .put("seat",if(p.getElementById("xskszh")?.attr("value")=="1")examText(row.opt("zwh")) else "").put("kind",examText(row.opt("ksmc"))).put("note",notes.joinToString("；")).apply{if(scheduledOnly)put("code",examText(row.opt("kch")))})
             }
         }
         val n=mapOf("3" to "1","12" to "2","16" to "3")[term]
         return JSONObject().put("complete",true).put("exams",exams).put("checkedAt",Instant.ofEpochMilli(now()).toString()).put("termLabel",if(n!=null)"$year-${year.toInt()+1}学年第${n}学期" else "${year}学年")
+    }
+    private fun gridRows(url:String,conditions:Map<String,String>,deadline:Long,index:String=EXAM_INDEX,kind:String="考试"):List<JSONObject>{
+        val rows=mutableListOf<JSONObject>()
+        var expected: Pair<Int,Int>?=null; val seen=mutableSetOf<String>(); var count=0
+        for(page in 1..100) {
+            val r=query(url,conditions+mapOf("_search" to "false","nd" to now().toString(),"queryModel.currentPage" to page.toString(),"queryModel.showCount" to "100","queryModel.sortName" to "","queryModel.sortOrder" to "asc","time" to "1"),deadline,index,kind)
+            if(!r.mime.lowercase().contains("json"))failure("学校没有返回${kind}数据，请到学校页面确认后重试")
+            val d=try { JSONObject(r.body) } catch (_:Exception) { failure("学校${kind}数据无法读取，请稍后重试") }
+            if(listOf("currentPage","totalPage","totalResult").any { !Regex("\\d+").matches(d.opt(it).toString()) })failure("学校${kind}分页格式异常，尚未查全")
+            val current=d.getInt("currentPage");val pages=d.getInt("totalPage");val total=d.getInt("totalResult");val items=d.optJSONArray("items")
+            if(current!=page||pages !in 0..100||total<0||total>0&&pages==0||items==null||(0 until items.length()).any { items.optJSONObject(it)==null })failure("学校${kind}分页格式异常，尚未查全")
+            if(expected!=null&&expected!=pages to total)failure("学校${kind}列表发生变化，请重新查询");expected=pages to total
+            for(i in 0 until items.length()) {
+                val row=items.getJSONObject(i)
+                if(!seen.add(ordered(row)))failure("学校${kind}分页出现重复记录，尚未查全");count++
+                rows.add(row)
+            }
+            if(page>=pages){if(count!=total)failure("学校${kind}记录数量不完整，请重新查询");return rows}
+            if(items.length()==0)failure("学校${kind}分页缺少记录，尚未查全");pause()
+        }
+        failure("学校${kind}分页未能查全")
+    }
+    fun grades(config:JSONObject,term:GradeTerm):JSONObject {
+        val deadline=now()+50000
+        val page=doc(query(GRADE_INDEX,null,deadline,GRADE_INDEX,"成绩"))
+        if(listOf("tabGrid","xnm","xqm").any{page.getElementById(it)==null}||page.getElementById("jsxx")?.attr("value")!="xs")
+            failure("学校未开放个人成绩查询","GRADES_UNAVAILABLE")
+        val rows=JSONArray()
+        val fields=mapOf("xnm" to term.year,"xqm" to term.term,"kcbj" to "")
+        for(row in gridRows(GRADE_QUERY,fields,deadline,GRADE_INDEX,"成绩")){
+            if(row.optString("xnm")!=term.year||row.optString("xqm")!=term.term)failure("学校返回的成绩学期不一致","GRADES_UNAVAILABLE")
+            if(!row.isNull("xh")&&row.optString("xh").isNotEmpty()&&row.optString("xh")!=config.optString("account"))
+                failure("学校返回的成绩账号不一致","AUTH_REQUIRED")
+            GradePolling.parse(row)?.let(rows::put)
+        }
+        return JSONObject().put("year",term.year).put("term",term.term).put("label",term.label).put("rows",rows)
     }
     fun day(config: JSONObject, building: String, date: String): JSONObject {
         val start=now();val periods=JSONObject()

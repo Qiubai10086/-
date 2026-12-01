@@ -21,7 +21,7 @@ for name in ['index.html','style.css','app.mjs','core.mjs','timetable.mjs','sche
 html=FILES.pop('/index.html').decode().replace('src="/app.mjs"','src="/preview-boot.mjs"').replace('沧州交通学院 · 个人工具','纯前端脱敏预览 · 虚构数据')
 if args.worktree or subprocess.run(['git','cat-file','-e',f'{COMMIT}:web/account-sidebar.mjs'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:
     FILES['/account-sidebar.mjs']=read_source('web/account-sidebar.mjs')
-for name in ('query-cache.mjs','query-refresh.mjs','exam-calendar.mjs'):
+for name in ('query-cache.mjs','query-refresh.mjs','exam-calendar.mjs','grade-model.mjs','grade-view.mjs','grades.css'):
     if args.worktree or subprocess.run(['git','cat-file','-e',f'{COMMIT}:web/{name}'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:
         FILES['/'+name]=read_source('web/'+name)
 for name in ('fonts/geist-latin-variable.woff2','fonts/OFL.txt'):
@@ -47,9 +47,11 @@ has_u33=args.worktree and (ROOT/'tools/u33-preview.mjs').is_file() or subprocess
     ['git','cat-file','-e',f'{COMMIT}:tools/u33-preview.mjs'],cwd=ROOT,
     stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0
 if has_u33:
-    for asset in ('u33-preview.mjs','u33-preview.css','u33-controls.js','u33-controls.css'):
+    for asset in ('u33-preview.mjs','u33-controls.js','u33-controls.css'):
         FILES['/'+asset]=read_source('tools/'+asset)
     FILES['/u33']=read_source('tools/u33-preview.html')
+    if '/grades.css' not in FILES:
+        FILES['/u33-preview.css']=read_source('tools/u33-preview.css')
 fixture=json.loads(read_source('tests/fixtures/timetable-motion.json'))
 exam_fixture=json.loads(read_source('tests/fixtures/exams-motion.json'))
 rooms=[dict(code=f'example-{i}',name=f'示例楼 A{100+i}',building='sample',capacity=None if i==13 else 40+i*5) for i in range(1,14)]
@@ -65,6 +67,7 @@ data={
  '/api/stop':dict(stopped=True)}
 boot='''const samples=DATA;
 const previewQuery=new URLSearchParams(location.search);
+globalThis.__chazhiGradePreview=true;
 U33_SETUP
 let previewConnected=location.pathname!=='/login'&&!previewQuery.has('login'),previewStage='连接 VPN…';
 if(!previewConnected)localStorage.removeItem('cev-results-v1:active');
@@ -99,7 +102,8 @@ U33_MOUNT
 if has_u33:
     u33_setup="""const u33Module=location.pathname==='/exams'&&previewQuery.has('u33')?await import('/u33-preview.mjs'):null;
 const u33=u33Module?.prepareU33(samples,previewQuery.get('u33'));
-if(u33){const css=document.createElement('link');css.rel='stylesheet';css.href='/u33-preview.css';document.head.append(css);}"""
+if(u33){globalThis.__chazhiGradePreview=true;
+if(!document.querySelector('link[href="/grades.css"]')){const css=document.createElement('link');css.rel='stylesheet';css.href='/u33-preview.css';document.head.append(css);}}"""
     u33_mount="if(u33&&previewConnected)u33Module.mountU33(u33);"
 else:
     u33_setup=u33_mount=''
@@ -126,7 +130,7 @@ for snapshot_ref in args.compare_refs:
     FILES[prefix+'/app']=snapshot_html.encode()
     if subprocess.run(['git','cat-file','-e',f'{snapshot_commit}:web/account-sidebar.mjs'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:
         FILES[prefix+'/account-sidebar.mjs']=subprocess.check_output(['git','show',f'{snapshot_commit}:web/account-sidebar.mjs'],cwd=ROOT)
-    for name in ('query-cache.mjs','query-refresh.mjs','exam-calendar.mjs'):
+    for name in ('query-cache.mjs','query-refresh.mjs','exam-calendar.mjs','grade-model.mjs','grade-view.mjs','grades.css'):
         if subprocess.run(['git','cat-file','-e',f'{snapshot_commit}:web/{name}'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:
             FILES[prefix+'/'+name]=subprocess.check_output(['git','show',f'{snapshot_commit}:web/{name}'],cwd=ROOT)
     for name in ('fonts/geist-latin-variable.woff2','fonts/OFL.txt'):

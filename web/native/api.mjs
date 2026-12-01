@@ -3,6 +3,7 @@ import {authenticate,readConfiguration,validateSession} from './auth.mjs';
 import {fetchAll} from './classrooms.mjs';
 import {fetchTimetable} from './timetable.mjs';
 import {fetchExams} from './exams.mjs';
+import {fetchGrades,fetchMakeupExams} from './grades.mjs';
 import {createSchoolTimings} from './timing.mjs';
 import {createRequestScheduler} from './request-scheduler.mjs';
 
@@ -37,13 +38,13 @@ export function createNativeApi(plugin){
       // Do not validate cookies here; the first real query owns AUTH_EXPIRED and its single retry.
       const cached=body?.config;
       if(!cached?.account||!cached.defaults||!Array.isArray(cached.buildings)||!Number.isInteger(cached.week)||!cached.schoolDate)throw new SchoolError('本机查询条件无效','INVALID_REQUEST');
-      const {account,name:studentName,defaults,week,weekday,schoolDate,minDate,maxDate,buildings}=cached;
+      const {account,name:studentName,defaults,week,weekday,schoolDate,minDate,maxDate,buildings,termStarts}=cached;
       const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date());
       const offset=(week-1)*7+weekday-1+(Date.parse(today)-Date.parse(schoolDate))/86400000;
       const route=cached.accountRoute||'/api/accounts/'+crypto.randomUUID().replaceAll('-','')+'/'+crypto.randomUUID().replaceAll('-','');
       const scheduler=createRequestScheduler({view:currentView,configure:value=>plugin.setRequestContext?.(value)}),session=createSession(plugin,crypto.randomUUID(),{timings,scheduler});
       try{await session.begin(account,true);}catch(error){await session.close();throw error;}finally{await session.end();}
-      const state={session,scheduler,route,stopped:false,day:null,restored:true,config:{connected:true,account,name:studentName,defaults,schoolDate:today,week:Math.floor(offset/7)+1,weekday:offset%7+1,minDate,maxDate,buildings}};
+      const state={session,scheduler,route,stopped:false,day:null,restored:true,config:{connected:true,account,name:studentName,defaults,schoolDate:today,week:Math.floor(offset/7)+1,weekday:offset%7+1,minDate,maxDate,buildings,termStarts}};
       sessions.set(route,state);active=route;return configValue(state);
     }
     if(name==='connect'){
@@ -105,6 +106,11 @@ export function createNativeApi(plugin){
     const cancelled=()=>state.stopped||signal?.aborted;
     if(name==='timetable'){try{let profile;const value=await fetchTimetable(state.session,state.config,p=>{profile=p;state.config.name=p.name;});if(cancelled())throw new SchoolError('查询已取消','CANCELLED');return {...value,...(profile?{profile}:{})};}finally{state.scheduler.complete('timetable');}}
     if(name==='exams'){try{const value=await fetchExams(state.session,state.config);if(cancelled())throw new SchoolError('查询已取消','CANCELLED');return value;}finally{state.scheduler.complete('exams');}}
+    if(name==='grades'||name==='makeup-exams'){
+      const value=await (name==='grades'?fetchGrades(state.session,state.config):fetchMakeupExams(state.session,state.config,body?.direction));
+      if(cancelled())throw new SchoolError('查询已取消','CANCELLED');
+      return value;
+    }
     if(name==='period'||name==='day'){
       conditionsFor({...body,period:name==='day'?1:body.period},state.config);
       const start=performance.now(),day=name==='day'?{id:body.queryId,stopped:false}:null;

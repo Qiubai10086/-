@@ -1,3 +1,6 @@
+import {mountGrades} from './grade-view.mjs';
+import {currentGradeTerm,borderTerms,gradeRoster,gradeSnapshot,makeupWindow,matchMakeups,sameGradeCourse} from './grade-model.mjs';
+import {validQueryResult} from './query-cache.mjs';
 import {createTimetablePanels,sidebarTextHtml,locationHtml,cleanLocation,setRefreshButton} from './timetable.mjs';
 import {createOdometer,odometerHtml} from './odometer.mjs';
 import {cacheCopy} from './query-cache.mjs';
@@ -160,10 +163,84 @@ export function examsHtml(data){
   return `<ol class="exam-list">${data.exams.map((exam,i)=>`<li class="exam-card"><div class="exam-card-top"><span class="exam-number" aria-hidden="true">${String(i+1).padStart(2,'0')}</span><div><p class="exam-kind">${esc(exam.kind||'考试安排')}</p><h3>${esc(exam.name)}</h3></div></div><dl><div><dt>时间</dt><dd>${esc(exam.time||'学校尚未公布')}</dd></div><div><dt>地点</dt><dd>${locationHtml(cleanLocation(exam.location,'学校尚未公布'),{short:false})}</dd></div>${cleanLocation(exam.seat,'')?`<div><dt>座位</dt><dd>${esc(cleanLocation(exam.seat,''))}</dd></div>`:''}</dl>${exam.note?`<p class="exam-note">${esc(exam.note)}</p>`:''}</li>`).join('')}</ol>`;
 }
 
-export function createExams({api,onAuthRequired,cache,onQuerySuccess,onQueryError,onManualRefresh,calendar=false}){
+export function createExams({api,onAuthRequired,cache,onQuerySuccess,onQueryError,onManualRefresh,calendar=false,gradesEnabled=false}){
   const $=id=>document.getElementById(id);
   let config,data,identity='',generation=0,controller,busy=false,stale=false,mode='upcoming',rows=[],changes=new Set(),panels,listMotion,detailIndex,renderedDay='',loadedAt=0,weekCentered=false;
   let selectedWeek=null,currentWeek=null;
+  let grades,makeups,gradeAbort,gradeView,gradeSignature='',gradeFailed=false;
+  const gradePreview=!gradesEnabled||globalThis.__chazhiGradePreview===true;
+  const courseKey=(a,b)=>sameGradeCourse(a,b)&&a.time===b.time&&a.location===b.location;
+  function gradeReset(){
+    gradeAbort?.abort();gradeAbort=null;gradeView?.();gradeView=null;grades=null;makeups=null;
+    gradeSignature='';gradeFailed=false;
+  }
+  function renderGrades(){
+    if(gradePreview||!config?.account)return;
+    const current=currentGradeTerm(config);
+    if(!current)return;
+    const history=grades?.terms??[],window=makeupWindow(config);
+    const stored=history.find(t=>t.year===current.year&&t.term===current.term);
+    const following=borderTerms(config,'previous')?.[0];
+    const previous=history.find(t=>t.year===following?.year&&t.term===following?.term);
+    const hasMakeups=Boolean(window&&makeups?.window===window.terms[1].key&&makeups.exams.length);
+    const finished=!hasMakeups&&rows.length>0&&rows.every(row=>row.past);
+    const selectedTerm=window?.direction==='next'&&hasMakeups?window.terms[1]:current;
+    const previousRecord=window?.direction==='next'&&hasMakeups?stored:previous;
+    const currentRecord={
+      ...selectedTerm,
+      rows:selectedTerm.key===current.key?gradeRoster(stored,cache?.get(config,'timetable'),data?.exams):[],
+    };
+    const gradeTerms=[currentRecord];
+    if(previousRecord)gradeTerms.push(previousRecord);
+    else if(hasMakeups)gradeTerms.push({...window.terms[0],rows:[]});
+    const otherTerms=history.filter(row=>!gradeTerms.some(t=>t.year===row.year&&t.term===row.term));
+    otherTerms.sort((a,b)=>Number(b.year)-Number(a.year)||Number(b.term)-Number(a.term));
+    gradeTerms.push(...otherTerms);
+    const state={
+      key:hasMakeups?'makeup':finished?'finished':'regular',isFinished:finished,hasMakeups,gradeTerms,
+      makeupIndexes:new Set(rows.filter(row=>row.exam.makeup).map(row=>row.index)),
+      makeupCheckedAt:makeups?.firstSeenAt||makeups?.checkedAt,updatedAt:grades?.checkedAt,loadFailed:gradeFailed,showReminders:!calendar,
+    };
+    const signature=JSON.stringify({...state,makeupIndexes:[...state.makeupIndexes]});
+    if(signature===gradeSignature)return;
+    gradeView?.();gradeSignature=signature;gradeView=mountGrades(state);
+  }
+  async function loadGrades(force=false){
+    if(gradePreview||!config?.connected||!config.account||$('exams-panel').hidden||gradeAbort)return;
+    const now=Date.now(),window=makeupWindow(config,now);
+    const refreshGrades=force||!grades||now-Date.parse(grades.checkedAt)>=3600000;
+    const refreshMakeups=window&&(force||makeups?.window!==window.terms[1].key||now-Date.parse(makeups.checkedAt)>=86400000);
+    if(!refreshGrades&&!refreshMakeups)return;
+    const expected=config,request=new AbortController();
+    gradeAbort=request;let makeupChanged=false;
+    try{
+      if(refreshGrades){
+        const fresh=await api('/api/grades',{},request.signal,90000);
+        if(request.signal.aborted)return;
+        if(!validQueryResult('grades',fresh))throw new Error('学校未返回完整成绩');
+        grades=gradeSnapshot(fresh,grades);cache?.put(expected,'grades',grades);gradeFailed=false;
+      }
+      if(refreshMakeups){
+        const old=window.terms[0];
+        const failures=grades?.terms.find(t=>t.year===old.year&&t.term===old.term)?.rows.filter(row=>row.failed)??[];
+        if(failures.length){
+          const incoming=await api('/api/makeup-exams',{direction:window.direction},request.signal,120000);
+          if(request.signal.aborted)return;
+          const exams=matchMakeups(incoming,window,failures);
+          makeups={complete:true,exams,checkedAt:incoming.checkedAt,window:window.terms[1].key,
+            firstSeenAt:exams.length&&makeups?.window===window.terms[1].key&&makeups.exams.length?makeups.firstSeenAt:incoming.checkedAt};
+          cache?.put(expected,'makeups',makeups);makeupChanged=true;
+        }
+      }
+    }catch(error){
+      if(!request.signal.aborted){
+        gradeFailed=!grades;
+        if(['AUTH_REQUIRED','AUTH_EXPIRED'].includes(error.code))onAuthRequired();
+      }
+    }finally{
+      if(gradeAbort===request){gradeAbort=null;if(makeupChanged)render();else renderGrades();}
+    }
+  }
   const odometer=createOdometer();
   const mountNumbers=(container,animate=true)=>odometer.mount(container,{active:!$('exams-panel').hidden,animate});
   const desktop=globalThis.matchMedia?.('(min-width:900px)');
@@ -232,7 +309,13 @@ export function createExams({api,onAuthRequired,cache,onQuerySuccess,onQueryErro
     const updateText=data?(stale?`${cacheCopy(data.checkedAt,{refreshing:busy||(!config.connected&&!config.cacheOnly),old:!$('exams-error').hidden})}${!$('exams-error').hidden?' · 尚未更新成功':''}`:`更新于 ${new Date(data.checkedAt).toLocaleString('zh-CN',{hour12:false})}`):'';
     if(globalThis.matchMedia?.('(min-width:900px)').matches)$('exams-updated').innerHTML=sidebarTextHtml(updateText);else $('exams-updated').textContent=updateText;
     const now=new Date();renderedDay=examSchoolDate(now);
-    rows=data?examSchedule(data,config,now):[];
+    const makeupKey=makeupWindow(config,now.getTime())?.terms[1].key;
+    const pendingMakeups=makeupKey&&makeups?.window===makeupKey?makeups.exams:[];
+    const displayed=data?{...data,exams:[
+      ...data.exams.map(exam=>pendingMakeups.some(item=>courseKey(exam,item))?{...exam,makeup:true}:exam),
+      ...pendingMakeups.filter(exam=>!data.exams.some(item=>courseKey(exam,item))),
+    ]}:null;
+    rows=displayed?examSchedule(displayed,config,now):[];
     reminder?.toggleAttribute('data-calendar-empty',!calendarExamRows(rows).length);
     currentWeek=examCurrentWeek(config||{},now);
     $('exam-desktop-subtitle').textContent=data?`${examTermLabel(data.termLabel)} · ${filterExamRows(rows).length} 场未考`:'正在读取考试安排';
@@ -243,6 +326,7 @@ export function createExams({api,onAuthRequired,cache,onQuerySuccess,onQueryErro
     mountNumbers($('exam-next'));
     renderList();
     centerMobileWeek();
+    renderGrades();
   }
   function renderWeekCard(){
     $('exam-week-hint').hidden=selectedWeek!==null;
@@ -267,11 +351,13 @@ export function createExams({api,onAuthRequired,cache,onQuerySuccess,onQueryErro
     if(replay)odometer.reset();
     centerMobileWeek();
     mountNumbers($('exam-next'));mountNumbers($('exam-months'),replay);
+    renderGrades();
+    if(replay)loadGrades();
   }
   function cancel({query=true}={}){selectWeek(null);odometer.settle();panels?.closeAll({immediate:true});listMotion?.cancel();if(!query||!busy)return;generation++;controller?.abort();busy=false;stale=Boolean(data);$('exams-status').textContent='读取已停止';render();}
-  function reset(){odometer.reset();panels?.closeAll({immediate:true});listMotion?.cancel();generation++;controller?.abort();config=null;data=null;identity='';busy=false;stale=false;mode='upcoming';changes=new Set();rows=[];loadedAt=0;weekCentered=false;selectedWeek=null;$('exams-status').textContent='';$('exams-error').hidden=true;render();}
-  function configure(value){const next=`${value.account||''}|${value.defaults.xnm}|${value.defaults.xqm}`;if(identity!==next)reset();identity=next;config=value;if(!data){data=cache?.get(value,'exams')||null;stale=Boolean(data);}render();}
-  function setConnected(connected){if(config)config={...config,connected};if(!connected){cancel();stale=Boolean(data);}render();}
+  function reset(){gradeReset();odometer.reset();panels?.closeAll({immediate:true});listMotion?.cancel();generation++;controller?.abort();config=null;data=null;identity='';busy=false;stale=false;mode='upcoming';changes=new Set();rows=[];loadedAt=0;weekCentered=false;selectedWeek=null;$('exams-status').textContent='';$('exams-error').hidden=true;render();}
+  function configure(value){const next=`${value.account||''}|${value.defaults.xnm}|${value.defaults.xqm}`;if(identity!==next)reset();identity=next;config=value;if(!data){data=cache?.get(value,'exams')||null;stale=Boolean(data);}grades??=cache?.get(value,'grades');makeups??=cache?.get(value,'makeups');render();}
+  function setConnected(connected){if(config)config={...config,connected};if(!connected){cancel();gradeAbort?.abort();gradeAbort=null;stale=Boolean(data);}render();}
   async function load(force=false){
     if(!config?.connected||busy||(!force&&data&&Date.now()-loadedAt<60000))return {skipped:true};
     const id=++generation;controller=new AbortController();busy=true;stale=Boolean(data);
@@ -314,13 +400,21 @@ export function createExams({api,onAuthRequired,cache,onQuerySuccess,onQueryErro
     $('exam-distribution').querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
     selectWeek(null);
   });
-  $('exams-refresh').addEventListener('click',()=>{onManualRefresh?.();load(true);});
+  $('exams-refresh').addEventListener('click',()=>{onManualRefresh?.();load(true);loadGrades(true);});
   setInterval(()=>{
     if(!config?.connected||!data||document.hidden||$('exams-panel').hidden)return;
     const fresh=examSchedule(data,config);
     if(examSchoolDate(new Date())!==renderedDay||fresh.some((row,i)=>row.days!==rows[i]?.days||row.past!==rows[i]?.past))render();
   },60000);
   reset();
-  function adoptCache(){const next=config&&cache?.get(config,'exams');if(!busy&&next&&(!data||Date.parse(next.checkedAt)>Date.parse(data.checkedAt))){data=next;stale=true;render();}}
-  return {configure,reset,cancel,setConnected,load,refreshLocal,adoptCache,isBusy:()=>busy,completedAt:()=>data?.checkedAt};
+  function adoptCache(){
+    const next=config&&cache?.get(config,'exams');
+    let changed=false;
+    if(!busy&&next&&(!data||Date.parse(next.checkedAt)>Date.parse(data.checkedAt))){data=next;stale=true;changed=true;}
+    const scores=config&&cache?.get(config,'grades'),resits=config&&cache?.get(config,'makeups');
+    if(scores&&(!grades||Date.parse(scores.checkedAt)>Date.parse(grades.checkedAt))){grades=scores;changed=true;}
+    if(resits&&(!makeups||Date.parse(resits.checkedAt)>Date.parse(makeups.checkedAt))){makeups=resits;changed=true;}
+    if(changed)render();
+  }
+  return {configure,reset,cancel,setConnected,load,refreshLocal,loadGrades,adoptCache,isBusy:()=>busy,completedAt:()=>data?.checkedAt};
 }
