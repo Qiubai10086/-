@@ -1,8 +1,22 @@
 # U33 · 考试与成绩预览
 
-[要求](https://github.com/Qiubai10086/-/issues/1#issuecomment-7304506270) · [第一步调查回执](https://github.com/Qiubai10086/-/issues/1#issuecomment-7304777400) · [补充 1](https://github.com/Qiubai10086/-/issues/1#issuecomment-7305188561)
+[要求](https://github.com/Qiubai10086/-/issues/1#issuecomment-7304506270) · [第一步调查回执](https://github.com/Qiubai10086/-/issues/1#issuecomment-7304777400) · [补充 1](https://github.com/Qiubai10086/-/issues/1#issuecomment-7305188561) · [补充 2](https://github.com/Qiubai10086/-/issues/1#issuecomment-7305759007)
 
 基线为正式版 1.0.10（16）对应的 `ca3a1ea62e530a522a5f8eb8928fa2f2c3bb01d4`。预览路径 `/u33`，所有成绩、补考和通知均为示意数据。预览服务只监听本机地址，禁止向学校发请求。
+
+## 电脑预览（1440×900）
+
+小框、成绩卡和上学期成绩入口都在右边主栏。考完出分时，小框在标题下，成绩卡在考试分布后，展示前六门。全部成绩复用右侧 360px 详情面板。从左栏可以继续筛选考试、查看原网页提醒或刷新。
+
+| 电脑状态 | 浅色 | 深色 |
+| --- | --- | --- |
+| 平时，按月列表后是成绩入口 | [图](desktop-regular-light.png) | [图](desktop-regular-dark.png) |
+| 考完出分，先展示六门 | [图](desktop-finished-light.png) | [图](desktop-finished-dark.png) |
+| 全部成绩，右侧面板 | [图](desktop-all-light.png) | [图](desktop-all-dark.png) |
+| 补考发布，列表后是上学期成绩 | [图](desktop-makeup-light.png) | [图](desktop-makeup-dark.png) |
+| 提醒卡，网页版原文 | [图](desktop-reminder-light.png) | [图](desktop-reminder-dark.png) |
+
+## 手机预览（360×844）
 
 | 手机状态 | 浅色 | 深色 |
 | --- | --- | --- |
@@ -20,4 +34,4 @@
 
 预览不计算 GPA。新出分通知示意仅显示「有 2 门新出分」。没有接入成绩查询、后台通知或应用安装包。
 
-验证使用 Edge 无窗口运行，360×844 深浅各五种状态（补考图为长图）。核对不及格边界、代码和名称匹配、双学期去重、普通考试无标签、完整日期和内容顺序，以及底部面板与主题切换。1280×800 深浅两种颜色与无 U33 参数的基准页面截图完全一致。JS 全量 288 项通过。
+手机深浅各五种状态（补考图为长图）与 `4399037` 逐像素一致。电脑深浅各五种状态实测，等数据加载完截 1440×900。核对左栏画面、六门成绩、右侧面板的 360px 宽度、滑入方向、学期切换和关闭时焦点恢复。JS 全量 288 项通过。

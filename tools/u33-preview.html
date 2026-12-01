@@ -2,11 +2,16 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>查之 · U33 手机预览</title>
+<title>查之 · U33 成绩预览</title>
 <link rel="stylesheet" href="/preview.css">
 <link rel="stylesheet" href="/u33-controls.css">
+<body data-size="desktop">
 <header>
-  <strong>查之 · 考试与成绩</strong><span>360px 手机预览 · 示意数据</span>
+  <strong>查之 · 考试与成绩</strong><span>示意数据</span>
+  <div role="group" aria-label="预览宽度">
+    <button type="button" data-size="desktop" aria-pressed="true">电脑</button>
+    <button type="button" data-size="mobile" aria-pressed="false">手机</button>
+  </div>
   <div role="group" aria-label="预览状态">
     <button type="button" data-state="regular" aria-pressed="true">平时</button>
     <button type="button" data-state="finished" aria-pressed="false">考完出分</button>
@@ -19,6 +24,7 @@
     <button type="button" data-theme="dark" aria-pressed="false">深色</button>
   </div>
 </header>
-<section><iframe title="查之手机考试页" src="/exams?exams=normal&amp;u33=regular&amp;theme=light"></iframe></section>
+<section><iframe title="查之考试页" src="/exams?exams=normal&amp;u33=regular&amp;theme=light"></iframe></section>
 <script src="/u33-controls.js"></script>
+</body>
 </html>

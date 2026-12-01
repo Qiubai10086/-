@@ -97,7 +97,7 @@ await import('/app.mjs');if(previewConnected){await new Promise(resolve=>{const 
 U33_MOUNT
 '''.replace('DATA',json.dumps(data,ensure_ascii=False))
 if has_u33:
-    u33_setup="""const u33Module=location.pathname==='/exams'&&previewQuery.has('u33')&&matchMedia('(max-width:899px)').matches?await import('/u33-preview.mjs'):null;
+    u33_setup="""const u33Module=location.pathname==='/exams'&&previewQuery.has('u33')?await import('/u33-preview.mjs'):null;
 const u33=u33Module?.prepareU33(samples,previewQuery.get('u33'));
 if(u33){const css=document.createElement('link');css.rel='stylesheet';css.href='/u33-preview.css';document.head.append(css);}"""
     u33_mount="if(u33&&previewConnected)u33Module.mountU33(u33);"

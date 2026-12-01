@@ -1,19 +1,12 @@
-@media (max-width:899px){
-  #exams-panel[data-u33]{row-gap:16px}
-  #exams-panel[data-u33] #exam-mobile-heading{margin-bottom:0}
-  #exams-panel[data-u33] .exam-reminder[data-calendar-card]{display:none}
   #exams-panel:is([data-u33=finished],[data-u33=all]) #exam-next,
   #exams-panel:is([data-u33=finished],[data-u33=all]) #exam-months:has(.exam-list-empty){display:none}
-  #exams-panel[data-u33] .u33-sample{order:-3;margin:0;color:var(--t2);font-size:12px}
-  .u33-status{order:-1;padding:14px 16px}
-  #exams-panel[data-u33] #exam-mobile-heading{order:-2}
+  #exams-panel[data-u33] .u33-sample{margin:0;color:var(--t2);font-size:12px}
+  .u33-status{padding:14px 16px}
   .u33-status strong{font-size:15px}
   .u33-status p{margin:6px 0 0;color:var(--t2);line-height:1.55;text-wrap:pretty}
   .u33-status .is-failed,.u33-grade-summary .is-failed,.u33-grade-mark.is-failed,.u33-grade-stats .is-failed,.u33-grade-entry .is-failed{color:var(--danger)}
-  .u33-grade-card{order:3;padding:16px}
-  #exams-panel[data-u33] #exam-months{order:4}
-  #exams-panel[data-u33=makeup] .u33-grade-entry{order:4}
-  .u33-grade-entry{order:9;width:100%;min-height:64px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left}
+  .u33-grade-card{padding:16px}
+  .u33-grade-entry{width:100%;min-height:64px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left}
   .u33-grade-entry>span:first-child{min-width:0;display:grid;gap:5px}
   .u33-grade-entry strong{font-size:14px}
   .u33-grade-entry small,.u33-grade-entry>span:last-child{font-size:12px;color:var(--t2)}
@@ -41,8 +34,6 @@
   .u33-notification{display:grid;gap:4px;margin-top:14px;padding:10px 12px;border-radius:var(--r-sm);background:var(--surface-soft)}
   .u33-notification span{color:var(--t2);font-size:12px}
   .u33-notification strong{font-size:14px}
-  .u33-grade-host .tt-course-sheet{background:var(--sheet-surface);backdrop-filter:none;-webkit-backdrop-filter:none}
-  .u33-grade-host .tt-course-top{position:relative}
   .u33-grade-body .u33-grade-terms button{flex:1;min-height:44px}
   .u33-grade-body .u33-term-name{margin:10px 0;color:var(--t2);font-size:12px}
   .u33-grade-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 0 6px;border:1px solid var(--hair);border-radius:var(--r-sm)}
@@ -50,4 +41,17 @@
   .u33-grade-stats div+div{border-left:1px solid var(--hair)}
   .u33-grade-stats dt,.u33-grade-stats small{font-size:12px;color:var(--t2);font-weight:400}
   .u33-grade-stats dd{margin:4px 0 0;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+
+@media (max-width:899px){
+  #exams-panel[data-u33]{row-gap:16px}
+  #exams-panel[data-u33] #exam-mobile-heading{margin-bottom:0;order:-2}
+  #exams-panel[data-u33] .exam-reminder[data-calendar-card]{display:none}
+  #exams-panel[data-u33] .u33-sample{order:-3}
+  #exams-panel[data-u33] #exam-months{order:4}
+  #exams-panel[data-u33=makeup] .u33-grade-entry{order:4}
+  .u33-status{order:-1}
+  .u33-grade-card{order:3}
+  .u33-grade-entry{order:9}
+  .u33-grade-host .tt-course-sheet{background:var(--sheet-surface);backdrop-filter:none;-webkit-backdrop-filter:none}
+  .u33-grade-host .tt-course-top{position:relative}
 }
