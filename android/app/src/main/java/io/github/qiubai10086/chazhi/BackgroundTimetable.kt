@@ -51,7 +51,12 @@ internal class BackgroundTimetable(private val wire:SchoolWire,private val now:(
                 if(n>=pages){if(count!=total||total==0&&pages !in 0..1)failure("学校实验课数量不一致，未能查全");break};if(items.length()==0)failure("学校实验课分页缺少记录，未能查全");pause()
             }
         }
-        val year=text(student.opt("XNMC"));val term=text(student.opt("XQMMC"));return JSONObject().put("courses",courses).put("extraCourses",extra).put("complete",true).put("checkedAt",Instant.ofEpochMilli(now()).toString()).put("termLabel",if(year.isNotEmpty()&&term.isNotEmpty())"${year}学年第${term}学期"else"本学期")
+        val selected=listOf("kbList","sjkList","jxhjkcList").flatMap(::rows)
+            .filter{row->text(row.opt("khfsmc")) !in listOf("无考核","不考核","无需考核")&&text(row.opt("cjsfzf")) !in listOf("是","1","作废","已作废")}
+            .map{row->JSONObject().put("name",text(row.opt("kcmc"))).put("code",text(row.opt("kch")).ifEmpty{text(row.opt("kch_id"))})}
+        val gradeCourses=if(student.optString("XNM")==payload["xnm"]&&student.optString("XQM")==payload["xqm"]&&
+            selected.isNotEmpty()&&selected.all{it.getString("name").isNotEmpty()||it.getString("code").isNotEmpty()})JSONArray(selected)else null
+        val year=text(student.opt("XNMC"));val term=text(student.opt("XQMMC"));return JSONObject().put("courses",courses).put("extraCourses",extra).put("complete",true).put("checkedAt",Instant.ofEpochMilli(now()).toString()).put("termLabel",if(year.isNotEmpty()&&term.isNotEmpty())"${year}学年第${term}学期"else"本学期").put("gradeCourses",gradeCourses)
     }
     companion object {
         fun weeks(raw:String):JSONArray? {

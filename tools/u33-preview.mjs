@@ -89,5 +89,5 @@ export function prepareU33(samples,key){
 export function mountU33(state){
   const term=state.key==='regular'||state.key==='reminder'?{...current,rows:current.rows.map(row=>({...row,score:null,fresh:false}))}:current;
   const gradeTerms=state.hasMakeups?[{label:'2026–2027 学年第二学期',rows:[]},term]:[term,previous];
-  mountGrades({...state,gradeTerms:gradeTerms.map(item=>({...item,rows:item.rows.map(row=>({...row,failed:isU33Failed(row)}))})),updatedAt,makeupCheckedAt,demo:true});
+  mountGrades({...state,gradeTerms:gradeTerms.map(item=>({...item,rows:item.rows.map(row=>({...row,failed:isU33Failed(row)}))})),updatedAt,makeupCheckedAt,latestGradeEntry:'2027-01-14 17:30',gradeProgress:{issued:6,total:8},demo:true});
 }

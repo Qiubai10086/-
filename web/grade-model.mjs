@@ -4,6 +4,15 @@ const schoolTermStarts={'2026|3':'2026-09-07','2026|12':'2027-03-08'};
 const day=86400000;
 const normalize=value=>String(value??'').normalize('NFKC').replace(/\s+/gu,'').toUpperCase();
 
+export function gradeEntryTime(value){
+  const m=/^([0-9]{4})[-/]([0-9]{1,2})[-/]([0-9]{1,2})(?:[ T]([01]?[0-9]|2[0-3]):([0-5][0-9])(?::[0-5][0-9](?:\.[0-9]+)?)?)?$/.exec(value??'');
+  if(!m)return null;
+  const day=`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+  const time=Date.parse(day);
+  if(!Number.isFinite(time)||new Date(time).toISOString().slice(0,10)!==day)return null;
+  return m[4]?`${day} ${m[4].padStart(2,'0')}:${m[5]}`:day;
+}
+
 export function gradeTerm(year,term){
   year=String(year??'');term=String(term??'');
   if(!/^\d{4}$/.test(year)||!periods[term])return null;
@@ -39,29 +48,65 @@ export function sameGradeCourse(a,b){
   const code=normalize(a?.code),otherCode=normalize(b?.code);
   return Boolean(code&&code===otherCode||normalize(a?.name)&&normalize(a.name)===normalize(b?.name));
 }
-export function uniqueGradeRows(rows){
-  const kept=[];
+const courseCode=row=>normalize(row?.code);
+const courseName=row=>normalize(row?.name);
+function matchCourse(course,rows,sameNameAllowed=true){
+  const code=courseCode(course),name=courseName(course);
+  const exact=code?rows.find(row=>courseCode(row)===code):null;
+  if(exact)return exact;
+  if(!name||!sameNameAllowed)return null;
+  const candidates=rows.filter(row=>courseName(row)===name&&(!code||!courseCode(row)));
+  return candidates.length===1?candidates[0]:null;
+}
+function uniqueRoster(rows){
+  const coded=new Map(),uncoded=new Map();
   for(const row of rows){
-    const at=kept.findIndex(item=>sameGradeCourse(item,row));
-    if(at<0)kept.push(row);
-    else if((kept[at].score==null&&row.score!=null)||(kept[at].failed&&row.score!=null&&!row.failed))kept[at]=row;
+    const code=courseCode(row),name=courseName(row);
+    if(code&&!coded.has(code))coded.set(code,row);
+    else if(!code&&name&&!uncoded.has(name))uncoded.set(name,row);
   }
-  return kept;
+  const names=new Set([...coded.values()].map(courseName));
+  return [...coded.values(),...[...uncoded].filter(([name])=>!names.has(name)).map(([,row])=>row)];
+}
+export function uniqueGradeRows(rows){
+  const enrolled=uniqueRoster(rows);
+  return enrolled.map(item=>{
+    const candidates=rows.filter(row=>courseCode(item)?courseCode(item)===courseCode(row):courseName(item)===courseName(row));
+    return candidates.find(row=>row.score!=null&&!row.failed)??candidates.find(row=>row.score!=null)??item;
+  });
 }
 export function gradeSnapshot(data,previous){
   return {...data,terms:data.terms.map(term=>{
     const old=previous?.terms.find(p=>p.year===term.year&&p.term===term.term);
-    return {...term,rows:uniqueGradeRows(term.rows).map(row=>{
-      const prior=old?.rows.find(item=>sameGradeCourse(item,row));
+    const latestEntry=term.rows.map(row=>row.enteredAt).filter(Boolean).sort().at(-1);
+    return {...term,latestEntry,rows:uniqueGradeRows(term.rows).map(row=>{
+      const prior=matchCourse(row,old?.rows??[]);
       return {...row,fresh:row.score!=null&&Boolean(old&&prior?.score==null)};
     })};
   })};
 }
+export function gradeCoverage(record,timetable){
+  const grades=uniqueGradeRows(record?.rows??[]);
+  const scores=grades.filter(row=>row.score!=null);
+  const roster=timetable?.complete===true&&Array.isArray(timetable.gradeCourses)?uniqueRoster(timetable.gradeCourses):[];
+  const countName=course=>roster.filter(item=>courseName(item)===courseName(course)).length;
+  const used=new Set(),pending=[];
+  for(const course of roster){
+    const allowName=countName(course)===1;
+    const score=matchCourse(course,scores,allowName);
+    if(score&&!used.has(score))used.add(score);
+    else if(!matchCourse(course,record?.voidedCourses??[],allowName))pending.push(course);
+  }
+  const total=roster.length&&used.size===scores.length?used.size+pending.length:null;
+  return {issued:scores.length,total,complete:Boolean(record&&total>0&&used.size===total),pending};
+}
 export function gradeRoster(record,timetable,exams){
-  const grades=record?.rows??[],knownNames=[...(timetable?.courses??[]),...(exams??[])];
-  const pending=uniqueGradeRows(knownNames.filter(course=>course?.name&&!grades.some(grade=>sameGradeCourse(course,grade))))
-    .map(course=>({name:course.name,code:course.code,type:'',credits:null,score:null,failed:false}));
-  return [...grades,...pending];
+  const grades=record?.rows??[];
+  const verified=timetable?.complete===true&&Array.isArray(timetable.gradeCourses);
+  const pending=verified?gradeCoverage(record,timetable).pending:
+    uniqueRoster([...(timetable?.courses??[]),...(exams??[])]).filter(course=>!matchCourse(course,grades));
+  return [...grades,...pending.filter(course=>!matchCourse(course,grades))
+    .map(course=>({name:course.name,code:course.code,type:'',credits:null,score:null,failed:false}))];
 }
 
 export function matchMakeups(data,window,failures){

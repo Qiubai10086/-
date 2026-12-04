@@ -213,15 +213,20 @@ internal class BackgroundSchoolClient(private val wire: SchoolWire, private val 
         val page=doc(query(GRADE_INDEX,null,deadline,GRADE_INDEX,"成绩"))
         if(listOf("tabGrid","xnm","xqm").any{page.getElementById(it)==null}||page.getElementById("jsxx")?.attr("value")!="xs")
             failure("学校未开放个人成绩查询","GRADES_UNAVAILABLE")
-        val rows=JSONArray()
+        val rows=JSONArray();val voided=JSONArray()
         val fields=mapOf("xnm" to term.year,"xqm" to term.term,"kcbj" to "")
         for(row in gridRows(GRADE_QUERY,fields,deadline,GRADE_INDEX,"成绩")){
             if(row.optString("xnm")!=term.year||row.optString("xqm")!=term.term)failure("学校返回的成绩学期不一致","GRADES_UNAVAILABLE")
             if(!row.isNull("xh")&&row.optString("xh").isNotEmpty()&&row.optString("xh")!=config.optString("account"))
                 failure("学校返回的成绩账号不一致","AUTH_REQUIRED")
-            GradePolling.parse(row)?.let(rows::put)
+            val grade=GradePolling.parse(row)
+            if(grade!=null)rows.put(grade)else {
+                val name=examText(row.opt("kcmc"))
+                val code=examText(row.opt("kch")).ifEmpty{examText(row.opt("kch_id"))}
+                if(name.isNotEmpty()||code.isNotEmpty())voided.put(JSONObject().put("name",name).put("code",code))
+            }
         }
-        return JSONObject().put("year",term.year).put("term",term.term).put("label",term.label).put("rows",rows)
+        return JSONObject().put("year",term.year).put("term",term.term).put("label",term.label).put("rows",rows).apply{if(voided.length()>0)put("voidedCourses",voided)}
     }
     fun day(config: JSONObject, building: String, date: String): JSONObject {
         val start=now();val periods=JSONObject()

@@ -33,11 +33,27 @@ class GradePollingTest {
         assertFalse(GradePolling.ended(schedule,after.minusMillis(1),start))
         assertTrue(GradePolling.ended(schedule,after,start))
         assertFalse(GradePolling.ended(exam(a,row("未公布")),after,start))
-        val timetable=JSONObject().put("complete",true).put("courses",JSONArray(listOf(row("虚构丙"))))
-        val issued=scores(row("虚构甲","80"),row("虚构乙","合格"),row("虚构丙","90"))
-        assertFalse(GradePolling.allIssued(null,schedule,issued))
-        assertFalse(GradePolling.allIssued(timetable,schedule,scores(row("虚构甲","80"),row("虚构乙","合格"))))
-        assertTrue(GradePolling.allIssued(timetable,schedule,issued))
+        val aSelected=row("虚构甲").put("code","A")
+        val bSelected=row("虚构乙").put("code","B")
+        val gradeCourses=JSONArray(listOf(aSelected,aSelected,bSelected,row("实训"),row("作废")))
+        val timetable=JSONObject().put("complete",true).put("gradeCourses",gradeCourses)
+        val aScore=row("测试改名","80").put("code","A")
+        val bScore=row("虚构乙","合格")
+        val issued=scores(aScore,bScore,row("实训","90")).put("voidedCourses",JSONArray(listOf(row("作废"))))
+        assertFalse(GradePolling.allIssued(null,issued))
+        assertFalse(GradePolling.allIssued(timetable,scores(aScore,bScore)))
+        assertTrue(GradePolling.allIssued(timetable,issued))
+        assertFalse(GradePolling.allIssued(timetable,scores(aScore,bScore,row("实训","90"),row("未知报名","90"))))
+        assertFalse(GradePolling.allIssued(timetable,scores(aScore,row("虚构乙","80").put("code","OTHER"),row("实训","90"))))
+    }
+    @Test fun schoolTimePrecisionAndTermEndRemainExplicit(){
+        val fixture=JSONObject().put("kcmc","虚构").put("cj","90").put("cjbdsj","2027-01-06 09:07:01").put("tjsj","2027-01-07 11:00:00")
+        assertEquals("2027-01-06 09:07",GradePolling.parse(fixture)?.optString("enteredAt"))
+        assertEquals("2027-01-07",GradePolling.entryTime("2027-01-07"))
+        assertNull(GradePolling.entryTime("2027-02-30 00:00"))
+        val config=JSONObject().put("maxDate","2027-01-24")
+        assertTrue(GradePolling.inTerm(config,"2027-01-24"))
+        assertFalse(GradePolling.inTerm(config,"2027-01-25"))
     }
     @Test fun percentageOverridesLabelAndEachNewCourseIsCountedOnce(){
         val result=GradePolling.parse(JSONObject().put("kcmc","虚构分数").put("cj","合格").put("bfzcj","59"))!!

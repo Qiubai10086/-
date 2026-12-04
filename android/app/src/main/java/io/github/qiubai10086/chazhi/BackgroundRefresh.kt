@@ -198,9 +198,9 @@ class SchoolRefreshWorker(context: Context, params: WorkerParameters) : Worker(c
             var newMakeups=emptyList<JSONObject>()
             val localSnapshot=ReminderCenter.gradeBaseline(applicationContext,record.account)?:grades
             val window=term?.let{GradePolling.makeupWindow(currentConfig,it,instant.atZone(GradePolling.schoolZone).toLocalDate())}
-            if(term!=null&&GradePolling.due(plan.optLong("gradeAttempt").takeIf{plan.optString("gradeTerm")==term.key}?:0,instant,ZoneId.systemDefault())&&
+            if(term!=null&&GradePolling.inTerm(currentConfig,date)&&GradePolling.due(plan.optLong("gradeAttempt").takeIf{plan.optString("gradeTerm")==term.key}?:0,instant,ZoneId.systemDefault())&&
                 GradePolling.ended(exams,instant,GradePolling.termStart(currentConfig,term))&&
-                !GradePolling.allIssued(timetable,exams,GradePolling.term(localSnapshot,term))){
+                !GradePolling.allIssued(timetable,GradePolling.term(localSnapshot,term))){
                 if(!recordAttempt(jobs,key,plan,"grade",term.key,instant.toEpochMilli()))return Result.success()
                 gradeRecord=optionalQuery{client.grades(currentConfig,term)}
                 gradeRecord?.let{grades=GradePolling.withTerm(localSnapshot,term,it,Instant.now(),GradePolling.term(localSnapshot,term)!=null)}

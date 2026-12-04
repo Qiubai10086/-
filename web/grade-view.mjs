@@ -25,6 +25,14 @@ export function mountGrades(state){
   const panels=createTimetablePanels({});
   const {gradeTerms}=state,term=gradeTerms[state.hasMakeups?1:0];
   const {issued,failed,fresh}=stats(term.rows);
+  const progress=state.gradeProgress;
+  const recent=state.latestGradeEntry;
+  const gradeStatus=[
+    recent?`最近出分 <time datetime="${esc(recent.replace(' ','T')+(recent.includes(' ')?'+08:00':''))}">${esc(recent)}</time>`:
+      state.updatedAt?`查之 ${timestamp(state.updatedAt)} 查到`:'',
+    progress?(progress.total===null?`已出 ${progress.issued} 门`:`已出 ${progress.issued} / 共 ${progress.total} 门`):'',
+  ].filter(Boolean).join(' · ');
+  const allPassed=state.demo?issued&&issued===term.rows.length:progress?.complete;
   let layout;
   const examUpdate=document.getElementById('exams-updated');
   const calendarButton=document.querySelector('#exams-tools .exam-calendar-button');
@@ -106,14 +114,14 @@ export function mountGrades(state){
       const status=document.createElement('section');
       status.className='x-glass x-card u33-status';
       status.innerHTML=state.hasMakeups?`<strong>补考安排已发布 · ${state.makeupIndexes.size} 场</strong><p>查之 ${timestamp(state.makeupCheckedAt)} 查到</p>`:
-        `<strong>本学期考试已全部结束</strong>${failed?`<p>有 <b class="is-failed">${failed}</b> 门不及格。补考安排一般在新学期开学前 1–2 周发布，发布后会出现在这里${state.demo||state.showReminders?'，也会提醒你':''}。</p>`:''}`;
+        `<strong>本学期考试已全部结束</strong>${gradeStatus?`<p>${gradeStatus}</p>`:''}${failed?`<p>有 <b class="is-failed">${failed}</b> 门不及格。补考安排一般在新学期开学前 1–2 周发布，发布后会出现在这里${state.demo||state.showReminders?'，也会提醒你':''}。</p>`:''}`;
       insert(status,'#exam-heading','afterend');
     }
     if(state.isFinished){
       const count=layout==='desktop'?6:4;
       const card=document.createElement('section');
       card.className='x-glass x-card u33-grade-card';
-      card.innerHTML=`<p class="u33-grade-kicker">本学期成绩 · ${esc(term.label)}</p><div class="u33-grade-summary"><div><h3 class="${failed?'is-failed':''}">${failed?`${failed} 门不及格`:issued&&issued===term.rows.length?'全部通过':'等学校出分'}</h3><p>新出 ${fresh} 门 · ${state.updatedAt?`更新于 ${timestamp(state.updatedAt)}`:'等待学校出分'}</p></div><p><strong>${issued}/${term.rows.length}</strong><span>门已出分</span></p></div>${rowsHtml(sorted(term.rows).slice(0,count))}<footer>${term.rows.length>count?`<span>还有 ${term.rows.length-count} 门</span>`:'<span></span>'}<button type="button" class="x-chip" aria-haspopup="dialog">全部成绩 ›</button></footer>`;
+      card.innerHTML=`<p class="u33-grade-kicker">本学期成绩 · ${esc(term.label)}</p><div class="u33-grade-summary"><div><h3 class="${failed?'is-failed':''}">${failed?`${failed} 门不及格`:allPassed?'全部通过':'等学校出分'}</h3><p>新出 ${fresh} 门 · ${state.updatedAt?`更新于 ${timestamp(state.updatedAt)}`:'等待学校出分'}</p></div><p><strong>${progress?.issued??issued}/${state.demo?term.rows.length:progress?.total??'—'}</strong><span>门已出分</span></p></div>${rowsHtml(sorted(term.rows).slice(0,count))}<footer>${term.rows.length>count?`<span>还有 ${term.rows.length-count} 门</span>`:'<span></span>'}<button type="button" class="x-chip" aria-haspopup="dialog">全部成绩 ›</button></footer>`;
       insert(card,'#exam-months','beforebegin');
       const trigger=card.querySelector('button');
       trigger.addEventListener('click',()=>openGrades(trigger));

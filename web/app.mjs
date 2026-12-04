@@ -57,6 +57,7 @@ async function readNativeBackground(expected=config){
     if(merged.rooms&&!roomBusy)showCache();
     if(merged.exams)exams.adoptCache();
     timetable.adoptCache?.();
+    exams.refreshGradeRoster();
     queryRefresh?.adopt({classrooms:roomCacheTime(),timetable:timetable.completedAt(),exams:exams.completedAt()});
     if(merged.backgroundAt){const text='后台更新于 '+datedCacheTime(merged.backgroundAt);if($('status').textContent!=='正在确认登录')$('status').textContent=text;syncMobileLayout();classrooms.refreshTime?.();}
     if(health){const guide=await module.reminders.guideStatus();if(config===expected&&hintRead===backgroundHintRead)showBackgroundHint(health,guide);}
@@ -104,7 +105,10 @@ async function readNativeReminder(){
     }else if(target.view==='exams'&&target.exam){const data=resultCache.get(config,'exams');const exam=data?.exams.find(e=>e.name===target.exam.name&&e.kind===target.exam.kind)||target.exam;panels.openExam({exam,date:target.date,weekday:'',label:'考试安排',trigger});}
   }catch{error('上次打开提醒详情未完成，请从对应页面查看');}
 }
-const querySuccess=view=>queryRefresh?.success(view);
+const querySuccess=view=>{
+  queryRefresh?.success(view);
+  if(view==='timetable')exams.refreshGradeRoster();
+};
 const queryFailure=error=>queryRefresh?.failure(error);
 const manualRefresh=()=>{error('');queryRefresh?.manual();};
 let activeView=pageViews.includes(requestedView)?requestedView:'classrooms';

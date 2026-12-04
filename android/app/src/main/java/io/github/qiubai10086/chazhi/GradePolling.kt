@@ -40,14 +40,22 @@ internal object GradePolling {
         val term=defaults.optString("xqm")
         return if(Regex("[0-9]{4}").matches(year)&&term in listOf("3","12","16"))GradeTerm(year,term)else null
     }
+    private val enteredTime=Regex("""([0-9]{4})[-/]([0-9]{1,2})[-/]([0-9]{1,2})(?:[ T]([01]?[0-9]|2[0-3]):([0-5][0-9])(?::[0-5][0-9](?:\.[0-9]+)?)?)?""")
+    fun entryTime(value:String):String? {
+        val m=enteredTime.matchEntire(value)?:return null
+        val (year,month,day,hour,minute)=m.destructured
+        val date=runCatching{LocalDate.of(year.toInt(),month.toInt(),day.toInt())}.getOrNull()?:return null
+        return if(hour.isEmpty())date.toString() else "$date ${hour.padStart(2,'0')}:$minute"
+    }
     fun parse(row:JSONObject):JSONObject? {
         if(text(row,"cjsfzf") in listOf("是","1","作废","已作废"))return null
         val name=text(row,"kcmc").ifEmpty{failure("学校成绩记录缺少课程名称","GRADES_UNAVAILABLE")}
         val score=text(row,"cj")
         val percentage=number(text(row,"bfzcj"))?:number(score)
-        return JSONObject().put("name",name).put("code",text(row,"kch")).put("type",text(row,"kcxzmc"))
+        val enteredAt=if(score.isNotEmpty())entryTime(text(row,"cjbdsj"))?:entryTime(text(row,"tjsj")) else null
+        return JSONObject().put("name",name).put("code",text(row,"kch").ifEmpty{text(row,"kch_id")}).put("type",text(row,"kcxzmc"))
             .put("credits",number(text(row,"xf"))?:JSONObject.NULL).put("score",score.ifEmpty{null}?:JSONObject.NULL)
-            .put("failed",score.isNotEmpty()&&(percentage?.let{it<60}?: (score=="不及格")))
+            .put("failed",score.isNotEmpty()&&(percentage?.let{it<60}?: (score=="不及格"))).put("enteredAt",enteredAt)
     }
     private fun sameCourse(a:JSONObject,b:JSONObject):Boolean {
         val code=norm(a.optString("code"))
@@ -62,24 +70,46 @@ internal object GradePolling {
         val fresh=JSONArray()
         val unique=mutableListOf<JSONObject>()
         for(row in next){
-            val i=unique.indexOfFirst{sameCourse(it,row)}
+            val i=unique.indexOf(matchCourse(row,unique,true))
             if(i<0)unique.add(row)
             else if(unique[i].isNull("score")&&!row.isNull("score")||unique[i].optBoolean("failed")&&!row.isNull("score")&&!row.optBoolean("failed"))unique[i]=row
         }
         for(row in unique){
-            val isNew=markFresh&&!row.isNull("score")&&previous.none{sameCourse(it,row)&&!it.isNull("score")}
+            val isNew=markFresh&&!row.isNull("score")&&matchCourse(row,previous.filterNot{it.isNull("score")},true)==null
             fresh.put(JSONObject(row.toString()).put("fresh",isNew))
         }
+        val latestEntry=next.map{it.optString("enteredAt")}.filter{it.isNotEmpty()}.maxOrNull()
         val terms=items(snapshot?.optJSONArray("terms")).filterNot{it.optString("year")==term.year&&it.optString("term")==term.term}
-        return JSONObject().put("complete",true).put("checkedAt",now.toString()).put("terms",JSONArray(terms+JSONObject(record.toString()).put("rows",fresh)))
+        return JSONObject().put("complete",true).put("checkedAt",now.toString()).put("terms",JSONArray(terms+JSONObject(record.toString()).put("rows",fresh).put("latestEntry",latestEntry)))
     }
     fun freshCount(snapshot:JSONObject,term:GradeTerm)=items(term(snapshot,term)?.optJSONArray("rows")).count{it.optBoolean("fresh")}
     fun failures(snapshot:JSONObject?,term:GradeTerm)=items(term(snapshot,term)?.optJSONArray("rows")).filter{it.optBoolean("failed")}
-    fun allIssued(timetable:JSONObject?,exams:JSONObject,grades:JSONObject?):Boolean {
-        if(timetable?.optBoolean("complete")!=true)return false
-        val names=items(timetable.optJSONArray("courses"))+items(exams.optJSONArray("exams"))
-        val issued=items(grades?.optJSONArray("rows")).filterNot{it.isNull("score")}
-        return names.isNotEmpty()&&names.all{course->issued.any{sameCourse(course,it)}}
+    private fun code(row:JSONObject)=norm(row.optString("code"))
+    private fun name(row:JSONObject)=norm(row.optString("name"))
+    private fun uniqueCourses(rows:List<JSONObject>):List<JSONObject>{
+        val coded=rows.filter{code(it).isNotEmpty()}.distinctBy(::code)
+        val names=coded.map(::name).toSet()
+        return coded+rows.filter{code(it).isEmpty()&&name(it).isNotEmpty()&&name(it) !in names}.distinctBy(::name)
+    }
+    private fun matchCourse(course:JSONObject,rows:List<JSONObject>,allowName:Boolean):JSONObject? {
+        val id=code(course)
+        val label=name(course)
+        val exact=if(id.isNotEmpty())rows.find{code(it)==id}else null
+        return exact?:if(allowName&&label.isNotEmpty())rows.filter{name(it)==label&&(id.isEmpty()||code(it).isEmpty())}.singleOrNull()else null
+    }
+    fun allIssued(timetable:JSONObject?,grades:JSONObject?):Boolean {
+        if(timetable?.optBoolean("complete")!=true||grades==null)return false
+        val roster=uniqueCourses(items(timetable.optJSONArray("gradeCourses")))
+        val scores=uniqueCourses(items(grades.optJSONArray("rows")).filterNot{it.isNull("score")})
+        val voided=uniqueCourses(items(grades.optJSONArray("voidedCourses")))
+        val used=mutableSetOf<JSONObject>()
+        for(course in roster){
+            val allowName=roster.count{name(it)==name(course)}==1
+            val score=matchCourse(course,scores,allowName)
+            if(score!=null&&used.add(score))continue
+            if(matchCourse(course,voided,allowName)==null)return false
+        }
+        return used.isNotEmpty()&&used.size==scores.size
     }
     private fun date(value:String):LocalDate? {
         val match=examDate.find(value)?:return null
@@ -99,6 +129,10 @@ internal object GradePolling {
             }
             !now.isBefore(end.atZone(schoolZone).toInstant())
         }
+    }
+    fun inTerm(config:JSONObject,schoolDate:String):Boolean {
+        val end=config.optString("maxDate")
+        return runCatching{!LocalDate.parse(schoolDate).isAfter(LocalDate.parse(end))}.getOrDefault(true)
     }
     fun due(last:Long,now:Instant,zone:ZoneId)=now.atZone(zone).hour in 8 until 22&&
         (last<=0||Duration.between(Instant.ofEpochMilli(last),now)>=Duration.ofHours(3))

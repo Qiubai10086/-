@@ -1,5 +1,5 @@
 import {mountGrades} from './grade-view.mjs';
-import {currentGradeTerm,borderTerms,gradeRoster,gradeSnapshot,makeupWindow,matchMakeups,sameGradeCourse} from './grade-model.mjs';
+import {currentGradeTerm,borderTerms,gradeCoverage,gradeRoster,gradeSnapshot,makeupWindow,matchMakeups,sameGradeCourse} from './grade-model.mjs';
 import {validQueryResult} from './query-cache.mjs';
 import {createTimetablePanels,sidebarTextHtml,locationHtml,cleanLocation,setRefreshButton} from './timetable.mjs';
 import {createOdometer,odometerHtml} from './odometer.mjs';
@@ -186,9 +186,10 @@ export function createExams({api,onAuthRequired,cache,onQuerySuccess,onQueryErro
     const finished=!hasMakeups&&rows.length>0&&rows.every(row=>row.past);
     const selectedTerm=window?.direction==='next'&&hasMakeups?window.terms[1]:current;
     const previousRecord=window?.direction==='next'&&hasMakeups?stored:previous;
+    const timetable=cache?.get(config,'timetable');
     const currentRecord={
       ...selectedTerm,
-      rows:selectedTerm.key===current.key?gradeRoster(stored,cache?.get(config,'timetable'),data?.exams):[],
+      rows:selectedTerm.key===current.key?gradeRoster(stored,timetable,data?.exams):[],
     };
     const gradeTerms=[currentRecord];
     if(previousRecord)gradeTerms.push(previousRecord);
@@ -199,6 +200,7 @@ export function createExams({api,onAuthRequired,cache,onQuerySuccess,onQueryErro
     const state={
       key:hasMakeups?'makeup':finished?'finished':'regular',isFinished:finished,hasMakeups,gradeTerms,
       makeupIndexes:new Set(rows.filter(row=>row.exam.makeup).map(row=>row.index)),
+      gradeProgress:stored?gradeCoverage(stored,timetable):null,latestGradeEntry:stored?.latestEntry,
       makeupCheckedAt:makeups?.firstSeenAt||makeups?.checkedAt,updatedAt:grades?.checkedAt,loadFailed:gradeFailed,showReminders:!calendar,
     };
     const signature=JSON.stringify({...state,makeupIndexes:[...state.makeupIndexes]});
@@ -416,5 +418,5 @@ export function createExams({api,onAuthRequired,cache,onQuerySuccess,onQueryErro
     if(resits&&(!makeups||Date.parse(resits.checkedAt)>Date.parse(makeups.checkedAt))){makeups=resits;changed=true;}
     if(changed)render();
   }
-  return {configure,reset,cancel,setConnected,load,refreshLocal,loadGrades,adoptCache,isBusy:()=>busy,completedAt:()=>data?.checkedAt};
+  return {configure,reset,cancel,setConnected,load,refreshLocal,loadGrades,adoptCache,refreshGradeRoster:renderGrades,isBusy:()=>busy,completedAt:()=>data?.checkedAt};
 }

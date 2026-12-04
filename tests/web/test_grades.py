@@ -3,7 +3,7 @@ import unittest
 from unittest.mock import patch
 
 from test_exams import grid, session_for, CONFIG
-from grades_client import QueryError, fetch_grades, makeup_terms
+from grades_client import QueryError, grade_row, fetch_grades, makeup_terms
 
 HTML = '<input id="jsxx" value="xs"><select id="xnm"></select><select id="xqm"></select><table id="tabGrid"></table>'
 ROW = {'kcmc': '测试课程甲', 'kch': 'A', 'xnm': '2025', 'xqm': '12',
@@ -33,6 +33,16 @@ class GradeTests(unittest.TestCase):
                         session_for(grid([ROW]), html=HTML.replace('value="xs"', 'value="teacher"'))):
             with self.assertRaises(QueryError):
                 fetch_grades(session, CONFIG)
+
+    def test_grade_entry_time_prefers_school_entry_and_does_not_invent_time(self):
+        self.assertEqual(grade_row({**ROW, 'cjbdsj': '2027-01-06 09:07:01', 'tjsj': '2027-01-07 18:00:11'})['enteredAt'],
+                         '2027-01-06 09:07')
+        self.assertEqual(grade_row({**ROW, 'cjbdsj': '2027-02-31', 'tjsj': '2027-01-07'})['enteredAt'], '2027-01-07')
+        self.assertNotIn('enteredAt', grade_row(ROW))
+        session = session_for(grid([{**ROW, 'cjsfzf': '是'}]), html=HTML)
+        previous = fetch_grades(session, CONFIG)['terms'][1]
+        self.assertEqual(previous['rows'], [])
+        self.assertEqual(previous['voidedCourses'], [{'name': ROW['kcmc'], 'code': ROW['kch']}])
 
     def test_only_adjacent_terms_may_be_queried(self):
         self.assertEqual(makeup_terms(CONFIG, 'next'), [('2026', '3'), ('2026', '12')])

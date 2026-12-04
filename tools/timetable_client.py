@@ -192,6 +192,22 @@ def _lab_rows(session, url, payload, identity, *, deadline):
     raise QueryError('学校实验课超过查询页数上限，未能查全')
 
 
+def grade_courses(data):
+    # The timetable's untimed practice/teaching sections can contain real enrolments.
+    result = []
+    for key in ('kbList', 'sjkList', 'jxhjkcList'):
+        for row in _rows(data, key):
+            if (_text(row.get('khfsmc')) in ('无考核', '不考核', '无需考核') or
+                    _text(row.get('cjsfzf')) in ('是', '1', '作废', '已作废')):
+                continue
+            name = _text(row.get('kcmc'))
+            code = _text(row.get('kch') or row.get('kch_id'))
+            if not (name or code):
+                return None
+            result.append({'name': name, 'code': code})
+    return result or None
+
+
 def fetch_timetable(session, config, on_profile=None):
     deadline = time.monotonic() + 50
     page = _request(session, 'GET', INDEX_URL, deadline=deadline)
@@ -267,5 +283,8 @@ def fetch_timetable(session, config, on_profile=None):
         name = _text(student.get('XM'))
         if name:
             on_profile({'name': name})
+    enrolled = grade_courses(data) if all(str(student.get(k, '')) == payload[term_key]
+                                          for k, term_key in (('XNM', 'xnm'), ('XQM', 'xqm'))) else None
     return {'courses': courses, 'extraCourses': extra, 'complete': True,
-            'checkedAt': datetime.now(timezone.utc).isoformat(), 'termLabel': term_label}
+            'checkedAt': datetime.now(timezone.utc).isoformat(), 'termLabel': term_label,
+            **({'gradeCourses': enrolled} if enrolled else {})}

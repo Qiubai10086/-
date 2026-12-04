@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {gradeRoster,gradeSnapshot,makeupWindow,matchMakeups} from '../web/grade-model.mjs';
+import {gradeRoster,gradeSnapshot,gradeCoverage,gradeEntryTime,makeupWindow,matchMakeups} from '../web/grade-model.mjs';
 import {gradeRow,fetchGrades} from '../web/native/grades.mjs';
 import {examReminderCopy} from '../web/native/reminders-ui.mjs';
 
@@ -61,4 +61,27 @@ test('only the App card includes the enabled grade reminder',()=>{
   const state={permission:true,preferences:{},effective:{examNew:true,examChanges:true,gradeNew:true}};
   assert.deepEqual(examReminderCopy(state).lines,['教务新发布考试时提醒你','考试时间或地点变化时提醒你','出成绩时提醒你','点右上角铃铛调整']);
   assert.ok(!examReminderCopy({...state,permission:false}).lines.includes('出成绩时提醒你'));
+});
+
+test('selected term courses are deduplicated by code, void-only courses are excluded and exams do not set the total',()=>{
+  const first={name:'甲',code:'A'}, renamed={name:'甲改名',code:'A'}, second={name:'甲',code:'B'}, practice={name:'实训'}, voided={name:'作废',code:'Z'};
+  const timetable={complete:true,gradeCourses:[first,renamed,second,practice,voided]};
+  const record={rows:[{...renamed,score:'70'},{...practice,score:'优秀'}],voidedCourses:[voided]};
+  assert.deepEqual(gradeCoverage(record,timetable),{issued:2,total:3,complete:false,pending:[second]});
+  const complete={...record,rows:[...record.rows,{...second,score:'良好'}]};
+  assert.equal(gradeCoverage(complete,timetable).complete,true);
+  assert.equal(gradeCoverage(complete,{complete:true,courses:timetable.gradeCourses}).total,null);
+  const over={...complete,rows:[...complete.rows,{name:'仅见于成绩页',code:'X',score:'60'}]};
+  assert.equal(gradeCoverage(over,timetable).total,null);
+  assert.equal(gradeCoverage(over,timetable).complete,false);
+});
+
+test('grade entry text keeps date-only precision, uses school entry before submission and skips unknown values',()=>{
+  assert.equal(gradeEntryTime('2027-01-06'),'2027-01-06');
+  assert.equal(gradeEntryTime('2027-01-06 09:07:55'),'2027-01-06 09:07');
+  assert.equal(gradeEntryTime('2027-02-31 09:07'),null);
+  assert.equal(gradeRow({...grade,cjbdsj:'2027-01-06 09:07:55',tjsj:'2027-01-07 10:30:00'}).enteredAt,'2027-01-06 09:07');
+  assert.equal(gradeRow({...grade,cjbdsj:'',tjsj:'2027-01-07'}).enteredAt,'2027-01-07');
+  const rows=[{name:'虚构',code:'X',score:'80',enteredAt:'2027-01-06 09:00'},{name:'虚构',code:'X',score:'60',enteredAt:'2027-01-07'}];
+  assert.equal(gradeSnapshot(snapshot(rows),null).terms[0].latestEntry,'2027-01-07');
 });
