@@ -25,6 +25,7 @@ from school_auth import authenticate, read_configuration, AuthError
 from classroom_client import fetch_all, QueryError
 from timetable_client import fetch_timetable
 from exams_client import fetch_exams
+from grades_client import fetch_grades, fetch_makeup_exams, makeup_terms
 from connectivity import Probe
 
 PUBLIC_ORIGIN = 'https://classroom.example.invalid'
@@ -189,6 +190,9 @@ def make_server(address):
               '/classrooms.mjs': ('classrooms.mjs', 'text/javascript'),
               '/exams.mjs': ('exams.mjs', 'text/javascript'),
               '/exam-calendar.mjs': ('exam-calendar.mjs', 'text/javascript'),
+              '/grade-model.mjs': ('grade-model.mjs', 'text/javascript'),
+              '/grade-view.mjs': ('grade-view.mjs', 'text/javascript'),
+              '/grades.css': ('grades.css', 'text/css'),
               '/odometer.mjs': ('odometer.mjs', 'text/javascript'),
               '/diagnostics': ('diagnostics.html', 'text/html'),
               '/manifest.webmanifest': ('manifest.webmanifest', 'application/manifest+json'),
@@ -248,7 +252,7 @@ def make_server(address):
 
         def api_path(self):
             path = urlparse(self.path).path
-            match = re.fullmatch(r'(/api/accounts/[0-9a-f]{32}/[0-9a-f]{32})/(config|connect|disconnect|select|stop|day|period|timetable|exams|login-progress)', path)
+            match = re.fullmatch(r'(/api/accounts/[0-9a-f]{32}/[0-9a-f]{32})/(config|connect|disconnect|select|stop|day|period|timetable|exams|grades|makeup-exams|login-progress)', path)
             self.account_scope = match[1] if match else None
             return '/api/' + match[2] if match else path
 
@@ -342,7 +346,7 @@ def make_server(address):
             if self.headers.get('Origin') not in allowed or self.headers.get('Content-Type', '').split(';')[0] != 'application/json':
                 return self.send(403, {'error': '请求来源无效'})
             active = self.active_scope()
-            if not self.account_scope and active and path in ('/api/period', '/api/day', '/api/timetable', '/api/exams', '/api/stop'):
+            if not self.account_scope and active and path in ('/api/period', '/api/day', '/api/timetable', '/api/exams', '/api/grades', '/api/makeup-exams', '/api/stop'):
                 return self.redirect_account(active, path)
             session = None
             body = {}
@@ -373,7 +377,7 @@ def make_server(address):
                         if previous and previous[0] == body.get('queryId'):
                             previous[1].set()
                     return self.send(200, {'stopped': True})
-                if path not in ('/api/connect', '/api/select', '/api/period', '/api/day', '/api/timetable', '/api/exams'):
+                if path not in ('/api/connect', '/api/select', '/api/period', '/api/day', '/api/timetable', '/api/exams', '/api/grades', '/api/makeup-exams'):
                     return self.send(404, {'error': '接口不存在'})
                 if path == '/api/day':
                     session, config = self.school(code)
@@ -445,6 +449,11 @@ def make_server(address):
                 if path == '/api/exams':
                     with upstream_slots:
                         result = fetch_exams(session, config)
+                    return self.send(200, result, cookies=[self.session_cookie(session, config, code)])
+                if path in ('/api/grades', '/api/makeup-exams'):
+                    with upstream_slots:
+                        result = (fetch_grades(session, config) if path == '/api/grades' else
+                                  fetch_makeup_exams(session, config, makeup_terms(config, body.get('direction'))))
                     return self.send(200, result, cookies=[self.session_cookie(session, config, code)])
                 conditions = conditions_for(body, config)
                 started = time.monotonic()

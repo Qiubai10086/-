@@ -94,7 +94,7 @@ export function createRememberedApi(raw,book,{now=Date.now,onRenew=()=>{}}={}){
     if(operation==='disconnect'){
       const value=await raw(path,body,signal,base);if(account)versions.set(account,(versions.get(account)||0)+1);if(account===active)active=null;return value;
     }
-    if(['day','period','timetable','exams','select'].includes(operation))return query(path,body,signal,base,operation);
+    if(['day','period','timetable','exams','grades','makeup-exams','select'].includes(operation))return query(path,body,signal,base,operation);
     return raw(path,body,signal,base);
   };
 }

@@ -29,7 +29,7 @@ export const createNativeApi=()=>{
     const op=path.split('?')[0].split('/').at(-1);
     if(op==='benchmark')return benchmark(body);
     if(op==='disconnect'){const account=accounts.get(base)||active;if(account){await backgroundRefresh.cancel({account});await reminders.deactivate({account});}}
-    const query=['timetable','exams','day'].includes(op);if(query)queries++;
+    const query=['timetable','exams','day','grades'].includes(op);if(query)queries++;
     let value,ticket;
     const account=accounts.get(base)||active,config=configs.get(account);
     const room=op==='day'&&account?{account,building:body.building,date:body.date}:null;

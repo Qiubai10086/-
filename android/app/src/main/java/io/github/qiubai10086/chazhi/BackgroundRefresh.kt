@@ -168,7 +168,7 @@ class SchoolRefreshWorker(context: Context, params: WorkerParameters) : Worker(c
             startedRecord=record;startedGeneration=plan.getString("generation")
             val sessions=AndroidSchoolSessions.pool(applicationContext)
             val currentWire=TransportSchoolWire(SchoolTransport(sessions::client),sessions,record.account);wire=currentWire
-            val client=BackgroundSchoolClient(currentWire,stopped={isStopped||!BackgroundPolicy.allowed(record,System.currentTimeMillis(),Instant.now().atZone(ZoneId.systemDefault()).hour)})
+            val client=BackgroundSchoolClient(currentWire,allowMissingEnd=true,stopped={isStopped||!BackgroundPolicy.allowed(record,System.currentTimeMillis(),Instant.now().atZone(ZoneId.systemDefault()).hour)})
             var config:JSONObject?=null
             try {
                 if(currentWire.beginSession())try{config=client.validateSession()}catch(e:BackgroundSchoolFailure){
@@ -181,7 +181,8 @@ class SchoolRefreshWorker(context: Context, params: WorkerParameters) : Worker(c
             val date=Instant.now().atZone(ZoneId.of("Asia/Shanghai")).toLocalDate().toString()
             val building=plan.getString("building")
             // Serial queries keep background concurrency at one; no extra retries.
-            val day=RoomDayRequests.day(record.account,building,date){client.day(currentConfig,building,date)}
+            // A missing date limit permits the grade calendar fallback, not an unbounded room query.
+            val day=if(currentConfig.has("maxDate"))RoomDayRequests.day(record.account,building,date){client.day(currentConfig,building,date)}else null
             val exams=client.exams(currentConfig)
             val previous=synchronized(AndroidAccounts.lock){jobs.files.read(key,"result")}
             val oldTimetable=previous?.optJSONObject("timetable").takeIf{previous?.optJSONObject("defaults")?.toString()==currentConfig.getJSONObject("defaults").toString()}
@@ -190,12 +191,52 @@ class SchoolRefreshWorker(context: Context, params: WorkerParameters) : Worker(c
                 timetableAttempt=System.currentTimeMillis()
                 try{BackgroundTimetable(currentWire,System::currentTimeMillis,{Thread.sleep(200)},{isStopped||!BackgroundPolicy.inHours(Instant.now().atZone(ZoneId.systemDefault()).hour)}).fetch(currentConfig)}catch(e:BackgroundSchoolFailure){if(e.code in listOf("AUTH_REQUIRED","AUTH_EXPIRED","CAPTCHA_REQUIRED","CANCELLED"))throw e;oldTimetable}
             }else oldTimetable
+            val instant=Instant.now()
+            val term=GradePolling.current(currentConfig)
+            var grades=previous?.optJSONObject("grades")
+            var makeups=previous?.optJSONObject("makeups")
+            var gradeRecord:JSONObject?=null
+            var newMakeups=emptyList<JSONObject>()
+            val localSnapshot=ReminderCenter.gradeBaseline(applicationContext,record.account)?:grades
+            val gradeDate=instant.atZone(GradePolling.schoolZone).toLocalDate()
+            val window=term?.let{GradePolling.makeupWindow(currentConfig,it,gradeDate)}
+            if(term!=null&&GradePolling.inTerm(currentConfig,term,gradeDate)&&
+                GradePolling.ended(exams,instant,GradePolling.termStart(currentConfig,term))&&
+                GradePolling.due(plan.optLong("gradeAttempt").takeIf{plan.optString("gradeTerm")==term.key}?:0,
+                    instant,ZoneId.systemDefault(),GradePolling.allIssued(timetable,GradePolling.term(localSnapshot,term)))){
+                if(!recordAttempt(jobs,key,plan,"grade",term.key,instant.toEpochMilli()))return Result.success()
+                gradeRecord=optionalQuery{client.grades(currentConfig,term)}
+                gradeRecord?.let{grades=GradePolling.withTerm(localSnapshot,term,it,Instant.now(),GradePolling.term(localSnapshot,term)!=null)}
+            }
+            if(window!=null&&plan.optString("makeupDay")!="${window.id}|$date"){
+                val scores=grades?:localSnapshot
+                val oldRecord=GradePolling.term(scores,window.old)
+                // A missing preceding-term snapshot needs one read before we know if makeup exams apply.
+                if(oldRecord==null||GradePolling.failures(scores,window.old).isNotEmpty()){
+                    if(!recordAttempt(jobs,key,plan,"makeup","${window.id}|$date"))return Result.success()
+                    var withOld=scores
+                    if(oldRecord==null)optionalQuery{client.grades(currentConfig,window.old)}?.let{
+                        withOld=GradePolling.withTerm(scores,window.old,it,Instant.now(),false);grades=withOld
+                    }
+                    val failures=GradePolling.failures(withOld,window.old)
+                    if(failures.isNotEmpty())optionalQuery{
+                        val first=client.exams(currentConfig,window.old.year,window.old.term,scheduledOnly=true)
+                        val second=client.exams(currentConfig,window.next.year,window.next.term,scheduledOnly=true)
+                        val checked=Instant.now().toString()
+                        val matches=GradePolling.matchMakeups(window,failures,first,second)
+                        val previousMakeups=makeups?.takeIf{it.optString("window")==window.id}
+                        newMakeups=GradePolling.newMakeups(previousMakeups,matches,exams)
+                        makeups=JSONObject().put("complete",true).put("window",window.id).put("exams",org.json.JSONArray(matches))
+                            .put("checkedAt",checked).put("firstSeenAt",previousMakeups?.optString("firstSeenAt")?.takeIf{matches.isNotEmpty()&&previousMakeups.optJSONArray("exams")?.length()!=0}?:checked)
+                    }
+                }
+            }
             synchronized(AndroidAccounts.lock) {
                 val latest=jobs.files.read(key,"plan")
                 val current=AndroidAccounts.vault(applicationContext).load(record.account)
                 if(!isStopped&&latest?.optString("generation")==plan.getString("generation")&&current.lastManualLogin==record.lastManualLogin&&BackgroundPolicy.allowed(current,System.currentTimeMillis(),Instant.now().atZone(ZoneId.systemDefault()).hour)) {
                     val value=JSONObject().put("account",record.account).put("defaults",currentConfig.getJSONObject("defaults"))
-                        .put("date",date).put("building",building).put("day",day).put("exams",exams).put("timetable",timetable).put("timetableAttempt",timetableAttempt).put("checkedAt",Instant.now().toString())
+                        .put("date",date).put("building",building).put("day",day).put("exams",exams).put("timetable",timetable).put("timetableAttempt",timetableAttempt).put("grades",grades).put("makeups",makeups).put("checkedAt",Instant.now().toString())
                     jobs.files.write(key,"result",value)
                     outcome="COMPLETE"
                 }
@@ -204,6 +245,8 @@ class SchoolRefreshWorker(context: Context, params: WorkerParameters) : Worker(c
                 if(day!=null)ReminderCenter.record(applicationContext,record.account,"rooms",JSONObject(currentConfig.toString()).put("date",date).put("building",building),day)
                 ReminderCenter.record(applicationContext,record.account,"exams",currentConfig,exams)
                 if(timetable!==oldTimetable&&timetable!=null)ReminderCenter.record(applicationContext,record.account,"timetable",currentConfig,timetable)
+                if(term!=null&&gradeRecord!=null)ReminderCenter.recordBackgroundGrades(applicationContext,record.account,term,requireNotNull(gradeRecord))
+                if(newMakeups.isNotEmpty())ReminderCenter.recordMakeups(applicationContext,record.account,newMakeups)
                 ReminderCenter.commitRefresh(applicationContext)
             }
         } catch(e: BackgroundSchoolFailure) {
@@ -231,6 +274,19 @@ class SchoolRefreshWorker(context: Context, params: WorkerParameters) : Worker(c
             // Keystore unavailable/expired/cancelled/network: no credentials, URLs or exception body logged.
         } finally { wire?.close() }
         return Result.success(androidx.work.workDataOf("outcome" to outcome))
+    }
+    private fun recordAttempt(jobs:BackgroundJobs,key:String,plan:JSONObject,kind:String,scope:String,at:Long=0):Boolean =
+        synchronized(AndroidAccounts.lock) {
+            val latest=jobs.files.read(key,"plan")?:return@synchronized false
+            if(isStopped||latest.optString("generation")!=plan.optString("generation"))return@synchronized false
+            if(kind=="grade")latest.put("gradeTerm",scope).put("gradeAttempt",at)
+            else latest.put("makeupDay",scope)
+            jobs.files.write(key,"plan",latest)
+            true
+        }
+    private fun <T> optionalQuery(fetch:()->T):T? = try{fetch()}catch(e:BackgroundSchoolFailure){
+        if(e.code in listOf("AUTH_REQUIRED","AUTH_EXPIRED","CAPTCHA_REQUIRED","CANCELLED"))throw e
+        null
     }
     override fun onStopped() { wire?.close();super.onStopped() }
 }

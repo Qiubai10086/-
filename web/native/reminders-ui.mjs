@@ -3,7 +3,7 @@ import {createReminderGuide} from './reminder-guide.mjs';
 // Android only: reuse the existing controls, sheet geometry and motion values.
 const groups={
  timetable:{title:'课表提醒',keys:[['classes','上课提醒'],['classChanges','调课与换教室'],['tomorrow','明日预告']]},
- exams:{title:'考试提醒',keys:[['examNew','有新考试'],['examChanges','考试时间地点变动'],['examBefore','考前提醒'],['examStudy','复习提醒']]},
+ exams:{title:'考试提醒',keys:[['examNew','有新考试'],['examChanges','考试时间地点变动'],['examBefore','考前提醒'],['gradeNew','有新成绩'],['examStudy','复习提醒']]},
  classrooms:{title:'空教室提醒',keys:[['roomSummary','每日空教室摘要']]},
 };
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -11,7 +11,7 @@ export const reminderEnabled=(state,group)=>Boolean(state?.permission&&groups[gr
 export const classLeadChoices=[5,10,15,20,30];
 export const examLeadChoices=[30,60,90,120,180];
 export const examStudyDayChoices=[1,3,5,7,14];
-export const reminderDescriptions={classChanges:'课程调课或更换教室时提醒你',examNew:'教务新发布考试时提醒你',examChanges:'已有考试改时间或换教室时提醒你',favoritesOnly:'摘要只统计已收藏的常用教室'};
+export const reminderDescriptions={classChanges:'课程调课或更换教室时提醒你',examNew:'教务新发布考试时提醒你',examChanges:'已有考试改时间或换教室时提醒你',gradeNew:'出成绩时提醒你，通知只显示门数',favoritesOnly:'摘要只统计已收藏的常用教室'};
 export function examBeforeParts(p){return [p.examDayBefore?`前一天 ${p.examDayBeforeTime}`:'',p.examLead?`提前 ${p.examLeadMinutes} 分钟`:''].filter(Boolean).join('、');}
 export function examReminderCopy(state){
  const title='查之考试提醒',adjust='点右上角铃铛调整';
@@ -21,6 +21,7 @@ export function examReminderCopy(state){
  if(e.examNew)lines.push('教务新发布考试时提醒你');
  if(e.examChanges)lines.push('考试时间或地点变化时提醒你');
  if(e.examBefore){const parts=examBeforeParts({...p,examDayBefore:p.examDayBefore&&e.examDayBefore,examLead:p.examLead&&e.examLead});if(parts)lines.push(`${parts}提醒你`);}
+ if(e.gradeNew)lines.push('出成绩时提醒你');
  if(e.examStudy)lines.push(`考前 ${p.examStudyDays} 天 ${p.examStudyTime} 提醒你复习`);
  return {title,lines:[...(lines.length?lines:['考试提醒已关闭']),adjust]};
 }

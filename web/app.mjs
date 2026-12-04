@@ -57,6 +57,7 @@ async function readNativeBackground(expected=config){
     if(merged.rooms&&!roomBusy)showCache();
     if(merged.exams)exams.adoptCache();
     timetable.adoptCache?.();
+    exams.refreshGradeRoster();
     queryRefresh?.adopt({classrooms:roomCacheTime(),timetable:timetable.completedAt(),exams:exams.completedAt()});
     if(merged.backgroundAt){const text='后台更新于 '+datedCacheTime(merged.backgroundAt);if($('status').textContent!=='正在确认登录')$('status').textContent=text;syncMobileLayout();classrooms.refreshTime?.();}
     if(health){const guide=await module.reminders.guideStatus();if(config===expected&&hintRead===backgroundHintRead)showBackgroundHint(health,guide);}
@@ -104,13 +105,16 @@ async function readNativeReminder(){
     }else if(target.view==='exams'&&target.exam){const data=resultCache.get(config,'exams');const exam=data?.exams.find(e=>e.name===target.exam.name&&e.kind===target.exam.kind)||target.exam;panels.openExam({exam,date:target.date,weekday:'',label:'考试安排',trigger});}
   }catch{error('上次打开提醒详情未完成，请从对应页面查看');}
 }
-const querySuccess=view=>queryRefresh?.success(view);
+const querySuccess=view=>{
+  queryRefresh?.success(view);
+  if(view==='timetable')exams.refreshGradeRoster();
+};
 const queryFailure=error=>queryRefresh?.failure(error);
 const manualRefresh=()=>{error('');queryRefresh?.manual();};
 let activeView=pageViews.includes(requestedView)?requestedView:'classrooms';
 let configGeneration=0,configController;
 const timetable=createTimetable({api,onAuthRequired:requireConnection,onReconnect:showLogin,cache:resultCache,cacheLabel:cacheCopy,onQuerySuccess:querySuccess,onQueryError:queryFailure,onManualRefresh:manualRefresh});
-const exams=createExams({api,onAuthRequired:requireConnection,cache:resultCache,onQuerySuccess:querySuccess,onQueryError:queryFailure,onManualRefresh:manualRefresh,calendar:!nativeApi});
+const exams=createExams({api,onAuthRequired:requireConnection,cache:resultCache,onQuerySuccess:querySuccess,onQueryError:queryFailure,onManualRefresh:manualRefresh,calendar:!nativeApi,gradesEnabled:true});
 const classrooms=createClassroomsView();
 queryRefresh=createQueryRefresh({
   ...(nativeApi?{order:values=>[activeView,...['timetable','exams','classrooms'].filter(view=>view!==activeView)].filter(view=>values.includes(view)),beforeBurst:values=>nativeApi('/api/query-burst',{views:values,view:activeView},null,apiBase),onSettled:view=>nativeApi('/api/query-complete',{view},null,apiBase)}:{}),
@@ -431,7 +435,7 @@ async function api(path,body,signal,timeout=45000,base=apiBase){
       if($('status').textContent==='正在确认登录'){$('status').textContent='';$('status').setAttribute('aria-busy','false');}
       const {configuration,...result}=value;return result;
     }
-    if(nativeApi&&['day','timetable','exams'].includes(path.split('/').at(-1))&&$('status').textContent==='正在确认登录'){$('status').textContent='';$('status').setAttribute('aria-busy','false');}
+    if(nativeApi&&['day','timetable','exams','grades','makeup-exams'].includes(path.split('/').at(-1))&&$('status').textContent==='正在确认登录'){$('status').textContent='';$('status').setAttribute('aria-busy','false');}
     return value;
   }
   catch(error){if(nativeApi&&error.account){nativeAuthFailure={account:error.account,message:error.message};captchaPending=error.needsCaptcha===true;}if(timer.aborted)throw new QueryError('请求超时，请检查连接后重试','TIMEOUT');if(error instanceof TypeError)throw new QueryError('无法连接网站，请检查网络','NETWORK');throw error;}
@@ -628,6 +632,7 @@ function setConfig(value,selectedDate,{cachedOnly=false,scheduleBackground=true}
   if(scheduleBackground)configureNativeBackground();
   readNativeBackground(value);void readNativeReminder();
   queryRefresh.start({classrooms:roomCacheTime(),timetable:timetable.completedAt(),exams:exams.completedAt()});
+  if(activeView==='exams')void exams.loadGrades();
 }
 async function init(selectedDate){
   $('status').setAttribute('aria-busy','true');

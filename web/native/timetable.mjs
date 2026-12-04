@@ -62,7 +62,12 @@ export async function fetchTimetable(session,config,onProfile=null,{pause=sleep}
   for(const row of rows(data,'sjkList')){const practice=flag(row.sfsjk)===true,t=text(row[practice?'sjkcgs':'qtkcgs']);if(!t)throw new SchoolError('学校实践或其它课程信息不完整，未能完整读取');extraCourses.push({kind:practice?'实践课程':'其它课程',text:t});}
   for(const row of rows(data,'jxhjkcList')){const t=text(row.jxhjkcgs);if(!t)throw new SchoolError('学校教学环节信息不完整，未能完整读取');extraCourses.push({kind:'教学环节',text:t});}
   for(const [i,[,,kind,,fields]] of enabled.entries())for(const row of laboratories[i]){const t=fields.map(f=>text(row[f])).filter(Boolean).join(' · ');if(!t)throw new SchoolError('学校实验课程内容为空，未能完整读取');extraCourses.push({kind,text:t});}
+  const roster=[...rows(data,'kbList'),...rows(data,'sjkList'),...rows(data,'jxhjkcList')]
+    .filter(row=>!['无考核','不考核','无需考核'].includes(text(row.khfsmc))&&!['是','1','作废','已作废'].includes(text(row.cjsfzf)))
+    .map(row=>({name:text(row.kcmc),code:text(row.kch)||text(row.kch_id)}));
+  const gradeCourses=String(student.XNM??'')===payload.xnm&&String(student.XQM??'')===payload.xqm&&
+    roster.length&&roster.every(row=>row.name||row.code)?roster:null;
   const year=text(student.XNMC),term=text(student.XQMMC);
   if(onProfile&&config.account&&student.XH&&String(config.account).trim()===String(student.XH).trim()){const name=text(student.XM);if(name)onProfile({name});}
-  return {courses,extraCourses,complete:true,checkedAt:stamp(),termLabel:year&&term?`${year}学年第${term}学期`:'本学期'};
+  return {courses,extraCourses,complete:true,checkedAt:stamp(),termLabel:year&&term?`${year}学年第${term}学期`:'本学期',...(gradeCourses?{gradeCourses}:{})};
 }

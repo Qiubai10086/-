@@ -15,7 +15,7 @@ export function datedCacheTime(checkedAt,now=Date.now()){
 export function appCacheCopy(checkedAt,{refreshing=false,now=Date.now()}={}){return `更新于 ${datedCacheTime(checkedAt,now)}${refreshing?' · 正在刷新':''}`;}
 export function queryIdentity(config){return `${config?.account||''}|${config?.defaults?.xnm||''}|${config?.defaults?.xqm||''}`;}
 export function validQueryResult(kind,data){
-  return data?.complete===true&&Number.isFinite(Date.parse(data.checkedAt))&&(kind==='timetable'?Array.isArray(data.courses)&&Array.isArray(data.extraCourses):Array.isArray(data.exams));
+  return data?.complete===true&&Number.isFinite(Date.parse(data.checkedAt))&&(kind==='timetable'?Array.isArray(data.courses)&&Array.isArray(data.extraCourses):kind==='grades'?Array.isArray(data.terms)&&data.terms.every(t=>Array.isArray(t.rows)):Array.isArray(data.exams));
 }
 export function createQueryCache(storage=globalThis.localStorage){
   function read(key){try{return JSON.parse(storage.getItem(key)||'null');}catch{return null;}}
@@ -26,8 +26,8 @@ export function createQueryCache(storage=globalThis.localStorage){
     put(config,kind,data){if(validQueryResult(kind,data)){const {profile,...result}=data;write(key(config,kind),result);}},
     activate(config){
       // Explicit allowlist: never persist cookies, passwords, tokens or login epochs.
-      const {account,name,accountRoute,defaults,week,weekday,schoolDate,minDate,maxDate,buildings}=config;
-      write(activeKey,{account,name,accountRoute,defaults,week,weekday,schoolDate,minDate,maxDate,buildings,connected:true});
+      const {account,name,accountRoute,defaults,week,weekday,schoolDate,minDate,maxDate,buildings,termStarts}=config;
+      write(activeKey,{account,name,accountRoute,defaults,week,weekday,schoolDate,minDate,maxDate,buildings,termStarts,connected:true});
     },
     active(){const c=read(activeKey);return c?.account&&c.defaults&&Array.isArray(c.buildings)&&Number.isInteger(c.week)&&c.schoolDate&&c.minDate&&c.maxDate?c:null;},
     deactivate(account){const c=read(activeKey);if(!account||c?.account===account)try{storage.removeItem(activeKey);}catch{}},

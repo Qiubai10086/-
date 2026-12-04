@@ -77,6 +77,14 @@ class TimetableTests(unittest.TestCase):
                                              'xsdm': 'synthetic-student-selector'})
         self.assertNotIn('account', call.kwargs['data'])
 
+    def test_grade_roster_contains_untimed_course_but_excludes_explicit_no_assessment(self):
+        data = school_data(kbList=[{**COURSE, 'kch': 'A'}, {**COURSE, 'kch': 'B', 'khfsmc': '无考核'}],
+                           sjkList=[{'kcmc': '测试实训', 'sfsjk': '1', 'sjkcgs': '虚构实训'}])
+        self.assertEqual(timetable.fetch_timetable(session_for(data), CONFIG)['gradeCourses'],
+                         [{'name': COURSE['kcmc'], 'code': 'A'}, {'name': '测试实训', 'code': ''}])
+        data['sjkList'][0].pop('kcmc')
+        self.assertNotIn('gradeCourses', timetable.fetch_timetable(session_for(data), CONFIG))
+
     def test_week_ranges_single_odd_even_and_unknown_notation(self):
         cases = {'1-5周(单),8、10-12周(双)': [1, 3, 5, 8, 10, 12],
                  '2－6周（双）': [2, 4, 6], '11周': [11], '1,3,5周': [1, 3, 5],
