@@ -109,7 +109,7 @@ internal object GradePolling {
             if(score!=null&&used.add(score))continue
             if(matchCourse(course,voided,allowName)==null)return false
         }
-        return used.isNotEmpty()&&used.size==scores.size
+        return roster.isNotEmpty()
     }
     private fun date(value:String):LocalDate? {
         val match=examDate.find(value)?:return null
@@ -130,12 +130,19 @@ internal object GradePolling {
             !now.isBefore(end.atZone(schoolZone).toInstant())
         }
     }
-    fun inTerm(config:JSONObject,schoolDate:String):Boolean {
-        val end=config.optString("maxDate")
-        return runCatching{!LocalDate.parse(schoolDate).isAfter(LocalDate.parse(end))}.getOrDefault(true)
+    fun inTerm(config:JSONObject,term:GradeTerm,schoolDate:LocalDate):Boolean {
+        val end=runCatching{LocalDate.parse(config.optString("maxDate"))}.getOrNull()
+            ?:term.next()?.let{termStart(config,it)?.minusDays(1)}
+        return end==null||!schoolDate.isAfter(end)
     }
-    fun due(last:Long,now:Instant,zone:ZoneId)=now.atZone(zone).hour in 8 until 22&&
-        (last<=0||Duration.between(Instant.ofEpochMilli(last),now)>=Duration.ofHours(3))
+    fun due(last:Long,now:Instant,zone:ZoneId,rosterIssued:Boolean):Boolean {
+        val localNow=now.atZone(zone)
+        if(localNow.hour !in 8 until 22)return false
+        if(last<=0)return true
+        val previous=Instant.ofEpochMilli(last)
+        return if(rosterIssued)previous.atZone(zone).toLocalDate().isBefore(localNow.toLocalDate())
+            else Duration.between(previous,now)>=Duration.ofHours(3)
+    }
     fun termStart(config:JSONObject,term:GradeTerm):LocalDate? {
         val date=config.optJSONObject("termStarts")?.optString(term.key).orEmpty().ifBlank{termStarts[term.key].orEmpty()}
         if(date.isNotEmpty())return runCatching{LocalDate.parse(date)}.getOrNull()

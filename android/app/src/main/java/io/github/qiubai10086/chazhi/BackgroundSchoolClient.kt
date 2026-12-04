@@ -65,7 +65,8 @@ internal class TransportSchoolWire(private val transport: SchoolTransport = Scho
 
 /** Minimal port: authentication/configuration, paginated classrooms, exams. No timetable. */
 internal class BackgroundSchoolClient(private val wire: SchoolWire, private val now: () -> Long = System::currentTimeMillis,
-    private val pause: () -> Unit = { Thread.sleep(200) }, private val stopped: () -> Boolean = { false }) {
+    private val pause: () -> Unit = { Thread.sleep(200) }, private val stopped: () -> Boolean = { false },
+    private val allowMissingEnd: Boolean = false) {
     private fun request(method: String, url: String, fields: Map<String,String>? = null, headers: Map<String,String> = emptyMap()): SchoolReply {
         if (stopped()) failure("查询已取消", "CANCELLED")
         return wire.request(method,url,fields,headers)
@@ -88,7 +89,7 @@ internal class BackgroundSchoolClient(private val wire: SchoolWire, private val 
         val week=token("var dqzc=.*?parseInt\\(\"(\\d+)\"\\)")
         val day=token("var dqxq=.*?parseInt\\(\"(\\d+)\"\\)")
         val today=token("ZXRQ=(\\d{4}-\\d{2}-\\d{2})"); val end=token("ZDRQ=(\\d{4}-\\d{2}-\\d{2})")
-        if (week==null || day==null || today==null || end==null) {
+        if (week==null || day==null || today==null || (end==null&&!allowMissingEnd)) {
             val u=r.url.toHttpUrl()
             val diagnostic=JSONObject().put("status",r.status).put("host",u.host).put("path",u.encodedPath)
                 .put("formIds",JSONArray(d.select("form").map { it.id() })).put("loginForm",d.select("form").any { val f=fields(it); f.containsKey("yhm")||f.containsKey("user[login]") })

@@ -18,13 +18,13 @@ class GradePollingTest {
 
     @Test fun pollingOnlyBetweenEightAndTenAndAtLeastThreeHoursAfterAttempt(){
         val eight=at("2027-01-06T00:00:00Z")
-        assertFalse(GradePolling.due(0,eight.minusMillis(1),zone))
-        assertTrue(GradePolling.due(0,eight,zone))
-        assertFalse(GradePolling.due(eight.toEpochMilli(),eight.plusSeconds(10799),zone))
-        assertTrue(GradePolling.due(eight.toEpochMilli(),eight.plusSeconds(10800),zone))
-        assertFalse(GradePolling.due(0,at("2027-01-06T14:00:00Z"),zone))
+        assertFalse(GradePolling.due(0,eight.minusMillis(1),zone,rosterIssued=false))
+        assertTrue(GradePolling.due(0,eight,zone,rosterIssued=false))
+        assertFalse(GradePolling.due(eight.toEpochMilli(),eight.plusSeconds(10799),zone,rosterIssued=false))
+        assertTrue(GradePolling.due(eight.toEpochMilli(),eight.plusSeconds(10800),zone,rosterIssued=false))
+        assertFalse(GradePolling.due(0,at("2027-01-06T14:00:00Z"),zone,rosterIssued=false))
     }
-    @Test fun waitsForTheEndOfEveryExamAndACompleteRosterBeforeStopping(){
+    @Test fun examEndAndRosterCoverageUseDistinctConditions(){
         val a=row("虚构甲").put("time","2027-01-06 09:00–11:00")
         val b=row("虚构乙").put("time","2027-01-06 12:00–13:00")
         val schedule=exam(a,b)
@@ -43,7 +43,7 @@ class GradePollingTest {
         assertFalse(GradePolling.allIssued(null,issued))
         assertFalse(GradePolling.allIssued(timetable,scores(aScore,bScore)))
         assertTrue(GradePolling.allIssued(timetable,issued))
-        assertFalse(GradePolling.allIssued(timetable,scores(aScore,bScore,row("实训","90"),row("未知报名","90"))))
+        assertTrue(GradePolling.allIssued(timetable,issued.put("rows",JSONArray(listOf(aScore,bScore,row("实训","90"),row("课表外","90"))))))
         assertFalse(GradePolling.allIssued(timetable,scores(aScore,row("虚构乙","80").put("code","OTHER"),row("实训","90"))))
     }
     @Test fun schoolTimePrecisionAndTermEndRemainExplicit(){
@@ -52,8 +52,37 @@ class GradePollingTest {
         assertEquals("2027-01-07",GradePolling.entryTime("2027-01-07"))
         assertNull(GradePolling.entryTime("2027-02-30 00:00"))
         val config=JSONObject().put("maxDate","2027-01-24")
-        assertTrue(GradePolling.inTerm(config,"2027-01-24"))
-        assertFalse(GradePolling.inTerm(config,"2027-01-25"))
+        assertTrue(GradePolling.inTerm(config,current(),LocalDate.parse("2027-01-24")))
+        assertFalse(GradePolling.inTerm(config,current(),LocalDate.parse("2027-01-25")))
+        assertTrue(GradePolling.inTerm(JSONObject(),current(),LocalDate.parse("2027-03-07")))
+        assertFalse(GradePolling.inTerm(JSONObject(),current(),LocalDate.parse("2027-03-08")))
+    }
+    @Test fun gradeWorkerGetsACalendarFallbackWhenSchoolOmitsOnlyTheEndDate(){
+        val schoolPage="""<script>var dqzc=parseInt("18");var dqxq=parseInt("1");var range="ZXRQ=2027-01-04";</script>
+            <form id="searchForm"><input name="fwzt" value="1"><input name="xnm" value="2026"><input name="xqm" value="3"></form>"""
+        val wire=object:SchoolWire {
+            override fun request(method:String,url:String,fields:Map<String,String>?,headers:Map<String,String>)=
+                SchoolReply(200,url,schoolPage)
+        }
+        val regular=BackgroundSchoolClient(wire)
+        assertThrows(BackgroundSchoolFailure::class.java){regular.validateSession()}
+        val config=BackgroundSchoolClient(wire,allowMissingEnd=true).validateSession()
+        assertFalse(config.has("maxDate"))
+        assertEquals(current(),GradePolling.current(config))
+        assertTrue(GradePolling.inTerm(config,current(),LocalDate.parse("2027-03-07")))
+        assertFalse(GradePolling.inTerm(config,current(),LocalDate.parse("2027-03-08")))
+    }
+    @Test fun completeRosterKeepsOneAttemptPerLocalDayAndStillFindsNewExtracurricularGrade(){
+        val last=at("2027-01-06T13:00:00Z")
+        assertFalse(GradePolling.due(last.toEpochMilli(),last.plusSeconds(1800),zone,rosterIssued=true))
+        assertFalse(GradePolling.due(last.toEpochMilli(),at("2027-01-06T23:59:59Z"),zone,rosterIssued=true))
+        val next=at("2027-01-07T00:00:00Z")
+        assertTrue(GradePolling.due(last.toEpochMilli(),next,zone,rosterIssued=true))
+        assertFalse(GradePolling.due(next.toEpochMilli(),at("2027-01-07T13:30:00Z"),zone,rosterIssued=true))
+        val term=current()
+        val previous=GradePolling.withTerm(null,term,scores(row("甲","80")),last,false)
+        val record=GradePolling.withTerm(previous,term,scores(row("甲","80"),row("课表外","90")),next,true)
+        assertEquals(1,GradePolling.freshCount(record,term))
     }
     @Test fun percentageOverridesLabelAndEachNewCourseIsCountedOnce(){
         val result=GradePolling.parse(JSONObject().put("kcmc","虚构分数").put("cj","合格").put("bfzcj","59"))!!

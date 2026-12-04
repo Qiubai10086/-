@@ -168,7 +168,7 @@ class SchoolRefreshWorker(context: Context, params: WorkerParameters) : Worker(c
             startedRecord=record;startedGeneration=plan.getString("generation")
             val sessions=AndroidSchoolSessions.pool(applicationContext)
             val currentWire=TransportSchoolWire(SchoolTransport(sessions::client),sessions,record.account);wire=currentWire
-            val client=BackgroundSchoolClient(currentWire,stopped={isStopped||!BackgroundPolicy.allowed(record,System.currentTimeMillis(),Instant.now().atZone(ZoneId.systemDefault()).hour)})
+            val client=BackgroundSchoolClient(currentWire,allowMissingEnd=true,stopped={isStopped||!BackgroundPolicy.allowed(record,System.currentTimeMillis(),Instant.now().atZone(ZoneId.systemDefault()).hour)})
             var config:JSONObject?=null
             try {
                 if(currentWire.beginSession())try{config=client.validateSession()}catch(e:BackgroundSchoolFailure){
@@ -181,7 +181,8 @@ class SchoolRefreshWorker(context: Context, params: WorkerParameters) : Worker(c
             val date=Instant.now().atZone(ZoneId.of("Asia/Shanghai")).toLocalDate().toString()
             val building=plan.getString("building")
             // Serial queries keep background concurrency at one; no extra retries.
-            val day=RoomDayRequests.day(record.account,building,date){client.day(currentConfig,building,date)}
+            // A missing date limit permits the grade calendar fallback, not an unbounded room query.
+            val day=if(currentConfig.has("maxDate"))RoomDayRequests.day(record.account,building,date){client.day(currentConfig,building,date)}else null
             val exams=client.exams(currentConfig)
             val previous=synchronized(AndroidAccounts.lock){jobs.files.read(key,"result")}
             val oldTimetable=previous?.optJSONObject("timetable").takeIf{previous?.optJSONObject("defaults")?.toString()==currentConfig.getJSONObject("defaults").toString()}
@@ -197,10 +198,12 @@ class SchoolRefreshWorker(context: Context, params: WorkerParameters) : Worker(c
             var gradeRecord:JSONObject?=null
             var newMakeups=emptyList<JSONObject>()
             val localSnapshot=ReminderCenter.gradeBaseline(applicationContext,record.account)?:grades
-            val window=term?.let{GradePolling.makeupWindow(currentConfig,it,instant.atZone(GradePolling.schoolZone).toLocalDate())}
-            if(term!=null&&GradePolling.inTerm(currentConfig,date)&&GradePolling.due(plan.optLong("gradeAttempt").takeIf{plan.optString("gradeTerm")==term.key}?:0,instant,ZoneId.systemDefault())&&
+            val gradeDate=instant.atZone(GradePolling.schoolZone).toLocalDate()
+            val window=term?.let{GradePolling.makeupWindow(currentConfig,it,gradeDate)}
+            if(term!=null&&GradePolling.inTerm(currentConfig,term,gradeDate)&&
                 GradePolling.ended(exams,instant,GradePolling.termStart(currentConfig,term))&&
-                !GradePolling.allIssued(timetable,GradePolling.term(localSnapshot,term))){
+                GradePolling.due(plan.optLong("gradeAttempt").takeIf{plan.optString("gradeTerm")==term.key}?:0,
+                    instant,ZoneId.systemDefault(),GradePolling.allIssued(timetable,GradePolling.term(localSnapshot,term)))){
                 if(!recordAttempt(jobs,key,plan,"grade",term.key,instant.toEpochMilli()))return Result.success()
                 gradeRecord=optionalQuery{client.grades(currentConfig,term)}
                 gradeRecord?.let{grades=GradePolling.withTerm(localSnapshot,term,it,Instant.now(),GradePolling.term(localSnapshot,term)!=null)}

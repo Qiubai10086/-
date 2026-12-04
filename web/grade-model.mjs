@@ -98,7 +98,11 @@ export function gradeCoverage(record,timetable){
     else if(!matchCourse(course,record?.voidedCourses??[],allowName))pending.push(course);
   }
   const total=roster.length&&used.size===scores.length?used.size+pending.length:null;
-  return {issued:scores.length,total,complete:Boolean(record&&total>0&&used.size===total),pending};
+  // An unmatched score is outside the roster only if no unresolved enrolment could match it.
+  const uncertain=scores.some(score=>!used.has(score)&&pending.some(course=>courseName(course)&&
+    courseName(course)===courseName(score)&&(!courseCode(course)||!courseCode(score))));
+  const knownTotal=roster.length&&!uncertain?scores.length+pending.length:null;
+  return {issued:scores.length,total,knownTotal,complete:Boolean(record&&total>0&&used.size===total),pending};
 }
 export function gradeRoster(record,timetable,exams){
   const grades=record?.rows??[];

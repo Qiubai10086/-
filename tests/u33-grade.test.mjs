@@ -67,12 +67,17 @@ test('selected term courses are deduplicated by code, void-only courses are excl
   const first={name:'甲',code:'A'}, renamed={name:'甲改名',code:'A'}, second={name:'甲',code:'B'}, practice={name:'实训'}, voided={name:'作废',code:'Z'};
   const timetable={complete:true,gradeCourses:[first,renamed,second,practice,voided]};
   const record={rows:[{...renamed,score:'70'},{...practice,score:'优秀'}],voidedCourses:[voided]};
-  assert.deepEqual(gradeCoverage(record,timetable),{issued:2,total:3,complete:false,pending:[second]});
+  assert.deepEqual(gradeCoverage(record,timetable),{issued:2,total:3,knownTotal:3,complete:false,pending:[second]});
   const complete={...record,rows:[...record.rows,{...second,score:'良好'}]};
   assert.equal(gradeCoverage(complete,timetable).complete,true);
   assert.equal(gradeCoverage(complete,{complete:true,courses:timetable.gradeCourses}).total,null);
   const over={...complete,rows:[...complete.rows,{name:'仅见于成绩页',code:'X',score:'60'}]};
   assert.equal(gradeCoverage(over,timetable).total,null);
+  assert.equal(gradeCoverage(over,timetable).knownTotal,4);
+  assert.equal(gradeCoverage({...record,rows:[...record.rows,over.rows.at(-1)]},timetable).knownTotal,4);
+  assert.equal(gradeCoverage(over,{complete:true,courses:timetable.gradeCourses}).knownTotal,null);
+  const ambiguous={rows:[{name:'甲',score:'80'}]};
+  assert.equal(gradeCoverage(ambiguous,{complete:true,gradeCourses:[first,second]}).knownTotal,null);
   assert.equal(gradeCoverage(over,timetable).complete,false);
 });
 

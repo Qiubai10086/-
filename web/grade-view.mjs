@@ -27,10 +27,11 @@ export function mountGrades(state){
   const {issued,failed,fresh}=stats(term.rows);
   const progress=state.gradeProgress;
   const recent=state.latestGradeEntry;
+  const count=progress?.knownTotal??progress?.total;
   const gradeStatus=[
     recent?`最近出分 <time datetime="${esc(recent.replace(' ','T')+(recent.includes(' ')?'+08:00':''))}">${esc(recent)}</time>`:
       state.updatedAt?`查之 ${timestamp(state.updatedAt)} 查到`:'',
-    progress?(progress.total===null?`已出 ${progress.issued} 门`:`已出 ${progress.issued} / 共 ${progress.total} 门`):'',
+    progress?(count==null?`已出 ${progress.issued} 门`:`已出 ${progress.issued} / 共 ${count} 门`):'',
   ].filter(Boolean).join(' · ');
   const allPassed=state.demo?issued&&issued===term.rows.length:progress?.complete;
   let layout;
