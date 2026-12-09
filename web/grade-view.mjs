@@ -26,6 +26,8 @@ export function mountGrades(state){
   const {gradeTerms}=state,term=gradeTerms[state.hasMakeups?1:0];
   const {issued,failed,fresh}=stats(term.rows);
   const progress=state.gradeProgress;
+  const failureCopy=state.loadFailed?'成绩暂时取不到':'';
+  const gradesUnavailable=Boolean(failureCopy&&!state.updatedAt);
   const recent=state.latestGradeEntry;
   const count=progress?.knownTotal??progress?.total;
   const gradeStatus=[
@@ -62,6 +64,10 @@ export function mountGrades(state){
     }
     function select(index){
       const record=gradeTerms[index];
+      if(gradesUnavailable){
+        body.querySelector('.u33-grade-term-results').textContent=failureCopy;
+        return;
+      }
       const {issued,failed,credits}=stats(record.rows);
       history.value=index>=2?String(index):'';
       buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
@@ -122,7 +128,9 @@ export function mountGrades(state){
       const count=layout==='desktop'?6:4;
       const card=document.createElement('section');
       card.className='x-glass x-card u33-grade-card';
-      card.innerHTML=`<p class="u33-grade-kicker">本学期成绩 · ${esc(term.label)}</p><div class="u33-grade-summary"><div><h3 class="${failed?'is-failed':''}">${failed?`${failed} 门不及格`:allPassed?'全部通过':'等学校出分'}</h3><p>新出 ${fresh} 门 · ${state.updatedAt?`更新于 ${timestamp(state.updatedAt)}`:'等待学校出分'}</p></div><p><strong>${progress?.issued??issued}/${state.demo?term.rows.length:progress?.total??'—'}</strong><span>门已出分</span></p></div>${rowsHtml(sorted(term.rows).slice(0,count))}<footer>${term.rows.length>count?`<span>还有 ${term.rows.length-count} 门</span>`:'<span></span>'}<button type="button" class="x-chip" aria-haspopup="dialog">全部成绩 ›</button></footer>`;
+      const summary=gradesUnavailable?`<p class="x-help">${failureCopy}</p>`:
+        `<div class="u33-grade-summary"><div><h3 class="${failed?'is-failed':''}">${failed?`${failed} 门不及格`:allPassed?'全部通过':'等学校出分'}</h3><p>${failureCopy||`新出 ${fresh} 门 · ${state.updatedAt?`更新于 ${timestamp(state.updatedAt)}`:'等待学校出分'}`}</p></div><p><strong>${progress?.issued??issued}/${state.demo?term.rows.length:progress?.total??'—'}</strong><span>门已出分</span></p></div>${rowsHtml(sorted(term.rows).slice(0,count))}`;
+      card.innerHTML=`<p class="u33-grade-kicker">本学期成绩 · ${esc(term.label)}</p>${summary}<footer>${!gradesUnavailable&&term.rows.length>count?`<span>还有 ${term.rows.length-count} 门</span>`:'<span></span>'}<button type="button" class="x-chip" aria-haspopup="dialog">全部成绩 ›</button></footer>`;
       insert(card,'#exam-months','beforebegin');
       const trigger=card.querySelector('button');
       trigger.addEventListener('click',()=>openGrades(trigger));
@@ -133,8 +141,8 @@ export function mountGrades(state){
     }else{
       const entry=document.createElement('button');
       entry.type='button';entry.className='x-glass x-card u33-grade-entry';entry.setAttribute('aria-haspopup','dialog');
-      entry.innerHTML=state.hasMakeups?`<span><strong>${esc(term.label)}成绩</strong><small>${issued}/${term.rows.length} 门已出分 · <span class="is-failed">${failed} 门不及格</span></small></span><span>查看 ›</span>`:
-        `<span><strong>本学期成绩 ›</strong><small>考完出分后会提到最上面</small></span><span>${issued?issued+' 门已出分':state.loadFailed?'暂未更新':'还没出分'} ›</span>`;
+      entry.innerHTML=state.hasMakeups?`<span><strong>${esc(term.label)}成绩</strong><small>${failureCopy||`${issued}/${term.rows.length} 门已出分 · <span class="is-failed">${failed} 门不及格</span>`}</small></span><span>查看 ›</span>`:
+        `<span><strong>本学期成绩 ›</strong><small>${failureCopy||'考完出分后会提到最上面'}</small></span><span>${issued?issued+' 门已出分':failureCopy?'查看':'还没出分'} ›</span>`;
       entry.addEventListener('click',()=>openGrades(entry));
       insert(entry,'#exam-months','afterend');
     }
