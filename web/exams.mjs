@@ -217,10 +217,15 @@ export function createExams({api,onAuthRequired,cache,onQuerySuccess,onQueryErro
     gradeAbort=request;let makeupChanged=false;
     try{
       if(refreshGrades){
-        const fresh=await api('/api/grades',{},request.signal,90000);
-        if(request.signal.aborted)return;
-        if(!validQueryResult('grades',fresh))throw new Error('学校未返回完整成绩');
-        grades=gradeSnapshot(fresh,grades);cache?.put(expected,'grades',grades);gradeFailed=false;
+        try{
+          const fresh=await api('/api/grades',{},request.signal,90000);
+          if(request.signal.aborted)return;
+          if(!validQueryResult('grades',fresh))throw new Error('学校未返回完整成绩');
+          grades=gradeSnapshot(fresh,grades);cache?.put(expected,'grades',grades);gradeFailed=false;
+        }catch{
+          if(!request.signal.aborted)gradeFailed=true;
+          return;
+        }
       }
       if(refreshMakeups){
         const old=window.terms[0];
@@ -235,10 +240,7 @@ export function createExams({api,onAuthRequired,cache,onQuerySuccess,onQueryErro
         }
       }
     }catch(error){
-      if(!request.signal.aborted){
-        gradeFailed=!grades;
-        if(['AUTH_REQUIRED','AUTH_EXPIRED'].includes(error.code))onAuthRequired();
-      }
+      if(!request.signal.aborted&&['AUTH_REQUIRED','AUTH_EXPIRED'].includes(error.code))onAuthRequired();
     }finally{
       if(gradeAbort===request){gradeAbort=null;if(makeupChanged)render();else renderGrades();}
     }
