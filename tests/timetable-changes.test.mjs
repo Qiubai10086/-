@@ -68,3 +68,13 @@ test('change details show only changed fields and keep the school adjustment not
   assert.match(grid,/tt-badge-changed/);
 });
 
+
+test('a unique cross-week move is one time change, not a new class and a cancelled class',()=>{
+  const old=before[0],moved={...old,weeks:[9]};
+  const marks=advanceTimetableChanges(result([old]),result([moved]),config);
+  assert.equal(marks.length,1);
+  assert.deepEqual([marks[0].kind,marks[0].beforeWeek,marks[0].week,marks[0].fields],['changed',8,9,['time']]);
+  assert.match(courseChangeDetails(marks[0]),/第 8 周.*第 9 周/);
+  const ambiguous=advanceTimetableChanges(result([{...old,weeks:[8,9]}]),result([{...old,weeks:[10,11]}]),config);
+  assert.deepEqual(ambiguous.map(mark=>mark.kind).sort(),['cancelled','cancelled','new','new']);
+});

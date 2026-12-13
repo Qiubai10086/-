@@ -35,7 +35,9 @@ function occurrences(data,minWeek){
 }
 
 // Match exact occurrences first, then time, then day, then remaining occurrences
-// of the same subject in the same teaching week. Keep this in step with ReminderPlan.courseChanges.
+// of the same subject in the same week. Pair a cross-week move only when
+// exactly one old and one new occurrence remain for the subject.
+// Keep this in step with ReminderPlan.courseChanges.
 export function advanceTimetableChanges(previous,next,config){
   if(!previous)return [];
   const minWeek=timetableChangeWeek(config,Date.parse(next.checkedAt));
@@ -43,12 +45,19 @@ export function advanceTimetableChanges(previous,next,config){
   const active=new Set([...fresh.values()].flatMap(group=>group.map(row=>row.id)));
   const marks=new Map((previous.courseChanges||[]).filter(mark=>mark.week>=minWeek&&
     (mark.kind==='cancelled'?!active.has(mark.id):active.has(mark.id))).map(mark=>[mark.id,mark]));
+  const unmatched=new Map();
+  function collect(row,side){
+    const name=text(row.course.name);
+    if(!unmatched.has(name))unmatched.set(name,{before:[],after:[]});
+    unmatched.get(name)[side].push(row);
+  }
   const record=(before,after)=>{
     const current=after||before;
-    const fields=before&&after?['time','location','teacher'].filter(field=>before[field]!==after[field]):[];
+    const fields=before&&after?['time','location','teacher'].filter(field=>before[field]!==after[field]||
+      field==='time'&&before.week!==after.week):[];
     if(before&&after&&!fields.length)return;
     marks.set(current.id,{id:current.id,week:current.week,kind:!before?'new':!after?'cancelled':'changed',
-      before:before?.course,after:after?.course,fields,detectedAt:next.checkedAt});
+      before:before?.course,after:after?.course,beforeWeek:before?.week,fields,detectedAt:next.checkedAt});
   };
   for(const key of new Set([...old.keys(),...fresh.keys()])){
     const before=[...(old.get(key)||[])],after=[...(fresh.get(key)||[])];
@@ -60,8 +69,15 @@ export function advanceTimetableChanges(previous,next,config){
         record(before.splice(i,1)[0],after.splice(j,1)[0]);
       }
     }
-    for(const row of before)record(row,null);
-    for(const row of after)record(null,row);
+    for(const row of before)collect(row,'before');
+    for(const row of after)collect(row,'after');
+  }
+  for(const {before,after} of unmatched.values()){
+    if(before.length===1&&after.length===1)record(before[0],after[0]);
+    else{
+      for(const row of before)record(row,null);
+      for(const row of after)record(null,row);
+    }
   }
   return [...marks.values()];
 }

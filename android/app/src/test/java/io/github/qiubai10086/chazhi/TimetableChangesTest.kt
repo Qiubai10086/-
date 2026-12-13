@@ -40,5 +40,15 @@ class TimetableChangesTest {
         val later=Instant.parse("2026-10-30T10:00:00Z").toEpochMilli()
         assertTrue(ReminderPlan.courseChanges(before(),after(),later).isEmpty())
     }
-}
 
+    @Test fun uniqueCrossWeekMoveDoesNotGhostAtItsPreviousTime() {
+        val old=JSONObject(fixture.getJSONArray("before").getJSONObject(0).toString())
+        val next=JSONObject(old.toString()).put("weeks",JSONArray(listOf(9)))
+        assertTrue(ReminderPlan.courseChanges(snapshot(JSONArray().put(old)),snapshot(JSONArray().put(next)),now).single().startsWith("变动 工程制图"))
+        old.put("weeks",JSONArray(listOf(8,9)))
+        next.put("weeks",JSONArray(listOf(10,11)))
+        val ambiguous=ReminderPlan.courseChanges(snapshot(JSONArray().put(old)),snapshot(JSONArray().put(next)),now)
+        assertEquals(2,ambiguous.size)
+        assertEquals(setOf("取消","新增"),ambiguous.map {it.substringBefore(" ")}.toSet())
+    }
+}

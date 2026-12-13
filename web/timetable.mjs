@@ -153,7 +153,10 @@ export function courseChangeDetails(mark){
     teacher:['老师',course=>cleanLocation(course.teacher,'未注明')]};
   return '<section class="tt-change-detail"><h3>学校 '+date+' '+note+'</h3>'+mark.fields.map(field=>{
     const [label,value]=fields[field];
-    return '<p><b>'+label+'</b> <del>'+esc(value(mark.before))+'</del> → <span class="tt-changed-field">'+esc(value(mark.after))+'</span></p>';
+    const movedWeek=field==='time'&&mark.beforeWeek!==mark.week;
+    const before=(movedWeek?'第 '+mark.beforeWeek+' 周 · ':'')+value(mark.before);
+    const after=(movedWeek?'第 '+mark.week+' 周 · ':'')+value(mark.after);
+    return '<p><b>'+label+'</b> <del>'+esc(before)+'</del> → <span class="tt-changed-field">'+esc(after)+'</span></p>';
   }).join('')+'</section>';
 }
 
