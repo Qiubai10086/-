@@ -21,7 +21,7 @@ for name in ['index.html','style.css','app.mjs','core.mjs','timetable.mjs','sche
 html=FILES.pop('/index.html').decode().replace('src="/app.mjs"','src="/preview-boot.mjs"').replace('沧州交通学院 · 个人工具','纯前端脱敏预览 · 虚构数据')
 if args.worktree or subprocess.run(['git','cat-file','-e',f'{COMMIT}:web/account-sidebar.mjs'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:
     FILES['/account-sidebar.mjs']=read_source('web/account-sidebar.mjs')
-for name in ('query-cache.mjs','query-refresh.mjs','exam-calendar.mjs','grade-model.mjs','grade-view.mjs','grades.css'):
+for name in ('timetable-changes.mjs','query-cache.mjs','query-refresh.mjs','exam-calendar.mjs','grade-model.mjs','grade-view.mjs','grades.css'):
     if args.worktree or subprocess.run(['git','cat-file','-e',f'{COMMIT}:web/{name}'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:
         FILES['/'+name]=read_source('web/'+name)
 for name in ('fonts/geist-latin-variable.woff2','fonts/OFL.txt'):
@@ -59,12 +59,16 @@ rooms=[dict(code=f'example-{i}',name=f'示例楼 A{100+i}',building='sample',cap
 windows={1:[1,2,3,4,5,6],2:[3,4,5],3:[3,4],4:[3,4,5,6,7,8],5:[3,4,5,6,7],6:[4,5],7:[5,6,7,8],8:[8,9,10],9:[9,10],10:[11,12],11:[1,2],12:[1],13:[2]}
 stamp='2026-10-26T02:22:30Z'
 
+changes_path='tests/fixtures/timetable-changes.json'
+changes_fixture=json.loads(read_source(changes_path)) if (ROOT/changes_path).is_file() and (args.worktree or subprocess.run(['git','cat-file','-e',f'{COMMIT}:{changes_path}'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0) else None
+
 data={
  '/api/config':fixture['config'],
  '/api/timetable':dict(fixture['data'],checkedAt=stamp),
  '/api/exams':exam_fixture,
  '/api/day':dict(complete=True,periods={str(p):dict(complete=True,rooms=[r for i,r in enumerate(rooms) if p in windows[i+1]],checkedAt=stamp) for p in range(1,13)},completedAt=stamp),
- '/api/stop':dict(stopped=True)}
+ '/api/stop':dict(stopped=True),
+ 'timetableChanges': changes_fixture}
 boot='''const samples=DATA;
 const previewQuery=new URLSearchParams(location.search);
 globalThis.__chazhiGradePreview=true;
@@ -82,6 +86,12 @@ const examScenario=new URLSearchParams(location.search).get('exams')||'normal';
 if(examScenario==='empty')samples['/api/exams'].exams=[];
 if(['today','tomorrow'].includes(examScenario))samples['/api/exams'].exams[3].time=`2026-10-${examScenario==='today'?'26':'27'} 19:00–20:30`;
 if(examScenario==='pending')samples['/api/exams'].exams=[{name:'待安排课程（示例）',time:'',location:'',kind:'待公布 · 虚构样例',seat:'',note:'时间地点尚未公布的虚构样例'}];
+let timetableFetches=0;
+if(previewQuery.has('changes')&&samples.timetableChanges){
+ const sample=samples.timetableChanges;
+ samples['/api/timetable']={...samples['/api/timetable'],courses:sample.before};
+ localStorage.removeItem('cev-results-v1:'+encodeURIComponent(previewAccount+'|'+sample.config.defaults.xnm+'|'+sample.config.defaults.xqm)+':timetable');
+}
 let examFetches=0;
 window.fetch=async(input,options={})=>{let path=new URL(typeof input==='string'?input:input.url,location.href).pathname;const scope=new RegExp('^/api/accounts/([ab]{32})/[cd]{32}(/.*)$').exec(path);if(scope)path='/api'+scope[2];await new Promise(r=>setTimeout(r,300));
 const scopedAccount=scope?.[1][0]==='b'?'2026000272':'2026000171';
@@ -91,6 +101,9 @@ if(path==='/api/disconnect'){const account=scope?scopedAccount:previewAccount;pr
 if(path==='/api/login-progress')return Response.json({step:previewStage});
 if(path==='/api/connect'){previewStage='登录教务…';await new Promise(r=>setTimeout(r,700));previewStage='正在查询…';await new Promise(r=>setTimeout(r,500));previewAccount=JSON.parse(options.body||'{}').account||previewAccount;previewSessions.add(previewAccount);previewConnected=true;return Response.json(previewProfile(previewAccount));}
 if(path==='/api/day'){const requested=JSON.parse(options.body||'{}').periods||Array.from({length:12},(_,i)=>i+1);return Response.json({...samples[path],queriedPeriods:requested,fullDay:requested.length===12,periods:Object.fromEntries(requested.map(n=>[n,samples[path].periods[n]]))});}
+if(path==='/api/timetable'&&previewQuery.has('changes')&&samples.timetableChanges&&++timetableFetches>1){
+ samples[path]={...samples[path],courses:samples.timetableChanges.after,checkedAt:'2026-10-26T02:22:31Z'};
+}
 if(path==='/api/exams'&&++examFetches>1&&samples[path].exams.length)samples[path].exams.find(e=>e.name==='轨道交通基础（示例）')&&(samples[path].exams.find(e=>e.name==='轨道交通基础（示例）').location='示例楼 B202 · 示例校区（变动样例）');return new Response(JSON.stringify(samples[path]??{error:'这是纯前端预览，不提供登录或学校连接'}),{status:samples[path]?200:403,headers:{'Content-Type':'application/json'}});};
 // Every request is intercepted; the CSP independently blocks network connections.
 document.querySelector('#account').value='2026000171';for(const id of ['vpn-password','jw-password'])document.getElementById(id).value='fictional-preview';
@@ -130,7 +143,7 @@ for snapshot_ref in args.compare_refs:
     FILES[prefix+'/app']=snapshot_html.encode()
     if subprocess.run(['git','cat-file','-e',f'{snapshot_commit}:web/account-sidebar.mjs'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:
         FILES[prefix+'/account-sidebar.mjs']=subprocess.check_output(['git','show',f'{snapshot_commit}:web/account-sidebar.mjs'],cwd=ROOT)
-    for name in ('query-cache.mjs','query-refresh.mjs','exam-calendar.mjs','grade-model.mjs','grade-view.mjs','grades.css'):
+    for name in ('timetable-changes.mjs','query-cache.mjs','query-refresh.mjs','exam-calendar.mjs','grade-model.mjs','grade-view.mjs','grades.css'):
         if subprocess.run(['git','cat-file','-e',f'{snapshot_commit}:web/{name}'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:
             FILES[prefix+'/'+name]=subprocess.check_output(['git','show',f'{snapshot_commit}:web/{name}'],cwd=ROOT)
     for name in ('fonts/geist-latin-variable.woff2','fonts/OFL.txt'):
