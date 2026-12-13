@@ -741,8 +741,8 @@ body:has(#tab-exams[aria-selected=true]) .x-bgl .a{--glow-x:30vw}
  .x-dh b{font-size:14px;line-height:1.25}
  .x-dh small{font-size:12px;line-height:1.25}
  .x-p b{width:var(--mobile-axis-width);font-size:12px;line-height:1.25;text-align:center}
- .x-p small{width:var(--mobile-axis-width);display:block;font-size:12px;line-height:1.25;letter-spacing:0;transform:none;text-align:center}
- .tt-clock-end{display:none}
+ .x-p small{width:var(--mobile-axis-width);display:flex;flex-direction:column;font-size:12px;line-height:1.25;letter-spacing:0;transform:none;text-align:center;color:var(--t2)}
+ .tt-clock-end{display:block;opacity:.78}
  #timetable-results :is(.x-p,.x-band){visibility:hidden}
  #timetable-results .x-c{min-height:44px;padding:5px 3px;line-height:1.25;justify-content:center}
  .mobile-course-fields{display:flex;flex-direction:column;gap:2px;min-width:0;width:100%;line-height:1.25}
