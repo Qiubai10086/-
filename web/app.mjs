@@ -102,6 +102,8 @@ async function readNativeReminder(){
       if(target.favoritesOnly)classrooms.onlyFavorites?.(true);
     }else if(target.view==='timetable'&&target.course){
       const data=resultCache.get(config,'timetable');if(data){const course=data.courses.find(c=>c.name===target.course.name&&JSON.stringify(c.periods)===JSON.stringify(target.course.periods))||target.course;panels.openCourse({course,data,config,week:target.week||config.week,trigger});}
+    }else if(target.view==='timetable'){
+      timetable.showChanges();
     }else if(target.view==='exams'&&target.exam){const data=resultCache.get(config,'exams');const exam=data?.exams.find(e=>e.name===target.exam.name&&e.kind===target.exam.kind)||target.exam;panels.openExam({exam,date:target.date,weekday:'',label:'考试安排',trigger});}
   }catch{error('上次打开提醒详情未完成，请从对应页面查看');}
 }

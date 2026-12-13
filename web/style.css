@@ -1384,3 +1384,25 @@ body:has(#classrooms-panel:not([hidden]) #classroom-filter-empty:not([hidden])) 
  .room-list-controls>#classroom-continuity{flex:1 0 100%}
  .room-list-controls>#classroom-continuity button{flex:1}
 }
+
+/* Timetable change markers reserve their own corner instead of covering text. */
+.tt-change-badges{position:absolute;right:3px;bottom:3px;display:flex;gap:2px;pointer-events:none}
+.tt-change-badge{display:grid;place-items:center;padding:0 3px;min-width:16px;height:16px;border-radius:4px;background:#171717;color:#fff;font-size:11px;font-weight:600;line-height:1;text-decoration:none}
+.tt-badge-cancelled{border:1px solid var(--t2);background:var(--bg);color:var(--t2)}
+.x-c:has(.tt-change-badges),.x-wkd:has(.tt-change-badges){position:relative}
+.x-wkd:has(.tt-change-badges){padding-right:62px}
+#timetable-results .x-c:has(.tt-change-badges){padding-bottom:21px}
+#timetable-results .x-c.tt-length-1:has(.tt-change-badges){padding-bottom:3px}
+#timetable-results .tt-length-1:has(.tt-change-badges) .r,
+#timetable-results .tt-length-1:has(.tt-change-badges) .tt-full-room{padding-inline-end:16px}
+#timetable-results .tt-length-1:has(.tt-change-badges) .tt-full-teacher{display:none}
+.x-c.tt-change-cancelled,.x-wkd.tt-change-cancelled{background:transparent;border:1px dashed var(--t2)}
+.tt-change-cancelled :is(.mobile-course-fields,.desktop-course-fields,.tt-day-course-name,.tt-day-time,.tt-day-location,.tt-merged-place),.x-wkd.tt-change-cancelled>span:not(.tt-change-badges){opacity:.65;text-decoration:line-through}
+.tt-changed-field{text-decoration:underline;text-decoration-color:#dda74c;text-decoration-thickness:2px;text-underline-offset:2px}
+.tt-time-changed{box-shadow:inset 0 -2px #dda74c}
+.tt-change-detail{margin:0 0 12px;padding:8px 10px;border-radius:10px;background:var(--surface-strong);font-size:12px;overflow-wrap:anywhere}
+.tt-change-detail h3,.tt-change-detail p{margin:0}
+.tt-change-detail p+p{margin-top:4px}
+.tt-change-detail del{color:var(--t2)}
+:root[data-theme=dark] .tt-change-badge:not(.tt-badge-cancelled){outline:1px solid rgba(255,255,255,.28)}
+:root[data-theme=dark] .tt-changed-field{text-decoration-color:#e5c171}

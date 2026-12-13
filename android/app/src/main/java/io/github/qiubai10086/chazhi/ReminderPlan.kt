@@ -17,17 +17,19 @@ internal object ReminderPlan {
     val starts=listOf("08:00","08:50","10:00","10:50","13:30","14:20","15:30","16:20","18:00","18:50","20:00","20:50")
     val ends=listOf("08:45","09:35","10:45","11:35","14:15","15:05","16:15","17:05","18:45","19:35","20:45","21:35")
     private fun JSONArray.ints()=(0 until length()).mapNotNull {opt(it).toString().toIntOrNull()}
-    fun courses(snapshot:JSONObject?,now:Long):List<SchoolOccurrence> {
+    fun courses(snapshot:JSONObject?,now:Long,wholeWeeks:Boolean=false):List<SchoolOccurrence> {
         if(snapshot==null)return emptyList()
         val config=snapshot.getJSONObject("config");val data=snapshot.getJSONObject("data");val rows=data.getJSONArray("courses")
         val anchor=LocalDate.parse(config.getString("schoolDate")).minusDays(((config.getInt("week")-1)*7+config.getInt("weekday")-1).toLong())
         val today=Instant.ofEpochMilli(now).atZone(schoolZone).toLocalDate();val out=mutableListOf<SchoolOccurrence>()
-        for(offset in 0..14){val date=today.plusDays(offset.toLong());val week=ChronoUnit.DAYS.between(anchor,date).floorDiv(7).toInt()+1
+        val weekOffset=today.dayOfWeek.value-1
+        val offsets=if(wholeWeeks) -weekOffset..(20-weekOffset) else 0..14
+        for(offset in offsets){val date=today.plusDays(offset.toLong());val week=ChronoUnit.DAYS.between(anchor,date).floorDiv(7).toInt()+1
             for(i in 0 until rows.length()){val row=rows.getJSONObject(i);val periods=row.optJSONArray("periods")?.ints()?.sorted()?:continue
                 if(periods.isEmpty()||periods.any {it !in 1..12}||row.optInt("weekday")!=date.dayOfWeek.value||row.optJSONArray("weeks")?.ints()?.contains(week)!=true)continue
                 val at=date.atTime(LocalTime.parse(starts[periods.first()-1])).atZone(schoolZone).toInstant().toEpochMilli()
                 val end=date.atTime(LocalTime.parse(ends[periods.last()-1])).atZone(schoolZone).toInstant().toEpochMilli()
-                if(end<now)continue
+                if(!wholeWeeks&&end<now)continue
                 val name=row.getString("name");val key="$date|$name|${row.optString("teacher")}"
                 val periodsText=if(periods.size==1)"${periods.first()}" else if(periods.size==periods.last()-periods.first()+1)"${periods.first()}–${periods.last()}" else periods.joinToString("、")
                 out.add(SchoolOccurrence(key,name,at,end,row.optString("location"),"第${periodsText}节 ${starts[periods.first()-1]}",JSONObject().put("view","timetable").put("date",date.toString()).put("week",week).put("course",row)))
@@ -35,6 +37,52 @@ internal object ReminderPlan {
         }
         val sequence=mutableMapOf<String,Int>()
         return out.sortedBy {it.at}.map {row->val n=sequence.getOrDefault(row.key,0);sequence[row.key]=n+1;row.copy(key="${row.key}|$n")}
+    }
+
+    /** Use complete teaching weeks for pairing, then apply the existing notification horizon. */
+    fun courseChanges(previous:JSONObject?,next:JSONObject,now:Long):List<String> {
+        if(!compareAllowed(previous,next))return emptyList()
+        fun teacher(row:SchoolOccurrence)=row.target.getJSONObject("course").optString("teacher").trim()
+        fun day(row:SchoolOccurrence)=row.target.getString("date")
+        fun periods(row:SchoolOccurrence)=row.target.getJSONObject("course").getJSONArray("periods").ints().distinct().sorted()
+        fun sameTime(a:SchoolOccurrence,b:SchoolOccurrence)=day(a)==day(b)&&periods(a)==periods(b)
+        fun samePlace(a:SchoolOccurrence,b:SchoolOccurrence)=a.location.trim()==b.location.trim()
+        fun group(row:SchoolOccurrence)=row.target.getInt("week") to row.name.trim()
+
+        val old=courses(previous,now,wholeWeeks=true).groupBy(::group)
+        val fresh=courses(next,now,wholeWeeks=true).groupBy(::group)
+        val matches=listOf<(SchoolOccurrence,SchoolOccurrence)->Boolean>(
+            {a,b->sameTime(a,b)&&samePlace(a,b)&&teacher(a)==teacher(b)},
+            ::sameTime,
+            {a,b->day(a)==day(b)},
+            {_,_->true},
+        )
+        val result=mutableListOf<String>()
+        fun record(before:SchoolOccurrence?,after:SchoolOccurrence?){
+            if(before?.let {inWindow(it.at,now)}!=true&&after?.let {inWindow(it.at,now)}!=true)return
+            val action=when {
+                before==null->"新增"
+                after==null->"取消"
+                !sameTime(before,after)||!samePlace(before,after)||teacher(before)!=teacher(after)->"变动"
+                else->return
+            }
+            val row=after?:requireNotNull(before)
+            result.add("$action ${row.name} · ${row.detail} · ${row.location}")
+        }
+        for(key in old.keys+fresh.keys){
+            val before=old[key].orEmpty().toMutableList()
+            val after=fresh[key].orEmpty().toMutableList()
+            for(matchesOccurrence in matches){
+                var i=0
+                while(i<before.size){
+                    val j=after.indexOfFirst {matchesOccurrence(before[i],it)}
+                    if(j<0)i++ else record(before.removeAt(i),after.removeAt(j))
+                }
+            }
+            before.forEach {record(it,null)}
+            after.forEach {record(null,it)}
+        }
+        return result
     }
     fun exams(snapshot:JSONObject?,now:Long):List<SchoolOccurrence> {
         val rows=snapshot?.optJSONObject("data")?.optJSONArray("exams")?:return emptyList();val out=mutableListOf<SchoolOccurrence>()

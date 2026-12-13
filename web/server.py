@@ -185,6 +185,7 @@ def make_server(address):
               '/query-cache.mjs': ('query-cache.mjs', 'text/javascript'),
               '/query-refresh.mjs': ('query-refresh.mjs', 'text/javascript'),
               '/timetable.mjs': ('timetable.mjs', 'text/javascript'),
+              '/timetable-changes.mjs': ('timetable-changes.mjs', 'text/javascript'),
               '/schedule-axis.mjs': ('schedule-axis.mjs', 'text/javascript'),
               '/classrooms-data.mjs': ('classrooms-data.mjs', 'text/javascript'),
               '/classrooms.mjs': ('classrooms.mjs', 'text/javascript'),

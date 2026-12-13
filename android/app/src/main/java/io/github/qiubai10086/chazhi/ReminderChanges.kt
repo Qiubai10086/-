@@ -16,7 +16,7 @@ internal object ReminderChanges {
     }
     fun collect(kind:String,previous:JSONObject?,next:JSONObject,p:JSONObject,now:Long):List<ReminderChange> {
         if(!ReminderPlan.compareAllowed(previous,next))return emptyList()
-        if(kind=="timetable")return if(p.optBoolean("classChanges"))ReminderPlan.changes(ReminderPlan.courses(previous,now),ReminderPlan.courses(next,now),now).map{ReminderChange("classChanges","学校安排有更新",it)}else emptyList()
+        if(kind=="timetable")return if(p.optBoolean("classChanges"))ReminderPlan.courseChanges(previous,next,now).map{ReminderChange("classChanges","学校安排有更新",it)}else emptyList()
         if(kind!="exams")return emptyList()
         val out=mutableListOf<ReminderChange>()
         fun rows(snapshot:JSONObject):List<JSONObject> {val a=snapshot.getJSONObject("data").getJSONArray("exams");return (0 until a.length()).map{a.getJSONObject(it)}}

@@ -1,3 +1,4 @@
+import {advanceTimetableChanges} from './timetable-changes.mjs';
 // Query results only. Authentication material stays in HttpOnly cookies/account-book.
 const prefix='cev-results-v1:',activeKey=prefix+'active';
 const dayMs=86400000;
@@ -23,7 +24,24 @@ export function createQueryCache(storage=globalThis.localStorage){
   const key=(config,kind)=>prefix+encodeURIComponent(queryIdentity(config))+':'+kind;
   return {
     get(config,kind){const data=read(key(config,kind));return validQueryResult(kind,data)?data:null;},
-    put(config,kind,data){if(validQueryResult(kind,data)){const {profile,...result}=data;write(key(config,kind),result);}},
+    put(config,kind,data){
+      if(!validQueryResult(kind,data))return null;
+      const {profile,...result}=data;
+      if(kind==='timetable'){
+        const previous=this.get(config,kind);
+        if(previous&&Date.parse(previous.checkedAt)>Date.parse(result.checkedAt))return previous;
+        const changes=advanceTimetableChanges(previous,result,config);
+        if(changes.length)result.courseChanges=changes;else delete result.courseChanges;
+      }
+      write(key(config,kind),result);
+      return result;
+    },
+    dismissTimetableChanges(config,ids){
+      const data=this.get(config,'timetable');
+      if(data?.courseChanges?.some(mark=>ids.has(mark.id))){
+        write(key(config,'timetable'),{...data,courseChanges:data.courseChanges.filter(mark=>!ids.has(mark.id))});
+      }
+    },
     activate(config){
       // Explicit allowlist: never persist cookies, passwords, tokens or login epochs.
       const {account,name,accountRoute,defaults,week,weekday,schoolDate,minDate,maxDate,buildings,termStarts}=config;
